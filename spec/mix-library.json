@@ -18,23 +18,32 @@
     "B": "https://note.com/kohei_0921/n/n8c88fce18a74",
     "E": "https://note.com/pecoramu0/n/n6d5384486b65",
     "R": "https://ramendiet.net/notheme/post-58578/",
-    "S": "https://taigakarafaiya.substack.com/p/in-progresscomplete-collection-of"
+    "S": "https://taigakarafaiya.substack.com/p/in-progresscomplete-collection-of",
+    "D": "https://idolpedia.tokyo/wotaku/67/",
+    "F": "https://oshikatsu.co.jp/call/yossha-ikuzo/",
+    "J": "https://oshigoto.fan/features/114230/",
+    "L": "https://oshikatsu.co.jp/call/myohontusuke-hiroba/",
+    "M": "https://oshikatsu.co.jp/call/",
+    "O": "https://oshikatsu.co.jp/equal-love/call/",
+    "Q": "https://note.com/cossey_5051/n/n6f64220a4492",
+    "T": "https://note.com/marux2_idol/n/na20a207fea7f"
   },
   "entries": [
     {
       "id": "standard",
       "name": "スタンダードMIX",
       "kind": "mix",
-      "text": "（よっしゃー！いくぞー！）タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！",
-      "romaji": "(Yossha! Ikuzo!) Taigā! Faiyā! Saibā! Faibā! Daibā! Baibā! Jājā!",
+      "text": "（👏 👏👏 👏 👏）しゃー！いくぞー！タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！",
+      "romaji": "(👏 👏👏 👏 👏) Shā! Ikuzo! Taigā! Faiyā! Saibā! Faibā! Daibā! Baibā! Jājā!",
       "bars": [4, 6],
       "positions": ["intro", "chorusLead", "interlude"],
-      "sources": ["C", "G", "K", "I", "P", "N", "H"],
-      "note": "8 小节的前奏可加“ファイボー！ワイパー！”",
+      "sources": ["C", "G", "K", "I", "P", "N", "H", "D", "F", "J"],
+      "note": "开头先拍手 5 下（1 拍、半拍、半拍、1 拍、1 拍）再喊“しゃー！いくぞー！”；传统开头“よっしゃー！いくぞー！”见“スタンダードMIX（よっしゃいくぞー）”。8 小节的前奏可加“ファイボー！ワイパー！”",
       "readings": {
-        "kana": ["よっしゃー", "いくぞー", "たいがー", "ふぁいやー", "さいばー", "ふぁいばー", "だいばー", "ばいばー", "じゃーじゃー"],
-        "romaji": ["Yossha", "Ikuzo", "Taigā", "Faiyā", "Saibā", "Faibā", "Daibā", "Baibā", "Jājā"]
-      }
+        "kana": ["しゃー", "いくぞー", "たいがー", "ふぁいやー", "さいばー", "ふぁいばー", "だいばー", "ばいばー", "じゃーじゃー"],
+        "romaji": ["Shā", "Ikuzo", "Taigā", "Faiyā", "Saibā", "Faibā", "Daibā", "Baibā", "Jājā"]
+      },
+      "retrieved": "2026-11-30"
     },
     {
       "id": "japanese",
@@ -186,6 +195,118 @@
         "kana": ["すぃふりーあすぃーる", "なみる", "なーる", "すぃなーいー", "なすぃーじゅ", "がたさ", "はっざ", "はいとぅんしなーいー"],
         "romaji": ["Sifurī asīru", "Namiru", "Nāru", "Sinā'ī", "Nasīju", "Gatasa", "Hazza", "Haitun sinā'ī"]
       }
+    },
+    {
+      "id": "standard-yossha",
+      "name": "スタンダードMIX（よっしゃいくぞー）",
+      "kind": "mix",
+      "text": "（よっしゃー！いくぞー！）タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！",
+      "romaji": "(Yossha! Ikuzo!) Taigā! Faiyā! Saibā! Faibā! Daibā! Baibā! Jājā!",
+      "bars": [4, 6],
+      "positions": [],
+      "sources": ["C", "G", "K", "I", "P", "N", "H"],
+      "note": "スタンダードMIX 的传统开头“よっしゃー！いくぞー！”，用法同スタンダードMIX；不参与自动推荐",
+      "readings": {
+        "kana": ["よっしゃー", "いくぞー", "たいがー", "ふぁいやー", "さいばー", "ふぁいばー", "だいばー", "ばいばー", "じゃーじゃー"],
+        "romaji": ["Yossha", "Ikuzo", "Taigā", "Faiyā", "Saibā", "Faibā", "Daibā", "Baibā", "Jājā"]
+      },
+      "retrieved": "2026-10-18"
+    },
+    {
+      "id": "hiroba",
+      "name": "ミョーホントゥスケ広場",
+      "kind": "mix",
+      "text": "ミョーホントゥスケ！化繊飛除去！ジャージャー！ファイボー！ワイパー！",
+      "romaji": "Myōhontusuke! Kasen tobi jokyo! Jājā! Faibō! Waipā!",
+      "bars": [4, 4],
+      "positions": ["intro"],
+      "sources": ["L", "P"],
+      "note": "又称“ミ広”，原名可変MIX；多在曲头、前奏的スタンダードMIX 之前，以“はいせーの！”起头。来源没写小节数，4 小节为估计",
+      "readings": {
+        "kana": ["みょーほんとぅすけ", "かせんとびじょきょ", "じゃーじゃー", "ふぁいぼー", "わいぱー"],
+        "romaji": ["Myōhontusuke", "Kasen tobi jokyo", "Jājā", "Faibō", "Waipā"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "japanese-double",
+      "name": "ジャパニーズMIX（倍速）",
+      "kind": "mix",
+      "text": "虎！火！人造！繊維！海女！振動！化繊！",
+      "romaji": "Tora! Hi! Jinzō! Sen'i! Ama! Shindō! Kasen!",
+      "bars": [2, 2],
+      "positions": ["interlude"],
+      "sources": ["D", "J"],
+      "note": "只有 2 小节的短间奏里不隔拍、连着喊的倍速版",
+      "readings": {
+        "kana": ["とら", "ひ", "じんぞう", "せんい", "あま", "しんどう", "かせん"],
+        "romaji": ["Tora", "Hi", "Jinzō", "Sen'i", "Ama", "Shindō", "Kasen"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "faibo-waipa",
+      "name": "ファイボー・ワイパー",
+      "kind": "mix",
+      "text": "ファイボー！ワイパー！",
+      "romaji": "Faibō! Waipā!",
+      "bars": [1, 2],
+      "positions": ["afterMix"],
+      "sources": ["M", "D", "O"],
+      "note": "MIX 喊完还多出一小节时接上的补位短句",
+      "readings": {
+        "kana": ["ふぁいぼー", "わいぱー"],
+        "romaji": ["Faibō", "Waipā"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "koizora",
+      "name": "恋空口上",
+      "kind": "mix",
+      "text": "会えない夜にはこの空見上げ！きらめく星に伝えよう！変わらぬ気持ちそのままに！{name}がいつでも大好きだ！",
+      "romaji": "Aenai yoru ni wa kono sora miage! Kirameku hoshi ni tsutaeyō! Kawaranu kimochi sono mama ni! {name} ga itsu demo daisuki da!",
+      "bars": [8, 8],
+      "positions": ["outro"],
+      "sources": ["Q", "T"],
+      "note": "8 小节口上，多用在尾奏；{name} 填当前成员。只查到两个出处，是否各现场通用未确认",
+      "readings": {
+        "kana": ["あえないよるにはこのそらみあげ", "きらめくほしにつたえよう", "かわらぬきもちそのままに", "{name}がいつでもだいすきだ"],
+        "romaji": ["Aenai yoru ni wa kono sora miage", "Kirameku hoshi ni tsutaeyō", "Kawaranu kimochi sono mama ni", "{name} ga itsu demo daisuki da"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "name-call",
+      "name": "名前コール",
+      "kind": "call",
+      "text": "{name}！",
+      "romaji": "{name}!",
+      "bars": [1, 2],
+      "positions": ["verse"],
+      "sources": ["H", "M"],
+      "note": "成员唱完一句后喊她的名字；成员表里写现场喊的叫法",
+      "readings": {
+        "kana": ["{name}"],
+        "romaji": ["{name}"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "oing",
+      "name": "オーイング",
+      "kind": "call",
+      "text": "オーーー！フッフー！",
+      "romaji": "Ōōō! Fuffū!",
+      "bars": [2, 2],
+      "positions": ["verse"],
+      "sources": ["C", "M"],
+      "note": "常连做两次；用在 B 段或副歌的乐句之间",
+      "readings": {
+        "kana": ["おーーー", "ふっふー"],
+        "romaji": ["Ōōō", "Fuffū"]
+      },
+      "retrieved": "2026-11-30"
     }
   ]
 }

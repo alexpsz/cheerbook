@@ -9,7 +9,7 @@ import { h, clear, formatTime, formatClock, debounce, download, storage, typingT
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
 
-const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO } = lib;
+const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
 // A draft handed over from Liveglow (docs/draft-handoff.md) is in the address after `#`, which the
 // browser never sends to the server. It is taken out of the address before anything else runs, so
@@ -1624,6 +1624,31 @@ function renderSelected() {
 // ---------------------------------------------------------------------------------------------
 // Members, MIX library and sticks.
 
+// Built-in member lists (lib/groups.js): the song's own group is chosen first, once per artist.
+let groupArtist = null;
+function syncGroupPreset() {
+  const select = $('group-preset');
+  if (!select.options.length) for (const group of G.groupList()) select.append(h('option', { value: group.id }, `${group.name}（${group.count} 人）`));
+  const artist = chart().song.artist || '';
+  if (artist === groupArtist) return;
+  groupArtist = artist;
+  const match = G.groupForArtist(artist);
+  if (match) select.value = match;
+}
+
+function addGroup() {
+  const plan = G.membersToAdd(chart(), $('group-preset').value);
+  if (!plan) return;
+  if (!plan.add.length) { status(`${plan.group} 的成员都已在列表里。`, true); return; }
+  // The format allows 64 members (spec/README.md §3).
+  if (chart().members.length + plan.add.length > 64) { status(`加上 ${plan.group} 的 ${plan.add.length} 位会超过 64 位成员的上限，没有添加。`, true); return; }
+  cancelWordTap(null);
+  state.ed.addMembers(plan.add);
+  if (!state.member) state.member = state.ed.currentMember;
+  changed();
+  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}。应援色可以在列表里改。`, true);
+}
+
 /** The current member's penlight carries a mark (what P records for). */
 function markCurrentStick() {
   for (const button of document.querySelectorAll('.stick[data-stick^="member:"]')) {
@@ -1633,6 +1658,7 @@ function markCurrentStick() {
 }
 
 function renderMembers() {
+  syncGroupPreset();
   const list = clear($('members'));
   markCurrentStick();
   chart().members.forEach((member, i) => {
@@ -2684,6 +2710,7 @@ function wire() {
     event.target.setAttribute('aria-invalid', event.target.value.trim() && !color ? 'true' : 'false');
     if (color) $('member-color').value = color.toLowerCase();
   });
+  $('group-add').addEventListener('click', addGroup);
   $('add-member').addEventListener('submit', event => {
     event.preventDefault();
     const name = $('member-name').value.trim();

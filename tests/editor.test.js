@@ -663,6 +663,80 @@ test('the countdown names the next event', () => {
   assert.equal(oldItem.romaji[0], 'Yossha');
 });
 
+// MARK: Editing a library MIX or call word by word
+
+const applied = (event, patch) => {
+  const next = { ...event, ...patch };
+  for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+  return next;
+};
+
+test('dropping words of a library call keeps the other words’ readings and times, and names it as changed', () => {
+  const entry = suggest.entryById(library, 'haiseno-oi');
+  const call = suggest.mixEvent(entry, 10, 14, null);
+  assert.deepEqual(editorModule.libraryOrigin(call, library), { entry, edited: false });
+  // Drop おーい！ then おい！: the short intro form.
+  const once = applied(call, editorModule.removeWordPatch(call, 1, library));
+  const short = applied(once, editorModule.removeWordPatch(once, 1, library));
+  assert.equal(short.text, 'はいせーの！おいおいおいおい！');
+  assert.deepEqual(short.readings, { kana: ['はいせーの', 'おいおいおいおい'], romaji: ['Hai sēno', 'Oioioioi'] });
+  assert.deepEqual(short.steps, [0, 3]);
+  assert.equal(short.start, 10);
+  assert.equal(short.name, 'はいせーの（おーいおい）（改）');
+  assert.equal(eventTitle(short, null, library), 'はいせーの（おーいおい）（改）');
+  assert.deepEqual(editorModule.libraryOrigin(short, library), { entry, edited: true });
+  assert.ok(validateChart(synthetic([short])).valid);
+  // The last word cannot go, and a sing-along has none.
+  const single = applied(short, editorModule.removeWordPatch(short, 0, library));
+  assert.equal(editorModule.removeWordPatch(single, 0, library), null);
+  assert.equal(editorModule.removeWordPatch({ start: 0, end: 2, kind: 'call', echo: true }, 0, library), null);
+  // Typing the library text back restores it: no name of ours, the library's readings, no stale steps.
+  const back = applied(short, editorModule.retextPatch(short, entry.text, library));
+  assert.deepEqual(back, call);
+  // A name the user chose stays.
+  const own = { ...call, name: '前奏用' };
+  assert.equal(applied(own, editorModule.removeWordPatch(own, 1, library)).name, '前奏用');
+});
+
+test('a library MIX whose words change drops its mixRef, so it is not shown under the library name', () => {
+  const entry = suggest.entryById(library, 'standard');
+  const mix = suggest.mixEvent(entry, 0, 8, null);
+  const steps = suggest.effectiveSteps(mix);
+  // Dropping the first word moves the start to the second word, which keeps its time.
+  const trimmed = applied(mix, editorModule.removeWordPatch(mix, 0, library));
+  assert.equal(trimmed.mixRef, undefined);
+  assert.equal(trimmed.name, 'スタンダードMIX（改）');
+  assert.equal(trimmed.start, Math.round(steps[1] * 1000) / 1000);
+  assert.equal(trimmed.steps.length, cheer.words(trimmed.text).length);
+  assert.equal(trimmed.steps[0], 0);
+  assert.equal(trimmed.readings.romaji[0], 'Ikuzō');
+  assert.ok(validateChart(synthetic([trimmed])).valid);
+  // Free typing that lands on another entry's text takes that entry; the old opening is standard-yossha.
+  const yossha = suggest.entryById(library, 'standard-yossha');
+  const retyped = applied(trimmed, editorModule.retextPatch(trimmed, yossha.text, library));
+  assert.equal(retyped.mixRef, 'tradition:standard-yossha');
+  assert.equal(retyped.name, undefined);
+  assert.equal(retyped.steps, undefined);
+  assert.equal(eventTitle(retyped, null, library), yossha.name);
+  // Typing something of one's own keeps the "（改）" name and drops readings that no longer fit.
+  const own = applied(mix, editorModule.retextPatch(mix, 'タイガー！ファイヤー！', library));
+  assert.equal(own.mixRef, undefined);
+  assert.equal(own.name, 'スタンダードMIX（改）');
+  assert.equal(own.readings, undefined);
+  // A MIX typed to a call's text gets no mixRef (§4.3 names built-in MIX only).
+  const ppph = suggest.entryById(library, 'ppph');
+  assert.equal(applied(mix, editorModule.retextPatch(mix, ppph.text, library)).mixRef, undefined);
+  // Text left as it was changes nothing: an old file keeps its mixRef and its own readings.
+  const oldFile = { start: 0, end: 8, kind: 'mix', text: yossha.text, mixRef: 'tradition:standard', readings: { kana: yossha.readings.kana.map(() => 'あ') } };
+  assert.deepEqual(editorModule.retextPatch(oldFile, oldFile.text, library), { text: oldFile.text });
+  // Own readings that fit are kept when the text becomes a library entry's.
+  const custom = { ...trimmed, readings: { kana: yossha.readings.kana.map(() => 'あ') } };
+  assert.deepEqual(applied(custom, editorModule.retextPatch(custom, yossha.text, library)).readings, custom.readings);
+  // Events not from the library are untouched apart from the text.
+  const plain = { start: 0, end: 2, kind: 'call', text: 'あ！い！' };
+  assert.deepEqual(editorModule.retextPatch(plain, 'あ！', library), { text: 'あ！' });
+});
+
 // MARK: The file writer
 
 const SAMPLE = path.join(__dirname, '..', 'spec', 'samples', 'valid', 'saved-by-liveglow.cheer.json');

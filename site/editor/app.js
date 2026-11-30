@@ -1442,12 +1442,48 @@ function renderSelected() {
     if (kind !== 'call') patch.echo = undefined;
     update(patch);
   } }, kinds.map(([value, label]) => h('option', { value, selected: event.kind === value }, label)));
+  // A MIX or call's words: typing keeps the panel (input methods survive), so the word chips, the
+  // "改自" line and the name field, which a text change may rename, are refreshed in place.
+  const wordy = (event.kind === 'mix' || event.kind === 'call') && !event.echo;
+  const wordBox = wordy ? h('div', { class: 'word-edit' }) : null;
+  let nameInput = null;
+  const renderWords = () => {
+    if (!wordBox) return;
+    clear(wordBox);
+    const current = chart().events[index];
+    const words = cheer.words(current.text || '');
+    if (words.length) {
+      wordBox.append(h('div', { class: 'word-chips', role: 'group', 'aria-label': '逐词删去' }, words.map((word, i) => h('span', { class: 'word-chip' }, word,
+        words.length > 1 ? h('button', { type: 'button', dataset: { focus: 'word:' + i }, 'aria-label': `删去“${word}”`, title: '删去这个词（可以撤销）',
+          onclick: () => {
+            const patch = E.removeWordPatch(chart().events[index], i, state.library);
+            if (!patch) return;
+            update(patch);
+            status(`已删去“${word}”（可以撤销）。`);
+            // The rebuilt panel has no button for this word any more: focus the next word's, else the text box.
+            const next = box.querySelector(`[data-focus="word:${Math.min(i, words.length - 2)}"]`) || box.querySelector('[data-focus="text"]');
+            if (next) next.focus();
+          } }, '×') : null))));
+    }
+    const origin = E.libraryOrigin(current, state.library);
+    if (origin && origin.edited) {
+      wordBox.append(h('p', { class: 'meta word-origin' }, `改自库里的“${origin.entry.name}”。`,
+        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status('已恢复库里的原文（可以撤销）。'); } }, '恢复原文')));
+    }
+  };
+  const retyped = e => {
+    update(E.retextPatch(chart().events[index], e.target.value, state.library), { coalescing: `text:${index}`, keepPanel: true });
+    if (nameInput && document.activeElement !== nameInput) nameInput.value = chart().events[index].name || '';
+    renderWords();
+  };
   const textField = event.kind === 'part' ? null : h('label', { class: 'ed-field block' }, h('span', {}, event.kind === 'mix' ? '口号（{name} 代表成员名字）' : '文字'),
-    h('textarea', { rows: '2', dataset: { focus: 'text' }, disabled: event.kind === 'call' && event.echo, ...typed('text') }, event.text || ''));
+    h('textarea', { rows: '2', dataset: { focus: 'text' }, disabled: event.kind === 'call' && event.echo,
+      ...(wordy ? { oninput: e => { if (!e.isComposing) retyped(e); }, oncompositionend: retyped } : typed('text')) }, event.text || ''));
   const echo = event.kind === 'call' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', dataset: { focus: 'echo' }, checked: !!event.echo,
     onchange: e => update(e.target.checked ? { echo: true, text: undefined, steps: undefined, readings: undefined } : { echo: undefined, text: '' }) }), '跟唱这一句（不写文字，播放时显示歌词）') : null;
   const name = event.kind === 'mix' || event.kind === 'call' ? h('label', { class: 'ed-field' }, h('span', {}, '名称（可选，显示在“下一条”）'),
-    h('input', { maxlength: '32', dataset: { focus: 'name' }, value: event.name || '', ...typed('name', value => value || undefined) })) : null;
+    nameInput = h('input', { maxlength: '32', dataset: { focus: 'name' }, value: event.name || '', ...typed('name', value => value || undefined) })) : null;
+  renderWords();
   const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': '成员' }, chart().members.map(member => h('label', {},
     h('input', { type: 'checkbox', dataset: { focus: 'member:' + member.id }, checked: (event.members || []).includes(member.id), onchange: e => {
       const set = new Set(chart().events[index].members || []);
@@ -1463,7 +1499,7 @@ function renderSelected() {
     h('button', { type: 'button', dataset: { focus: field + ':+' }, 'aria-label': `${label}推后 0.05 秒`, onclick: () => { state.ed.nudge(index, { [field]: 0.05 }); changed(); } }, '+'));
   box.append(h('div', { class: 'selected-grid' },
     h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, '种类'), kindSelect), name),
-    textField, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
+    textField, wordBox, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
     h('div', { class: 'row2' }, time('start', '开始'), time('end', '结束')),
     h('div', { class: 'row2' },
       h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),

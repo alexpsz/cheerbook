@@ -204,3 +204,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .ed-video .video-side { flex: 1 1 16em; display: grid; gap: 8px; min-width: 0; }
 .ed-video .video-status { margin: 0; }
 .editor[data-mode="watch"] #video-mark-end { display: none; }
+
+/* Editing a MIX or call word by word in the selected cheer's panel. */
+.word-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.word-chip { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px 2px 8px; }
+.word-chip button { min-width: 24px; min-height: 24px; padding: 0 4px; border: 0; background: transparent; color: inherit; line-height: 1; }
+.word-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }

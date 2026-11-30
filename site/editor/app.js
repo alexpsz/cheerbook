@@ -282,14 +282,8 @@ const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibil
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
 const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
 const VIDEO_KINDS = { mv: 'MV', audio: '音频', performance: '表演版', live: '现场', other: '其他视频' };
-/** Where the song's 0 s is in the video now loaded (null while there is none to say). */
-function songStartOf(video) {
-  if (!video || !video.link) return null;
-  if (video.mode === 'youtube') return video.loading ? null : video.marked ? transport.videoOffset : 0;
-  // Bilibili: the start it was loaded with. "提前 / 推后" corrects when the listener pressed "开始"; the page
-  // cannot read the player's position, so that correction says nothing about where the song is in the video.
-  return video.mode === 'bilibili' ? video.songStart ?? video.start ?? 0 : null;
-}
+/** Where the song's 0 s is in the video now loaded: one value for what is shown, remembered and written (lib/video.js). */
+const songStartOf = video => VD.loadedSongStart(video, transport.videoOffset);
 const describeStart = start => (start < 0 ? `视频从歌曲 ${formatTime(-start)} 开始` : `歌曲起点在视频 ${formatTime(start)}`);
 function describeFileVideo(entry) {
   const link = VD.linkFromFile(entry);

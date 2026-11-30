@@ -91,6 +91,69 @@
       "schema": true
     },
     {
+      "file": "valid/videos-one.cheer.json",
+      "description": "One video to play the cheers against (§3.6): a YouTube MV whose 2 s is the song's 0 s.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
+      "file": "valid/videos-several.cheer.json",
+      "description": "Four videos: two Bilibili parts of one BV id are different videos (page absent is 1); fractional and largest starts; null fields read as absent; an unknown key inside a video is ignored.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
+      "file": "valid/videos-negative-start.cheer.json",
+      "description": "A start may be negative, down to -7200 (the video begins after the song's 0 s); page written as 1.0 is the integer 1.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
+      "file": "valid/videos-unknown-platform.cheer.json",
+      "description": "An entry on an unknown platform is skipped with a warning; only its field types are checked, so its id, page, start and kind may be anything of the right type.",
+      "valid": true,
+      "warnings": [{ "code": "unknownPlatform", "path": "videos[1].platform", "detail": "synthvid" }],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
+      "file": "valid/videos-original-self.cheer.json",
+      "description": "The maker's own work (original, source self only) with a video attached: videos are not a source, so the file may be shared without a warning.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
+      "file": "valid/videos-saved.cheer.json",
+      "description": "Videos exactly as the writers save them (sorted keys, only known fields); reading and saving it again gives the same bytes.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [4, 30],
+      "schema": true
+    },
+    {
+      "file": "valid/unknown-fields-saved.cheer.json",
+      "description": "Unknown fields in every known object, an event of an unknown kind and a video on an unknown platform, as a reader that keeps unknown fields saves them (§14 rule 7): Liveglow reads and saves it again byte for byte.",
+      "valid": true,
+      "warnings": [{ "code": "unknownKind", "path": "events[1].kind", "detail": "x-wave" }, { "code": "unknownPlatform", "path": "videos[1].platform", "detail": "synthvid" }],
+      "sharing": "shareable",
+      "eventStarts": [4, 20],
+      "schema": true
+    },
+    {
       "file": "valid/null-optional.cheer.json",
       "description": "Optional fields written as null read as absent.",
       "valid": true,
@@ -856,6 +919,76 @@
       "description": "A note over 200 characters.",
       "valid": false,
       "errors": [{ "code": "note", "path": "credits.note" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-id-bad.cheer.json",
+      "description": "A YouTube id of 10 characters, a Bilibili av number and a lowercase bv prefix are not ids of their platform.",
+      "valid": false,
+      "errors": [{ "code": "videoID", "path": "videos[0].id" }, { "code": "videoID", "path": "videos[1].id" }, { "code": "videoID", "path": "videos[2].id" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-duplicate.cheer.json",
+      "description": "The same YouTube id twice, and the same Bilibili part written once with page 1 and once without: the later entries are refused.",
+      "valid": false,
+      "errors": [{ "code": "duplicateVideo", "path": "videos[2]" }, { "code": "duplicateVideo", "path": "videos[3]" }],
+      "schema": true
+    },
+    {
+      "file": "invalid/videos-too-many.cheer.json",
+      "description": "Five videos; the one on an unknown platform counts toward the limit of 4.",
+      "valid": false,
+      "errors": [{ "code": "tooManyVideos", "path": "videos" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-page-on-youtube.cheer.json",
+      "description": "page is only for Bilibili.",
+      "valid": false,
+      "errors": [{ "code": "videoPage", "path": "videos[0].page" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-page-bad.cheer.json",
+      "description": "A Bilibili page must be a whole number from 1 to 1000.",
+      "valid": false,
+      "errors": [{ "code": "videoPage", "path": "videos[0].page" }, { "code": "videoPage", "path": "videos[1].page" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-start-out-of-range.cheer.json",
+      "description": "A start below -7200 or above 86400.",
+      "valid": false,
+      "errors": [{ "code": "videoStart", "path": "videos[0].start" }, { "code": "videoStart", "path": "videos[1].start" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-kind-bad.cheer.json",
+      "description": "kind is one of mv, audio, performance, live, other (case matters).",
+      "valid": false,
+      "errors": [{ "code": "videoKind", "path": "videos[0].kind" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-not-array.cheer.json",
+      "description": "videos must be a list.",
+      "valid": false,
+      "errors": [{ "code": "malformed", "path": "videos" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-platform-not-string.cheer.json",
+      "description": "platform must be a string, even where the platform would be unknown.",
+      "valid": false,
+      "errors": [{ "code": "malformed", "path": "videos[1].platform" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-unknown-platform-bad-type.cheer.json",
+      "description": "An entry on an unknown platform still has its field types checked: start must be a number.",
+      "valid": false,
+      "errors": [{ "code": "malformed", "path": "videos[0].start" }],
       "schema": false
     }
   ]

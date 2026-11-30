@@ -206,3 +206,37 @@ test('a pull request may not mix contributions with other changes', () => {
     assert.doesNotMatch(scope(file + '\0').stdout, /逐行审查/, file);
   }
 });
+
+test('a copy that only adds or changes its videos is still a duplicate', () => {
+  const plain = chart();
+  const withVideo = chart();
+  withVideo.videos = [{ platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }];
+  const otherVideo = chart();
+  otherVideo.videos = [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }];
+  const result = library.checkLibrary(makeLibrary({ [HOME + 'a.cheer.json']: plain, [HOME + 'b.cheer.json']: withVideo, [HOME + 'c.cheer.json']: otherVideo }));
+  assert.deepEqual(codes(result), ['duplicate', 'duplicate']);
+});
+
+test('the index names only the platforms of a file’s videos, never their ids', () => {
+  const withVideos = chart();
+  withVideos.videos = [
+    { platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2 },
+    { platform: 'youtube', id: 'Synth0Video', start: 2 },
+    { platform: 'bilibili', id: 'BV1xx411c7mD' },
+  ];
+  const root = makeLibrary({ [HOME + 'a.cheer.json']: withVideos, [HOME + 'b.cheer.json']: chart({ song: { duration: 181 } }) });
+  const { entries, problems } = library.checkLibrary(root);
+  assert.deepEqual(problems, []);
+  const [a, b] = library.buildIndex(entries).cheers;
+  assert.deepEqual(a.videoPlatforms, ['bilibili', 'youtube']);
+  assert.equal(JSON.stringify(a).includes('Synth0Video'), false);
+  assert.equal(JSON.stringify(a).includes('BV1'), false);
+  assert.equal(Object.hasOwn(b, 'videoPlatforms'), false);
+});
+
+test('a file whose video is on a platform this checker does not know is refused, as warnings are', () => {
+  const unknown = chart();
+  unknown.videos = [{ platform: 'synthvid', id: 'x' }];
+  const result = library.checkLibrary(makeLibrary({ [HOME + 'a.cheer.json']: unknown }));
+  assert.deepEqual(codes(result), ['warning:unknownPlatform']);
+});

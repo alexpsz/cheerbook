@@ -681,6 +681,24 @@ test('serialize writes a file exactly as Liveglow saves it', () => {
   assert.equal(serialize(editor.chart), bytes.toString('utf8'));
 });
 
+test('serialize writes videos as Liveglow saves them, and nothing when there are none', () => {
+  const sample = path.join(__dirname, '..', 'spec', 'samples', 'valid', 'videos-saved.cheer.json');
+  const bytes = fs.readFileSync(sample);
+  const { chart } = cheer.parse(bytes);
+  assert.equal(chart.videos.length, 2);
+  assert.equal(serialize(chart), bytes.toString('utf8'));
+  // Without videos (absent, null or empty) the file is exactly what it was before the field existed.
+  const plain = cheer.parse(fs.readFileSync(SAMPLE)).chart;
+  for (const videos of [undefined, null, []]) assert.equal(serialize({ ...plain, videos }), fs.readFileSync(SAMPLE, 'utf8'));
+  // Only the format's fields of a video are written; null ones are left out.
+  const extra = { ...plain, videos: [{ platform: 'youtube', id: 'Synth0Video', start: null, kind: null, page: null, title: '不写', ui: true }] };
+  const text = serialize(extra);
+  assert.ok(text.includes('"videos" : [\n    {\n      "id" : "Synth0Video",\n      "platform" : "youtube"\n    }\n  ]'));
+  assert.ok(!text.includes('不写') && !text.includes('"ui"'));
+  // validateChart checks them as the reader does.
+  assert.deepEqual(validateChart({ ...plain, videos: [{ platform: 'youtube', id: 'short', start: 2 }] }).errors, [{ code: 'videoID', path: 'videos[0].id' }]);
+});
+
 test('serialize writes numbers, empty lists and text as Swift’s JSONEncoder does', () => {
   // Expected forms checked against JSONEncoder (.prettyPrinted, .sortedKeys, .withoutEscapingSlashes) on macOS 26.
   const value = synthetic([{ start: 1e-7, end: 2 ** 53 + 2, kind: 'call', text: 'a"b\\c/d\n\t\u{1}\u{7f}\u{2028}é', steps: [0.0001, 9.99e-5, 1e16, 1e15, 123456789.123] }]);

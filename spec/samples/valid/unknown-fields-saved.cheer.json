@@ -1,0 +1,106 @@
+{
+  "credits" : {
+    "authors" : [
+      {
+        "name" : "合成作者",
+        "url" : "https://example.com/a",
+        "x-role" : "打轴"
+      }
+    ],
+    "permission" : "original",
+    "sources" : [
+      {
+        "kind" : "self",
+        "x-tool" : "合成工具"
+      }
+    ],
+    "x-review" : {
+      "checks" : [
+        1,
+        2.5,
+        true,
+        null,
+        {
+
+        },
+        [
+
+        ]
+      ],
+      "state" : "ok"
+    }
+  },
+  "events" : [
+    {
+      "end" : 6.5,
+      "kind" : "mix",
+      "members" : [
+        "a"
+      ],
+      "readings" : {
+        "kana" : [
+          "ごうせい",
+          "こうごう"
+        ],
+        "x-source" : "合成辞典"
+      },
+      "start" : 4,
+      "text" : "合成！口号！",
+      "x-color" : "#FFFFFF"
+    },
+    {
+      "end" : 12,
+      "kind" : "x-wave",
+      "members" : [
+        "a",
+        "ghost"
+      ],
+      "start" : 10,
+      "x-strength" : 3
+    },
+    {
+      "end" : 21,
+      "kind" : "call",
+      "start" : 20,
+      "text" : "嘿！"
+    }
+  ],
+  "format" : "liveglow-cheer",
+  "members" : [
+    {
+      "color" : "#E4007F",
+      "id" : "a",
+      "name" : "成员甲",
+      "x-pronunciation" : "せいいんこう"
+    }
+  ],
+  "offset" : 0,
+  "song" : {
+    "artist" : "合成组合",
+    "duration" : 200,
+    "title" : "合成曲目",
+    "x-sort" : "ごうせい"
+  },
+  "submittedBy" : {
+    "name" : "合成投稿者",
+    "x-badge" : 1
+  },
+  "version" : 1,
+  "videos" : [
+    {
+      "id" : "Synth0Video",
+      "kind" : "mv",
+      "platform" : "youtube",
+      "start" : 2,
+      "x-quality" : "hd"
+    },
+    {
+      "id" : "any-id-at-all",
+      "kind" : "teaser",
+      "platform" : "synthvid",
+      "start" : -99999
+    }
+  ],
+  "x-empty" : null,
+  "x-note" : "合成的附加说明"
+}

@@ -1,0 +1,44 @@
+{
+  "format": "liveglow-cheer",
+  "version": 1,
+  "song": {
+    "title": "合成曲目",
+    "artist": "合成组合",
+    "duration": 180
+  },
+  "events": [
+    {
+      "start": 12,
+      "end": 14,
+      "kind": "call",
+      "text": "嘿！"
+    }
+  ],
+  "credits": {
+    "authors": [
+      {
+        "name": "合成作者"
+      }
+    ],
+    "sources": [
+      {
+        "kind": "self"
+      }
+    ],
+    "permission": "original"
+  },
+  "videos": [
+    {
+      "platform": "youtube",
+      "id": "Synth0Vide"
+    },
+    {
+      "platform": "bilibili",
+      "id": "av170001"
+    },
+    {
+      "platform": "bilibili",
+      "id": "bv1Fa4y1z7Qx"
+    }
+  ]
+}

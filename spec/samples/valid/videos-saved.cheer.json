@@ -1,0 +1,67 @@
+{
+  "credits" : {
+    "authors" : [
+      {
+        "name" : "合成作者"
+      }
+    ],
+    "permission" : "original",
+    "sources" : [
+      {
+        "kind" : "self"
+      }
+    ]
+  },
+  "events" : [
+    {
+      "end" : 6.5,
+      "kind" : "mix",
+      "members" : [
+        "a"
+      ],
+      "start" : 4,
+      "steps" : [
+        0,
+        1.25
+      ],
+      "text" : "合成！口号！"
+    },
+    {
+      "echo" : true,
+      "end" : 31,
+      "kind" : "call",
+      "start" : 30
+    }
+  ],
+  "format" : "liveglow-cheer",
+  "generator" : "合成工具",
+  "members" : [
+    {
+      "color" : "#E4007F",
+      "id" : "a",
+      "name" : "成员甲"
+    }
+  ],
+  "offset" : 0.25,
+  "song" : {
+    "artist" : "合成组合",
+    "duration" : 200,
+    "title" : "合成曲目"
+  },
+  "version" : 1,
+  "videos" : [
+    {
+      "id" : "Synth0Video",
+      "kind" : "mv",
+      "platform" : "youtube",
+      "start" : 2
+    },
+    {
+      "id" : "BV1Fa4y1z7Qx",
+      "kind" : "live",
+      "page" : 3,
+      "platform" : "bilibili",
+      "start" : -1.5
+    }
+  ]
+}

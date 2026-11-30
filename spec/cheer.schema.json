@@ -19,7 +19,13 @@
     },
     "credits": { "$ref": "#/$defs/credits" },
     "submittedBy": { "description": "Public submission credit; separate from authorship and never proof of identity.", "anyOf": [{ "$ref": "#/$defs/author" }, { "type": "null" }] },
-    "generator": { "type": ["string", "null"], "maxLength": 64 }
+    "generator": { "type": ["string", "null"], "maxLength": 64 },
+    "videos": {
+      "description": "Videos to play the cheers against (README §3.6), at most 4, entries on unknown platforms included. Two entries may not name the same video (checked outside the Schema).",
+      "type": ["array", "null"],
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/video" }
+    }
   },
   "allOf": [{ "$ref": "#/$defs/noLyricKeys" }],
   "$defs": {
@@ -162,6 +168,41 @@
         "url": { "type": ["string", "null"], "$ref": "#/$defs/webURL" },
         "retrieved": { "description": "A calendar date, YYYY-MM-DD.", "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "format": "date" }
       }
+    },
+    "video": {
+      "description": "A video and where the song's 0 s falls in it. Entries on a platform other than youtube or bilibili are skipped with a warning; only their field types are checked.",
+      "type": "object",
+      "required": ["platform", "id"],
+      "properties": {
+        "platform": { "type": "string" },
+        "id": { "type": "string" },
+        "page": { "type": ["number", "null"] },
+        "start": { "description": "Seconds into the video at which the song is at 0 s.", "type": ["number", "null"] },
+        "kind": { "type": ["string", "null"] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "platform": { "const": "youtube" } } },
+          "then": {
+            "properties": { "id": { "pattern": "^[A-Za-z0-9_-]{11}$" }, "page": { "type": "null" } }
+          }
+        },
+        {
+          "if": { "properties": { "platform": { "const": "bilibili" } } },
+          "then": {
+            "properties": { "id": { "pattern": "^BV[0-9A-Za-z]{10}$" }, "page": { "multipleOf": 1, "minimum": 1, "maximum": 1000 } }
+          }
+        },
+        {
+          "if": { "properties": { "platform": { "enum": ["youtube", "bilibili"] } } },
+          "then": {
+            "properties": {
+              "start": { "minimum": -7200, "maximum": 86400 },
+              "kind": { "enum": ["mv", "audio", "performance", "live", "other", null] }
+            }
+          }
+        }
+      ]
     },
     "credits": {
       "type": "object",

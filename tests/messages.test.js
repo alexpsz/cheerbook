@@ -24,4 +24,8 @@ test('places are named in words', () => {
   assert.equal(issueMessage({ code: 'songTitle', path: 'song.title' }), '缺少歌名。');
   assert.equal(isWarning({ code: 'readings' }), true);
   assert.equal(isWarning({ code: 'eventTime' }), false);
+  assert.equal(issueMessage({ code: 'duplicateVideo', path: 'videos[1]' }), '第 2 个对时视频：同一个视频写了两次。');
+  assert.equal(issueMessage({ code: 'tooManyVideos', path: 'videos' }), '对时视频太多了，最多 4 个。');
+  assert.equal(isWarning({ code: 'unknownPlatform' }), true);
+  assert.equal(isWarning({ code: 'videoStart' }), false);
 });

@@ -232,3 +232,26 @@ test('actual Worker schema engine agrees with all published fixture expectations
     assert.equal(validateSchema(JSON.parse(content)), schema, file);
   }
 });
+
+test('a new submission with videos goes through like any other; their content is checked and published as written', async () => {
+  const { handle } = await worker;
+  const videos = [{ platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }, { platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1.5 }];
+  const u = upstream();
+  const r = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), videos }) }), env(), u.fetcher);
+  assert.equal(r.status, 201, JSON.stringify(await r.clone().json()));
+  assert.deepEqual(u.state.errors, []);
+  assert.equal(u.state.pr.draft, false);
+  assert.deepEqual(u.state.content.videos, videos);
+  const refused = [
+    [{ platform: 'youtube', id: 'Synth0Video', title: '自由文字' }],
+    [{ platform: 'synthvid', id: 'x' }],
+    [{ platform: 'youtube', id: 'short' }],
+    [{ platform: 'youtube', id: 'Synth0Video' }, { platform: 'youtube', id: 'Synth0Video', start: 3 }],
+  ];
+  for (const bad of refused) {
+    const v = upstream();
+    const response = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), videos: bad }) }), env(), v.fetcher);
+    assert.equal(response.status, 422, JSON.stringify(bad));
+    assert.ok(!v.state.calls.some(call => call.startsWith('api.github.com')));
+  }
+});

@@ -1976,7 +1976,8 @@ function addGroup() {
   state.ed.addMembers(plan.add);
   if (!state.member) state.member = state.ed.currentMember;
   changed();
-  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}，名字是现场喊的叫法；写了两种的（如“このあ/このたん”）请点“改名”留一种。应援色可以在列表里改。`, true);
+  // The workbench shows the status on one line: the names come first.
+  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员，名字用现场喊法，两种写法的请“改名”留一种${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}。`, true);
 }
 
 /** The current member's penlight carries a mark (what P records for). */

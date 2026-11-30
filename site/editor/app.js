@@ -15,7 +15,12 @@ const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsvi
 // browser never sends to the server. It is taken out of the address before anything else runs, so
 // a reload does not load it again and a copied address does not carry it on.
 const incomingHash = HO.fromHash(location.hash);
-if (incomingHash) history.replaceState(null, '', location.pathname + location.search);
+// A library link beside it (`?cheer=`) goes too: one address opens one thing, even after a reload.
+if (incomingHash) {
+  const query = new URLSearchParams(location.search);
+  query.delete('cheer');
+  history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
+}
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -142,15 +147,20 @@ const saveDraft = debounce(() => {
   if (!state.ed) return;
   // Remembering the video is a convenience; whatever is wrong with its store, the draft is still saved.
   try { rememberVideo(); } catch { /* the draft matters more */ }
-  const ok = storage.set(DRAFT_KEY, {
-    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, dirty: state.dirty,
-    audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid, savedAt: new Date().toISOString(),
-  });
+  const ok = storage.set(DRAFT_KEY, draftRecord());
   if (!ok && !state.storageWarned) {
     state.storageWarned = true;
     status('草稿没能保存在这个浏览器里（存储已满或被禁用）。请记得“保存到本机”。', true);
   }
 }, 400);
+
+/** The draft as this browser keeps it, from the editor as it is now. */
+function draftRecord() {
+  return {
+    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, dirty: state.dirty,
+    audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid, savedAt: new Date().toISOString(),
+  };
+}
 
 /** After any change to the chart: re-check, re-render and remember the draft. */
 function changed({ save = true, panel = true } = {}) {
@@ -1936,6 +1946,9 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   if (!hasAudio()) {
     if (state.manualGrid && state.manualGrid.audioName === state.audioName) state.manualGrid = null;
     if (state.grid) setGrid(null, '');
+    state.taps = null;
+    state.tapsAt = 0;
+    syncTapButton();
     saveDraft();
   }
   const tempo = grid ? useHandedGrid(grid) : '';
@@ -1978,17 +1991,25 @@ const handoffReason = result => (result.reason === 'chart' ? '应援文件有误
  * saying whether the backup could be written.
  */
 function confirmReplace(what) {
+  if (!state.ed) return true;
   if (saveDraft.pending()) saveDraft.flush();
-  const current = storage.get(DRAFT_KEY);
-  const backedUp = !current || storage.set(DRAFT_BACKUP_KEY, current);
-  if (!(state.ed && state.dirty)) return true;
+  // The backup is made from the editor itself, so it holds the latest edits even when saving the draft failed.
+  const backedUp = storage.set(DRAFT_BACKUP_KEY, draftRecord());
+  // A tempo tapped or typed on the silent clock is work too, though it does not mark the chart changed.
+  if (!state.dirty && !(handMade(state.grid) && !hasAudio())) return true;
   return confirm(backedUp ? `当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`
     : `当前草稿尚未保存到本机，载入${what}会将其替换，而且没能另存备份（浏览器存储已满或被禁用）。要继续吗？`);
 }
 
+// Each draft handed over (address or paste) takes a number; a slower decode that finishes after a
+// newer one began is dropped, so drafts always open in the order they came.
+let handoffRequest = 0;
+
 async function receiveDraftPayload(payload) {
+  const request = ++handoffRequest;
   if (typeof DecompressionStream !== 'function') { status('当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。', true); return; }
   const result = await HO.decode(payload);
+  if (request !== handoffRequest) return;
   if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return; }
   if (!confirmReplace('来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return; }
   openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
@@ -1997,6 +2018,7 @@ async function receiveDraftPayload(payload) {
 
 /** Text pasted as a cheer file: the same checks as "导入应援…". Returns a message, or '' once it is open. */
 function receivePastedText(text) {
+  handoffRequest++;
   // Each character is at least one byte, so text this long is over the limit without encoding it.
   const bytes = text.length > cheer.MAX_BYTES ? null : new TextEncoder().encode(text);
   if (!bytes || bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
@@ -2067,8 +2089,10 @@ function resetDraftLink() {
  * here, nor the stand-in guessed from word tapping) and the community file.
  */
 function handoffExtras() {
+  // With audio loaded, its tempo is the chart's only when the recording is this chart's length.
   const hand = handMade(state.grid);
-  const grid = hand && duration() > 0
+  const sameRecording = !hasAudio() || Math.abs(duration() - chart().song.duration) <= 0.5;
+  const grid = hand && sameRecording && duration() > 0
     ? { bpm: Math.round(hand.bpm * 1e6) / 1e6, anchor: Math.round(barLineInside(hand) * 1e6) / 1e6 } : null;
   const source = state.sourcePath && state.sourceSha256 ? { path: state.sourcePath, sha256: state.sourceSha256 } : null;
   return { grid, source };
@@ -2083,7 +2107,8 @@ async function openDraftInLiveglow() {
   $('draft-copy').disabled = true;
   const current = () => attempt === draftAttempt && snapshot === chart() && $('draft-dialog').open;
   try {
-    const result = await E.copyLocalDraft(snapshot, text => navigator.clipboard.writeText(text), handoffExtras());
+    const extras = handoffExtras();
+    const result = await E.copyLocalDraft(snapshot, text => navigator.clipboard.writeText(text), extras);
     if (!current()) return;
     if (result.errors) {
       $('draft-result').textContent = '请先修正应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
@@ -2092,7 +2117,9 @@ async function openDraftInLiveglow() {
     const link = $('draft-launch');
     link.href = result.url;
     link.hidden = false;
-    $('draft-result').textContent = '已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。';
+    const dropped = extras.source && !result.url.includes('&path=');
+    $('draft-result').textContent = '已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。' +
+      (dropped ? '社区原文件的路径太长，这次没有带上原文件信息。' : '');
     link.click();
   } catch {
     if (current()) $('draft-result').textContent = '浏览器未能完成剪贴板交接，草稿仍保存在此编辑器。可以允许本站写入剪贴板后重试，或关闭后点“保存到本机”备份。';
@@ -2679,8 +2706,11 @@ function wire() {
   document.addEventListener('paste', event => {
     if (!state.ed || typingTarget(event.target) || document.querySelector('dialog[open]') || !event.clipboardData) return;
     const text = event.clipboardData.getData('text/plain');
-    // Only text that names the cheer format is taken as a file; anything else pastes as usual.
-    if (!/^\s*\{/.test(text) || !text.includes('"liveglow-cheer"')) return;
+    // Only a JSON object whose format is the cheer format is taken as a file; anything else pastes as usual.
+    if (text.length > cheer.MAX_BYTES || !/^\s*\{/.test(text)) return;
+    let format;
+    try { format = JSON.parse(text).format; } catch { return; }
+    if (format !== cheer.FORMAT) return;
     event.preventDefault();
     const message = receivePastedText(text);
     if (message) status(message, true);

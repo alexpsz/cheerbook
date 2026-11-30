@@ -87,6 +87,24 @@ test('a chart nested past the engine\'s stack is refused, not thrown', async () 
   assert.equal((await H.encode({ chart: { format: 'liveglow-cheer', version: 1, deep } })).ok, false);
 });
 
+test('inflating stops feeding input once the output is over the limit', async () => {
+  // Node's own DecompressionStream does not pass back-pressure to its writer (browsers' streams do),
+  // so the feeding is checked against a standard TransformStream standing in for one: every input
+  // byte "inflates" to 1 KiB, a bomb spread over 64 pieces of 1 KiB.
+  const OriginalStream = globalThis.DecompressionStream;
+  let taken = 0;
+  globalThis.DecompressionStream = class extends TransformStream {
+    constructor() {
+      super({ transform(chunk, controller) { taken += chunk.length; controller.enqueue(new Uint8Array(chunk.length * 1024)); } });
+    }
+  };
+  try {
+    const result = await H.decode('v1.' + H.toBase64URL(new Uint8Array(64 * 1024).fill(7)));
+    assert.equal(result.reason, 'tooLarge');
+  } finally { globalThis.DecompressionStream = OriginalStream; }
+  assert.ok(taken <= 2 * 1024, `fed ${taken} of ${64 * 1024} bytes`);
+});
+
 test('the address forms the editor reads', () => {
   assert.deepEqual(H.fromHash('#draft=v1.abc'), { kind: 'draft', payload: 'v1.abc' });
   assert.deepEqual(H.fromHash('#paste'), { kind: 'paste' });

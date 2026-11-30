@@ -9,7 +9,7 @@ import { h, clear, formatTime, formatClock, debounce, download, storage, typingT
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
 
-const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD } = lib;
+const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N } = lib;
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -1017,6 +1017,48 @@ function placeAt(kind, start, end, { member = null, echo = false } = {}) {
   changed();
 }
 
+/** Notes offered with one click in "这一条": things the audience does without shouting. */
+const QUICK_NOTES = ['ケチャ', 'クラップ', 'ジャンプ', '振りコピ', '举灯'];
+
+/** The member a name call on this lyric line is for, and whether the line's own singer said so. */
+function singerOf(row) {
+  const offset = chart().offset || 0;
+  const sung = N.singer(chart(), row.start + offset, row.end + offset);
+  return { member: sung ?? state.member ?? chart().members[0].id, sung: sung !== null };
+}
+
+/**
+ * A member's name shouted on a lyric line (lib/namecall.js): once after the line, or four times
+ * over the stretch that starts with it. The member is the one marked as singing the line, else
+ * the current one; the text is written out, so it can be corrected in "这一条" like any call.
+ */
+function nameCall(pattern, row) {
+  if (!chart().members.length) { status('请先在右侧“成员”栏添加成员，名字用现场喊的叫法（如“レノン”）。', true); return; }
+  const { member, sung } = singerOf(row);
+  // Once: from where the line is sung to, which the lyrics may only estimate; a row runs on to the next line.
+  const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
+  const position = pattern === 'once' ? (line ? line.end : row.end) : row.start;
+  const result = position < duration() ? N.place(chart(), { member, pattern, position, grid: state.grid, spans: spans() }) : { index: null, reason: 'room' };
+  if (result.index === null) {
+    status(result.reason === 'long' ? '这位成员的名字太长，放不进一条 Call（上限 60 字）。可以加一条 Call 自己写。'
+      : result.reason === 'full' ? '这份应援已经有 2000 条，不能再加了。' : '这里放不下：不在歌曲范围内。', true);
+    return;
+  }
+  state.ed.apply(result.chart);
+  state.selected = result.index;
+  state.fresh = result.index;
+  state.adding = null;
+  const event = chart().events[result.index];
+  const name = chart().members.find(item => item.id === member).name;
+  const who = sung ? `按这一句标的演唱成员（${name}）` : `这一句没有标演唱，用了${state.member === member ? '当前成员' : '第一位成员'}（${name}）`;
+  // Sung lines that follow one another without a rest leave no room after the line: the call is put there all the same.
+  const from = playbackTime(event.start), to = playbackTime(event.end);
+  const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，先按 ${Math.round(to - from)} 秒放，请调整结束时间。`)
+    : spans().some(span => span.start < to - 1e-6 && span.end > from + 1e-6) ? '下一句紧接着唱，这条和它重叠了，请按实际调整时间。' : '';
+  status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true);
+  changed();
+}
+
 /** What can be put on a lyric line or on a stretch nobody sings, without playing through it. */
 function rowActions(row) {
   const start = row.start, end = row.end;
@@ -1026,6 +1068,8 @@ function rowActions(row) {
     act('标跟唱', () => placeAt('call', start, end, { echo: true })),
     act('句前 Call', () => placeAt('call', Math.max(0, start - 1), start)),
     act('句后 Call', () => placeAt('call', end, end + 1)),
+    act('喊名字', () => nameCall('once', row)),
+    act('名字 4 連', () => nameCall('four', row)),
     act('加提示', () => placeAt('note', start, start + 1)),
   ];
   return [
@@ -1420,6 +1464,9 @@ function renderSelected() {
   clear(box);
   const event = state.selected !== null ? chart().events[state.selected] : null;
   panel.hidden = !event;
+  // Whom a name call was for before its members are changed here: the one member this event last had while selected.
+  if (event && (event.members || []).length === 1) state.nameOwner = { index: state.selected, member: event.members[0] };
+  else if (!event || !state.nameOwner || state.nameOwner.index !== state.selected) state.nameOwner = null;
   if (!event) return;
   const index = state.selected;
   const update = (patch, { coalescing = null, keepPanel = false } = {}) => {
@@ -1453,7 +1500,14 @@ function renderSelected() {
       const set = new Set(chart().events[index].members || []);
       if (e.target.checked) set.add(member.id); else set.delete(member.id);
       const ordered = chart().members.map(m => m.id).filter(id => set.has(id));
-      update({ members: ordered.length ? ordered : undefined });
+      const patch = { members: ordered.length ? ordered : undefined };
+      // A name call (lib/namecall.js) handed from the one member it was for to one other member
+      // shouts that member's name (`retarget` says when, and leaves any other call alone). Ticking
+      // a second member and unticking it again changes nothing. The words keep their times.
+      const from = state.nameOwner && state.nameOwner.index === index ? state.nameOwner.member : null;
+      const text = ordered.length === 1 ? N.retarget(chart(), index, from, ordered[0]) : null;
+      if (text) { patch.text = text; patch.readings = undefined; }
+      update(patch);
     } }), h('span', { class: 'swatch', style: { '--member': member.color } }), member.name)));
   // Times here are playback times, as on the timeline; the file stores them plus the offset.
   const time = (field, label) => h('span', { class: 'nudge' }, h('span', { class: 'meta' }, label),
@@ -1461,9 +1515,12 @@ function renderSelected() {
     h('input', { type: 'number', step: '0.05', min: '0', dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, style: { width: '6.5em' },
       onchange: e => { const value = Number(e.target.value); if (Number.isFinite(value)) update({ [field]: Math.round((value + (chart().offset || 0)) * 1000) / 1000 }); } }),
     h('button', { type: 'button', dataset: { focus: field + ':+' }, 'aria-label': `${label}推后 0.05 秒`, onclick: () => { state.ed.nudge(index, { [field]: 0.05 }); changed(); } }, '+'));
+  // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
+  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': '常用提示，点一个填入文字' }, QUICK_NOTES.map(text =>
+    h('button', { type: 'button', dataset: { focus: 'quick:' + text }, onclick: () => update({ text }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
     h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, '种类'), kindSelect), name),
-    textField, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
+    textField, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
     h('div', { class: 'row2' }, time('start', '开始'), time('end', '结束')),
     h('div', { class: 'row2' },
       h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),

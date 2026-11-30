@@ -43,7 +43,7 @@ test('adding a group skips members already in the chart and is one undo step', (
   assert.equal(plan.group, '≠ME');
   assert.equal(plan.skipped, 1, 'a name written without the space is the same member');
   assert.equal(plan.add.length, 10);
-  assert.equal(plan.add[0].name, 'きらりん', 'members are added under their call name');
+  assert.equal(plan.add[0].name, 'きらりん/きらり', 'members are added under their call name');
   const ids = editor.addMembers(plan.add);
   assert.deepEqual(ids.slice(0, 2), ['m2', 'm3']);
   assert.equal(editor.chart.members.length, 11);

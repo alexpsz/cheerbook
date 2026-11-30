@@ -86,6 +86,8 @@ const state = {
   video: null,
   // The video used with this cheer last time, offered again but never loaded by itself.
   videoOffer: null,
+  // The videos the cheer file carries are offered (listed, never loaded by themselves).
+  fileOffer: false,
   // Whether this cheer has been edited against a video that the page follows (YouTube).
   watched: false,
   // 逐词跟拍 in progress: `{ index, words, presses, grid, spans, expectedStart }` (playback times), or null.
@@ -275,6 +277,39 @@ function guessSong(name) {
 const VIDEOS_KEY = 'cheerbook.editor.videos.v1';
 const manual = () => (state.video && (state.video.mode === 'bilibili' || state.video.mode === 'external') ? state.video : null);
 const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibili');
+
+// The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
+// Written into the file only when the maker asks ("写入这份应援"); pasting and adjusting stay in this browser.
+const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
+const VIDEO_KINDS = { mv: 'MV', audio: '音频', performance: '表演版', live: '现场', other: '其他视频' };
+/** Where the song's 0 s is in the video now loaded (null while there is none to say). */
+function songStartOf(video) {
+  if (!video || !video.link) return null;
+  if (video.mode === 'youtube') return video.loading ? null : video.marked ? transport.videoOffset : 0;
+  return video.mode === 'bilibili' ? video.songStart ?? video.start ?? 0 : null;
+}
+const describeStart = start => (start < 0 ? `视频从歌曲的 ${formatTime(-start)} 开始` : `歌曲起点在视频的 ${formatTime(start)}`);
+function describeFileVideo(entry) {
+  const link = VD.linkFromFile(entry);
+  const site = platformName(link) + (link.platform === 'bilibili' && link.page > 1 ? ` P${link.page}` : '');
+  return [site, VIDEO_KINDS[entry.kind], describeStart(VD.fileStart(entry))].filter(Boolean).join(' · ');
+}
+/** Loads one of the file's videos at the file's start. */
+function loadFileVideo(entry) {
+  const link = VD.linkFromFile(entry);
+  if (!link) return;
+  const start = VD.fileStart(entry);
+  if (link.platform === 'youtube') loadVideo(link, { offset: start, marked: start !== 0 });
+  else loadVideo(link, { start: start > 0 ? Math.floor(start) : null, songStart: start });
+}
+/** Forgets the video this browser remembers for the cheer, so the file's own are offered again. */
+function forgetVideo() {
+  const key = chartKey();
+  if (!key) return;
+  const all = videoHistory();
+  delete all[key];
+  storage.set(VIDEOS_KEY, all);
+}
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
 function chartKey() {
   const song = chart().song;
@@ -286,7 +321,13 @@ function rememberVideo() {
   // Not while it is still loading: the start it will have is not in place yet.
   if (!key || !video || !video.link || video.mode === 'failed' || video.loading) return;
   const all = videoHistory();
-  all[key] = { link: video.link, offset: video.mode === 'youtube' ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null, at: Date.now() };
+  // `custom`: the listener's own choice (another video, or another start than the file's), which then
+  // comes before the file's videos next time; a video used as the file has it is not.
+  const songStart = songStartOf(video);
+  all[key] = {
+    link: video.link, offset: video.mode === 'youtube' ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null,
+    ...(video.mode === 'bilibili' ? { songStart } : {}), custom: !VD.matchesFile(video.link, songStart ?? 0, fileVideos()), at: Date.now(),
+  };
   storage.set(VIDEOS_KEY, Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)));
 }
 
@@ -305,11 +346,16 @@ function offerVideo() {
   const saved = key ? videoHistory()[key] || null : null;
   // What was stored is checked again as if it had just been pasted.
   const link = saved && saved.link && VD.videoWatchURL(saved.link) ? saved.link : null;
-  state.videoOffer = link && !state.video ? {
+  // The listener's own choice comes before the file's videos; otherwise the file's are offered.
+  const files = fileVideos();
+  const own = link && (!files.length || VD.isCustomRecord(saved, files));
+  state.videoOffer = own && !state.video ? {
     link, marked: saved.marked === true,
-    offset: Number.isFinite(saved.offset) && saved.offset > 0 ? saved.offset : 0,
+    offset: Number.isFinite(saved.offset) ? saved.offset : 0,
     start: Number.isInteger(saved.start) && saved.start > 0 ? saved.start : null,
+    songStart: Number.isFinite(saved.songStart) ? saved.songStart : null,
   } : null;
+  state.fileOffer = !state.video && !state.videoOffer && files.length > 0;
   renderVideoOffer();
 }
 
@@ -318,6 +364,23 @@ function renderVideoOffer() {
   $('video-offer').hidden = !offer;
   if (offer) $('video-offer-text').textContent = `上次用的是一个 ${platformName(offer.link)} 视频。为保护隐私，没有自动加载；点“加载视频”后会连接 ${platformName(offer.link)}。`;
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
+  $('video-offer-file').hidden = !(offer && fileVideos().length);
+  renderFileOffer();
+}
+
+/** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
+function renderFileOffer() {
+  const files = state.fileOffer && !state.video ? fileVideos() : [];
+  $('file-videos').hidden = !files.length;
+  if (!files.length) return;
+  $('file-videos-terms').hidden = !files.some(entry => entry.platform === 'youtube');
+  clear($('file-videos-list')).append(...files.map(entry => {
+    const link = VD.linkFromFile(entry);
+    return h('li', {},
+      h('span', {}, describeFileVideo(entry)),
+      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer' }, `去 ${platformName(link)} 打开`),
+      h('button', { type: 'button', onclick: () => loadFileVideo(entry) }, '加载视频'));
+  }));
 }
 
 function openVideoDialog() {
@@ -389,9 +452,10 @@ function loadFromDialog() {
  * Loads the video of a link that lib/video.js has read (never a string the visitor typed).
  * `start` is where Bilibili's player should open; `offset` and `marked` restore a YouTube start.
  */
-async function loadVideo(link, { start = null, offset = null, marked = false } = {}) {
+async function loadVideo(link, { start = null, offset = null, marked = false, songStart = null } = {}) {
   closeVideo({ quiet: true });
   state.videoOffer = null;
+  state.fileOffer = false;
   renderVideoOffer();
   if (hasAudio()) dropAudio({ quiet: true });
   if (link.platform === 'bilibili') {
@@ -402,12 +466,14 @@ async function loadVideo(link, { start = null, offset = null, marked = false } =
       src, title: 'Bilibili 视频', allow: 'fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true,
       sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation',
     }));
-    state.video = { mode: 'bilibili', link, start, phase: 'standby', nudge: 0 };
+    // `songStart`: where the song's 0 s is in the video, which a file may put before the video begins.
+    state.video = { mode: 'bilibili', link, start, songStart: Number.isFinite(songStart) ? songStart : start ?? 0, phase: 'standby', nudge: 0 };
     restAtStart();
     rememberVideo();
     syncSource();
     renderVideo();
-    status(transport.ready ? '已加载 Bilibili 视频。在视频里播放，歌一响就点“开始”。' : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true);
+    const midSong = state.video.songStart < 0 ? `这个视频从歌曲的 ${formatTime(-state.video.songStart)} 开始：视频一开始播放就点“开始”。` : '在视频里播放，歌一响就点“开始”。';
+    status(transport.ready ? `已加载 Bilibili 视频。${midSong}` : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true);
     return;
   }
   // `again` is what a retry needs, so a start marked earlier survives a failed load.
@@ -427,7 +493,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false } =
     // A start remembered for another upload of this length no longer fits: begin at the top.
     const stale = player.duration() > 0 && from >= player.duration();
     if (stale) from = 0;
-    video.marked = !stale && (marked || from > 0);
+    video.marked = !stale && (marked || from !== 0);
     // Before the video becomes the source, so filling in a length is not taken for editing against it.
     fillLengthFromVideo(player.duration() - from);
     transport.useVideo(player, from);
@@ -509,7 +575,8 @@ function manualStart() {
   if (!transport.ready) { status('还不知道这首歌多长：先在上方填“时长”，或在“歌词…”里在线查找。', true); return; }
   hand.phase = 'running';
   hand.nudge = 0;
-  transport.seek(0);
+  // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
+  transport.seek(hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0);
   transport.play();
   syncSource();
   renderVideo();
@@ -550,7 +617,8 @@ function markStart() {
 }
 function nudgeStart(delta) {
   if (transport.kind !== 'video') return;
-  transport.setVideoOffset(Math.max(0, Math.round((transport.videoOffset + delta) * 10) / 10));
+  // The start may go below 0 (the video begins after the song's 0 s); the source holds it in range.
+  transport.setVideoOffset(Math.round((transport.videoOffset + delta) * 10) / 10);
   afterOffset();
 }
 function unmarkStart() {
@@ -599,6 +667,7 @@ const VIDEO_FAILURES = {
 function renderVideo() {
   const video = state.video;
   $('video-panel').hidden = !video;
+  renderFileVideoRow();
   root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
   if (!video) return;
   const youtube = video.mode === 'youtube' && !video.loading, failed = video.mode === 'failed', hand = manual();
@@ -618,7 +687,7 @@ function renderVideo() {
   if (youtube) {
     for (const id of ['video-mark-hint', 'video-mark-start']) $(id).hidden = video.marked;
     for (const id of ['video-mark-at', 'video-mark-earlier', 'video-mark-later', 'video-mark-again']) $(id).hidden = !video.marked;
-    $('video-mark-at').textContent = `歌曲起点 ${formatTime(transport.videoOffset)}`;
+    $('video-mark-at').textContent = transport.videoOffset < 0 ? `视频从歌曲的 ${formatTime(-transport.videoOffset)} 开始` : `歌曲起点 ${formatTime(transport.videoOffset)}`;
     $('video-mark-end').hidden = false;
   }
   if (hand) {
@@ -630,6 +699,72 @@ function renderVideo() {
   }
   $('rate').disabled = !!hand;
   syncPlayLabel();
+}
+
+/** Whether the loaded video is written into the cheer file, and the buttons to write or remove it. */
+function renderFileVideoRow() {
+  const video = state.video, start = songStartOf(video);
+  const show = start !== null && !!video.link;
+  $('video-file-row').hidden = !show;
+  if (!show) return;
+  const files = fileVideos();
+  const written = VD.matchesFile(video.link, start, files);
+  const present = files.some(entry => VD.sameVideo(entry, video.link));
+  const writable = !!VD.fileEntry(video.link, start);
+  $('video-write').hidden = written;
+  $('video-write').disabled = !writable;
+  $('video-write').textContent = present ? '更新这份应援里的起点' : '写入这份应援';
+  $('video-unwrite').hidden = !present;
+  $('video-file-state').textContent = written ? `已写入这份应援（${describeStart(start)}），分享时随文件公开。`
+    : !writable ? 'av 号链接不能写入应援文件：请改贴这个视频带 BV 号的链接。'
+      : present ? `这份应援里记的起点不同；现在是${describeStart(start)}，只存在这个浏览器里。`
+        : '视频和对时只存在这个浏览器里；写入后会随应援文件分享。';
+}
+
+/** "写入这份应援": the loaded video and its start go into the file, as one step that can be undone. */
+function writeVideo() {
+  const video = state.video, start = songStartOf(video);
+  const entry = start === null ? null : VD.fileEntry(video.link, start);
+  if (!entry) return;
+  const next = VD.withFileVideo(chart().videos, entry);
+  if (!next) { status(`一份应援最多附带 ${VD.MAX_FILE_VIDEOS} 个视频。先在“分享 / 投稿”里移除一个。`, true); return; }
+  state.ed.edit(draft => { draft.videos = next.videos; });
+  changed();
+  rememberVideo();
+  renderFileVideoRow();
+  status(`${next.replaced ? '已更新' : '已写入'}这份应援：${platformName(video.link)} 视频，${describeStart(start)}。分享或投稿时会随文件公开；可以撤销。`, true);
+}
+
+/** Removes the file's entry for a video (the loaded one, or one listed when sharing); one step that can be undone. */
+function removeFileVideo(target) {
+  const list = (chart().videos || []).filter(entry => !VD.sameVideo(entry, target));
+  if (list.length === (chart().videos || []).length) return;
+  state.ed.edit(draft => { if (list.length) draft.videos = list; else delete draft.videos; });
+  changed();
+  if (state.video && state.video.link) rememberVideo();
+  renderFileVideoRow();
+  status('已从这份应援移除这个视频；可以撤销。', true);
+}
+
+/** The share dialog lists the videos that go out with the file, with their kind and a way to remove each. */
+function renderShareVideos() {
+  const files = fileVideos();
+  $('share-videos').hidden = !files.length && !(state.video && state.video.link);
+  clear($('share-videos-list')).append(...(files.length ? files.map(entry => {
+    const kind = h('select', { 'aria-label': '视频类型' },
+      h('option', { value: '' }, '类型未标明'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
+    kind.value = entry.kind || '';
+    kind.addEventListener('change', () => {
+      state.ed.edit(draft => {
+        const target = (draft.videos || []).find(video => VD.sameVideo(video, entry));
+        if (!target) return;
+        if (kind.value) target.kind = kind.value; else delete target.kind;
+      });
+      changed();
+    });
+    return h('li', {}, h('span', {}, describeFileVideo(entry)), kind,
+      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShareVideos(); } }, '移除'));
+  }) : [h('li', { class: 'meta' }, '没有。加载视频并对好时后，可以在视频旁点“写入这份应援”。')]));
 }
 
 /** Leaves the audio file for the silent clock ("切回无声"), or clears a file that would not load. */
@@ -955,7 +1090,8 @@ function frame(force = false, { reposition = true } = {}) {
   const pos = position();
   $('clock').textContent = `${formatTime(pos)} / ${formatClock(duration())}`;
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
-  renderBand(pos);
+  // Before the song starts in a video its time is negative: cheers at 0 s wait, the countdown runs.
+  renderBand(transport.kind === 'video' ? transport.songTime() : pos);
   renderBeatDot(pos);
   click.tick(pos);
   syncFocus(pos, { force, reposition });
@@ -2236,6 +2372,7 @@ function shareTarget(prepared) {
 }
 
 function renderShare() {
+  renderShareVideos();
   $('share-unheard').hidden = !unheard();
   $('share-unheard-text').textContent = state.watched
     ? '对着视频制作时，时间只匹配这个视频里的版本（尤其是现场录像）。建议在制作说明里写明版本或场次。'
@@ -2641,6 +2778,7 @@ function renderAll({ panel = true } = {}) {
   renderLibrary();
   $('undo').disabled = !state.ed.canUndo;
   $('redo').disabled = !state.ed.canRedo;
+  renderFileVideoRow();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2684,8 +2822,12 @@ function wire() {
   $('video-link').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); loadFromDialog(); } });
   $('video-load').addEventListener('click', loadFromDialog);
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
-  $('video-offer-load').addEventListener('click', () => { const offer = state.videoOffer; if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start }); });
+  $('video-offer-load').addEventListener('click', () => { const offer = state.videoOffer; if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart }); });
   $('video-offer-skip').addEventListener('click', () => { state.videoOffer = null; renderVideoOffer(); });
+  $('video-offer-file').addEventListener('click', () => { forgetVideo(); state.videoOffer = null; state.fileOffer = true; renderVideoOffer(); });
+  $('file-videos-skip').addEventListener('click', () => { state.fileOffer = false; renderVideoOffer(); });
+  $('video-write').addEventListener('click', writeVideo);
+  $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
   $('video-close').addEventListener('click', () => closeVideo());
   $('video-change').addEventListener('click', openVideoDialog);
   $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
@@ -2813,6 +2955,7 @@ function wire() {
     state.notice = null;
     closeVideo({ quiet: true });
     state.videoOffer = null;
+    state.fileOffer = false;
     renderVideoOffer();
     useChart(newChart({ title: chart().song.title, artist: chart().song.artist, duration: duration() }));
     $('more-dialog').close();

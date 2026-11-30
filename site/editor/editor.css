@@ -269,6 +269,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .ed-welcome .steps { padding-left: 1.2em; }
 .ed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ed-notice p { margin: 0; flex: 1 1 16em; }
+/* The videos a cheer file carries, listed before anything is loaded, and in the share dialog. */
+.file-videos { list-style: none; margin: 0; padding: 0; flex: 1 1 100%; display: grid; gap: 6px; }
+.file-videos li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.file-videos li > span:first-child { flex: 1 1 14em; }
 .transport .source { font-size: 0.8rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
 .transport .source-switch { padding: 2px 8px; font-size: 0.85rem; }
 .transport .metronome { align-items: center; font-size: 0.9rem; }

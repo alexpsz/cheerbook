@@ -184,6 +184,8 @@ test('a remembered video comes before the file’s only when the listener chose 
   assert.equal(V.isCustomRecord({ link: youtube, offset: 2, marked: true, custom: true }, file), true);
   assert.equal(V.isCustomRecord(null, file), false);
   assert.equal(V.recordStart({ link: youtube, offset: -3, marked: true }), -3);
+  assert.equal(V.recordStart({ link: bilibili, start: 0, songStart: -4.5 }), -4.5);
+  assert.equal(V.recordStart({ link: bilibili, start: 30 }), 30);
   assert.equal(V.matchesFile(youtube, 2.0004, file), true);
   assert.equal(V.matchesFile(youtube, 2.001, file), false);
 });

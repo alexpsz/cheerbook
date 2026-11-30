@@ -136,12 +136,15 @@ test('entries added on 2026-11-30 are only later choices, and a 2-bar interlude 
   // A 2-bar gap had nothing before; now it is offered the double-time ジャパニーズMIX — as the
   // place it suits in an interlude, and as the only run that fits elsewhere.
   for (const kind of ['interlude', 'intro', 'chorusLead', 'outro']) {
-    assert.deepEqual(suggest.candidates(2, kind, true, library).map(ids), [['japanese-double']], kind);
+    for (const bars of [2, 3]) assert.deepEqual(suggest.candidates(bars, kind, true, library).map(ids), [['japanese-double']], `${kind} ${bars}`);
   }
   assert.deepEqual(suggest.candidates(1, 'interlude', true, library), []);
   // The traditional opening, the filler, 銀河口上 and the calls are never offered on their own.
   const offered = new Set(['intro', 'interlude', 'chorusLead', 'outro'].flatMap(kind =>
     [2, 4, 8, 12, 16].flatMap(bars => suggest.candidates(bars, kind, true, library).flatMap(ids))));
+  const added = ['standard-yossha', 'hiroba', 'japanese-double', 'faibo-waipa', 'koizora', 'oing', 'name-call', 'cheruga', 'ginga',
+    'uryaoi', 'yettaiga', 'fuwafuwa', 'chozetsu-kawaii', 'oremo', 'haiseno-oi'];
+  assert.deepEqual(suggest.libraryEntries(library).map(mix => mix.id).filter(id => added.includes(id)).sort(), [...added].sort());   // All of them load.
   for (const id of ['standard-yossha', 'faibo-waipa', 'oing', 'name-call', 'ginga', 'uryaoi', 'yettaiga', 'fuwafuwa', 'chozetsu-kawaii', 'oremo', 'haiseno-oi']) assert.ok(!offered.has(id), id);
 });
 

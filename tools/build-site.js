@@ -66,6 +66,14 @@ ${body}
 `;
 }
 
+// A file with videos says so in words — which sites, never an id or a link — and that the
+// videos are the contributor's own choice; nothing is fetched from those sites for the page.
+const VIDEO_SITES = { youtube: 'YouTube', bilibili: 'Bilibili' };
+function videoMark(entry) {
+  const sites = (entry.videoPlatforms || []).map(platform => VIDEO_SITES[platform]).filter(Boolean);
+  return sites.length ? ` · 带对时视频（${sites.join('、')}，由投稿者提供，未经核对）` : '';
+}
+
 function licenseLabel(entry) {
   if (entry.license) return LICENSE_NAMES[entry.license] || entry.license;
   return '按原作者同意的条件（见投稿说明）';
@@ -91,7 +99,7 @@ ${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${use
 ${[...artist.songs.values()].map(song => {
     const search = plainUserText([artist.name, song.title, ...song.files.flatMap(entry => entry.authors)].join(' '));
     return `<li class="song card" data-search="${escapeHTML(search)}"><h4>${userText(song.title)}</h4><ul class="files">
-${song.files.map(entry => `<li><span>${userText(entry.authors.join('、'))}</span><span class="meta">${escapeHTML(PERMISSIONS[entry.permission] || entry.permission)} · ${escapeHTML(licenseLabel(entry))} · ${entry.events} 处标记 · 时长 ${clock(entry.song.duration)}${entry.note ? ` · 说明：${userText(entry.note)}` : ''}</span><span class="actions"><a href="/editor/?cheer=${encodeURIComponent(href(entry.path))}">在网页中播放</a><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></span></li>`).join('\n')}
+${song.files.map(entry => `<li><span>${userText(entry.authors.join('、'))}</span><span class="meta">${escapeHTML(PERMISSIONS[entry.permission] || entry.permission)} · ${escapeHTML(licenseLabel(entry))} · ${entry.events} 处标记 · 时长 ${clock(entry.song.duration)}${videoMark(entry)}${entry.note ? ` · 说明：${userText(entry.note)}` : ''}</span><span class="actions"><a href="/editor/?cheer=${encodeURIComponent(href(entry.path))}">在网页中播放</a><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></span></li>`).join('\n')}
 </ul></li>`;
   }).join('\n')}
 </ul></div>`).join('\n')}`;
@@ -194,7 +202,7 @@ function privacyPage() {
 <ul>
 <li>你选择的音频只在浏览器里播放和分析节拍，不会上传。</li>
 <li>你加载的歌词只用来对时间和显示，不会上传，也不会写进应援文件。</li>
-<li>草稿、显示设置，以及你贴过的视频链接和对时位置，保存在这个浏览器的本地存储里。想清掉，在浏览器里清除本站的数据即可。</li>
+<li>草稿、显示设置，以及你贴过的视频链接和对时位置，保存在这个浏览器的本地存储里。想清掉，在浏览器里清除本站的数据即可。只有你点了“写入这份应援”，视频的平台、编号和歌曲起点才会写进应援文件。</li>
 <li>从映场带到制作页的草稿放在网址的“#”之后，浏览器不会把这部分内容发送给本站服务器；页面读取后会立即从地址栏清除，但浏览器的浏览历史仍可能记下完整网址（开启历史同步时也会随之同步）。草稿过大时，映场会改为复制到剪贴板，由你手动粘贴进来，网页不会主动读取剪贴板。</li>
 </ul></section>
 <section aria-labelledby="privacy-third"><h2 id="privacy-third">会连接的其他服务</h2>
@@ -205,9 +213,10 @@ function privacyPage() {
 <li><strong>YouTube</strong>：在制作页贴了 YouTube 链接并点“加载视频”之后，才会加载 YouTube 的播放器。这一功能通过 YouTube API 服务（YouTube IFrame Player API）实现：使用它即表示你同意受 <a href="https://www.youtube.com/t/terms">YouTube 服务条款</a>约束；YouTube 如何处理你的信息，见 <a href="http://www.google.com/policies/privacy">Google 隐私权政策</a>。CheerBook 只从播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 YouTube 账号信息或观看记录，也不会把你的应援内容发给 YouTube。YouTube 的播放器可能在你的设备上存取 Cookie 或类似技术。</li>
 <li><strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。CheerBook 读不到它的任何播放信息，也不向它发送应援内容。</li>
 </ul>
+<p>打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。</p>
 <p>网站由 Cloudflare 托管，托管方会像任何网站的服务器一样处理访问请求。</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">投稿后公开的</h2>
-<p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
+<p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
 <p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
   return layout({ title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩。', current: '', body, scripts: [] });

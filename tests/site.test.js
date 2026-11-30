@@ -75,6 +75,21 @@ test('the home page escapes the production note on its own cheer entry', () => {
   assert.ok(!home.includes(withNote.credits.note));
 });
 
+test('an entry with videos is marked in words, with no id, link or request to the video sites', () => {
+  const song = { title: '合成曲目', artist: '合成组合', duration: 180 };
+  const withVideos = chart(song, '甲');
+  withVideos.videos = [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }];
+  const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': withVideos, 'cheers/合成组合/合成曲目/b.cheer.json': chart({ ...song, duration: 181 }, '乙') });
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.match(home, /<bdi>甲<\/bdi><\/span><span class="meta">[^<]* · 带对时视频（Bilibili、YouTube，由投稿者提供，未经核对）<\/span>/);
+  assert.equal(home.split('带对时视频').length - 1, 1);
+  for (const text of ['Synth0Video', 'BV1Fa4y1z7Qx', 'youtube.com', 'bilibili.com']) assert.ok(!home.includes(text), text);
+  const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));
+  assert.deepEqual(index.cheers.map(entry => entry.videoPlatforms ?? null), [['bilibili', 'youtube'], null]);
+});
+
 test('pages load only this site’s own script and style, with no inline code', () => {
   const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
   const out = path.join(root, '_site');

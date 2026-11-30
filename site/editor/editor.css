@@ -186,7 +186,14 @@
   .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]) { position: sticky; z-index: 1; }
   .editor .sticks > .stick[data-stick="note"] { right: 0; }
   .editor .sticks > .stick[data-stick="call"] { right: 92px; }
-  .editor .sticks > .stick[data-stick="mix"] { right: 184px; box-shadow: -10px 0 10px -4px var(--surface), inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+  .editor .sticks > .stick[data-stick="mix"] { right: 184px; }
+  /* A solid ring in the bar's colour around each pinned penlight fills the gaps between them, so a member
+     scrolling under the group never shows through; MIX's reaches further left and ends the scrolling row
+     with a clean edge. Recording keeps its rings, drawn inside that one. */
+  .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]) { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 0 4px var(--surface); }
+  .editor .sticks > .stick[data-stick="mix"] { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 0 4px var(--surface), -12px 0 0 4px var(--surface); }
+  .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]).down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--record), 0 0 0 6px var(--surface); }
+  .editor .sticks > .stick[data-stick="mix"].down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--record), 0 0 0 6px var(--surface), -12px 0 0 6px var(--surface); }
 }
 .editor .sticks-page { flex: none; width: 28px; padding: 0; font-size: 1.2rem; font-weight: 700; }
 #editor[data-sticks="collapsed"] .stick-row { display: none; }

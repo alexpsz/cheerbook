@@ -40,13 +40,15 @@
 .ed-toolbar { display: grid; gap: 6px; }
 /* One line: the song (a button that opens its fields), then the few actions used all the time. */
 .ed-topline { display: flex; align-items: center; gap: 8px 12px; min-width: 0; }
-.editor .song-summary { flex: 1 1 auto; min-width: 0; text-align: left; border-color: transparent; background: transparent; padding: 6px 10px; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .song-summary { flex: 0 1 auto; max-width: 48%; min-width: 0; text-align: left; border-color: transparent; background: transparent; padding: 6px 10px; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor .song-summary:hover:not(:disabled) { background-color: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; }
 .editor .song-summary[aria-expanded="true"] { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .ed-song[hidden] { display: none; }
 .ed-song input { min-width: 14em; }
-.ed-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex: none; }
+.ed-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex: none; margin-left: auto; }
+/* Messages share the toolbar's line, cut short when long (the whole text on hover, and read out). */
+.ed-topline .ed-status { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; }
 .editor button.icon { width: 36px; padding: 6px 0; font-size: 1.1rem; line-height: 1.2; }
 /* "更多": a menu under its button (a popover in the top layer; app.js places it). */
 .menu { margin: 0; inset: auto; position: fixed; min-width: 13em; max-height: calc(100vh - 80px); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); box-shadow: var(--shadow-sheet); }
@@ -141,12 +143,17 @@
 
 /* The playing and tapping bar: one layer of material over the lyrics (Liveglow's glassEffect), solid
    where the material cannot be drawn or transparency is reduced. */
-/* In the page's flow (the last row of the workbench), never floating over the player. */
-.ed-dock { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+/* In the page's flow (the last row of the workbench), never floating over the player; kept low: the
+   band and the controls one line each, the penlights one row (or folded away). */
+.ed-dock { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 6px; }
+.beat-menu { min-width: 15em; }
+.beat-menu .grid-fix { display: grid; }
+.beat-menu .metronome { padding: 7px 12px; }
+.beat-menu .grid-fix button:not([hidden]) { display: block; }
 /* The band is a dark stage in both themes, as Liveglow's overlay is: member colours arrive lifted for
    a dark ground (legibleColor). Scoped to the dock so the MIX form's .mf-band preview keeps its look. */
 .band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 1.15rem; }
-.ed-dock .band { font-size: 1.25rem; background: var(--stage); color: var(--stage-text); border-radius: var(--radius); padding: 10px 16px; --muted: var(--stage-muted); --text: var(--stage-text); }
+.ed-dock .band { font-size: 1.1rem; min-height: 0; background: var(--stage); color: var(--stage-text); border-radius: var(--radius-sm); padding: 4px 14px; line-height: 1.5; --muted: var(--stage-muted); --text: var(--stage-text); }
 .band .item { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; row-gap: 2px; max-width: 100%; }
 .band .item::before { content: ""; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--member, var(--accent-fill)); flex: none; margin-right: 2px; }
 .band .item .w { white-space: nowrap; display: inline-grid; justify-items: center; color: var(--text); opacity: 0.7; }
@@ -158,7 +165,9 @@
 .band .next { color: var(--muted); font-size: 0.95rem; }
 .band .count { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-fill); }
 .band .idle { color: var(--muted); font-size: 0.95rem; }
-.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.editor .transport button { padding: 3px 12px; line-height: 1.5; }
+.editor .transport select { padding: 3px 8px; }
 .transport .clock { font-size: 0.9rem; font-variant-numeric: tabular-nums; min-width: 8.5em; }
 .transport input[type="range"] { flex: 1 1 240px; accent-color: var(--accent-fill); }
 .transport .play { min-width: 5.5em; }
@@ -166,11 +175,25 @@
 /* Penlights, as Liveglow draws them: the whole button filled with the member's colour (or the kind's),
    bold name, the key in the corner. The ink (white or near-black) comes from the colour's contrast
    (data-ink, set when rendering); the gradient is opaque so the lyrics never show through. */
-.sticks { display: flex; flex-wrap: wrap; gap: 8px; }
+/* One row that scrolls sideways; MIX, Call and 提示 stay at its right end (below), ‹ › page through it. */
+.sticks { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.sticks::-webkit-scrollbar { display: none; }
+.editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]) { min-width: 84px; max-width: 84px; padding-right: 24px; padding-left: 12px; }
+/* Pinned only where the row has room for members beside them (a phone's row would be all pinned). A
+   member scrolled into view (by Tab) stops clear of them. */
+@media (min-width: 701px) {
+  .sticks { scroll-padding-inline-end: 280px; }
+  .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]) { position: sticky; z-index: 1; }
+  .editor .sticks > .stick[data-stick="note"] { right: 0; }
+  .editor .sticks > .stick[data-stick="call"] { right: 92px; }
+  .editor .sticks > .stick[data-stick="mix"] { right: 184px; box-shadow: -10px 0 10px -4px var(--surface), inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+}
+.editor .sticks-page { flex: none; width: 28px; padding: 0; font-size: 1.2rem; font-weight: 700; }
+#editor[data-sticks="collapsed"] .stick-row { display: none; }
 .editor .stick {
   --fill: var(--member, var(--accent-fill)); --ink: #FFFFFF;
   position: relative; touch-action: none; user-select: none; -webkit-user-select: none;
-  flex: 0 0 auto; min-width: 96px; max-width: 160px; min-height: 56px; padding: 8px 28px 8px 14px; border: 0; border-radius: 16px;
+  flex: 0 0 auto; min-width: 96px; max-width: 160px; min-height: 48px; padding: 6px 28px 6px 14px; border: 0; border-radius: 16px;
   display: inline-grid; align-content: center; justify-items: start; color: var(--ink); font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em;
   background-color: var(--fill);
   background-image: linear-gradient(180deg, transparent, color-mix(in srgb, var(--fill) 80%, #000));
@@ -203,7 +226,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .share-outcome:empty { display: none; }
 .check { display: flex; gap: 8px; align-items: flex-start; }
 
-.editor[data-mode="watch"] .ed-tabs, .editor[data-mode="watch"] .ed-splitter, .editor[data-mode="watch"] .stick-row, .editor[data-mode="watch"] .word-tap, .editor[data-mode="watch"] .grid-fix, .editor[data-mode="watch"] .metronome, .editor[data-mode="watch"] .ed-actions > :is(#undo, #redo, #suggest, #open-share), .editor[data-mode="watch"] .tag-remove { display: none; }
+.editor[data-mode="watch"] .ed-tabs, .editor[data-mode="watch"] .ed-splitter, .editor[data-mode="watch"] .stick-row, .editor[data-mode="watch"] .word-tap, .editor[data-mode="watch"] .grid-fix, .editor[data-mode="watch"] .metronome, .editor[data-mode="watch"] :is(#beat-button, #sticks-toggle), .editor[data-mode="watch"] .ed-actions > :is(#undo, #redo, #suggest, #open-share), .editor[data-mode="watch"] .tag-remove { display: none; }
 .editor[data-mode="watch"] .row { grid-template-columns: 6px minmax(0, 1fr); padding: 10px 24px; border-left-color: transparent; }
 .editor[data-mode="watch"] .row .time, .editor[data-mode="watch"] .row .tags, .editor[data-mode="watch"] .row.gap { display: none; }
 .editor[data-mode="watch"] .row .text { font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.3; }
@@ -305,7 +328,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 /* A dialog is open, or a menu would lie over the player: it steps aside (the video is paused then). */
 .editor[data-modal="open"] .ed-video .video-frame { visibility: hidden; }
 /* The timing bar: its own rows under the player, outside it. "收起对时" gives its room to the player. */
-.video-timing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.video-timing { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ed-video { container-type: inline-size; }
 /* Its groups flow as one list, so a narrow column wraps them as tightly as it can. */
 .video-timing > .timing-row { display: contents; }
 .video-timing > .video-status, #video-file-state, #manual-nudge:not(:empty) { flex-basis: 100%; }
@@ -313,23 +337,18 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .ed-video .video-status { margin: 0; font-size: 0.9rem; }
 .timing-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .timing-row:empty, #video-manual-hint:empty { display: none; }
-.editor .timing-row button { padding: 4px 10px; font-size: 0.86rem; }
+.editor .timing-row button { padding: 4px 8px; font-size: 0.84rem; }
 .timing-row a { font-size: 0.86rem; }
 .start-label { font-size: 0.82rem; color: var(--muted); }
-.editor .start-value { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 5.4em; }
+/* In a column under about 460 px the label goes (still read out with the value) so the bar stays one line. */
+@container (max-width: 460px) { .video-timing .start-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+.editor .start-value { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 4.8em; }
 .editor .start-edit { width: 7em; font-variant-numeric: tabular-nums; padding: 4px 8px; }
 .editor[data-mode="watch"] #video-mark-end, .editor[data-mode="watch"] #video-file-row { display: none; }
-/* Explanations wait behind "?" (the notices before loading stay in the link dialog): opened in
-   the flow under the controls, never over the player. */
-.video-help { position: relative; }
-.video-help > summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-weight: 700; font-size: 0.85rem; }
-.video-help > summary::-webkit-details-marker { display: none; }
-.video-help > summary:hover { color: var(--text); }
-.video-help > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.video-help[open] { flex-basis: 100%; }
-.video-help[open] > summary { color: var(--text); border-color: var(--text); }
-.video-help-body { margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.85rem; color: var(--muted); display: grid; gap: 6px; }
-.video-help-body p { margin: 0; }
+/* Less frequent video actions and the explanations wait in "⋯": a menu that opens downward only. */
+.editor .video-more-button { width: 34px; padding: 4px 0; font-weight: 700; letter-spacing: 0.05em; }
+.video-menu { max-width: min(24em, calc(100vw - 16px)); }
+.menu-note { margin: 0; padding: 4px 12px; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
 .video-help-body [data-for] { display: none; }
 #video-panel[data-platform="youtube"] .video-help-body [data-for="youtube"] { display: block; }
 
@@ -343,8 +362,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .ed-splitter { display: none; }
 /* The panel: "这一条", "成员", "MIX" as tabs, the live check as one line at its foot. */
 .ed-tabs { display: flex; flex-direction: column; padding: 0; min-height: 0; overflow: hidden; }
-.tab-list { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--line); flex: none; }
-.editor .tab-list [role="tab"] { border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); padding: 8px 14px; font-weight: 600; position: relative; }
+.tab-list { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); flex: none; }
+.editor .tab-list [role="tab"] { border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); padding: 6px 14px; font-weight: 600; position: relative; }
 .editor .tab-list [role="tab"]:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 5%, transparent); }
 .editor .tab-list [role="tab"][aria-selected="true"] { color: var(--text); }
 .tab-list [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent-fill); }
@@ -352,7 +371,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .tab-empty { color: var(--muted); margin: 0; }
 #selected-panel:not([hidden]) + .tab-empty { display: none; }
 .issues-bar { flex: none; border-top: 1px solid var(--line); }
-.issues-bar > summary { cursor: pointer; padding: 8px 16px; font-size: 0.85rem; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+.issues-bar > summary { cursor: pointer; padding: 6px 16px; font-size: 0.85rem; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
 .issues-bar > summary::-webkit-details-marker { display: none; }
 .issues-bar > summary::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
 .issues-bar[data-state="warning"] > summary::before { background: var(--muted); }
@@ -375,58 +394,59 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 
 /* Narrow, or short: the page scrolls as before, the player first (kept in view while the page moves),
    then the lyrics in their own scrolling box (lyric following needs one), then the panel. */
-@media (max-width: 900px), (max-height: 559px) {
-  /* The work area's parts join the editor's own column, so the stuck player stays up to the page's end. */
-  .ed-work, .ed-left { display: contents; }
-  .ed-video { order: 1; position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
-  .ed-video .video-frame { width: min(100%, max(356px, calc(35vh * 16 / 9))); }
-  .ed-lyrics { order: 2; }
-  .ed-dock { order: 3; }
-  .ed-tabs { order: 4; }
-  .ed-tabs .tab-panels { overflow: visible; }
+/* The page scrolls (narrow, or a window too short for the workbench; app.js sizeVideo chooses): the work
+   area's parts join the editor's own column, so the stuck player stays up to the page's end. */
+#editor:not([data-layout="bench"]) :is(.ed-work, .ed-left) { display: contents; }
+#editor:not([data-layout="bench"]) .ed-video { order: 1; position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
+#editor:not([data-layout="bench"]) .ed-video .video-frame { width: min(100%, max(356px, calc(35vh * 16 / 9))); }
+#editor:not([data-layout="bench"]) .ed-lyrics { order: 2; }
+#editor:not([data-layout="bench"]) .ed-dock { order: 3; }
+#editor:not([data-layout="bench"]) .ed-tabs { order: 4; }
+#editor:not([data-layout="bench"]) .ed-tabs .tab-panels { overflow: visible; }
+/* Wide screens: the site's header and the page's padding give the editor what height they can. */
+@media (min-width: 901px) {
+  body:has(#editor) > header.site .wrap { min-height: 44px; }
+  body:has(#editor) .brand { font-size: 1rem; }
+  body:has(#editor) .brand img { width: 22px; height: 22px; }
+  body:has(#editor) > main { padding: 8px 0 10px; }
 }
 
-/* Wide and tall enough: a workbench. The page itself does not scroll; header, toolbar, the work area
-   (all the height left) and the bar. Should the content not fit after all, the page scrolls rather
-   than clip. The site's footer links are in "更多" meanwhile. */
-@media (min-width: 901px) and (min-height: 560px) {
-  body:has(#editor) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
-  body:has(#editor) > header.site { flex: none; }
-  body:has(#editor) > main { flex: 1 1 auto; min-height: 0; padding: 12px 0; display: flex; flex-direction: column; }
-  body:has(#editor) > main > .wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
-  body:has(#editor) > footer.site { display: none; }
-  #editor { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  #editor > * { flex: none; }
-  /* The row never gets shorter than the left column needs (player, timing bar, a usable panel): when the
-     window cannot give that, the page scrolls instead of anything being covered. */
-  #editor > .ed-work { flex: 1 1 auto; min-height: auto; grid-template-columns: minmax(380px, var(--left-share, 34%)) 14px minmax(0, 1fr); grid-template-rows: minmax(auto, 1fr); gap: 0; }
-  /* The two scrolling boxes ask only for their minimum (contain: size), not for their whole content. */
-  .ed-left > .ed-tabs { flex: 1 1 auto; min-height: 120px; contain: size; }
-  .ed-lyrics { height: auto; min-height: 220px; contain: size; }
-  #editor .ed-toolbar .ed-status:empty { display: none; }
-  .ed-splitter { display: block; cursor: col-resize; position: relative; touch-action: none; border-radius: 6px; }
-  .ed-splitter::before { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: 2px; background: var(--line-strong); }
-  .ed-splitter:hover::before, .ed-splitter:focus-visible::before { background: var(--accent-fill); }
-  .ed-splitter:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-  /* Watching: two large boxes, the player as wide as the height allows (app.js sizeVideo), no panel. */
-  #editor[data-mode="watch"] > .ed-work { grid-template-columns: minmax(0, var(--watch-left, 50%)) minmax(0, 1fr); column-gap: 16px; }
-  .editor[data-mode="watch"] .ed-left { justify-content: center; }
-  /* Beside a video the lyrics column is narrower: a size that keeps most lines on one line. */
-  .editor[data-mode="watch"][data-video="frame"] .row { padding: 8px 16px; }
-  .editor[data-mode="watch"][data-video="frame"] .row .text { font-size: clamp(1.2rem, 1.7vw, 1.6rem); }
-  .editor[data-mode="watch"] .ed-work:not(:has(#video-panel:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
-  .editor[data-mode="watch"] .ed-left:not(:has(#video-panel:not([hidden]))) { display: none; }
-}
-/* A short window: the bar and its band take less height, so the work area keeps enough. */
-@media (min-width: 901px) and (min-height: 560px) and (max-height: 820px) {
-  .ed-dock { padding: 8px 12px; gap: 6px; }
-  .ed-dock .band { font-size: 1.05rem; min-height: 2.4em; padding: 6px 14px; }
-  .editor .stick { min-height: 44px; }
-  .stick .k { top: 4px; }
-}
-@media (prefers-contrast: more) {
-  .video-help > summary { border-color: var(--text); color: var(--text); }
-}
+/* The workbench (app.js sizeVideo sets data-layout="bench" when the window can give the player, its timing
+   bar and a usable panel their room): the page itself does not scroll; header, toolbar, the work area (all
+   the height left) and the bar. The site's footer links are in "更多" meanwhile. */
+body:has(#editor[data-layout="bench"]) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+body:has(#editor[data-layout="bench"]) > header.site { flex: none; }
+body:has(#editor[data-layout="bench"]) > main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body:has(#editor[data-layout="bench"]) > main > .wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
+#editor[data-layout="bench"] { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#editor[data-layout="bench"] > * { flex: none; }
+/* The row never gets shorter than the left column needs: should it still not fit, the page scrolls
+   instead of anything being covered. */
+#editor[data-layout="bench"] > .ed-work { flex: 1 1 auto; min-height: auto; grid-template-columns: minmax(380px, var(--left-share, 34%)) 14px minmax(0, 1fr); grid-template-rows: minmax(auto, 1fr); gap: 0; }
+/* The two scrolling boxes ask only for their minimum (contain: size), not for their whole content. */
+#editor[data-layout="bench"] .ed-left > .ed-tabs { flex: 1 1 auto; min-height: 202px; contain: size; }
+#editor[data-layout="bench"] .ed-lyrics { height: auto; min-height: 220px; contain: size; }
+#editor .ed-toolbar .ed-status:empty { display: none; }
+#editor[data-layout="bench"] .ed-splitter { display: block; cursor: col-resize; position: relative; touch-action: none; border-radius: 6px; }
+#editor[data-layout="bench"] .ed-splitter::before { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: 2px; background: var(--line-strong); }
+#editor[data-layout="bench"] .ed-splitter:hover::before, #editor[data-layout="bench"] .ed-splitter:focus-visible::before { background: var(--accent-fill); }
+#editor[data-layout="bench"] .ed-splitter:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+/* Between the player and the panel, making with a video: the height they share, chosen by the maker. */
+.ed-vsplitter { display: none; }
+#editor[data-layout="bench"][data-mode="edit"][data-video="frame"] .ed-vsplitter { display: block; flex: none; height: 10px; margin: -6px 0; cursor: row-resize; position: relative; touch-action: none; border-radius: 6px; }
+#editor[data-layout="bench"] .ed-vsplitter::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; transform: translate(-50%, -50%); border-radius: 2px; background: var(--line-strong); }
+#editor[data-layout="bench"] .ed-vsplitter:hover::before, #editor[data-layout="bench"] .ed-vsplitter:focus-visible::before { background: var(--accent-fill); }
+#editor[data-layout="bench"] .ed-vsplitter:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+/* Watching: two large boxes, the player as wide as the height allows (app.js sizeVideo), no panel. */
+#editor[data-layout="bench"][data-mode="watch"] > .ed-work { grid-template-columns: minmax(0, var(--watch-left, 50%)) minmax(0, 1fr); column-gap: 16px; }
+#editor[data-layout="bench"][data-mode="watch"] .ed-left { justify-content: center; }
+#editor[data-layout="bench"][data-mode="watch"] .ed-splitter { display: none; }
+/* Beside a video the lyrics column is narrower: a size that keeps most lines on one line. */
+#editor[data-layout="bench"][data-mode="watch"][data-video="frame"] .row { padding: 8px 16px; }
+#editor[data-layout="bench"][data-mode="watch"][data-video="frame"] .row .text { font-size: clamp(1.2rem, 1.7vw, 1.6rem); }
+#editor[data-layout="bench"][data-mode="watch"] .ed-work:not(:has(#video-panel:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+#editor[data-layout="bench"][data-mode="watch"] .ed-left:not(:has(#video-panel:not([hidden]))) { display: none; }
 @media (forced-colors: active) {
   .tab-list [role="tab"][aria-selected="true"] { text-decoration: underline; }
   .editor .tag-remove { opacity: 1; border: 1px solid ButtonBorder; }

@@ -10,8 +10,8 @@ const VD = require('../lib/video.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../site/editor/videostart.js'), 'utf8');
 const context = {};
-vm.runInNewContext(source.replace(/export function /g, 'function ') + '\nthis.api = { parseSignedStart, formatSignedStart };', context);
-const { parseSignedStart, formatSignedStart } = context.api;
+vm.runInNewContext(source.replace(/export function /g, 'function ') + '\nthis.api = { parseSignedStart, formatSignedStart, startActions };', context);
+const { parseSignedStart, formatSignedStart, startActions } = context.api;
 // The page's songStartOf is exactly this, with the start the editor's time runs on (app.js).
 const songStartOf = (video, offset) => VD.loadedSongStart(video, offset);
 
@@ -96,4 +96,17 @@ test('a start as shown: tenths, with a minus only when it is below 0', () => {
   assert.equal(formatSignedStart(-1.2), '−0:01.2');
   assert.equal(formatSignedStart(-0.01), '0:00.0');
   assert.equal(parseSignedStart(formatSignedStart(-61.5)), -61.5);
+});
+
+test('"归零" only when the start is not 0; "恢复文件起点" only when the file gives another start', () => {
+  const plain = value => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(plain(startActions(0, null)), { zero: false, fileStart: false });
+  assert.deepEqual(plain(startActions(-0.2, null)), { zero: true, fileStart: false });
+  assert.deepEqual(plain(startActions(12.3, null)), { zero: true, fileStart: false });
+  // A file start of 12.345: offered from 0 and from a nudged start, not once it is the start in use.
+  assert.deepEqual(plain(startActions(0, 12.345)), { zero: false, fileStart: true });
+  assert.deepEqual(plain(startActions(12.245, 12.345)), { zero: true, fileStart: true });
+  assert.deepEqual(plain(startActions(12.345, 12.345)), { zero: true, fileStart: false });
+  // A file start of 0 is what "归零" already does.
+  assert.deepEqual(plain(startActions(3, 0)), { zero: true, fileStart: false });
 });

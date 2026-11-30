@@ -8,7 +8,7 @@ import { setupSubmission } from '/editor/submission.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
-import { parseSignedStart, formatSignedStart } from '/editor/videostart.js';
+import { parseSignedStart, formatSignedStart, startActions } from '/editor/videostart.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -119,6 +119,8 @@ const spans = () => (lyricLines().length ? S.spans(state.lyrics) : []);
 function status(text, flash = false) {
   const node = $('status');
   node.textContent = text;
+  // It sits in the toolbar's one line, cut short when long: the whole message on hover (and read out).
+  node.title = text;
   node.classList.toggle('flash', flash);
 }
 
@@ -692,6 +694,7 @@ function renderVideo() {
   const youtube = video.mode === 'youtube' && !video.loading, failed = video.mode === 'failed', hand = manual();
   $('video-panel').dataset.platform = video.mode;
   $('video-mark').hidden = !youtube;
+  $('video-mark-more').hidden = !youtube;
   $('video-manual').hidden = !hand;
   $('video-manual-note').hidden = video.mode !== 'bilibili';
   $('video-restart').hidden = video.mode !== 'bilibili';
@@ -710,11 +713,11 @@ function renderVideo() {
   $('video-status').classList.toggle('visually-hidden', youtube || (!!hand && hand.phase !== 'standby'));
   if (youtube) {
     // The start and its nudges are there as soon as the video is: no marking first.
-    const offset = transport.videoOffset, fromFile = fileStartFor(video);
+    const offset = transport.videoOffset, actions = startActions(offset, fileStartFor(video));
     $('video-mark-at').textContent = formatSignedStart(offset);
     $('video-mark-at').title = `${describeStart(offset)}，点按修改`;
-    $('video-zero').disabled = offset === 0;
-    $('video-file-start').hidden = fromFile === null || fromFile === 0 || Math.abs(fromFile - offset) < 0.05;
+    $('video-zero').disabled = !actions.zero;
+    $('video-file-start').hidden = !actions.fileStart;
   }
   if (hand) {
     const running = hand.phase === 'running';
@@ -868,40 +871,79 @@ function setMode(watching) {
   requestAnimationFrame(() => { sizeVideo(); frame(true); });
 }
 
-// The workbench (editor.css): on a wide, tall enough window the page does not scroll and the columns
-// share the height between the toolbar and the bar. A media query the stylesheet uses too.
-const WORKBENCH = matchMedia('(min-width: 901px) and (min-height: 560px)');
+// The workbench (editor.css, #editor[data-layout="bench"]): on a wide window that can give the player,
+// its timing bar and a usable panel their room, the page does not scroll and the columns share the
+// height between the toolbar and the bar. Otherwise the page scrolls as on a narrow screen.
+const WIDE = matchMedia('(min-width: 901px)');
 const SPLIT_KEY = 'cheerbook.editor.split.v1';
+const VIDEO_H_KEY = 'cheerbook.editor.video-height.v1';
+const STICKS_KEY = 'cheerbook.editor.sticks.v1';
+const PLAYER_MIN = 200;          // YouTube's terms: at least 200 by 200.
+const PANEL_CHROME = 82;         // The panel's tab row, its check line and borders (measured).
+const PANEL_LEAST = 160 + PANEL_CHROME, PANEL_WISH = 220 + PANEL_CHROME;
+const TIMING_ROW = 44;           // The timing bar, one line, with its gap.
 /**
- * The player is a plain 16:9 rectangle as large as fits, never under anything and never below 200 by
- * 200 (YouTube's terms). Making, it takes the left column's width but leaves the panel below some room;
- * watching, the left box is as wide as the player the height allows.
+ * The height the work area has between what is above it and the bar, in either layout alike (the
+ * header, the padding and the bar are the same in both), so the choice never flips by itself.
+ */
+function workRoom() {
+  let above = $('workarea').previousElementSibling;
+  while (above && !above.getClientRects().length) above = above.previousElementSibling;
+  const top = above ? above.getBoundingClientRect().bottom + window.scrollY : 0;
+  return window.innerHeight - top - 12 - document.querySelector('.ed-dock').offsetHeight - 12 - 10;
+}
+/**
+ * The layout, then the player: a plain 16:9 rectangle as large as fits, never under anything and never
+ * below 200 by 200. Making, the panel under it keeps at least about 160 px in view (220 where the
+ * window allows); watching, the left box is as wide as the player the height allows.
  */
 function sizeVideo() {
-  const work = $('workarea'), left = $('left-column'), panel = $('video-panel');
-  if (panel.hidden || root.dataset.video !== 'frame' || !WORKBENCH.matches) {
+  const work = $('workarea'), left = $('left-column');
+  const frame = !$('video-panel').hidden && root.dataset.video === 'frame';
+  const timing = frame && root.dataset.timing !== 'collapsed' ? TIMING_ROW : 0;
+  const room = workRoom();
+  const watching = root.dataset.mode === 'watch';
+  const need = watching ? Math.max(frame ? PLAYER_MIN + timing + 8 : 0, 220) : (frame ? PLAYER_MIN + timing + 10 : 0) + PANEL_LEAST;
+  const layout = WIDE.matches && room >= need ? 'bench' : 'page';
+  if (root.dataset.layout !== layout) root.dataset.layout = layout;
+  if (!frame || layout !== 'bench') {
     work.style.removeProperty('--watch-left');
     left.style.removeProperty('--video-w');
     return;
   }
-  const timing = $('video-timing').hidden || root.dataset.timing === 'collapsed' ? 0 : $('video-timing').offsetHeight + 8;
-  // The height the work area has in the window (its top to the bar, less the gaps), not its own height,
-  // which the player itself can stretch: sized from that, a too-large player would keep itself too large.
-  const dock = document.querySelector('.ed-dock');
-  const height = window.innerHeight - (work.getBoundingClientRect().top + window.scrollY) - dock.offsetHeight - 12 - 12;
-  if (root.dataset.mode === 'watch') {
-    const width = Math.max(356, Math.min(work.clientWidth * 0.62, (height - timing) * 16 / 9));
+  if (watching) {
+    const width = Math.max(356, Math.min(work.clientWidth * 0.62, (room - timing) * 16 / 9));
     work.style.setProperty('--watch-left', Math.floor(width) + 'px');
     left.style.removeProperty('--video-w');
     return;
   }
   work.style.removeProperty('--watch-left');
-  const column = left.clientWidth, room = height - timing - 12 - 200;
-  left.style.setProperty('--video-w', Math.floor(Math.min(column, Math.max(Math.min(column, 356), room * 16 / 9))) + 'px');
+  // The player takes what the panel's wish leaves, between 200 high and the column's width; or the
+  // height chosen with the divider under it, as long as the panel keeps 120 px. The bar as it is now (it
+  // may wrap in a narrow column); the choice of layout above keeps the fixed estimate.
+  const bar = timing ? Math.max(TIMING_ROW, $('video-timing').offsetHeight + 8) : 0;
+  const most = Math.max(PLAYER_MIN, room - bar - 10 - 8 - (120 + PANEL_CHROME));
+  const chosen = Number(storage.get(VIDEO_H_KEY));
+  const column = left.clientWidth;
+  const height = chosen > 0 ? Math.min(most, Math.max(PLAYER_MIN, chosen)) : Math.max(PLAYER_MIN, room - bar - 10 - PANEL_WISH);
+  const width = Math.floor(Math.min(column, Math.max(Math.min(column, 356), height * 16 / 9)));
+  left.style.setProperty('--video-w', width + 'px');
+  const shown = Math.max(PLAYER_MIN, Math.round((width * 9) / 16));
+  const split = $('vsplitter');
+  split.setAttribute('aria-valuemax', String(Math.max(PLAYER_MIN, Math.round(Math.min(most, (column * 9) / 16)))));
+  split.setAttribute('aria-valuenow', String(shown));
+  split.setAttribute('aria-valuetext', `视频高 ${shown} 像素`);
+  // The divider's share, once the width is known: never read out as less than the 380 px column.
+  const share = Number($('splitter').getAttribute('aria-valuenow'));
+  const least = Math.ceil((380 / work.clientWidth) * 100);
+  if (share < least && least <= 60) setSplit(least, { save: false });
 }
 /** The divider between the columns: dragged, or moved with the arrow keys; kept as a share of the width. */
 function setSplit(share, { save = true } = {}) {
-  const value = Math.min(60, Math.max(20, Math.round(share)));
+  // The left column is never narrower than 380 px (editor.css), so the share read out never says less.
+  const width = $('workarea').clientWidth;
+  const least = width > 0 ? Math.min(60, Math.max(20, Math.ceil((380 / width) * 100))) : 20;
+  const value = Math.min(60, Math.max(least, Math.round(share)));
   $('workarea').style.setProperty('--left-share', value + '%');
   const splitter = $('splitter');
   splitter.setAttribute('aria-valuenow', String(value));
@@ -3050,8 +3092,10 @@ function wire() {
   // Anything above the stage (the toolbar wrapping, a notice) changes the editor's own size too.
   // The player's size follows the work area, the left column and the timing bar.
   const sizing = new ResizeObserver(() => sizeVideo());
-  for (const node of [$('workarea'), $('left-column'), $('video-timing'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
-  WORKBENCH.addEventListener('change', () => sizeVideo());
+  // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
+  // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
+  for (const node of [root, $('workarea'), $('left-column'), $('video-timing'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
+  WIDE.addEventListener('change', () => sizeVideo());
   window.addEventListener('resize', () => sizeVideo());
   wireLayout();
   $('tap-tempo').addEventListener('click', tapTempo);
@@ -3180,16 +3224,58 @@ function wire() {
 // its frame is hidden, so nothing covers a player.
 function syncModal() {
   const dialog = [...document.querySelectorAll('dialog')].some(node => node.open);
-  const menu = $('more-menu'), frame = $('video-frame');
+  const frame = $('video-frame');
   let covers = false;
-  if (menu.matches(':popover-open') && !$('video-panel').hidden && frame.firstChild) {
-    const a = menu.getBoundingClientRect(), b = frame.getBoundingClientRect();
-    covers = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  if (!$('video-panel').hidden && frame.firstChild) {
+    const b = frame.getBoundingClientRect();
+    covers = [...document.querySelectorAll('.menu:popover-open')].some(menu => {
+      const a = menu.getBoundingClientRect();
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    });
   }
   const open = dialog || covers;
   root.dataset.modal = open ? 'open' : 'none';
   if (open && transport.kind === 'video' && !transport.paused) transport.pause();
   if (dialog) cancelWordTap();
+}
+
+/**
+ * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
+ * several times in a row), by Esc, a scroll or a resize. The video's "⋯" opens downward under the timing
+ * bar, so it never reaches up over the player; where the window ends first it scrolls inside. Should a
+ * menu still land on the player, the player is paused and hidden as under a dialog (syncModal).
+ */
+function wireMenu(menu, button, { up = () => false } = {}) {
+  // Placed before it is shown, so it never appears for a moment somewhere else. `up()`: the bar's menu in
+  // the workbench opens upward from the foot of the page, over the lyrics at the right and away from the
+  // player at the top left; in the scrolling layout (the player stuck at the top) it opens downward too.
+  menu.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open') return;
+    const at = button.getBoundingClientRect();
+    menu.style.right = Math.round(Math.max(8, document.documentElement.clientWidth - at.right)) + 'px';
+    if (up() && at.top > 160) {
+      menu.style.top = 'auto';
+      menu.style.bottom = Math.round(window.innerHeight - at.top + 6) + 'px';
+      menu.style.maxHeight = Math.round(at.top - 14) + 'px';
+      return;
+    }
+    const top = Math.round(at.bottom + 6);
+    menu.style.bottom = 'auto';
+    menu.style.top = top + 'px';
+    menu.style.maxHeight = Math.max(120, window.innerHeight - top - 8) + 'px';
+  });
+  menu.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+  menu.addEventListener('toggle', event => {
+    const open = event.newState === 'open';
+    button.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const first = [...menu.querySelectorAll(':is(button, a, input):not([hidden]):not(:disabled)')].find(node => node.checkVisibility());
+      if (first) first.focus();
+    }
+    syncModal();
+  });
+  // A choice closes it; tools used several times in a row (data-keep-open: tapping a tempo) leave it open.
+  menu.addEventListener('click', event => { const chosen = event.target.closest('button, a'); if (chosen && !chosen.hasAttribute('data-keep-open')) menu.hidePopover(); });
 }
 
 const TABS = ['selected', 'members', 'mix'];
@@ -3216,27 +3302,11 @@ function wireLayout() {
   $('song-done').addEventListener('click', () => showFields(false));
   fields.addEventListener('keydown', event => { if (event.key === 'Escape' || (event.key === 'Enter' && event.target.tagName === 'INPUT')) { event.preventDefault(); event.stopPropagation(); showFields(false); } });
 
-  // "更多": a popover under its button, closed by any choice in it. Should it ever land on the player,
-  // the player is paused and hidden as under a dialog.
-  const menu = $('more-menu'), button = $('more-button');
-  // Placed before it is shown, so it never appears for a moment somewhere else (over the player).
-  menu.addEventListener('beforetoggle', event => {
-    if (event.newState !== 'open') return;
-    const at = button.getBoundingClientRect();
-    menu.style.top = Math.round(at.bottom + 6) + 'px';
-    menu.style.right = Math.round(Math.max(8, document.documentElement.clientWidth - at.right)) + 'px';
-  });
-  menu.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
-  menu.addEventListener('toggle', event => {
-    const open = event.newState === 'open';
-    button.setAttribute('aria-expanded', String(open));
-    if (open) {
-      const first = menu.querySelector('.menu-group:not([hidden]) button:not([hidden]), .menu-group a');
-      if (first) first.focus();
-    }
-    syncModal();
-  });
-  menu.addEventListener('click', event => { if (event.target.closest('button, a')) menu.hidePopover(); });
+  wireMenu($('more-menu'), $('more-button'));
+  wireMenu($('video-more'), $('video-more-button'));
+  wireMenu($('beat-menu'), $('beat-button'), { up: () => root.dataset.layout === 'bench' });
+  wireSticksRow();
+  wireVideoSplit();
 
   for (const name of TABS) $(`tab-${name}`).addEventListener('click', () => showTab(name));
   document.querySelector('.tab-list').addEventListener('keydown', event => {
@@ -3268,7 +3338,7 @@ function wireLayout() {
   });
   splitter.addEventListener('keydown', event => {
     const now = Number(splitter.getAttribute('aria-valuenow'));
-    const to = event.key === 'ArrowLeft' ? now - 2 : event.key === 'ArrowRight' ? now + 2 : event.key === 'Home' ? 20 : event.key === 'End' ? 60 : null;
+    const to = event.key === 'ArrowLeft' ? now - 2 : event.key === 'ArrowRight' ? now + 2 : event.key === 'Home' ? 0 : event.key === 'End' ? 60 : null;
     if (to === null) return;
     event.preventDefault();
     event.stopPropagation();
@@ -3278,7 +3348,7 @@ function wireLayout() {
   // "收起对时": the player takes the timing bar's row; a plain switch, no animation.
   $('timing-toggle').addEventListener('click', () => setTimingOpen(root.dataset.timing === 'collapsed'));
   // The menu was placed for the window as it was; a resize closes it rather than leave it anywhere (over the player).
-  for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { if (menu.matches(':popover-open')) menu.hidePopover(); }, { passive: true });
+  for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { for (const menu of document.querySelectorAll('.menu:popover-open')) menu.hidePopover(); }, { passive: true });
 }
 
 function setTimingOpen(open) {
@@ -3286,6 +3356,64 @@ function setTimingOpen(open) {
   $('timing-toggle').setAttribute('aria-expanded', String(open));
   $('timing-toggle').textContent = open ? '收起对时' : '展开对时';
   sizeVideo();
+}
+
+/**
+ * The penlights: one row that scrolls sideways (MIX, Call and 提示 stay at its right end, editor.css), with
+ * ‹ › to page through it — a press on a penlight records, so a swipe there must not also scroll it — and
+ * "收起打点", which leaves the bar to the band and the playing controls (the keys still record).
+ */
+function wireSticksRow() {
+  const box = $('sticks'), prev = $('sticks-prev'), next = $('sticks-next'), toggle = $('sticks-toggle');
+  const sync = () => {
+    const over = box.scrollWidth > box.clientWidth + 1;
+    prev.hidden = !over; next.hidden = !over;
+    prev.disabled = box.scrollLeft <= 0;
+    next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+  };
+  // A step of what shows beside the pinned MIX / Call / 提示 (when they are pinned), so no member is skipped.
+  const page = direction => {
+    const pinned = [...box.querySelectorAll('.stick')].filter(node => getComputedStyle(node).position === 'sticky');
+    const covered = pinned.reduce((sum, node) => sum + node.offsetWidth + 8, 0);
+    const step = Math.max(80, (box.clientWidth - covered) * 0.85);
+    box.scrollBy({ left: direction * step, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  };
+  prev.addEventListener('click', () => page(-1));
+  next.addEventListener('click', () => page(1));
+  box.addEventListener('scroll', sync, { passive: true });
+  new ResizeObserver(sync).observe(box);
+  new MutationObserver(sync).observe(box, { childList: true });
+  const show = (open, save = true) => {
+    root.dataset.sticks = open ? 'open' : 'collapsed';
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? '收起打点' : '展开打点';
+    if (save) storage.set(STICKS_KEY, open ? 'open' : 'collapsed');
+    requestAnimationFrame(sync);
+  };
+  show(storage.get(STICKS_KEY) !== 'collapsed', false);
+  toggle.addEventListener('click', () => show(root.dataset.sticks === 'collapsed'));
+}
+
+/** The divider between the player and the panel: dragged, or moved with the arrow keys; kept in this browser. */
+function wireVideoSplit() {
+  const split = $('vsplitter');
+  const set = height => { storage.set(VIDEO_H_KEY, Math.round(height)); sizeVideo(); };
+  split.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    split.setPointerCapture(event.pointerId);
+    const move = e => set(e.clientY - $('video-frame').getBoundingClientRect().top - 8);
+    split.addEventListener('pointermove', move);
+    split.addEventListener('lostpointercapture', () => split.removeEventListener('pointermove', move), { once: true });
+  });
+  split.addEventListener('keydown', event => {
+    const now = Number(split.getAttribute('aria-valuenow')), most = Number(split.getAttribute('aria-valuemax'));
+    const to = event.key === 'ArrowUp' ? now - 16 : event.key === 'ArrowDown' ? now + 16 : event.key === 'Home' ? PLAYER_MIN : event.key === 'End' ? most : null;
+    if (to === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    set(Math.min(most, Math.max(PLAYER_MIN, to)));
+  });
 }
 
 /** The draft from this browser, if it has the shape of a chart; null otherwise (never throws). */

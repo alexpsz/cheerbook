@@ -26,3 +26,15 @@ export function formatSignedStart(seconds) {
   const m = Math.floor(tenths / 600), s = Math.floor((tenths % 600) / 10);
   return `${seconds < 0 && tenths ? '−' : ''}${m}:${String(s).padStart(2, '0')}.${tenths % 10}`;
 }
+
+/**
+ * Which of the start's actions apply: "归零" when the start is not 0 already; "恢复文件起点" when the cheer
+ * file gives this video a start (not 0) other than the one in use.
+ */
+export function startActions(offset, fileStart) {
+  const now = Number.isFinite(offset) ? offset : 0;
+  return {
+    zero: now !== 0,
+    fileStart: Number.isFinite(fileStart) && fileStart !== 0 && Math.abs(fileStart - now) >= 0.0005,
+  };
+}

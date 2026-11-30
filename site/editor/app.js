@@ -1525,8 +1525,9 @@ function renderSelected() {
       // shouts that member's name (`retarget` says when, and leaves any other call alone). Ticking
       // a second member and unticking it again changes nothing. The words keep their times.
       const from = state.nameOwner && state.nameOwner.index === index ? state.nameOwner.member : null;
-      const text = ordered.length === 1 ? N.retarget(chart(), index, from, ordered[0]) : null;
-      if (text) { patch.text = text; patch.readings = undefined; }
+      // Word times stay only when the new text has as many words (lib/namecall.js retargetChange).
+      const renamed = ordered.length === 1 ? N.retargetChange(chart(), index, from, ordered[0]) : null;
+      if (renamed) Object.assign(patch, renamed);
       update(patch);
     } }), h('span', { class: 'swatch', style: { '--member': member.color } }), member.name)));
   // Times here are playback times, as on the timeline; the file stores them plus the offset. Each
@@ -1935,8 +1936,12 @@ const UNHEARD_NOTE = '凭记忆与歌词时间制作，未对着音频校对，�
 const WATCHED_NOTE = '对着视频制作（请写明版本或场次），未对着音源校对。';
 
 function saveLocal() {
-  download(fileName(chart().song), E.serialize(chart()));
+  // A file the reader would refuse to open (over 512 KB) is not written; the draft here stays.
+  const saved = E.localSave(chart());
+  if (saved.text === null) { status(`没有保存：${saved.errors.map(M.issueMessage).join(' ')}草稿仍保存在这个浏览器里，删掉一些应援后再保存。`, true); return; }
+  download(fileName(chart().song), saved.text);
   markExported();
+  if (saved.errors.length) { status(`已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：${saved.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return; }
   status(`已保存到本机下载文件夹。这份文件可以在映场里“导入…”。${unheard() ? (state.watched ? '这份应援是对着视频做的，可以在“分享 / 投稿”的制作说明里写明版本或场次。' : '这份应援还没有对着音频校对过，可以在“分享 / 投稿”里填写制作说明。') : ''}`, true);
 }
 

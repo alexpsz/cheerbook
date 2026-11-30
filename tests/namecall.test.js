@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const cheer = require('../lib/cheer');
 const suggest = require('../lib/suggest');
-const { NAMES, TIMES, BARS, moras, shout, callText, patternOf, singer, remembered, retarget, place } = require('../lib/namecall');
+const { NAMES, TIMES, BARS, moras, shout, callText, patternOf, singer, remembered, retarget, retargetChange, place } = require('../lib/namecall');
 
 function chart(events = [], offset = 0) {
   return {
@@ -248,4 +248,33 @@ test('place can fill the last event slot and then reports full', () => {
   const last = inserted(source, once);
   assert.equal(last.chart.events.length, 2000);
   rejected(last.chart, once, 'full');
+});
+
+test('a name call handed to another member keeps its word times only when the words still match', () => {
+  const source = chart([call(1, 'once', 'アユミーン！', 'a'), call(5, 'four', 'レーノン！レーノン！レーノン！レーノン！', 'a')]);
+  source.events[0].steps = [0];
+  source.events[1].steps = [0, 2, 4, 6];
+  source.events[1].tapped = true;
+  // Same count of words: the times stay.
+  assert.deepEqual(retargetChange(source, 1, 'a', 'b'), { text: 'アーオイ！アーオイ！アーオイ！アーオイ！', readings: undefined });
+  // A name with "!" in it splits into more words: the times go, with the tapped mark.
+  const bang = chart([call(1, 'once', 'アユミーン！', 'a')]);
+  bang.events[0].steps = [0];
+  bang.events[0].tapped = true;
+  bang.members[1].name = 'ミ!ア';
+  const change = retargetChange(bang, 0, 'a', 'b');
+  assert.ok(change && cheer.words(change.text).length !== 1, JSON.stringify(change));
+  assert.ok('steps' in change && change.steps === undefined && 'tapped' in change && change.tapped === undefined);
+  // Applied as the editor does (undefined removes a field), the chart passes the reader.
+  const event = { ...bang.events[0], ...change };
+  for (const key of Object.keys(event)) if (event[key] === undefined) delete event[key];
+  const fixed = { ...bang, events: [event] };
+  const { validateChart } = require('../lib/editor');
+  assert.equal(validateChart(fixed).valid, true, JSON.stringify(validateChart(fixed).errors));
+  // Kept as they were, the old times would fail the reader: that is what the change prevents.
+  const stale = { ...bang, events: [{ ...bang.events[0], text: change.text }] };
+  assert.equal(validateChart(stale).valid, false);
+  // Without steps nothing is said about them; nothing to change gives null.
+  assert.deepEqual(Object.keys(retargetChange(chart([call(1, 'once', 'アユミーン！', 'a')]), 0, 'a', 'b')), ['text', 'readings']);
+  assert.equal(retargetChange(source, 0, 'a', 'a'), null);
 });

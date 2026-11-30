@@ -822,3 +822,29 @@ test('edges move by 0.1 s, and by a beat only when the beat is known', () => {
   assert.equal(editor.shift(0, { start: 0.5, end: 0.5 }), true);
   assert.deepEqual([editor.chart.events[0].start, editor.chart.events[0].end, editor.chart.events[0].steps], [10.5, 12.5, [0, 1]]);
 });
+
+test('saving to this computer refuses a file the reader could not open again', () => {
+  const { localSave } = editorModule;
+  // Made-up calls of the longest allowed text until the file is just under 512 KiB.
+  const text = 'ア'.repeat(cheer.TEXT_LIMIT.call);
+  const base = { ...synthetic([], 0), song: { title: 'Synthetic Anthem', artist: 'Fixture Unit', duration: 4000 }, credits: { authors: [{ name: 'Fixture Maker' }], sources: [{ kind: 'self' }], permission: 'original' } };
+  const withCalls = count => ({ ...base, events: Array.from({ length: count }, (_, i) => ({ start: i, end: i + 1, kind: 'call', text })) });
+  const size = chart => new TextEncoder().encode(serialize(chart)).length;
+  let count = 1;
+  while (size(withCalls(count + 1)) <= cheer.MAX_BYTES) count++;
+  assert.ok(count < 2000, 'the size limit comes before the event limit');
+  const under = withCalls(count), over = withCalls(count + 1);
+  // Just under: saved, and the saved bytes open again.
+  const saved = localSave(under);
+  assert.deepEqual(saved.errors, []);
+  assert.equal(cheer.parse(new TextEncoder().encode(saved.text), { sharedFile: false }).valid, true);
+  // One more cheer: the live check says so, and nothing is written.
+  assert.deepEqual(validateChart(over).errors.map(found => found.code), ['tooLarge']);
+  assert.deepEqual(localSave(over), { text: null, errors: [{ code: 'tooLarge', path: '' }] });
+  // Another error still saves the work, and says why it will not open yet.
+  const unfinished = { ...under, events: [{ start: 5, end: 1, kind: 'call', text: 'Hey' }] };
+  const kept = localSave(unfinished);
+  assert.equal(typeof kept.text, 'string');
+  assert.ok(kept.errors.length > 0);
+  assert.equal(cheer.parse(new TextEncoder().encode(kept.text), { sharedFile: false }).valid, false);
+});

@@ -73,3 +73,13 @@ test('members are added under the name fans shout, and found again by their full
   assert.equal(plan.skipped, 2);
   assert.ok(!plan.add.some(member => member.name === 'じゅりい' || member.name === 'あゆみん'));
 });
+
+test('a member renamed to one of its two call forms is still found', () => {
+  const editor = new CheerEditor(newChart({ title: '合成曲', artist: '≒JOY', duration: 200 }, '合成作者'));
+  editor.addMembers(G.membersToAdd(editor.chart, 'nearly-equal-joy').add);
+  const id = editor.chart.members.find(member => member.name === 'このあ/このたん').id;
+  editor.edit(draft => { draft.members.find(member => member.id === id).name = 'このたん'; });
+  assert.equal(G.membersToAdd(editor.chart, 'nearly-equal-joy').add.length, 0);
+  assert.equal(G.fullNameFor('このたん'), '天野 香乃愛');
+  assert.equal(G.fullNameFor('このあ'), '天野 香乃愛');
+});

@@ -2016,9 +2016,13 @@ function renderMembers() {
         const name = cheer.trimmed(typed);
         if (cheer.isBlank(name) || cheer.length(name) > 32 || cheer.hasNewline(name)) { status('成员名不能为空，最多 32 字。', true); return; }
         if (name === member.name) return;
+        // Two members with one name would make {name} and the penlights ambiguous.
+        if (chart().members.some(m => m.id !== member.id && m.name === name)) { status(`已有成员叫“${name}”，没有改名。`, true); return; }
         state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.name = name; });
         changed();
-        status(`已改名为“${name}”（可以撤销）。之前生成的喊名字 call 不会跟着改。`, true);
+        status(`已改名为“${name}”；已生成的喊名字 call 不跟着改。`, true);
+        const again = document.querySelector(`#members [aria-label="${CSS.escape(`给${name}改名`)}"]`);
+        if (again) again.focus();
       } }, '改名'),
       h('input', { type: 'color', value: member.color.toLowerCase(), 'aria-label': `${member.name}的应援色`, onchange: e => {
         const color = e.target.value.toUpperCase();

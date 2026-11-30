@@ -67,8 +67,8 @@
   <div class="video-side">
     <p id="video-status" class="video-status" role="status" aria-live="polite"></p>
     <div id="video-mark" class="dialog-row" hidden>
-      <span id="video-mark-hint">把视频播到这首歌开始的那一刻，再点右侧按钮（如果视频从 0:00 就是歌，可直接播放）：</span>
-      <button type="button" id="video-mark-start">歌从这里开始</button>
+      <span id="video-mark-hint" class="visually-hidden">把视频播到这首歌第一个音响起的地方再点。视频从 0:00 就是歌时，可以直接播放。</span>
+      <button type="button" id="video-mark-start" aria-describedby="video-mark-hint" title="把视频播到这首歌第一个音响起的地方再点。视频从 0:00 就是歌时，可以直接播放。">歌从这里开始</button>
       <strong id="video-mark-at" hidden></strong>
       <button type="button" id="video-mark-earlier" hidden title="起点提前 0.1 秒，应援早 0.1 秒出现">提前 0.1 秒</button>
       <button type="button" id="video-mark-later" hidden title="起点推后 0.1 秒，应援晚 0.1 秒出现">推后 0.1 秒</button>
@@ -79,10 +79,9 @@
       <span id="video-manual-hint"></span>
       <button type="button" id="manual-earlier" title="应援早 0.1 秒出现">提前 0.1 秒</button>
       <button type="button" id="manual-later" title="应援晚 0.1 秒出现">推后 0.1 秒</button>
-      <button type="button" id="manual-reset">从头对齐</button>
+      <button type="button" id="manual-reset" title="在视频上暂停或拖动后，点这里从歌的开头重新对时">从头对齐</button>
       <span id="manual-nudge" class="meta"></span>
     </div>
-    <p id="video-manual-note" class="meta" hidden>页面读不到 Bilibili 进度：在视频上暂停或拖动后，应援不会跟着变，需点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。</p>
     <div class="dialog-row">
       <a id="video-open" target="_blank" rel="noopener" hidden>去原网站打开</a>
       <button type="button" id="video-restart" hidden title="Bilibili 的播放器不能从这里拖动：从视频里的另一个时间点重新加载">改起点…</button>
@@ -90,7 +89,14 @@
       <button type="button" id="video-retry" hidden>重试</button>
       <button type="button" id="video-to-external" hidden>改用手动对时</button>
       <button type="button" id="video-close">关闭</button>
-      <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
+      <details class="video-help" id="video-help">
+        <summary aria-label="视频说明与隐私">?</summary>
+        <div class="video-help-body">
+          <p data-for="youtube">应援跟着 YouTube 的进度走，在视频上播放、暂停、拖动都可以。</p>
+          <p id="video-manual-note" hidden>页面读不到 Bilibili 的进度：在视频上暂停或拖动后，应援不会跟着变，点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。</p>
+          <p><a href="/privacy/" target="_blank" rel="noopener">隐私说明</a></p>
+        </div>
+      </details>
     </div>
     <div id="video-file-row" class="dialog-row" hidden>
       <button type="button" id="video-write">附带到这份应援</button>

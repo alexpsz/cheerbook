@@ -509,9 +509,10 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     // the cheers would all come early by however long the video plays before the song starts.
     const extra = player.duration() - (chart().song.duration || 0);
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
-      ? `这个视频比这份应援打轴用的录音长约 ${Math.round(extra)} 秒（可能有前奏画面或片尾），从 0:00 对时应援会提前。` : '';
+      ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : `已加载 YouTube 视频。${longer}把视频播到这首歌第一个音响起的地方，点“歌从这里开始”。`, true);
+      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点“歌从这里开始”。`
+        : '已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点“歌从这里开始”。', true);
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -676,6 +677,7 @@ function renderVideo() {
   root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
   if (!video) return;
   const youtube = video.mode === 'youtube' && !video.loading, failed = video.mode === 'failed', hand = manual();
+  $('video-panel').dataset.platform = video.mode;
   $('video-mark').hidden = !youtube;
   $('video-manual').hidden = !hand;
   $('video-manual-note').hidden = video.mode !== 'bilibili';
@@ -689,6 +691,9 @@ function renderVideo() {
       : youtube ? 'YouTube 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。'
         : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点“开始”' : '歌一响，就点“开始”'}`
           : transport.paused ? '已暂停' : '正在跟着计时。对不上时用“提前 / 推后 0.1 秒”。';
+  // Only what asks for a step (connecting, a failure, "点开始") stays on screen; the rest is still
+  // read out (the element keeps aria-live) but no longer sits beside the player.
+  $('video-status').classList.toggle('visually-hidden', youtube || (!!hand && hand.phase !== 'standby'));
   if (youtube) {
     for (const id of ['video-mark-hint', 'video-mark-start']) $(id).hidden = video.marked;
     for (const id of ['video-mark-at', 'video-mark-earlier', 'video-mark-later', 'video-mark-again']) $(id).hidden = !video.marked;
@@ -704,6 +709,7 @@ function renderVideo() {
   }
   $('rate').disabled = !!hand;
   syncPlayLabel();
+  requestAnimationFrame(measureStage);
 }
 
 /** Whether the loaded video is written into the cheer file, and the buttons to write or remove it. */
@@ -839,6 +845,31 @@ function setMode(watching) {
   // Its switch is not shown while watching, so it does not keep ticking there.
   if (watching && click.on) { click.enable(false); $('metronome').checked = false; }
   renderTimeline();
+  // The lyric list changes size between the modes; the current line goes back to its place.
+  requestAnimationFrame(() => { measureStage(); frame(true); });
+}
+
+/**
+ * The video stage fills the height between its own top and the bottom bar (editor.css, --stage-h),
+ * so the player is never under the bar. Its top moves as the toolbar wraps and notices come and go.
+ */
+function measureStage() {
+  const panel = $('video-panel');
+  if (panel.hidden) { delete root.dataset.dock; return; }
+  // Where the stage starts in the page, from the last block shown above it: the panel itself may be
+  // stuck to the top of the window (sticky), which would give the scroll position instead.
+  let above = panel.previousElementSibling;
+  while (above && !above.getClientRects().length) above = above.previousElementSibling;
+  const gap = parseFloat(getComputedStyle(root).rowGap) || 0;
+  const top = Math.round((above ? above.getBoundingClientRect().bottom + gap : panel.getBoundingClientRect().top) + window.scrollY);
+  root.style.setProperty('--stage-top', top + 'px');
+  // The floating bar must never cover the player. Watching, the player is sized from the room left
+  // above the bar (editor.css), so that room must be enough; making, the player keeps its width, so
+  // it must end above the bar. Otherwise the bar joins the page, as on short screens.
+  const dock = $('band').closest('.ed-dock').offsetHeight;
+  const fits = root.dataset.mode === 'watch' ? window.innerHeight - top - dock - 16 >= 280
+    : top + $('video-frame').offsetHeight + 8 <= window.innerHeight - dock;
+  root.dataset.dock = root.dataset.video === 'frame' && !fits ? 'flow' : 'float';
 }
 
 // 节拍提示音: a tick on each beat of the grid while the clock runs, so a tempo typed or tapped
@@ -2943,6 +2974,9 @@ function wire() {
   measureLyrics();
   new ResizeObserver(measureLyrics).observe(box);
   window.addEventListener('resize', measureLyrics);
+  // Anything above the stage (the toolbar wrapping, a notice) changes the editor's own size too.
+  new ResizeObserver(measureStage).observe(root);
+  window.addEventListener('resize', measureStage);
   $('tap-tempo').addEventListener('click', tapTempo);
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });
   $('sort-events').addEventListener('click', () => { cancelWordTap(null); state.ed.sortEvents(); state.selected = null; changed(); });
@@ -3064,7 +3098,8 @@ function wire() {
     if (state.ed && hasWorkToLose()) { event.preventDefault(); event.returnValue = ''; }
   });
   const dock = document.querySelector('.ed-dock');
-  const measure = () => root.style.setProperty('--dock-h', dock.offsetHeight + 'px');
+  // The bar grows (word tapping, a wrapped band): the player's room is checked again too.
+  const measure = () => { root.style.setProperty('--dock-h', dock.offsetHeight + 'px'); measureStage(); };
   new ResizeObserver(measure).observe(dock);
   measure();
 }

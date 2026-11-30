@@ -5,7 +5,7 @@
 // the browser, except that "在线查找" sends the song's title, artist and length to lrclib.net.
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
-import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
+import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
 
@@ -181,9 +181,9 @@ function changed({ save = true, panel = true } = {}) {
 /** Work that would be lost by replacing the chart: unsaved changes to a chart with cheers. */
 const hasWorkToLose = () => state.dirty && (chart().events.length > 0 || (chart().videos || []).length > 0);
 
+/** The backup "新建" and "导入" promise: the editor as it is now, pending edits included (as `confirmReplace`). */
 function backUpDraft() {
-  const current = storage.get(DRAFT_KEY);
-  if (current) storage.set(DRAFT_BACKUP_KEY, current);
+  return writeBackup(storage, { save: saveDraft, record: state.ed ? draftRecord : null, draftKey: DRAFT_KEY, backupKey: DRAFT_BACKUP_KEY });
 }
 
 function markExported() {
@@ -2241,9 +2241,8 @@ const handoffReason = result => (result.reason === 'chart' ? '应援文件有误
  */
 function confirmReplace(what) {
   if (!state.ed) return true;
-  if (saveDraft.pending()) saveDraft.flush();
   // The backup is made from the editor itself, so it holds the latest edits even when saving the draft failed.
-  const backedUp = storage.set(DRAFT_BACKUP_KEY, draftRecord());
+  const backedUp = backUpDraft();
   // A tempo tapped or typed on the silent clock is work too, though it does not mark the chart changed.
   if (!state.dirty && !(handMade(state.grid) && !hasAudio())) return true;
   return confirm(backedUp ? `当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`

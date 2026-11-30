@@ -48,7 +48,7 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
   return {
     /** 'none' until a source is chosen, then 'audio' or 'silent'. */
     get kind() { return kind; },
-    get ready() { return kind === 'audio' || (kind === 'silent' && silent.duration > 0) || (kind === 'video' && video.duration() > videoOffset); },
+    get ready() { return kind === 'audio' || (kind === 'silent' && silent.duration > 0) || (kind === 'video' && video.duration() > 0 && video.duration() > videoOffset); },
     get paused() { return kind === 'audio' ? audio.paused : kind === 'video' ? video.paused : silent.startedAt === null; },
     position() {
       if (kind === 'video') return Math.max(0, video.position() - videoOffset);
@@ -59,7 +59,8 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
     /** The source's own length in seconds, or 0 when it has none yet. */
     duration() {
       if (kind === 'audio') return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
-      if (kind === 'video') return Math.max(0, video.duration() - videoOffset);
+      // A video whose length has not arrived has none yet, whatever its start (it may be negative).
+      if (kind === 'video') return video.duration() > 0 ? Math.max(0, video.duration() - videoOffset) : 0;
       return kind === 'silent' ? silent.duration : 0;
     },
     on(name, listener) { listeners[name].push(listener); },

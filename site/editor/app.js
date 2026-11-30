@@ -179,7 +179,7 @@ function changed({ save = true, panel = true } = {}) {
 }
 
 /** Work that would be lost by replacing the chart: unsaved changes to a chart with cheers. */
-const hasWorkToLose = () => state.dirty && chart().events.length > 0;
+const hasWorkToLose = () => state.dirty && (chart().events.length > 0 || (chart().videos || []).length > 0);
 
 function backUpDraft() {
   const current = storage.get(DRAFT_KEY);
@@ -279,16 +279,18 @@ const manual = () => (state.video && (state.video.mode === 'bilibili' || state.v
 const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibili');
 
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
-// Written into the file only when the maker asks ("写入这份应援"); pasting and adjusting stay in this browser.
+// Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
 const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
 const VIDEO_KINDS = { mv: 'MV', audio: '音频', performance: '表演版', live: '现场', other: '其他视频' };
 /** Where the song's 0 s is in the video now loaded (null while there is none to say). */
 function songStartOf(video) {
   if (!video || !video.link) return null;
   if (video.mode === 'youtube') return video.loading ? null : video.marked ? transport.videoOffset : 0;
+  // Bilibili: the start it was loaded with. "提前 / 推后" corrects when the listener pressed "开始"; the page
+  // cannot read the player's position, so that correction says nothing about where the song is in the video.
   return video.mode === 'bilibili' ? video.songStart ?? video.start ?? 0 : null;
 }
-const describeStart = start => (start < 0 ? `视频从歌曲的 ${formatTime(-start)} 开始` : `歌曲起点在视频的 ${formatTime(start)}`);
+const describeStart = start => (start < 0 ? `视频从歌曲 ${formatTime(-start)} 开始` : `歌曲起点在视频 ${formatTime(start)}`);
 function describeFileVideo(entry) {
   const link = VD.linkFromFile(entry);
   const site = platformName(link) + (link.platform === 'bilibili' && link.page > 1 ? ` P${link.page}` : '');
@@ -348,7 +350,7 @@ function offerVideo() {
   const link = saved && saved.link && VD.videoWatchURL(saved.link) ? saved.link : null;
   // The listener's own choice comes before the file's videos; otherwise the file's are offered.
   const files = fileVideos();
-  const own = link && (!files.length || VD.isCustomRecord(saved, files));
+  const own = link && VD.isCustomRecord(saved, files);
   state.videoOffer = own && !state.video ? {
     link, marked: saved.marked === true,
     offset: Number.isFinite(saved.offset) ? saved.offset : 0,
@@ -472,7 +474,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     rememberVideo();
     syncSource();
     renderVideo();
-    const midSong = state.video.songStart < 0 ? `这个视频从歌曲的 ${formatTime(-state.video.songStart)} 开始：视频一开始播放就点“开始”。` : '在视频里播放，歌一响就点“开始”。';
+    const lead = formatTime(-state.video.songStart);
+    const midSong = state.video.songStart < 0 ? `视频从歌曲 ${lead} 开始：开播时直接点“开始”，时间轴会从 ${lead} 起算。` : '在视频里播放，歌一响就点“开始”。';
     status(transport.ready ? `已加载 Bilibili 视频。${midSong}` : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true);
     return;
   }
@@ -507,7 +510,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const extra = player.duration() - (chart().song.duration || 0);
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
       ? `这个视频比这份应援打轴用的录音长约 ${Math.round(extra)} 秒（可能有前奏画面或片尾），从 0:00 对时应援会提前。` : '';
-    status(video.marked ? `已加载 YouTube 视频，歌曲起点在视频的 ${formatTime(from)}。`
+    status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
       : `已加载 YouTube 视频。${longer}把视频播到这首歌第一个音响起的地方，点“歌从这里开始”。`, true);
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
@@ -573,10 +576,12 @@ function manualStart() {
   const hand = manual();
   if (!hand) return;
   if (!transport.ready) { status('还不知道这首歌多长：先在上方填“时长”，或在“歌词…”里在线查找。', true); return; }
+  // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
+  const lead = hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0;
+  if (lead >= duration()) { status('这个视频从这首歌结束之后才开始，对不上这份应援。', true); return; }
   hand.phase = 'running';
   hand.nudge = 0;
-  // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
-  transport.seek(hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0);
+  transport.seek(lead);
   transport.play();
   syncSource();
   renderVideo();
@@ -687,7 +692,7 @@ function renderVideo() {
   if (youtube) {
     for (const id of ['video-mark-hint', 'video-mark-start']) $(id).hidden = video.marked;
     for (const id of ['video-mark-at', 'video-mark-earlier', 'video-mark-later', 'video-mark-again']) $(id).hidden = !video.marked;
-    $('video-mark-at').textContent = transport.videoOffset < 0 ? `视频从歌曲的 ${formatTime(-transport.videoOffset)} 开始` : `歌曲起点 ${formatTime(transport.videoOffset)}`;
+    $('video-mark-at').textContent = transport.videoOffset < 0 ? `视频从歌曲 ${formatTime(-transport.videoOffset)} 开始` : `歌曲起点 ${formatTime(transport.videoOffset)}`;
     $('video-mark-end').hidden = false;
   }
   if (hand) {
@@ -713,26 +718,27 @@ function renderFileVideoRow() {
   const writable = !!VD.fileEntry(video.link, start);
   $('video-write').hidden = written;
   $('video-write').disabled = !writable;
-  $('video-write').textContent = present ? '更新这份应援里的起点' : '写入这份应援';
+  $('video-write').textContent = present ? '更新附带起点' : '附带到这份应援';
   $('video-unwrite').hidden = !present;
-  $('video-file-state').textContent = written ? `已写入这份应援（${describeStart(start)}），分享时随文件公开。`
-    : !writable ? 'av 号链接不能写入应援文件：请改贴这个视频带 BV 号的链接。'
-      : present ? `这份应援里记的起点不同；现在是${describeStart(start)}，只存在这个浏览器里。`
-        : '视频和对时只存在这个浏览器里；写入后会随应援文件分享。';
+  const bilibili = video.mode === 'bilibili' ? ' Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。' : '';
+  $('video-file-state').textContent = (written ? `已附带到这份应援（${describeStart(start)}），分享/投稿时会随文件公开。`
+    : !writable ? 'av 号链接无法附带到应援，请改贴该视频的 BV 号链接。'
+      : present ? `当前起点（${describeStart(start)}）与这份应援里记的不同，仅存在本机浏览器里。`
+        : '目前只存在本机浏览器里；附带后会在分享/投稿时随文件公开。') + (writable ? bilibili : '');
 }
 
-/** "写入这份应援": the loaded video and its start go into the file, as one step that can be undone. */
+/** "附带到这份应援": the loaded video and its start go into the file, as one step that can be undone. */
 function writeVideo() {
   const video = state.video, start = songStartOf(video);
   const entry = start === null ? null : VD.fileEntry(video.link, start);
   if (!entry) return;
   const next = VD.withFileVideo(chart().videos, entry);
-  if (!next) { status(`一份应援最多附带 ${VD.MAX_FILE_VIDEOS} 个视频。先在“分享 / 投稿”里移除一个。`, true); return; }
+  if (!next) { status(`一份应援最多附带 ${VD.MAX_FILE_VIDEOS} 个视频，请先到“分享 / 投稿”里移除一个。`, true); return; }
   state.ed.edit(draft => { draft.videos = next.videos; });
   changed();
   rememberVideo();
   renderFileVideoRow();
-  status(`${next.replaced ? '已更新' : '已写入'}这份应援：${platformName(video.link)} 视频，${describeStart(start)}。分享或投稿时会随文件公开；可以撤销。`, true);
+  status(`${next.replaced ? '已更新附带起点：' : '已附带 '}${platformName(video.link)} 视频（${describeStart(start)}），分享/投稿时会随文件公开，可撤销。`, true);
 }
 
 /** Removes the file's entry for a video (the loaded one, or one listed when sharing); one step that can be undone. */
@@ -743,7 +749,7 @@ function removeFileVideo(target) {
   changed();
   if (state.video && state.video.link) rememberVideo();
   renderFileVideoRow();
-  status('已从这份应援移除这个视频；可以撤销。', true);
+  status('已取消随这份应援附带，可撤销。', true);
 }
 
 /** The share dialog lists the videos that go out with the file, with their kind and a way to remove each. */
@@ -752,7 +758,7 @@ function renderShareVideos() {
   $('share-videos').hidden = !files.length && !(state.video && state.video.link);
   clear($('share-videos-list')).append(...(files.length ? files.map(entry => {
     const kind = h('select', { 'aria-label': '视频类型' },
-      h('option', { value: '' }, '类型未标明'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
+      h('option', { value: '' }, '不标明类型'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
     kind.value = entry.kind || '';
     kind.addEventListener('change', () => {
       state.ed.edit(draft => {
@@ -764,7 +770,7 @@ function renderShareVideos() {
     });
     return h('li', {}, h('span', {}, describeFileVideo(entry)), kind,
       h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShareVideos(); } }, '移除'));
-  }) : [h('li', { class: 'meta' }, '没有。加载视频并对好时后，可以在视频旁点“写入这份应援”。')]));
+  }) : [h('li', { class: 'meta' }, '暂无。加载视频并对好时后，可点视频旁的“附带到这份应援”。')]));
 }
 
 /** Leaves the audio file for the silent clock ("切回无声"), or clears a file that would not load. */
@@ -1622,6 +1628,9 @@ function renderBand(pos) {
   const band = $('band');
   if (!state.ed) return;
   const view = E.bandItems(chart(), cheerTime(pos), { lead: BAND_LEAD, library: state.library, lyrics: state.lyrics, increasedContrast: increasedContrast() });
+  // Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset;
+  // what comes next and its countdown still show.
+  if (pos < 0) { view.current = []; view.singers = []; }
   // Rebuilt only when what it shows changes, not on every frame.
   const key = JSON.stringify([view, transport.ready, state.display]);
   if (key === bandKey) return;
@@ -2779,6 +2788,7 @@ function renderAll({ panel = true } = {}) {
   $('undo').disabled = !state.ed.canUndo;
   $('redo').disabled = !state.ed.canRedo;
   renderFileVideoRow();
+  renderFileOffer();
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -240,3 +240,13 @@ test('a file whose video is on a platform this checker does not know is refused,
   const result = library.checkLibrary(makeLibrary({ [HOME + 'a.cheer.json']: unknown }));
   assert.deepEqual(codes(result), ['warning:unknownPlatform']);
 });
+
+test('a video entry in a community file holds only the format’s five fields', () => {
+  const extra = chart();
+  extra.videos = [{ platform: 'youtube', id: 'Synth0Video', start: 2, title: '合成标题' }];
+  const plain = chart({ song: { duration: 181 } });
+  plain.videos = [{ platform: 'youtube', id: 'Synth0Video', start: 2, kind: null, page: null }];
+  const result = library.checkLibrary(makeLibrary({ [HOME + 'a.cheer.json']: extra, [HOME + 'b.cheer.json']: plain }));
+  assert.deepEqual(codes(result), ['videoFields']);
+  assert.equal(result.problems[0].file, HOME + 'a.cheer.json');
+});

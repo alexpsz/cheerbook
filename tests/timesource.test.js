@@ -231,6 +231,10 @@ test('before the song starts in a video its time is negative, and a negative sta
   assert.equal(transport.videoOffset, -7200);
   transport.useVideo(video, 1e6);
   assert.equal(transport.videoOffset, 86400);
+  // A video whose length has not arrived is not ready and has no length, even with a negative start.
+  transport.useVideo({ ...video, duration: () => 0 }, -12.5);
+  assert.equal(transport.ready, false);
+  assert.equal(transport.duration(), 0);
   // Other sources have no time before the song.
   transport.useSilent(100);
   assert.equal(transport.songTime(), transport.position());

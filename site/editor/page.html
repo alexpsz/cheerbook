@@ -52,7 +52,7 @@
   <p><span id="video-offer-text"></span><span id="video-offer-terms" hidden> 视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>与本站的<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</span></p>
   <button type="button" id="video-offer-load">加载视频</button>
   <button type="button" id="video-offer-skip">暂不加载</button>
-  <button type="button" id="video-offer-file" hidden>改用这份应援附带的视频</button>
+  <button type="button" id="video-offer-file" hidden>查看应援附带的视频</button>
 </section>
 
 <section class="ed-notice card" id="file-videos" aria-labelledby="file-videos-title" hidden>
@@ -93,8 +93,8 @@
       <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
     </div>
     <div id="video-file-row" class="dialog-row" hidden>
-      <button type="button" id="video-write">写入这份应援</button>
-      <button type="button" id="video-unwrite" hidden>从这份应援移除</button>
+      <button type="button" id="video-write">附带到这份应援</button>
+      <button type="button" id="video-unwrite" hidden>取消附带</button>
       <span id="video-file-state" class="meta"></span>
     </div>
   </div>
@@ -187,8 +187,8 @@
     <p id="video-recognized" role="status" aria-live="polite"></p>
     <label class="ed-field" id="video-start-row" hidden><span>视频里歌曲起点（选填）</span><input id="video-start" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 1:23" aria-describedby="video-start-note"></label>
     <p class="meta" id="video-start-note" hidden>播放器会停在这里加载，不会自动播放。</p>
-    <p class="meta" id="video-consent-youtube" hidden>点“加载视频”后会连接 YouTube，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点只保存在这个浏览器里，不会写进应援文件。视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；YouTube 如何处理你的信息见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>，本站的做法见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
-    <p class="meta" id="video-consent-bilibili" hidden>点“加载视频”后会连接 Bilibili，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点只保存在这个浏览器里，不会写进应援文件。详见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
+    <p class="meta" id="video-consent-youtube" hidden>点“加载视频”后会连接 YouTube，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；YouTube 如何处理你的信息见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>，本站的做法见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
+    <p class="meta" id="video-consent-bilibili" hidden>点“加载视频”后会连接 Bilibili，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。详见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
       <button type="button" id="video-load" class="primary" disabled>加载视频</button>
@@ -318,9 +318,9 @@
       <p class="meta">修改已有投稿需要原作者或维护者批准，由维护者合并。</p>
     </fieldset>
     <div id="share-videos" hidden>
-      <p>随文件公开的视频（别人打开这份应援时可以点“加载视频”对照着看）：</p>
+      <p>随文件公开的附带视频（他人打开时可手动加载对照）：</p>
       <ul id="share-videos-list" class="file-videos"></ul>
-      <p class="meta">这些是播放时对照的视频，不算“参考了别人的版本”：只有照着别人的视频整理出时间轴时才选那一项。</p>
+      <p class="meta">附带视频仅供播放对照，不算“参考了别人的版本”。</p>
     </div>
     <p id="share-unheard" class="meta" hidden><span id="share-unheard-text">这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。</span> <button type="button" id="share-note-fill">填入制作说明</button></p>
     <label class="ed-field block"><span>制作说明（选填，最多 200 字）</span><textarea id="share-note" rows="2" maxlength="200"></textarea></label>

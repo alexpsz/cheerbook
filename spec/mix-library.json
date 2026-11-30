@@ -41,14 +41,14 @@
       "name": "スタンダードMIX",
       "kind": "mix",
       "text": "（👏 👏👏 👏 👏）しゃー！いくぞー！タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！",
-      "romaji": "(👏 👏👏 👏 👏) Shā! Ikuzo! Taigā! Faiyā! Saibā! Faibā! Daibā! Baibā! Jājā!",
+      "romaji": "(👏 👏👏 👏 👏) Shā! Ikuzō! Taigā! Faiyā! Saibā! Faibā! Daibā! Baibā! Jājā!",
       "bars": [4, 6],
       "positions": ["intro", "chorusLead", "interlude"],
       "sources": ["C", "G", "K", "I", "P", "N", "H", "D", "F", "J"],
       "note": "开头先拍手 5 下（1 拍、半拍、半拍、1 拍、1 拍）再喊“しゃー！いくぞー！”；传统开头“よっしゃー！いくぞー！”见“スタンダードMIX（よっしゃいくぞー）”。8 小节的前奏可加“ファイボー！ワイパー！”",
       "readings": {
         "kana": ["しゃー", "いくぞー", "たいがー", "ふぁいやー", "さいばー", "ふぁいばー", "だいばー", "ばいばー", "じゃーじゃー"],
-        "romaji": ["Shā", "Ikuzo", "Taigā", "Faiyā", "Saibā", "Faibā", "Daibā", "Baibā", "Jājā"]
+        "romaji": ["Shā", "Ikuzō", "Taigā", "Faiyā", "Saibā", "Faibā", "Daibā", "Baibā", "Jājā"]
       },
       "retrieved": "2026-11-30"
     },
@@ -292,7 +292,7 @@
       "bars": [1, 2],
       "positions": ["verse"],
       "sources": ["H", "M"],
-      "note": "成员唱完一句后喊她的名字；成员表里写现场喊的叫法",
+      "note": "成员唱完一句后喊这位成员的名字；成员表里写现场喊的叫法",
       "readings": {
         "kana": ["{name}"],
         "romaji": ["{name}"]

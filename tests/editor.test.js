@@ -652,6 +652,15 @@ test('the countdown names the next event', () => {
   assert.ok(item.text.includes('やっぱりAlphaはかわいいよ'));
   assert.equal(item.kana[1], 'やっぱりAlphaはかわいいよ');
   assert.equal(item.romaji.length, item.words.length);
+  // A file saved before スタンダードMIX's opening changed (2026-11-30) keeps the old text with
+  // mixRef standard: it is still called スタンダードMIX and shows the old opening's readings.
+  const yossha = suggest.entryById(library, 'standard-yossha');
+  const old = { start: 0, end: 8, kind: 'mix', text: '（よっしゃー！いくぞー！）タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！', mixRef: 'tradition:standard' };
+  const oldItem = band({ ...timeline, events: [old] }, 1).current[0];
+  assert.equal(oldItem.title, 'スタンダードMIX');
+  assert.deepEqual(oldItem.kana, yossha.readings.kana);
+  assert.deepEqual(oldItem.romaji, yossha.readings.romaji);
+  assert.equal(oldItem.romaji[0], 'Yossha');
 });
 
 // MARK: The file writer

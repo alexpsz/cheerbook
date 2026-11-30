@@ -1,18 +1,32 @@
 /* CheerBook web editor. Shares the site's colours and fonts (style.css); member colours are only
    marks, set from script through custom properties, and text stays in the theme's colours. */
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.editor { --ghost: #7a4dd8; --record: #d92d3a; --dock-h: 0px; display: grid; gap: 16px; padding-bottom: calc(var(--dock-h) + 16px); }
-@media (prefers-color-scheme: dark) { .editor { --ghost: #b392ff; --record: #ff6b73; } }
+/* Kind colours follow Liveglow's editor: MIX orange, Call blue, notes grey, word tapping purple; each
+   carries white text at 4.5:1 or better. The stage colours are the dark band Liveglow floats over lyrics. */
+.editor {
+  --ghost: #8944AB; --record: #D70015; --ok: #248A3D;
+  --mix: #B35300; --call: #0071E3; --note: #636366; --tap: #8944AB;
+  --stage: #16171C; --stage-text: #F5F5F7; --stage-muted: #A6AAB4;
+  --dock-h: 0px; display: grid; gap: 16px; padding-bottom: calc(var(--dock-h) + 16px);
+}
+@media (prefers-color-scheme: dark) { .editor { --ghost: #BF8BFF; --record: #FF453A; --ok: #30D158; --call: #0A6FD6; --note: #5A5A5F; --tap: #9152C4; --stage: #000000; } }
 .editor button, .editor select, .editor input, .editor textarea { font: inherit; color: var(--text); }
-.editor button { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
-.editor button:hover:not(:disabled) { border-color: var(--muted); }
-.editor button:disabled { opacity: 0.5; cursor: default; }
-.editor button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.editor button {
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer; letter-spacing: -0.005em;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s var(--ease);
+}
+/* background-color, not the shorthand, so the penlights keep their gradient under the pointer. */
+.editor button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--text) 28%, transparent); background-color: color-mix(in srgb, var(--surface) 88%, var(--bg)); }
+.editor button:active:not(:disabled) { transform: scale(0.97); }
+.editor button:disabled { opacity: 0.38; cursor: default; }
+.editor button.primary { background: var(--accent-fill); border-color: transparent; color: var(--on-accent); font-weight: 600; box-shadow: 0 8px 22px rgba(234, 108, 129, 0.22); }
+.editor button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-fill) 88%, black); border-color: transparent; }
 .editor button.danger { color: var(--record); }
 .editor button:focus-visible, .editor select:focus-visible, .editor input:focus-visible, .editor textarea:focus-visible, .editor [tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.editor input, .editor select, .editor textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.editor input, .editor select, .editor textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.editor input[type="checkbox"], .editor input[type="radio"] { accent-color: var(--accent-fill); }
 .ed-field { display: inline-flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
-.ed-field > span { color: var(--muted); font-size: 0.82rem; }
+.ed-field > span { color: var(--muted); font-size: 0.8rem; }
 .ed-field.block { display: flex; }
 .ed-field.block textarea { width: 100%; font-family: var(--mono); font-size: 0.88rem; }
 .ed-field.color input { padding: 0; width: 44px; height: 32px; }
@@ -20,8 +34,17 @@
 .ed-toolbar { display: grid; gap: 10px; }
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .ed-song input { min-width: 14em; }
-.ed-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.ed-status { margin: 0; min-height: 1.5em; color: var(--muted); font-size: 0.92rem; }
+.ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Three groups as Liveglow's toolbar has them: sources, editing, output and mode. The buttons stay
+   direct children of .ed-actions, which watch mode relies on. */
+.ed-actions > #suggest, .ed-actions > #open-more { margin-left: 9px; position: relative; }
+.ed-actions > #suggest::before, .ed-actions > #open-more::before { content: ""; position: absolute; left: -9px; top: 22%; bottom: 22%; border-left: 1px solid var(--line-strong); }
+.editor[data-mode="watch"] .ed-actions > #suggest, .editor[data-mode="watch"] .ed-actions > #open-more { margin-left: 0; }
+@media (max-width: 900px) {
+  .ed-actions > #suggest, .ed-actions > #open-more { margin-left: 0; }
+  .ed-actions > #suggest::before, .ed-actions > #open-more::before { content: none; }
+}
+.ed-status { margin: 0; min-height: 1.5em; color: var(--muted); font-size: 0.85rem; }
 .ed-status.flash { color: var(--text); }
 .ed-welcome .steps li { margin: 6px 0; }
 .editor[data-ready="true"] .ed-welcome { display: none; }
@@ -31,48 +54,57 @@
 /* Room above and below so the first and last lines can reach the focus position (30%). */
 .ed-lyrics .timeline { padding: calc(var(--lyrics-h, 50vh) * 0.3) 0 calc(var(--lyrics-h, 50vh) * 0.7); }
 .ed-side { display: grid; gap: 12px; position: sticky; top: 12px; max-height: calc(100vh - var(--dock-h) - 40px); overflow-y: auto; }
-.ed-panel h2 { font-size: 1rem; margin: 0 0 8px; }
+.ed-panel h2 { font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 10px; }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline-empty { color: var(--muted); padding: 16px 20px; margin: 0; }
-.row { display: grid; grid-template-columns: 4.2em 6px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 6px 16px; border-left: 3px solid transparent; cursor: pointer; }
-.row:hover { background: var(--accent-soft); }
-.row .time { color: var(--muted); font-family: var(--mono); font-size: 0.8rem; padding-top: 4px; }
+.row { display: grid; grid-template-columns: 4.2em 6px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 7px 14px; margin: 0 8px; border-radius: var(--radius-sm); cursor: pointer; }
+.row:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.row .time { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; padding-top: 6px; }
 .row .singers { display: flex; gap: 2px; height: 100%; min-height: 1.6em; }
-.row .singers i { flex: 1; border-radius: 3px; background: var(--member, var(--line)); }
+.row .singers i { flex: 1; border-radius: 999px; background: var(--member, var(--line)); box-shadow: inset 0 0 0 1px var(--line); }
 .row .body { min-width: 0; overflow-wrap: anywhere; }
 /* Every lyric is one dim ink; the focus line's characters fill to full ink (--b, 0–1). */
-.row .text { font-size: 1.2rem; line-height: 1.45; font-weight: 700; color: var(--text); transform: scale(0.98); transform-origin: left center; transition: transform 0.25s ease-out; }
+.row .text { font-size: 1.35rem; line-height: 1.38; letter-spacing: -0.01em; font-weight: 700; color: var(--text); transform: scale(0.98); transform-origin: left center; transition: transform 0.25s ease-out; }
 .row .text .ink, .row .text .ch { opacity: calc(var(--dim-ink) + (1 - var(--dim-ink)) * var(--b, 0)); }
 .row .text.settling .ch { transition: opacity 0.45s ease-out; }
 .row:hover .text .ink, .row:hover .text .ch { opacity: 1; }
-.row.focus { border-left-color: var(--accent); }
+.row.focus { background: var(--accent-soft); }
+.editor[data-mode="watch"] .row.focus { background: none; }
 .row.focus .text, .timeline.browsing .row .text { transform: none; }
 .row.gap .text { font-style: italic; font-size: 0.9rem; font-weight: 400; color: var(--muted); transform: none; }
 .row .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.tag { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-left: 4px solid var(--member, var(--accent)); border-radius: 8px; padding: 2px 8px; background: var(--surface); font-size: 0.88rem; max-width: 100%; }
-.tag .kind { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); }
-.tag .when { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
-.tag[aria-pressed="true"] { outline: 2px solid var(--accent); }
-.tag.recording { border-style: dashed; border-color: var(--record); color: var(--record); }
-.tag.ghost { border-style: dashed; border-color: var(--ghost); border-left-color: var(--ghost); color: var(--ghost); background: transparent; }
-.tag.ghost { flex-wrap: wrap; }
-.tag.ghost button { padding: 1px 8px; font-size: 0.82rem; border-radius: 6px; white-space: nowrap; }
-.tag.fresh { animation: fresh 0.9s ease-out; }
-@keyframes fresh { from { background: var(--accent-soft); } to { background: var(--surface); } }
+/* Capsules outlined in the cheer's colour, as on Liveglow's lyric rows: a member's colour for a part,
+   the kind's colour otherwise. */
+.editor .tag { --tint: var(--member, var(--accent-fill)); display: inline-flex; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb, var(--tint) 65%, transparent); border-radius: 999px; padding: 2px 11px; background: color-mix(in srgb, var(--tint) 7%, var(--surface)); font-size: 0.88rem; font-weight: 500; max-width: 100%; }
+.editor .tag[data-kind="mix"] { --tint: var(--mix); }
+.editor .tag[data-kind="call"] { --tint: var(--call); }
+.editor .tag[data-kind="note"] { --tint: var(--note); }
+.editor .tag:hover:not(:disabled) { background-color: color-mix(in srgb, var(--tint) 14%, var(--surface)); border-color: var(--tint); }
+/* Darker than --muted: the capsule's tint (up to a navy member colour) would take grey below 4.5:1. */
+.editor .tag .kind { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; color: color-mix(in srgb, var(--text) 80%, var(--surface)); }
+.editor .tag .when { font-size: 0.75rem; color: color-mix(in srgb, var(--text) 80%, var(--surface)); font-variant-numeric: tabular-nums; }
+.editor .tag[aria-pressed="true"] { border: 2px solid var(--tint); padding: 1px 10px; }
+.editor .tag.recording { border-style: dashed; border-color: var(--record); color: var(--record); }
+.editor .tag.ghost { border-style: dashed; border-color: var(--ghost); color: var(--ghost); background: transparent; }
+.editor .tag.ghost { flex-wrap: wrap; }
+.editor .tag.ghost button { padding: 1px 9px; min-height: 0; font-size: 0.82rem; border-radius: 999px; white-space: nowrap; }
+.editor .tag.fresh { animation: fresh 0.9s ease-out; }
+@keyframes fresh { from { background: var(--accent-soft); } }
 
 .issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
-.issues li { padding: 6px 8px; border-radius: 8px; background: var(--bg); border-left: 3px solid var(--muted); }
-.issues li.error { border-left-color: var(--record); }
-.issues li.ok { border-left-color: #2e9d57; }
-.issues li button { margin-left: 6px; font-size: 0.8rem; padding: 0 6px; }
+.issues li { position: relative; padding: 7px 10px 7px 26px; border-radius: 10px; background: var(--surface-2); --dot: var(--muted); }
+.issues li::before { content: ""; position: absolute; left: 10px; top: 0.95em; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+.issues li.error { --dot: var(--record); }
+.issues li.ok { --dot: var(--ok); }
+.issues li button { margin-left: 6px; font-size: 0.8rem; padding: 0 8px; min-height: 0; }
 .members, .mix-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .members li { display: flex; align-items: center; gap: 8px; }
 .members .swatch { width: 14px; height: 14px; border-radius: 50%; background: var(--member); border: 1px solid var(--line); flex: none; }
 .members .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.members .key { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+.members .key { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .members li[aria-current="true"] .name { font-weight: 700; }
 .add-member { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
-.mix-list button { width: 100%; text-align: left; display: grid; gap: 2px; }
+.mix-list button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 8px 12px; }
 .mix-list .mix-name { font-weight: 600; }
 .mix-list .mix-meta { color: var(--muted); font-size: 0.8rem; }
 .mix-list .mix-group { color: var(--muted); font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
@@ -80,15 +112,24 @@
 .selected-grid .row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
 .selected-grid textarea { width: 100%; }
 .nudge { display: inline-flex; gap: 4px; align-items: center; }
-.nudge button { padding: 2px 8px; }
+.nudge button { padding: 2px 9px; min-height: 0; }
 .member-picks { display: flex; flex-wrap: wrap; gap: 6px; }
 .quick-notes { display: flex; flex-wrap: wrap; gap: 6px; }
-.quick-notes button { padding: 2px 10px; font-size: 0.88rem; }
-.member-picks label { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; }
+.quick-notes button { padding: 2px 11px; min-height: 0; font-size: 0.88rem; border-radius: 999px; }
+.member-picks label { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 11px; }
 
-.ed-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 8px; }
-.band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 1.15rem; }
-.band .item { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; row-gap: 2px; border-left: 4px solid var(--member, var(--accent)); padding-left: 8px; max-width: 100%; }
+/* The playing and tapping bar: one layer of material over the lyrics (Liveglow's glassEffect), solid
+   where the material cannot be drawn or transparency is reduced. */
+.ed-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.06); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ed-dock { background: var(--material); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+}
+/* The band is a dark stage in both themes, as Liveglow's overlay is: member colours arrive lifted for
+   a dark ground (legibleColor). Scoped to the dock so the MIX form's .mf-band preview keeps its look. */
+.band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 1.15rem; }
+.ed-dock .band { font-size: 1.25rem; background: var(--stage); color: var(--stage-text); border-radius: var(--radius); padding: 10px 16px; --muted: var(--stage-muted); --text: var(--stage-text); }
+.band .item { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; row-gap: 2px; max-width: 100%; }
+.band .item::before { content: ""; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--member, var(--accent-fill)); flex: none; margin-right: 2px; }
 .band .item .w { white-space: nowrap; display: inline-grid; justify-items: center; color: var(--text); opacity: 0.7; }
 .band .item .w.on { opacity: 1; }
 .band .item .w.past { opacity: 0.38; }
@@ -96,27 +137,50 @@
 .band .item .w .orig { font-weight: inherit; }
 .band .item .w.on .orig { font-weight: 700; }
 .band .next { color: var(--muted); font-size: 0.95rem; }
-.band .count { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+.band .count { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-fill); }
 .band .idle { color: var(--muted); font-size: 0.95rem; }
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.transport .clock { font-family: var(--mono); font-size: 0.9rem; min-width: 9.5em; }
-.transport input[type="range"] { flex: 1 1 240px; accent-color: var(--accent); }
+.transport .clock { font-size: 0.9rem; font-variant-numeric: tabular-nums; min-width: 8.5em; }
+.transport input[type="range"] { flex: 1 1 240px; accent-color: var(--accent-fill); }
 .transport .play { min-width: 5.5em; }
 .transport .ed-field.rate { flex-direction: row; align-items: center; gap: 6px; }
+/* Penlights, as Liveglow draws them: the whole button filled with the member's colour (or the kind's),
+   bold name, the key in the corner. The ink (white or near-black) comes from the colour's contrast
+   (data-ink, set when rendering); the gradient is opaque so the lyrics never show through. */
 .sticks { display: flex; flex-wrap: wrap; gap: 8px; }
-.stick { touch-action: none; user-select: none; -webkit-user-select: none; min-width: 6.5em; padding: 10px 14px !important; border-radius: 12px !important; border-bottom: 4px solid var(--member, var(--accent)) !important; display: inline-grid; justify-items: start; }
-.stick .k { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
-.stick.down { background: var(--accent-soft); border-color: var(--record) !important; }
+.editor .stick {
+  --fill: var(--member, var(--accent-fill)); --ink: #FFFFFF;
+  position: relative; touch-action: none; user-select: none; -webkit-user-select: none;
+  flex: 0 0 auto; min-width: 96px; max-width: 160px; min-height: 56px; padding: 8px 28px 8px 14px; border: 0; border-radius: 16px;
+  display: inline-grid; align-content: center; justify-items: start; color: var(--ink); font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em;
+  background-color: var(--fill);
+  background-image: linear-gradient(180deg, transparent, color-mix(in srgb, var(--fill) 80%, #000));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.editor .stick > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .stick[data-ink="dark"] { --ink: #111114; background-image: linear-gradient(180deg, color-mix(in srgb, var(--fill) 82%, #fff), transparent); }
+.editor .stick[data-stick="mix"] { --fill: var(--mix); }
+.editor .stick[data-stick="call"] { --fill: var(--call); }
+.editor .stick[data-stick="note"] { --fill: var(--note); }
+.editor .stick:hover:not(:disabled) { background-color: var(--fill); border: 0; filter: brightness(1.06); }
+.stick .k { position: absolute; top: 6px; right: 7px; font-size: 0.7rem; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 6px; color: var(--ink); background: rgba(0, 0, 0, 0.22); font-variant-numeric: tabular-nums; }
+.stick[data-ink="dark"] .k { background: rgba(255, 255, 255, 0.55); }
+/* Recording: a white ring inside (Liveglow's) and a record-red ring outside, so it shows on either bar. */
+.editor .stick.down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--record); transform: scale(0.97); }
 
-dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--surface); color: var(--text); width: min(640px, calc(100vw - 32px)); }
-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
-.dialog-body { padding: 18px 20px; display: grid; gap: 10px; }
-.dialog-body h2 { margin: 0; font-size: 1.2rem; }
+dialog { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 0; background: var(--surface); color: var(--text); width: min(640px, calc(100vw - 32px)); box-shadow: var(--shadow-sheet); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  dialog { background: var(--material-strong); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
+.dialog-body { padding: 20px 22px; display: grid; gap: 12px; }
+.dialog-body h2 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
 .dialog-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dialog-row.end { justify-content: flex-end; }
-.ed-choice { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.ed-choice { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .ed-choice legend { color: var(--muted); font-size: 0.85rem; padding: 0 4px; }
-.share-outcome { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+.share-outcome { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.share-outcome:empty { display: none; }
 .check { display: flex; gap: 8px; align-items: flex-start; }
 
 .editor[data-mode="watch"] .ed-side, .editor[data-mode="watch"] .stick-row, .editor[data-mode="watch"] .word-tap, .editor[data-mode="watch"] .grid-fix, .editor[data-mode="watch"] .metronome, .editor[data-mode="watch"] .ed-actions > :not(#toggle-mode):not(#pick-audio):not(#open-video):not(#open-lyrics):not(#open-import) { display: none; }
@@ -130,25 +194,45 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
   .ed-main { grid-template-columns: 1fr; }
   .ed-side { position: static; max-height: none; }
   .ed-lyrics { max-height: 60vh; }
-  .stick { min-width: 5em; }
+  .editor .stick { min-width: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tag.fresh { animation: none; }
+  .editor .tag.fresh { animation: none; }
   .row .text { transform: none; transition: none; }
   .row .text.settling .ch { transition: none; }
+  .editor button { transition: none; }
+  .editor button:active:not(:disabled), .editor .stick.down { transform: none; }
 }
 @media (prefers-contrast: more) {
   .band .item .w:not(.on):not(.past) { opacity: 0.85; }
   .band .item .w.past { opacity: 0.55; }
-  .tag, .stick, .row .singers i { outline: 1px solid var(--text); }
+  .row .singers i { outline: 1px solid var(--text); }
+  .editor .tag { border-width: 1.5px; border-color: var(--tint); }
+  .editor .stick { box-shadow: inset 0 0 0 1.5px var(--text); }
+  .editor .stick[data-ink="dark"] { --ink: #000000; }
+  .editor .stick.down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 3px var(--record); }
   .ed-lyrics { --dim-ink: 0.65; }
   .row .text { transform: none; }
 }
+@media (prefers-reduced-transparency: reduce) {
+  .ed-dock, dialog { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+}
+@media (prefers-contrast: more) {
+  .ed-dock, dialog { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); border-color: var(--line-strong); }
+}
+/* Windows high contrast: colours and shadows are the system's; borders and Highlight carry the states,
+   and only the colour marks without text keep their member colour. */
+@media (forced-colors: active) {
+  .editor .stick, .editor .tag, .ed-dock, .ed-dock .band, dialog { border: 1px solid ButtonBorder; }
+  .editor .stick.down, .editor .tag[aria-pressed="true"], .row.focus { outline: 3px solid Highlight; }
+  .row .singers i, .members .swatch, .beat-dot, .band .item::before { forced-color-adjust: none; }
+  .ed-dock, dialog { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 .beat-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); flex: none; }
 .beat-dot[data-on="beat"] { background: var(--muted); }
-.beat-dot[data-on="bar"] { background: var(--accent); }
+.beat-dot[data-on="bar"] { background: var(--accent-fill); }
 .grid-fix { display: inline-flex; gap: 4px; }
-.grid-fix button { padding: 2px 8px; font-size: 0.85rem; }
+.grid-fix button { padding: 2px 10px; font-size: 0.85rem; }
 .band .item.singing { font-size: 0.95rem; color: var(--muted); }
 @media (max-width: 600px) {
   .ed-dock { padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); gap: 6px; }
@@ -159,7 +243,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
   .transport .ed-field.rate > span { display: none; }
   #grid-status { font-size: 0.78rem; flex: 1 1 10em; }
   .sticks { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-  .stick { min-width: 4.2em; padding: 8px 10px !important; flex: none; }
+  .editor .stick { min-width: 72px; min-height: 48px; padding: 6px 24px 6px 11px; font-size: 0.95rem; flex: none; }
+  .ed-dock .band { padding: 8px 12px; }
   .ed-actions button { padding: 5px 9px; }
 }
 
@@ -172,22 +257,22 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .ed-welcome .steps { padding-left: 1.2em; }
 .ed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ed-notice p { margin: 0; flex: 1 1 16em; }
-.transport .source { font-size: 0.82rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+.transport .source { font-size: 0.8rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
 .transport .source-switch { padding: 2px 8px; font-size: 0.85rem; }
 .transport .metronome { align-items: center; font-size: 0.9rem; }
 .candidates { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 14em; overflow: auto; }
 .candidates button { width: 100%; text-align: left; }
 .row { grid-template-columns: 4.2em 6px minmax(0, 1fr) auto; }
 /* Dimmed rather than hidden, so the button stays in the Tab order. */
-.row-add { opacity: 0; padding: 0 8px; font-size: 1rem; line-height: 1.5; align-self: start; }
+.row-add { opacity: 0; min-height: 0; padding: 0 8px; font-size: 1rem; line-height: 1.5; align-self: start; }
 .row:hover .row-add, .row:focus-within .row-add, .row-add:focus, .row-add[aria-expanded="true"] { opacity: 1; }
 @media (hover: none) { .row-add { opacity: 1; } }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.row-actions button { padding: 2px 10px; font-size: 0.88rem; }
+.row-actions button { padding: 2px 11px; min-height: 0; font-size: 0.88rem; }
 .editor[data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: 4.2em 6px minmax(0, 1fr); }
 .editor[data-mode="watch"][data-lyrics="none"] .row .time, .editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: revert; }
 .editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: flex; margin-top: 0; }
-.editor[data-mode="watch"][data-lyrics="none"] .tag { font-size: 1.15rem; padding: 4px 12px; }
+.editor[data-mode="watch"][data-lyrics="none"] .tag { font-size: 1.15rem; padding: 4px 14px; }
 
 /* A pasted video. YouTube's terms: the player is at least 200 by 200, always in view while
    it plays, and nothing is ever drawn over it — so the cheer band stays below, in the dock. */
@@ -197,7 +282,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
   .editor[data-video="frame"] { padding-bottom: 0; }
   .editor[data-video="frame"] .ed-dock { position: static; margin: 0 -16px; }
 }
-.ed-video .video-frame { flex: 0 0 auto; width: min(100%, 400px); aspect-ratio: 16 / 9; min-width: 200px; min-height: 225px; background: #000; border-radius: 8px; overflow: hidden; }
+.ed-video .video-frame { flex: 0 0 auto; width: min(100%, 400px); aspect-ratio: 16 / 9; min-width: 200px; min-height: 225px; background: #000; border-radius: var(--radius-sm); overflow: hidden; }
 .ed-video .video-frame:empty { display: none; }
 .ed-video .video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .ed-video .video-frame > div { width: 100%; height: 100%; }
@@ -211,12 +296,15 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
    the sticks; while tapping, the whole MIX shows above the band, the word to press bright. */
 .stick-row { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
 .stick-row .sticks { flex: 1 1 auto; min-width: 0; }
-.word-tap-button { flex: none; --member: var(--ghost); align-content: center; }
-.word-tap-button[aria-disabled="true"] { opacity: 0.45; }
-.word-tap-button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--ghost) !important; font-variant-numeric: tabular-nums; }
-.word-tap { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.editor .word-tap-button { flex: none; --fill: var(--tap); align-content: center; }
+.editor .word-tap-button[aria-disabled="true"] { opacity: 0.4; }
+.editor .word-tap-button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--tap); font-variant-numeric: tabular-nums; }
+/* Word tapping prompt: Liveglow's dark overlay with large type, in both themes. */
+.word-tap { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px; border-radius: var(--radius-lg); background: var(--stage); color: var(--stage-text); --text: var(--stage-text); --muted: var(--stage-muted); --ghost: #CFA6FF; }
+.word-tap button:not(.primary) { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); color: var(--stage-text); }
+.word-tap button:not(.primary):hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); }
 .word-tap-line { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
-.word-tap-line.count { color: var(--accent); font-size: 1.6rem; font-weight: 800; }
+.word-tap-line.count { color: var(--accent-fill); font-size: 1.6rem; font-weight: 800; }
 .word-tap-words { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px 0.5em; font-size: 1.8rem; line-height: 1.25; }
 .word-tap-words .w { display: inline-grid; justify-items: center; opacity: 0.6; transition: transform 0.15s ease-out, opacity 0.15s ease-out; }
 .word-tap-words .w.on { opacity: 1; font-weight: 800; transform: scale(1.15); color: var(--ghost); }
@@ -229,10 +317,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .nudge .meta { min-width: 2.2em; }
 .nudge .step { min-width: 2em; padding: 2px 6px; font-variant-numeric: tabular-nums; }
 .nudge .time-input { width: 6.5em; }
-.timing { display: grid; gap: 6px; justify-items: start; padding-top: 4px; border-top: 1px solid var(--line); }
+.timing { display: grid; gap: 6px; justify-items: start; padding-top: 8px; border-top: 1px solid var(--line); }
 .timing .meta { margin: 0; font-size: 0.82rem; }
 @media (max-width: 720px) {
   .word-tap-words { font-size: 1.4rem; }
-  .word-tap-button { min-width: 5.5em; }
+  .editor .word-tap-button { min-width: 84px; }
 }
 .times .legend { margin: 0; font-size: 0.8rem; }

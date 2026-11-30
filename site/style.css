@@ -1,31 +1,58 @@
 /* CheerBook website. System fonts only: the site loads nothing from other hosts. */
+/* Neutral greys and soft separators, after Apple's own pages; the brand coral fills the one
+   main action (with dark text), and a deeper rose carries links and small accents. */
 :root {
   color-scheme: light dark;
-  --bg: #FBFAFC;
+  --bg: #F5F5F7;
   --surface: #FFFFFF;
-  --text: #1C1B22;
-  --muted: #5C5A66;
-  --line: #E4E2EA;
-  --accent: #C4006D;
-  --accent-soft: #FCE6F1;
-  --focus: #0A64D6;
-  --on-accent: #FFFFFF;
-  --radius: 14px;
+  --surface-2: #EFEFF4;
+  --text: #1D1D1F;
+  --muted: #6E6E73;
+  --line: rgba(29, 29, 31, 0.10);
+  --line-strong: rgba(29, 29, 31, 0.18);
+  --accent: #B8324D;
+  --accent-soft: rgba(234, 108, 129, 0.14);
+  --accent-fill: #EA6C81;
+  --on-accent: #1D1D1F;
+  --focus: #0071E3;
+  --material: rgba(255, 255, 255, 0.78);
+  --material-strong: rgba(255, 255, 255, 0.92);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.035), 0 12px 32px rgba(0, 0, 0, 0.055);
+  --shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.06), 0 24px 80px rgba(0, 0, 0, 0.16);
+  --radius-sm: 12px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131217;
-    --surface: #1C1B22;
-    --text: #F2F1F5;
-    --muted: #A9A6B4;
-    --line: #2E2C37;
-    --accent: #FF6FB1;
-    --accent-soft: #3A1B2B;
-    --focus: #6AA8FF;
-    --on-accent: #1C1B22;
+    --bg: #101114;
+    --surface: #1A1C20;
+    --surface-2: #24272D;
+    --text: #F5F5F7;
+    --muted: #A6AAB4;
+    --line: rgba(255, 255, 255, 0.13);
+    --line-strong: rgba(255, 255, 255, 0.24);
+    --accent: #FF8FA3;
+    --accent-soft: rgba(234, 108, 129, 0.20);
+    --on-accent: #141519;
+    --focus: #4DA3FF;
+    --material: rgba(24, 26, 30, 0.82);
+    --material-strong: rgba(28, 30, 36, 0.94);
+    --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.34);
+    --shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.4), 0 24px 80px rgba(0, 0, 0, 0.55);
   }
+}
+@media (prefers-contrast: more) {
+  :root { --muted: #424247; --line: rgba(29, 29, 31, 0.38); --line-strong: rgba(29, 29, 31, 0.6); --material: var(--surface); --material-strong: var(--surface); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root { --muted: #D4D7E0; --line: rgba(255, 255, 255, 0.38); --line-strong: rgba(255, 255, 255, 0.6); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root { --material: var(--surface); --material-strong: var(--surface); }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -56,14 +83,14 @@ main { padding: 32px 0 56px; }
 .hero h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.01em; }
 .hero p { color: var(--muted); font-size: 1.08rem; max-width: 46em; margin: 0 0 8px; }
 .stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 8px; padding: 0; list-style: none; }
-.stats li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 18px; min-width: 120px; }
+.stats li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 18px; min-width: 120px; box-shadow: var(--shadow-panel); }
 .stats strong { display: block; font-size: 1.6rem; line-height: 1.2; }
 .stats span { color: var(--muted); font-size: 0.9rem; }
 
 section { margin-top: 40px; }
-h2 { font-size: 1.35rem; margin: 0 0 12px; }
+h2 { font-size: 1.35rem; margin: 0 0 12px; letter-spacing: -0.01em; }
 h3 { font-size: 1.1rem; margin: 0 0 6px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: var(--shadow-panel); }
 .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .grid .card p { margin: 0; color: var(--muted); }
 ol.steps { margin: 0; padding-left: 1.4em; }
@@ -71,7 +98,7 @@ ol.steps li { margin: 4px 0; }
 
 .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
 .filter label { font-weight: 600; }
-.filter input { flex: 1 1 220px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.filter input { flex: 1 1 220px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 8px 12px; }
 #filter-status { color: var(--muted); font-size: 0.92rem; }
 .artist { margin-top: 20px; }
 .artist > h3 { font-size: 1.05rem; color: var(--muted); font-weight: 600; }
@@ -104,8 +131,9 @@ footer.site p { margin: 4px 0; }
 }
 .wrap.wide { max-width: 1440px; }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 18px 0 0; }
-a.button { display: inline-block; background: var(--accent); color: var(--on-accent); text-decoration: none; border-radius: 10px; padding: 8px 16px; font-weight: 600; }
-a.button:hover { filter: brightness(1.08); }
+a.button { display: inline-block; background: var(--accent-fill); color: var(--on-accent); text-decoration: none; border-radius: var(--radius-sm); padding: 8px 16px; font-weight: 600; box-shadow: 0 8px 22px rgba(234, 108, 129, 0.22); }
+a.button:hover { background: color-mix(in srgb, var(--accent-fill) 88%, black); }
+@media (forced-colors: active) { a.button { border: 1px solid ButtonBorder; } }
 .mix-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; }
 .mix-head h4 { margin: 0; }
 .song .chant { font-size: 1.05rem; }

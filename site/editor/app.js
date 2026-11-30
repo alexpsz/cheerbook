@@ -1140,9 +1140,12 @@ function memberNames(ids = []) {
   return ids.map(id => byId.get(id) || id);
 }
 
+// legibleColor lifts a colour for a dark ground; on the light theme a member's own colour reads better
+// (lifted toward white it washes out on white), so only the dark theme lifts it.
 function memberColor(ids = []) {
   const member = chart().members.find(item => item.id === ids[0]);
-  return member ? E.legibleColor(member.color, matchMedia('(prefers-contrast: more)').matches) : null;
+  if (!member) return null;
+  return matchMedia('(prefers-color-scheme: dark)').matches ? E.legibleColor(member.color, matchMedia('(prefers-contrast: more)').matches) : member.color;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1287,7 +1290,7 @@ function eventTag({ event, index }) {
   const color = memberColor(event.members);
   const kind = { mix: 'MIX', call: event.echo ? '跟唱' : 'CALL', part: '演唱', note: '提示' }[event.kind] || event.kind;
   const text = event.kind === 'part' ? memberNames(event.members).join('・') : event.echo ? '跟唱这一句' : describe(event);
-  return h('button', { type: 'button', class: 'tag', dataset: { event: String(index) }, 'aria-pressed': state.selected === index ? 'true' : 'false',
+  return h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
     'aria-label': `${kind} ${text}，${formatTime(playbackTime(event.start))} 到 ${formatTime(playbackTime(event.end))}`,
     onclick: () => select(index), ondblclick: () => seek(playbackTime(event.start)) },
@@ -1692,7 +1695,10 @@ function renderSticks() {
   sticksKey = key;
   const box = clear($('sticks'));
   for (const stick of stickKeys()) {
-    const button = h('button', { type: 'button', class: 'stick', dataset: { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
+    // A member's penlight is filled with their colour; the ink is whichever of white and near-black
+    // contrasts more. The two contrasts multiply to 21, so they cross at √21 ≈ 4.58.
+    const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
+    const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
       'aria-keyshortcuts': stick.hint, 'aria-label': `${stick.label}，按住记录，快捷键 ${stick.hint}` },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
     button.addEventListener('pointerdown', event => {

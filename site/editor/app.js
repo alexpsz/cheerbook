@@ -8,6 +8,7 @@ import { setupSubmission } from '/editor/submission.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
+import { songStartOf as startOf, parseSignedStart, formatSignedStart } from '/editor/videostart.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -283,13 +284,9 @@ const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibil
 const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
 const VIDEO_KINDS = { mv: 'MV', audio: '音频', performance: '表演版', live: '现场', other: '其他视频' };
 /** Where the song's 0 s is in the video now loaded (null while there is none to say). */
-function songStartOf(video) {
-  if (!video || !video.link) return null;
-  if (video.mode === 'youtube') return video.loading ? null : video.marked ? transport.videoOffset : 0;
-  // Bilibili: the start it was loaded with. "提前 / 推后" corrects when the listener pressed "开始"; the page
-  // cannot read the player's position, so that correction says nothing about where the song is in the video.
-  return video.mode === 'bilibili' ? video.songStart ?? video.start ?? 0 : null;
-}
+const songStartOf = video => startOf(video, transport.videoOffset);
+// A start in a sentence: "视频 0:12.3", or for a video that begins mid-song "−0:01.2（视频从歌曲 0:01.2 开始）".
+const startWords = start => (start < 0 ? ` ${formatSignedStart(start)}（视频从歌曲 ${formatSignedStart(-start)} 开始）` : `视频 ${formatSignedStart(start)}`);
 const describeStart = start => (start < 0 ? `视频从歌曲 ${formatTime(-start)} 开始` : `歌曲起点在视频 ${formatTime(start)}`);
 function describeFileVideo(entry) {
   const link = VD.linkFromFile(entry);
@@ -511,8 +508,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点“歌从这里开始”。`
-        : '已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点“歌从这里开始”。', true);
+      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点“设为起点”。`
+        : '已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点“设为起点”。', true);
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -576,7 +573,7 @@ function closeVideo({ quiet = false } = {}) {
 function manualStart() {
   const hand = manual();
   if (!hand) return;
-  if (!transport.ready) { status('还不知道这首歌多长：先在上方填“时长”，或在“歌词…”里在线查找。', true); return; }
+  if (!transport.ready) { status('还不知道这首歌多长：先点上方的歌名填“时长”，或在“更多 → 加载歌词…”里在线查找。', true); return; }
   // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
   const lead = hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0;
   if (lead >= duration()) { status('这个视频从这首歌结束之后才开始，对不上这份应援。', true); return; }
@@ -615,25 +612,48 @@ function manualReset() {
 function markStart() {
   const video = state.video;
   if (!video || transport.kind !== 'video') return;
-  const at = Math.round(transport.videoPosition() * 10) / 10;
-  video.marked = true;
-  transport.setVideoOffset(at);
+  // Pressed while it plays, the press comes a little after the note: the calibrated reaction time comes off.
+  const lag = transport.paused ? 0 : state.ed.compensation;
+  // A press is only good to a tenth of a second; a start typed or taken from the file keeps its milliseconds.
+  setStart(Math.round((transport.videoPosition() - lag) * 10) / 10);
+  status(`起点已设为${startWords(transport.videoOffset)}${lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : ''}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true);
+}
+/** The song's 0 s in the video (negative: the video begins after it); every change goes through here. */
+function setStart(seconds) {
+  const video = state.video;
+  if (!video || transport.kind !== 'video') return;
+  transport.setVideoOffset(Math.round(seconds * 1000) / 1000);
+  video.marked = transport.videoOffset !== 0;
   afterOffset();
-  status(`歌曲起点设在视频的 ${formatTime(at)}。不准的话用“提前 / 推后 0.1 秒”微调。`, true);
 }
 function nudgeStart(delta) {
   if (transport.kind !== 'video') return;
-  // The start may go below 0 (the video begins after the song's 0 s); the source holds it in range.
-  transport.setVideoOffset(Math.round((transport.videoOffset + delta) * 10) / 10);
-  afterOffset();
+  setStart(transport.videoOffset + delta);
 }
-function unmarkStart() {
+/** The start the cheer file gives this video, when it gives one. */
+function fileStartFor(video) {
+  const entry = video && video.link ? fileVideos().find(item => VD.sameVideo(item, video.link)) : null;
+  return entry ? VD.fileStart(entry) : null;
+}
+/** "从起点前 2 秒试听": plays from just before the song's 0 s, to hear whether the clock passes 0:00 with the first note. */
+function previewStart() {
   const video = state.video;
-  if (!video || transport.kind !== 'video') return;
-  video.marked = false;
-  transport.setVideoOffset(0);
-  afterOffset();
+  if (!video || !video.player || transport.kind !== 'video') return;
+  const length = video.player.duration();
+  const to = Math.max(0, transport.videoOffset - 2);
+  video.player.seek(length > 0 ? Math.min(to, Math.max(0, length - 1)) : to);
+  if (transport.paused) transport.play();
 }
+function editStart(open) {
+  const input = $('video-start-edit'), value = $('video-mark-at');
+  if (open) {
+    input.value = formatSignedStart(transport.videoOffset);
+    value.hidden = true; input.hidden = false; input.focus(); input.select();
+    return;
+  }
+  input.hidden = true; value.hidden = false;
+}
+
 function afterOffset() {
   cancelWordTap('歌曲起点变了，已取消逐词跟拍，这一条没有改动。');
   rememberVideo();
@@ -675,7 +695,7 @@ function renderVideo() {
   $('video-panel').hidden = !video;
   renderFileVideoRow();
   root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
-  if (!video) return;
+  if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
   const youtube = video.mode === 'youtube' && !video.loading, failed = video.mode === 'failed', hand = manual();
   $('video-panel').dataset.platform = video.mode;
   $('video-mark').hidden = !youtube;
@@ -685,7 +705,8 @@ function renderVideo() {
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
-  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : '关闭视频';
+  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : '关闭';
+  $('video-close').setAttribute('aria-label', video.mode === 'external' ? '结束手动对时' : '关闭视频');
   $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
     : video.loading ? '正在连接 YouTube…'
       : youtube ? 'YouTube 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。'
@@ -695,10 +716,12 @@ function renderVideo() {
   // read out (the element keeps aria-live) but no longer sits beside the player.
   $('video-status').classList.toggle('visually-hidden', youtube || (!!hand && hand.phase !== 'standby'));
   if (youtube) {
-    for (const id of ['video-mark-hint', 'video-mark-start']) $(id).hidden = video.marked;
-    for (const id of ['video-mark-at', 'video-mark-earlier', 'video-mark-later', 'video-mark-again']) $(id).hidden = !video.marked;
-    $('video-mark-at').textContent = transport.videoOffset < 0 ? `视频从歌曲 ${formatTime(-transport.videoOffset)} 开始` : `歌曲起点 ${formatTime(transport.videoOffset)}`;
-    $('video-mark-end').hidden = false;
+    // The start and its nudges are there as soon as the video is: no marking first.
+    const offset = transport.videoOffset, fromFile = fileStartFor(video);
+    $('video-mark-at').textContent = formatSignedStart(offset);
+    $('video-mark-at').title = `${describeStart(offset)}，点按修改`;
+    $('video-zero').disabled = offset === 0;
+    $('video-file-start').hidden = fromFile === null || fromFile === 0 || Math.abs(fromFile - offset) < 0.05;
   }
   if (hand) {
     const running = hand.phase === 'running';
@@ -708,8 +731,11 @@ function renderVideo() {
     if ($('rate').value !== '1') { $('rate').value = '1'; transport.setRate(1); }
   }
   $('rate').disabled = !!hand;
+  $('timing-toggle').hidden = root.dataset.video !== 'frame';
+  // Without a player (a failure, manual timing) the bar is all there is: never left collapsed.
+  if (root.dataset.video !== 'frame' && root.dataset.timing === 'collapsed') setTimingOpen(true);
   syncPlayLabel();
-  requestAnimationFrame(measureStage);
+  requestAnimationFrame(sizeVideo);
 }
 
 /** Whether the loaded video is written into the cheer file, and the buttons to write or remove it. */
@@ -846,30 +872,49 @@ function setMode(watching) {
   if (watching && click.on) { click.enable(false); $('metronome').checked = false; }
   renderTimeline();
   // The lyric list changes size between the modes; the current line goes back to its place.
-  requestAnimationFrame(() => { measureStage(); frame(true); });
+  requestAnimationFrame(() => { sizeVideo(); frame(true); });
 }
 
+// The workbench (editor.css): on a wide, tall enough window the page does not scroll and the columns
+// share the height between the toolbar and the bar. A media query the stylesheet uses too.
+const WORKBENCH = matchMedia('(min-width: 901px) and (min-height: 560px)');
+const SPLIT_KEY = 'cheerbook.editor.split.v1';
 /**
- * The video stage fills the height between its own top and the bottom bar (editor.css, --stage-h),
- * so the player is never under the bar. Its top moves as the toolbar wraps and notices come and go.
+ * The player is a plain 16:9 rectangle as large as fits, never under anything and never below 200 by
+ * 200 (YouTube's terms). Making, it takes the left column's width but leaves the panel below some room;
+ * watching, the left box is as wide as the player the height allows.
  */
-function measureStage() {
-  const panel = $('video-panel');
-  if (panel.hidden) { delete root.dataset.dock; return; }
-  // Where the stage starts in the page, from the last block shown above it: the panel itself may be
-  // stuck to the top of the window (sticky), which would give the scroll position instead.
-  let above = panel.previousElementSibling;
-  while (above && !above.getClientRects().length) above = above.previousElementSibling;
-  const gap = parseFloat(getComputedStyle(root).rowGap) || 0;
-  const top = Math.round((above ? above.getBoundingClientRect().bottom + gap : panel.getBoundingClientRect().top) + window.scrollY);
-  root.style.setProperty('--stage-top', top + 'px');
-  // The floating bar must never cover the player. Watching, the player is sized from the room left
-  // above the bar (editor.css), so that room must be enough; making, the player keeps its width, so
-  // it must end above the bar. Otherwise the bar joins the page, as on short screens.
-  const dock = $('band').closest('.ed-dock').offsetHeight;
-  const fits = root.dataset.mode === 'watch' ? window.innerHeight - top - dock - 16 >= 280
-    : top + $('video-frame').offsetHeight + 8 <= window.innerHeight - dock;
-  root.dataset.dock = root.dataset.video === 'frame' && !fits ? 'flow' : 'float';
+function sizeVideo() {
+  const work = $('workarea'), left = $('left-column'), panel = $('video-panel');
+  if (panel.hidden || root.dataset.video !== 'frame' || !WORKBENCH.matches) {
+    work.style.removeProperty('--watch-left');
+    left.style.removeProperty('--video-w');
+    return;
+  }
+  const timing = $('video-timing').hidden || root.dataset.timing === 'collapsed' ? 0 : $('video-timing').offsetHeight + 8;
+  // The height the work area has in the window (its top to the bar, less the gaps), not its own height,
+  // which the player itself can stretch: sized from that, a too-large player would keep itself too large.
+  const dock = document.querySelector('.ed-dock');
+  const height = window.innerHeight - (work.getBoundingClientRect().top + window.scrollY) - dock.offsetHeight - 12 - 12;
+  if (root.dataset.mode === 'watch') {
+    const width = Math.max(356, Math.min(work.clientWidth * 0.62, (height - timing) * 16 / 9));
+    work.style.setProperty('--watch-left', Math.floor(width) + 'px');
+    left.style.removeProperty('--video-w');
+    return;
+  }
+  work.style.removeProperty('--watch-left');
+  const column = left.clientWidth, room = height - timing - 12 - 200;
+  left.style.setProperty('--video-w', Math.floor(Math.min(column, Math.max(Math.min(column, 356), room * 16 / 9))) + 'px');
+}
+/** The divider between the columns: dragged, or moved with the arrow keys; kept as a share of the width. */
+function setSplit(share, { save = true } = {}) {
+  const value = Math.min(60, Math.max(20, Math.round(share)));
+  $('workarea').style.setProperty('--left-share', value + '%');
+  const splitter = $('splitter');
+  splitter.setAttribute('aria-valuenow', String(value));
+  splitter.setAttribute('aria-valuetext', `左栏占 ${value}%`);
+  if (save) storage.set(SPLIT_KEY, value);
+  requestAnimationFrame(sizeVideo);
 }
 
 // 节拍提示音: a tick on each beat of the grid while the clock runs, so a tempo typed or tapped
@@ -1101,7 +1146,7 @@ function syncPlayLabel() {
 function togglePlay() {
   const hand = manual();
   if (hand && hand.phase === 'standby') { manualStart(); return; }
-  if (!transport.ready) { status('还不知道这首歌多长：在上方填“时长”，在“歌词…”里在线查找，或选择本地音频。', true); return; }
+  if (!transport.ready) { status('还不知道这首歌多长：点上方的歌名填“时长”，在“更多 → 加载歌词…”里在线查找，或选择本地音频。', true); return; }
   if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
   else transport.pause();
 }
@@ -1163,9 +1208,8 @@ transport.on('durationchange', () => {
   const video = state.video;
   // The length arrived late and the remembered start lies beyond it: begin at the top.
   if (video && video.player && video.player.duration() > 0 && transport.videoOffset >= video.player.duration()) {
-    video.marked = false;
-    transport.setVideoOffset(0);
-    status('记住的歌曲起点超出了这个视频的长度，已从头开始；请重新标记“歌从这里开始”。', true);
+    setStart(0);
+    status('记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“设为起点”。', true);
   }
   fillLengthFromVideo(transport.duration());
   syncSource();
@@ -1498,11 +1542,26 @@ function eventTag({ event, index }) {
   const color = memberColor(event.members);
   const kind = { mix: 'MIX', call: event.echo ? '跟唱' : 'CALL', part: '演唱', note: '提示' }[event.kind] || event.kind;
   const text = event.kind === 'part' ? memberNames(event.members).join('・') : event.echo ? '跟唱这一句' : describe(event);
-  return h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
+  const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
     'aria-label': `${kind} ${text}，${formatTime(playbackTime(event.start))} 到 ${formatTime(playbackTime(event.end))}`,
     onclick: () => select(index), ondblclick: () => seek(playbackTime(event.start)) },
   h('span', { class: 'kind' }, kind), h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
+  // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
+  const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': `删除 ${kind} ${text}`, title: '删除（可以撤销）',
+    onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');
+  return h('span', { class: 'tag-wrap' }, tag, remove);
+}
+function removeEventAt(index) {
+  if (!chart().events[index]) return;
+  cancelWordTap(null);
+  state.ed.removeEvent(index);
+  state.selected = null;
+  status('已删除这一条（可以撤销）。', true);
+  changed();
+  // Keyboard users stay on the timeline: the next cheer, else the one before.
+  const next = document.querySelector(`.tag[data-event="${index}"]`) || document.querySelector(`.tag[data-event="${index - 1}"]`);
+  if (next) next.focus();
 }
 
 function renderHeldTags(pos) {
@@ -1701,6 +1760,8 @@ function select(index) {
   state.selected = index === state.selected ? null : index;
   renderTimeline();
   renderSelected();
+  // Picking a cheer on the timeline opens it; inserting from the MIX list does not go through here.
+  if (state.selected !== null) showTab('selected');
 }
 
 // The panel is rebuilt only when the selection or the event's shape changes; typing into its
@@ -1790,14 +1851,14 @@ function renderSelected() {
     h('button', { type: 'button', dataset: { focus: 'fit' },
       title: !lyricSpans.length ? '请先加载带时间的歌词' : tapped ? '保留逐词跟拍的起点和每个词，只把越过下一句的结尾收回来' : '放到上一句唱完后、下一句开始前，并重新分配每个词的时间',
       onclick: () => {
-        if (!lyricSpans.length) { status('请先在“歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
+        if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
         if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status('没有改动：已经在歌词空档里，或这里放不下。', true); return; }
         status(tapped ? '已收回结尾，起点和每个词没动。' : '已对齐到歌词空档。', true);
         changed();
       } },
     tapped ? '对齐到歌词空档（只调结尾）' : '对齐到歌词空档'),
     tapped ? h('button', { type: 'button', dataset: { focus: 'fit-start' }, onclick: () => {
-      if (!lyricSpans.length) { status('请先在“歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
+      if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
       if (!confirm('这一条是逐词跟拍按出来的。移动起点会覆盖原结果，并重新分配每个词的时间，确定继续？')) return;
       if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status('已移动起点并重新分配每个词（可以撤销）。', true);
       else status('没法移动：这里留给这一条的时间不够。', true);
@@ -1980,7 +2041,7 @@ function releaseIfPointer(stick) {
 // Suggestions: dashed ghosts in the timeline; only a click adopts one.
 
 function computeSuggestions() {
-  if (!lyricLines().length) { status('智能推荐要用到带时间的歌词：先在“歌词…”里加载 LRC。', true); return; }
+  if (!lyricLines().length) { status('智能推荐要用到带时间的歌词：先在“更多 → 加载歌词…”里加载 LRC。', true); return; }
   if (!duration()) { status('先填写歌曲时长或选择本地音频。', true); return; }
   state.suggestions = S.suggestions(state.lyrics, duration(), state.grid, chart(), state.library, { extra: artistEntries() });
   state.dismissed.clear();
@@ -2021,13 +2082,15 @@ let issuesSummary = '';
 function renderIssues() {
   const list = clear($('issues'));
   const errors = state.issues.filter(found => found.error).length;
-  const summary = errors ? `还有 ${errors} 个问题要改` : state.issues.length ? `格式通过，有 ${state.issues.length} 条提醒` : '格式检查通过';
+  const summary = errors ? `还有 ${errors} 个问题要改` : state.issues.length ? `格式检查通过，有 ${state.issues.length} 条提醒` : '格式检查通过';
   if (summary !== issuesSummary) { issuesSummary = summary; $('issues-summary').textContent = summary; }
+  $('issues-line').textContent = summary;
+  $('issues-bar').dataset.state = errors ? 'error' : state.issues.length ? 'warning' : 'ok';
   if (!state.issues.length) { list.append(h('li', { class: 'ok' }, '格式检查通过。')); return; }
   for (const found of state.issues) {
     const index = eventIndexOf(found.path);
     list.append(h('li', { class: found.error ? 'error' : 'warning' }, M.issueMessage(found),
-      index !== null && chart().events[index] ? h('button', { type: 'button', onclick: () => { state.selected = index; renderTimeline(); renderSelected(); } }, '查看') : null));
+      index !== null && chart().events[index] ? h('button', { type: 'button', onclick: () => { state.selected = index; renderTimeline(); renderSelected(); showTab('selected'); } }, '查看') : null));
   }
 }
 
@@ -2040,6 +2103,7 @@ function syncSongFields() {
     if (document.activeElement !== $(id)) $(id).value = song[key] || '';
   }
   if (document.activeElement !== $('song-duration')) $('song-duration').value = song.duration ? formatClock(song.duration) : '';
+  $('song-summary-text').textContent = [song.title || '未填歌名', song.artist, song.duration ? formatClock(song.duration) : '未填时长'].filter(Boolean).join(' · ');
   $('offset').value = String(chart().offset || 0);
   $('compensation').value = String(state.ed.compensation);
 }
@@ -2619,7 +2683,7 @@ function syncWordTapButton() {
 function fitAllMix() {
   $('more-dialog').close();
   const lyricSpans = spans();
-  if (!lyricSpans.length) { status('请先在“歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
+  if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
   if (!chart().events.some(event => event.kind === 'mix')) { status('还没有 MIX。', true); return; }
   cancelWordTap(null);
   const moved = state.ed.fitAllMixToLyricGaps(lyricSpans, state.grid);
@@ -2828,13 +2892,7 @@ function renderAll({ panel = true } = {}) {
 function wire() {
   // YouTube's terms: nothing is drawn over its player. While any dialog is open the video is paused
   // and its frame is hidden, so the dialog and its backdrop cover no player.
-  const modal = () => {
-    const open = [...document.querySelectorAll('dialog')].some(dialog => dialog.open);
-    root.dataset.modal = open ? 'open' : 'none';
-    if (open && transport.kind === 'video' && !transport.paused) transport.pause();
-    if (open) cancelWordTap();
-  };
-  const watcher = new MutationObserver(modal);
+  const watcher = new MutationObserver(syncModal);
   for (const dialog of document.querySelectorAll('dialog')) watcher.observe(dialog, { attributes: true, attributeFilter: ['open'] });
   $('pick-audio').addEventListener('click', pickAudio);
   $('audio-file').addEventListener('change', e => { loadAudio(e.target.files[0]); e.target.value = ''; });
@@ -2876,7 +2934,29 @@ function wire() {
   $('video-mark-start').addEventListener('click', markStart);
   $('video-mark-earlier').addEventListener('click', () => nudgeStart(-0.1));
   $('video-mark-later').addEventListener('click', () => nudgeStart(0.1));
-  $('video-mark-again').addEventListener('click', unmarkStart);
+  $('video-zero').addEventListener('click', () => { setStart(0); status('歌曲起点已归零：视频 0:00 就是歌曲 0:00。', true); });
+  $('video-file-start').addEventListener('click', () => {
+    const start = fileStartFor(state.video);
+    if (start === null) return;
+    setStart(start);
+    status(`已恢复文件里的起点：${startWords(start).trim()}。`, true);
+  });
+  $('video-preview').addEventListener('click', previewStart);
+  $('video-mark-at').addEventListener('click', () => editStart(true));
+  $('video-start-edit').addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); editStart(false); $('video-mark-at').focus(); return; }
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const seconds = parseSignedStart(event.target.value);
+    if (seconds === null) { status('请按“分:秒”或秒数填写，如 1:23.4 或 -0.5（负数表示视频从歌曲中途开始）。', true); return; }
+    const length = state.video && state.video.player ? state.video.player.duration() : 0;
+    if (length > 0 && seconds >= length) { status(`起点要在视频之内（这个视频长 ${formatTime(length)}）。`, true); return; }
+    editStart(false);
+    setStart(seconds);
+    $('video-mark-at').focus();
+    status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true);
+  });
+  $('video-start-edit').addEventListener('blur', () => editStart(false));
   $('video-mark-end').addEventListener('click', markEnd);
   $('manual-earlier').addEventListener('click', () => manualNudge(0.1));
   $('manual-later').addEventListener('click', () => manualNudge(-0.1));
@@ -2902,7 +2982,7 @@ function wire() {
     const conflict = pastEnd(seconds);
     if (conflict) { status(`没有改时长：${conflict}`, true); e.target.value = shown; return; }
     updateSong({ duration: seconds }, 'song:duration');
-    status(`歌曲时长设为 ${formatClock(seconds)}。可以点“播放”无声计时，或在“歌词…”里加载歌词。`, true);
+    status(`歌曲时长设为 ${formatClock(seconds)}。可以点“播放”无声计时，或在“更多 → 加载歌词…”里加载歌词。`, true);
   });
   for (const [id, key] of [['song-title', 'title'], ['song-artist', 'artist'], ['song-album', 'album'], ['song-isrc', 'isrc'], ['song-amid', 'appleMusicID']]) {
     const apply = e => updateSong({ [key]: e.target.value.trim() ? e.target.value : '' }, 'song:' + key);
@@ -2975,8 +3055,11 @@ function wire() {
   new ResizeObserver(measureLyrics).observe(box);
   window.addEventListener('resize', measureLyrics);
   // Anything above the stage (the toolbar wrapping, a notice) changes the editor's own size too.
-  new ResizeObserver(measureStage).observe(root);
-  window.addEventListener('resize', measureStage);
+  // The player's size follows the work area, the left column and the timing bar.
+  const sizing = new ResizeObserver(() => sizeVideo());
+  for (const node of [$('workarea'), $('left-column'), $('video-timing'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
+  WORKBENCH.addEventListener('change', () => sizeVideo());
+  wireLayout();
   $('tap-tempo').addEventListener('click', tapTempo);
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });
   $('sort-events').addEventListener('click', () => { cancelWordTap(null); state.ed.sortEvents(); state.selected = null; changed(); });
@@ -3097,11 +3180,118 @@ function wire() {
     if (saveDraft.pending()) saveDraft.flush();
     if (state.ed && hasWorkToLose()) { event.preventDefault(); event.returnValue = ''; }
   });
-  const dock = document.querySelector('.ed-dock');
-  // The bar grows (word tapping, a wrapped band): the player's room is checked again too.
-  const measure = () => { root.style.setProperty('--dock-h', dock.offsetHeight + 'px'); measureStage(); };
-  new ResizeObserver(measure).observe(dock);
-  measure();
+}
+
+// A dialog is open, or the "更多" menu lies over the player (a narrow window): the video pauses and
+// its frame is hidden, so nothing covers a player.
+function syncModal() {
+  const dialog = [...document.querySelectorAll('dialog')].some(node => node.open);
+  const menu = $('more-menu'), frame = $('video-frame');
+  let covers = false;
+  if (menu.matches(':popover-open') && !$('video-panel').hidden && frame.firstChild) {
+    const a = menu.getBoundingClientRect(), b = frame.getBoundingClientRect();
+    covers = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  }
+  const open = dialog || covers;
+  root.dataset.modal = open ? 'open' : 'none';
+  if (open && transport.kind === 'video' && !transport.paused) transport.pause();
+  if (dialog) cancelWordTap();
+}
+
+const TABS = ['selected', 'members', 'mix'];
+/** The left column's panel: "这一条", "成员" or "MIX". */
+function showTab(name, { focus = false } = {}) {
+  for (const tab of TABS) {
+    const on = tab === name;
+    $(`tab-${tab}`).setAttribute('aria-selected', String(on));
+    $(`tab-${tab}`).tabIndex = on ? 0 : -1;
+    $(`panel-${tab}`).hidden = !on;
+  }
+  if (focus) $(`tab-${name}`).focus();
+}
+
+/** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */
+function wireLayout() {
+  const fields = $('song-fields'), summary = $('song-summary');
+  const showFields = open => {
+    fields.hidden = !open;
+    summary.setAttribute('aria-expanded', String(open));
+    if (open) $('song-title').focus(); else summary.focus();
+  };
+  summary.addEventListener('click', () => showFields(fields.hidden));
+  $('song-done').addEventListener('click', () => showFields(false));
+  fields.addEventListener('keydown', event => { if (event.key === 'Escape' || (event.key === 'Enter' && event.target.tagName === 'INPUT')) { event.preventDefault(); event.stopPropagation(); showFields(false); } });
+
+  // "更多": a popover under its button, closed by any choice in it. Should it ever land on the player,
+  // the player is paused and hidden as under a dialog.
+  const menu = $('more-menu'), button = $('more-button');
+  // Placed before it is shown, so it never appears for a moment somewhere else (over the player).
+  menu.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open') return;
+    const at = button.getBoundingClientRect();
+    menu.style.top = Math.round(at.bottom + 6) + 'px';
+    menu.style.right = Math.round(Math.max(8, document.documentElement.clientWidth - at.right)) + 'px';
+  });
+  menu.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+  menu.addEventListener('toggle', event => {
+    const open = event.newState === 'open';
+    button.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const first = menu.querySelector('.menu-group:not([hidden]) button:not([hidden]), .menu-group a');
+      if (first) first.focus();
+    }
+    syncModal();
+  });
+  menu.addEventListener('click', event => { if (event.target.closest('button, a')) menu.hidePopover(); });
+
+  for (const name of TABS) $(`tab-${name}`).addEventListener('click', () => showTab(name));
+  document.querySelector('.tab-list').addEventListener('keydown', event => {
+    const at = TABS.findIndex(name => $(`tab-${name}`) === document.activeElement);
+    if (at < 0) return;
+    const to = event.key === 'ArrowRight' ? (at + 1) % TABS.length : event.key === 'ArrowLeft' ? (at + TABS.length - 1) % TABS.length
+      : event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : null;
+    if (to === null) return;
+    // Handled here: the editor's own arrow keys (seek) must not also run.
+    event.preventDefault();
+    event.stopPropagation();
+    showTab(TABS[to], { focus: true });
+  });
+
+  const splitter = $('splitter'), work = $('workarea');
+  const saved = Number(storage.get(SPLIT_KEY));
+  setSplit(Number.isFinite(saved) && saved > 0 ? saved : 34, { save: false });
+  splitter.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    splitter.setPointerCapture(event.pointerId);
+    const move = e => { const box = work.getBoundingClientRect(); setSplit(((e.clientX - box.left) / box.width) * 100, { save: false }); };
+    const end = () => {
+      splitter.removeEventListener('pointermove', move);
+      setSplit(Number(splitter.getAttribute('aria-valuenow')));
+    };
+    splitter.addEventListener('pointermove', move);
+    splitter.addEventListener('lostpointercapture', end, { once: true });
+  });
+  splitter.addEventListener('keydown', event => {
+    const now = Number(splitter.getAttribute('aria-valuenow'));
+    const to = event.key === 'ArrowLeft' ? now - 2 : event.key === 'ArrowRight' ? now + 2 : event.key === 'Home' ? 20 : event.key === 'End' ? 60 : null;
+    if (to === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setSplit(to);
+  });
+
+  // "收起对时": the player takes the timing bar's row; a plain switch, no animation.
+  $('timing-toggle').addEventListener('click', () => setTimingOpen(root.dataset.timing === 'collapsed'));
+  // The menu was placed for the window as it was; a resize closes it rather than leave it anywhere (over the player).
+  for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { if (menu.matches(':popover-open')) menu.hidePopover(); }, { passive: true });
+}
+
+function setTimingOpen(open) {
+  root.dataset.timing = open ? 'open' : 'collapsed';
+  $('timing-toggle').setAttribute('aria-expanded', String(open));
+  $('timing-toggle').textContent = open ? '收起对时' : '展开对时';
+  sizeVideo();
 }
 
 /** The draft from this browser, if it has the shape of a chart; null otherwise (never throws). */

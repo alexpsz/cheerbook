@@ -1,0 +1,97 @@
+'use strict';
+// The video start the editor shows, remembers and writes (site/editor/videostart.js with lib/video.js):
+// one value for all three, however it was reached.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const VD = require('../lib/video.js');
+
+const source = fs.readFileSync(path.join(__dirname, '../site/editor/videostart.js'), 'utf8');
+const context = {};
+vm.runInNewContext(source.replace(/export function /g, 'function ') + '\nthis.api = { songStartOf, parseSignedStart, formatSignedStart };', context);
+const { songStartOf, parseSignedStart, formatSignedStart } = context.api;
+
+const link = VD.parseVideoLink('https://www.youtube.com/watch?v=abcdefghijk');
+
+/** The page's start changes, as app.js makes them (setStart): to the millisecond, marked when not 0. */
+function startAt(seconds) {
+  const offset = Math.round(seconds * 1000) / 1000;
+  return { video: { mode: 'youtube', link, marked: offset !== 0 }, offset };
+}
+/** What app.js keeps in this browser for it (rememberVideo), and what it would write into the file. */
+const record = ({ video, offset }) => ({ link: video.link, offset, marked: video.marked === true });
+function agree(state) {
+  const shown = songStartOf(state.video, state.offset);
+  const remembered = VD.recordStart(record(state));
+  const written = VD.fileEntry(state.video.link, shown).start;
+  assert.equal(remembered, shown);
+  assert.equal(written, shown);
+  return shown;
+}
+
+test('a first nudge from 0, without marking, is the start the file and this browser get', () => {
+  assert.equal(agree(startAt(0 - 0.1)), -0.1);
+  assert.equal(agree(startAt(0 + 0.1)), 0.1);
+  // A video never marked, already nudged, must not report 0 for the file.
+  assert.equal(songStartOf({ mode: 'youtube', link, marked: false }, -0.1), -0.1);
+});
+
+test('nudges cross 0, add up over ten presses, and zero again is plain 0', () => {
+  let offset = 0.2;
+  for (let i = 0; i < 4; i++) offset = Math.round((offset - 0.1) * 10) / 10;
+  assert.equal(agree(startAt(offset)), -0.2);
+  for (let i = 0; i < 10; i++) offset = Math.round((offset + 0.1) * 10) / 10;
+  assert.equal(agree(startAt(offset)), 0.8);
+  const zero = startAt(0);
+  assert.equal(zero.video.marked, false);
+  assert.equal(agree(zero), 0);
+});
+
+test('a file start with milliseconds survives being restored and written back', () => {
+  const file = [VD.fileEntry(link, 12.345)];
+  const restored = { video: { mode: 'youtube', link, marked: true }, offset: Math.round(VD.fileStart(file[0]) * 1000) / 1000 };
+  assert.equal(agree(restored), 12.345);
+  assert.equal(VD.matchesFile(link, songStartOf(restored.video, restored.offset), file), true);
+});
+
+test('a file start of 12 s, set to 0 here, then restored from the file', () => {
+  const file = [VD.fileEntry(link, 12)];
+  const local = startAt(0);
+  assert.equal(agree(local), 0);
+  assert.equal(VD.matchesFile(link, songStartOf(local.video, local.offset), file), false);
+  const restored = startAt(VD.fileStart(file[0]));
+  assert.equal(agree(restored), 12);
+  assert.equal(VD.matchesFile(link, songStartOf(restored.video, restored.offset), file), true);
+});
+
+test('there is no start while the video is loading, or for a video the page does not time', () => {
+  assert.equal(songStartOf({ mode: 'youtube', link, loading: true }, 3), null);
+  assert.equal(songStartOf({ mode: 'external' }, 3), null);
+  assert.equal(songStartOf(null, 3), null);
+  assert.equal(songStartOf({ mode: 'bilibili', link: { platform: 'bilibili' }, start: 5, songStart: -2 }, 9), -2);
+});
+
+test('a typed start: seconds, m:ss.s, a minus for a video that begins mid-song', () => {
+  assert.equal(parseSignedStart('12'), 12);
+  assert.equal(parseSignedStart('1:23.4'), 83.4);
+  assert.equal(parseSignedStart('1：05'), 65);
+  assert.equal(parseSignedStart('-0.5'), -0.5);
+  assert.equal(parseSignedStart('−0:01.2'), -1.2);
+  assert.equal(parseSignedStart(' 0.04 '), 0.04);
+  assert.equal(parseSignedStart('12.345'), 12.345);
+  assert.equal(parseSignedStart('-0'), 0);
+  // The format's range: −7200 to 86400 s.
+  assert.equal(parseSignedStart('7201'), 7201);
+  assert.equal(parseSignedStart('-7200'), -7200);
+  for (const bad of ['', 'abc', '1:60', '1:2:3', '86401', '-7201', '--1']) assert.equal(parseSignedStart(bad), null, bad);
+});
+
+test('a start as shown: tenths, with a minus only when it is below 0', () => {
+  assert.equal(formatSignedStart(0), '0:00.0');
+  assert.equal(formatSignedStart(83.4), '1:23.4');
+  assert.equal(formatSignedStart(-1.2), '−0:01.2');
+  assert.equal(formatSignedStart(-0.01), '0:00.0');
+  assert.equal(parseSignedStart(formatSignedStart(-61.5)), -61.5);
+});

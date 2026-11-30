@@ -1,6 +1,6 @@
 'use strict';
-// The video start the editor shows, remembers and writes (site/editor/videostart.js with lib/video.js):
-// one value for all three, however it was reached.
+// The video start the editor shows, remembers and writes (lib/video.js loadedSongStart, with the typed and
+// shown forms in site/editor/videostart.js): one value for all three, however it was reached.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,8 +10,10 @@ const VD = require('../lib/video.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../site/editor/videostart.js'), 'utf8');
 const context = {};
-vm.runInNewContext(source.replace(/export function /g, 'function ') + '\nthis.api = { songStartOf, parseSignedStart, formatSignedStart };', context);
-const { songStartOf, parseSignedStart, formatSignedStart } = context.api;
+vm.runInNewContext(source.replace(/export function /g, 'function ') + '\nthis.api = { parseSignedStart, formatSignedStart };', context);
+const { parseSignedStart, formatSignedStart } = context.api;
+// The page's songStartOf is exactly this, with the start the editor's time runs on (app.js).
+const songStartOf = (video, offset) => VD.loadedSongStart(video, offset);
 
 const link = VD.parseVideoLink('https://www.youtube.com/watch?v=abcdefghijk');
 

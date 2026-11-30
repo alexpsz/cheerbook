@@ -1,18 +1,5 @@
-// Where the song's 0 s is in the loaded video, as the editor shows, remembers and writes
-// it. Pure functions, so the screen, this browser's record and the cheer file read one value.
-
-/**
- * The song's start in `video` (seconds in the video; negative when the video begins mid-song), or null
- * while there is nothing to say. YouTube: the start in use, `offset`, whether marked or only nudged —
- * a nudge without marking first must not leave the file a different start from the one heard.
- * Bilibili: the start it was loaded with ("提前 / 推后" there only corrects when "开始" was pressed).
- */
-export function songStartOf(video, offset) {
-  if (!video || !video.link) return null;
-  if (video.mode === 'youtube') return video.loading ? null : Number.isFinite(offset) ? offset : 0;
-  if (video.mode === 'bilibili') return video.songStart ?? video.start ?? 0;
-  return null;
-}
+// A video's song start as the editor shows it and as it is typed in. Pure functions; which
+// start is in use is lib/video.js loadedSongStart, the one value shown, remembered and written.
 
 /** A start typed in: seconds or m:ss(.s), with a leading minus for a video that begins mid-song. Null if unreadable. */
 export function parseSignedStart(text) {

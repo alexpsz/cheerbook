@@ -184,8 +184,26 @@ test('a remembered video comes before the file’s only when the listener chose 
   assert.equal(V.isCustomRecord({ link: youtube, offset: 2, marked: true, custom: true }, file), true);
   assert.equal(V.isCustomRecord(null, file), false);
   assert.equal(V.recordStart({ link: youtube, offset: -3, marked: true }), -3);
+  // A start nudged without "歌从这里开始" is still the start the cheers ran on.
+  assert.equal(V.recordStart({ link: youtube, offset: 0.3, marked: false }), 0.3);
   assert.equal(V.recordStart({ link: bilibili, start: 0, songStart: -4.5 }), -4.5);
   assert.equal(V.recordStart({ link: bilibili, start: 30 }), 30);
   assert.equal(V.matchesFile(youtube, 2.0004, file), true);
   assert.equal(V.matchesFile(youtube, 2.001, file), false);
+});
+
+test('the start shown, remembered and written for a loaded video is the one its time runs on', () => {
+  const youtube = V.parseVideoLink('https://youtu.be/' + YT), bilibili = V.parseVideoLink(`https://www.bilibili.com/video/${BV}/`);
+  // YouTube: nudged without marking a start, the running start is what counts; marked or not makes no difference.
+  assert.equal(V.loadedSongStart({ mode: 'youtube', link: youtube, marked: false }, 0.3), 0.3);
+  assert.equal(V.loadedSongStart({ mode: 'youtube', link: youtube, marked: true }, -12.5), -12.5);
+  assert.equal(V.loadedSongStart({ mode: 'youtube', link: youtube, loading: true }, 2), null);
+  const record = { link: youtube, offset: 0.3, marked: false };
+  assert.equal(V.recordStart(record), V.loadedSongStart({ mode: 'youtube', link: youtube, marked: false }, 0.3));
+  assert.deepEqual(V.fileEntry(youtube, V.loadedSongStart({ mode: 'youtube', link: youtube, marked: false }, 0.3)), { platform: 'youtube', id: YT, start: 0.3 });
+  assert.equal(V.matchesFile(youtube, V.recordStart(record), [{ platform: 'youtube', id: YT, start: 0.3 }]), true);
+  // Bilibili: the start it was loaded with, whatever the hand nudges.
+  assert.equal(V.loadedSongStart({ mode: 'bilibili', link: bilibili, start: 30, songStart: -4.5, nudge: 0.2 }, 0), -4.5);
+  assert.equal(V.loadedSongStart({ mode: 'bilibili', link: bilibili, start: 30 }, 0), 30);
+  assert.equal(V.loadedSongStart({ mode: 'external', link: null }, 0), null);
 });

@@ -60,6 +60,17 @@ export const storage = {
   remove(key) { try { localStorage.removeItem(key); } catch { /* nothing stored */ } },
 };
 
+/**
+ * Before the draft is replaced: a pending (debounced) save is written first, then the backup is
+ * made from the editor as it is now (`record()`), so it holds the last edit even when saving the
+ * draft failed; with no editor yet, the stored draft is copied. Returns whether a backup was written.
+ */
+export function backUpDraft(store, { save, record, draftKey, backupKey }) {
+  if (save && save.pending()) save.flush();
+  const value = record ? record() : store.get(draftKey);
+  return value ? store.set(backupKey, value) : false;
+}
+
 /** True while the keyboard belongs to a text field, a menu or a dialog rather than the editor. */
 export function typingTarget(target) {
   if (!(target instanceof Element)) return false;

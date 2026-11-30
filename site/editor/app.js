@@ -5,10 +5,10 @@
 // the browser, except that "在线查找" sends the song's title, artist and length to lrclib.net.
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
-import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
+import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
-import { songStartOf as startOf, parseSignedStart, formatSignedStart } from '/editor/videostart.js';
+import { parseSignedStart, formatSignedStart } from '/editor/videostart.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -182,9 +182,9 @@ function changed({ save = true, panel = true } = {}) {
 /** Work that would be lost by replacing the chart: unsaved changes to a chart with cheers. */
 const hasWorkToLose = () => state.dirty && (chart().events.length > 0 || (chart().videos || []).length > 0);
 
+/** The backup "新建" and "导入" promise: the editor as it is now, pending edits included (as `confirmReplace`). */
 function backUpDraft() {
-  const current = storage.get(DRAFT_KEY);
-  if (current) storage.set(DRAFT_BACKUP_KEY, current);
+  return writeBackup(storage, { save: saveDraft, record: state.ed ? draftRecord : null, draftKey: DRAFT_KEY, backupKey: DRAFT_BACKUP_KEY });
 }
 
 function markExported() {
@@ -283,8 +283,8 @@ const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibil
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
 const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
 const VIDEO_KINDS = { mv: 'MV', audio: '音频', performance: '表演版', live: '现场', other: '其他视频' };
-/** Where the song's 0 s is in the video now loaded (null while there is none to say). */
-const songStartOf = video => startOf(video, transport.videoOffset);
+/** Where the song's 0 s is in the video now loaded: one value for what is shown, remembered and written (lib/video.js). */
+const songStartOf = video => VD.loadedSongStart(video, transport.videoOffset);
 // A start in a sentence: "视频 0:12.3", or for a video that begins mid-song "−0:01.2（视频从歌曲 0:01.2 开始）".
 const startWords = start => (start < 0 ? ` ${formatSignedStart(start)}（视频从歌曲 ${formatSignedStart(-start)} 开始）` : `视频 ${formatSignedStart(start)}`);
 const describeStart = start => (start < 0 ? `视频从歌曲 ${formatTime(-start)} 开始` : `歌曲起点在视频 ${formatTime(start)}`);
@@ -300,14 +300,6 @@ function loadFileVideo(entry) {
   const start = VD.fileStart(entry);
   if (link.platform === 'youtube') loadVideo(link, { offset: start, marked: start !== 0 });
   else loadVideo(link, { start: start > 0 ? Math.floor(start) : null, songStart: start });
-}
-/** Forgets the video this browser remembers for the cheer, so the file's own are offered again. */
-function forgetVideo() {
-  const key = chartKey();
-  if (!key) return;
-  const all = videoHistory();
-  delete all[key];
-  storage.set(VIDEOS_KEY, all);
 }
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
 function chartKey() {
@@ -363,7 +355,7 @@ function renderVideoOffer() {
   $('video-offer').hidden = !offer;
   if (offer) $('video-offer-text').textContent = `上次用的是一个 ${platformName(offer.link)} 视频。为保护隐私，没有自动加载；点“加载视频”后会连接 ${platformName(offer.link)}。`;
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
-  $('video-offer-file').hidden = !(offer && fileVideos().length);
+  $('video-offer-file').hidden = !(offer && fileVideos().length) || state.fileOffer;
   renderFileOffer();
 }
 
@@ -495,7 +487,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     if (stale) from = 0;
     video.marked = !stale && (marked || from !== 0);
     // Before the video becomes the source, so filling in a length is not taken for editing against it.
-    fillLengthFromVideo(player.duration() - from);
+    // A length that has not arrived (0) says nothing yet, whatever the start (it may be negative).
+    if (player.duration() > 0) fillLengthFromVideo(player.duration() - from);
     transport.useVideo(player, from);
     transport.setRate(Number($('rate').value) || 1);
     rememberVideo();
@@ -2318,9 +2311,8 @@ const handoffReason = result => (result.reason === 'chart' ? '应援文件有误
  */
 function confirmReplace(what) {
   if (!state.ed) return true;
-  if (saveDraft.pending()) saveDraft.flush();
   // The backup is made from the editor itself, so it holds the latest edits even when saving the draft failed.
-  const backedUp = storage.set(DRAFT_BACKUP_KEY, draftRecord());
+  const backedUp = backUpDraft();
   // A tempo tapped or typed on the silent clock is work too, though it does not mark the chart changed.
   if (!state.dirty && !(handMade(state.grid) && !hasAudio())) return true;
   return confirm(backedUp ? `当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`
@@ -2883,7 +2875,7 @@ function renderAll({ panel = true } = {}) {
   $('undo').disabled = !state.ed.canUndo;
   $('redo').disabled = !state.ed.canRedo;
   renderFileVideoRow();
-  renderFileOffer();
+  renderVideoOffer();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2923,7 +2915,8 @@ function wire() {
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
   $('video-offer-load').addEventListener('click', () => { const offer = state.videoOffer; if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart }); });
   $('video-offer-skip').addEventListener('click', () => { state.videoOffer = null; renderVideoOffer(); });
-  $('video-offer-file').addEventListener('click', () => { forgetVideo(); state.videoOffer = null; state.fileOffer = true; renderVideoOffer(); });
+  // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
+  $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
   $('file-videos-skip').addEventListener('click', () => { state.fileOffer = false; renderVideoOffer(); });
   $('video-write').addEventListener('click', writeVideo);
   $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
@@ -3059,6 +3052,7 @@ function wire() {
   const sizing = new ResizeObserver(() => sizeVideo());
   for (const node of [$('workarea'), $('left-column'), $('video-timing'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
   WORKBENCH.addEventListener('change', () => sizeVideo());
+  window.addEventListener('resize', () => sizeVideo());
   wireLayout();
   $('tap-tempo').addEventListener('click', tapTempo);
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });

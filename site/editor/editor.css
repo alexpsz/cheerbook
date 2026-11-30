@@ -289,12 +289,20 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 /* A pasted video. YouTube's terms: the player is at least 200 by 200, always in view while
    it plays, and nothing is ever drawn over it — so the cheer band stays below, in the dock. */
 .ed-video { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; position: sticky; top: 8px; z-index: 2; }
-/* On a short screen the dock would sit over the player; there it joins the page instead of floating. */
+/* On a short screen the dock would sit over the player; there it joins the page instead of floating.
+   The making dock is taller (penlights, word tapping), so it steps down sooner. */
 @media (max-height: 640px) {
-  .editor[data-video="frame"] { padding-bottom: 0; }
+  .editor[data-video="frame"] { padding-bottom: 0; --dock-room: 0px; }
   .editor[data-video="frame"] .ed-dock { position: static; margin: 0 -16px; }
 }
-.ed-video .video-frame { flex: 0 0 auto; width: min(100%, 400px); aspect-ratio: 16 / 9; min-width: 200px; min-height: 225px; background: #000; border-radius: var(--radius-sm); overflow: hidden; }
+@media (max-height: 760px) {
+  .editor[data-mode="edit"][data-video="frame"] { padding-bottom: 0; --dock-room: 0px; }
+  .editor[data-mode="edit"][data-video="frame"] .ed-dock { position: static; margin: 0 -16px; }
+}
+/* Measured (app.js measureStage): a wrapped toolbar can leave too little room at any height. */
+.editor[data-video="frame"][data-dock="flow"] { padding-bottom: 0; --dock-room: 0px; }
+.editor[data-video="frame"][data-dock="flow"] .ed-dock { position: static; margin: 0 -16px; }
+.ed-video .video-frame { flex: 0 0 auto; width: min(100%, 400px); aspect-ratio: 16 / 9; min-width: 200px; min-height: 200px; background: #000; border-radius: var(--radius-sm); overflow: hidden; }
 .ed-video .video-frame:empty { display: none; }
 .ed-video .video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .ed-video .video-frame > div { width: 100%; height: 100%; }
@@ -302,7 +310,79 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .editor[data-modal="open"] .ed-video .video-frame { visibility: hidden; }
 .ed-video .video-side { flex: 1 1 16em; display: grid; gap: 8px; min-width: 0; }
 .ed-video .video-status { margin: 0; }
+.ed-video .dialog-row { gap: 6px 8px; }
+.ed-video .dialog-row:empty, #video-manual-hint:empty { display: none; }
 .editor[data-mode="watch"] #video-mark-end { display: none; }
+/* Explanations wait behind "?" (the notices before loading stay in the link dialog): opened in
+   the flow under the controls, never over the player. */
+.video-help { position: relative; }
+.video-help > summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+.video-help > summary::-webkit-details-marker { display: none; }
+.video-help > summary:hover { color: var(--text); }
+.video-help > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.video-help[open] { flex-basis: 100%; }
+.video-help[open] > summary { color: var(--text); border-color: var(--text); }
+.video-help-body { margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.85rem; color: var(--muted); display: grid; gap: 6px; }
+.video-help-body p { margin: 0; }
+.video-help-body [data-for] { display: none; }
+#video-panel[data-platform="youtube"] .video-help-body [data-for="youtube"] { display: block; }
+
+/* The video stage: the height left between the toolbar and the bottom bar, so the player and the
+   lyrics fit in view together and the bar never covers the player. --stage-top is measured. */
+.editor { --dock-room: var(--dock-h); --stage-h: clamp(280px, calc(100vh - var(--stage-top, 260px) - var(--dock-room) - 16px), 900px); }
+/* The site gives every section 40px above (style.css); inside the editor the grids space them. */
+.editor section { margin-top: 0; }
+.editor[data-video="frame"] .ed-welcome { display: none; }
+/* Watching a video: the song's fields step aside (they are back in editing). */
+.editor[data-mode="watch"][data-video="frame"] .ed-song { display: none; }
+@media (min-width: 901px) {
+  .editor[data-video="frame"] { align-items: start; }
+  .editor[data-video="frame"] > * { grid-column: 1 / -1; }
+  .editor[data-video="frame"] > .ed-main { display: contents; }
+  .editor[data-video="frame"] > #video-panel { grid-column: 1; display: grid; gap: 0; padding: 0; overflow: hidden; align-content: start; }
+  .editor[data-video="frame"] #video-panel .video-frame { width: 100%; min-height: 200px; border-radius: 0; }
+  .editor[data-video="frame"] #video-panel .video-side { padding: 10px 12px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .editor[data-video="frame"] #video-panel .video-status, .editor[data-video="frame"] #video-panel .video-help[open] { flex-basis: 100%; }
+  /* All the video's buttons flow as one row under the player ([hidden] rows still disappear). */
+  .editor[data-video="frame"] #video-panel .video-side > .dialog-row { display: contents; }
+  .editor[data-video="frame"] #video-panel button { padding: 4px 11px; font-size: 0.88rem; }
+  .editor[data-video="frame"] .ed-lyrics { grid-column: 2; height: var(--stage-h); max-height: var(--stage-h); min-height: 0; }
+  /* Watching: two large boxes, the video sized by the height it has, the lyrics beside it. */
+  .editor[data-mode="watch"][data-video="frame"] { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .editor[data-mode="watch"][data-video="frame"] > #video-panel { min-height: var(--stage-h); background: #000; border-color: transparent; align-content: center; }
+  .editor[data-mode="watch"][data-video="frame"] #video-panel .video-frame { width: min(100%, calc((var(--stage-h) - 56px) * 16 / 9)); justify-self: center; }
+  /* Help open: the player gives up the height the explanation needs, so nothing slips under the bar. */
+  .editor[data-mode="watch"][data-video="frame"] #video-panel:has(.video-help[open]) .video-frame { width: min(100%, calc((var(--stage-h) - 190px) * 16 / 9)); }
+  .editor[data-mode="watch"][data-video="frame"] #video-panel .video-side { --text: #F5F5F7; --muted: #A6AAB4; color: var(--text); }
+  .editor[data-mode="watch"][data-video="frame"] #video-panel button:not(.primary), .editor[data-mode="watch"][data-video="frame"] .video-help > summary { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); color: #F5F5F7; }
+  .editor[data-mode="watch"][data-video="frame"] #video-panel a { color: #FF8FA3; }
+  .editor[data-mode="watch"][data-video="frame"] .video-help-body { background: rgba(255, 255, 255, 0.08); }
+  .editor[data-mode="watch"][data-video="frame"] .row { padding: 8px 16px; }
+  .editor[data-mode="watch"][data-video="frame"] .row .text { font-size: clamp(1.25rem, 1.9vw, 1.75rem); }
+  /* Making, 901–1199 px: video and lyrics side by side, the side panels below in two columns. */
+  .editor[data-mode="edit"][data-video="frame"] { grid-template-columns: clamp(320px, 42vw, 420px) minmax(0, 1fr); }
+  /* (The side panels go under the lyrics, so the player, sticky in its own column, never sits over them.) */
+  .editor[data-mode="edit"][data-video="frame"] .ed-side { grid-column: 2; position: static; max-height: none; align-items: start; }
+  /* A sticky grid item stays only within its own rows: the player's column spans every row beside it. */
+  .editor[data-mode="edit"][data-video="frame"] > #video-panel { grid-row: span 2; }
+  .editor[data-mode="edit"][data-video="frame"][data-dock="flow"] > #video-panel { grid-row: span 3; }
+  .editor[data-mode="watch"][data-video="frame"][data-dock="flow"] > #video-panel { grid-row: span 2; }
+  /* The bar in the page sits beside the player, so reaching it never scrolls the player away. */
+  .editor[data-video="frame"][data-dock="flow"] > .ed-dock { grid-column: 2 / -1; margin: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+}
+/* Making, 1200 px and wider: video, lyrics and the side panels as three columns of one height. */
+@media (min-width: 1200px) {
+  .editor[data-mode="edit"][data-video="frame"] { grid-template-columns: clamp(340px, 30vw, 460px) minmax(0, 1fr) 320px; }
+  .editor[data-mode="edit"][data-video="frame"] .ed-side { grid-column: 3; position: sticky; max-height: var(--stage-h); }
+  .editor[data-mode="edit"][data-video="frame"] > #video-panel { grid-row: span 1; }
+  .editor[data-mode="edit"][data-video="frame"][data-dock="flow"] > #video-panel { grid-row: span 2; }
+}
+@media (prefers-contrast: more) {
+  .video-help > summary { border-color: var(--text); color: var(--text); }
+}
+@media (forced-colors: active) {
+  .editor[data-mode="watch"][data-video="frame"] > #video-panel { border: 1px solid CanvasText; }
+}
 
 /* Word-by-word tapping and the timing moves in "这一条" (Liveglow's editor): the button sits after
    the sticks; while tapping, the whole MIX shows above the band, the word to press bright. */

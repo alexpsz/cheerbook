@@ -1,0 +1,244 @@
+{
+  "about": "Draft hand-over payloads (docs/draft-handoff.md). Synthetic data. `valid[].expect` is what each reader must get; `invalid[].reason` is the reason both give (null: any rejection). Written by tools/make-handoff-fixtures.js; cases from Liveglow are kept.",
+  "valid": [
+    {
+      "name": "chart only",
+      "from": "cheerbook",
+      "payload": "v1.bZK9TsMwFIXf5bIalJA2Q7cy5CVQBzc1rUViV44bKkUZSBiKKkQZkJA6IXVEDKxU4mGipiOvwHXTn7Riuzo-57s_cgL-gCoNrQRupAopVhDwmPUDeXfuDxhTQCBmKuJSQMsmEEnRN27NdcDQvJpNysmsnH-t559oRRaP9F5ffz9ggXpvpKjeMC4tKyUQsrCLVGhdJ8B76KdoEjSsISez1ctbG2VfBlKhfuZ5juO6kJJtpvt_5qqecZx22_Mg7RBgMRO6annLhQGEfIzeSG8uYFtoMbLdIKDZ2GxRZD9FtiiyjyJf_i7vi_y1yN6Nki8qBeqrdMxkW7RPg-DAdnZsx75oHuj5M7JOKXiKOmhoAHtQYwdqWkeZ7lFGSM0OGXeXce1963L6VD5OT6bHG_mK9bg5UgJ0pAeyeiEwZCrkUfULQCre54IGkKbpHw",
+      "expect": {
+        "title": "合成曲目",
+        "artist": "合成组合",
+        "duration": 200,
+        "events": 4,
+        "grid": null,
+        "source": null
+      }
+    },
+    {
+      "name": "chart, grid and source",
+      "from": "cheerbook",
+      "payload": "v1.pZLNTsJAFIXf5bqtQCk0hh0ueAnDYigjHW07zXRAkqaJFk0wxIgLExPdmLA0LtyK8WEqxZ2v4B3KTyHu7Gp6eu43M6cnBMsmQkIthGMuXIIrcFiPdhx-tm_ZlArQoEdFwLgHNV2DgHsd5ZZMOhTNs_EwHY7Tx7f54ytakcUCudbn75e4QL3dFUQuGOVSKdLApW4LqVA7CoG10U_Q5BE3hxyOZ3cPdZQt7nCB-l6jYRimCZG2nGn9PXOYnzGMer3RgKipAe1RT2ZbnjJPAVzWR28gFwnoJbQoWa9oIGlf3SKJP5N4ksQvyWD6M71IBvdJ_KyUwSRTIH-VpjrZEm0Rx9mwjRXb0AvVDX1wi6xdCkaRB_kKsAZVVqBqaWumtTXjcUk3M-ZqxtTXW6ejm_R6tHN6zMgStM1USCGQrrR59kUDnwqXBVkLgAvWYR5xIMI_2RHqX4TQ8l2MrnyAHfAsW4WvF8pGJVKV6QqLKo9PpK2yUb0KivmKFPM9Wr58fTx9n18VFu7CCRZPXckm5aqp-vLPB8_-Cw",
+      "expect": {
+        "title": "合成曲目",
+        "artist": "合成组合",
+        "duration": 200,
+        "events": 4,
+        "grid": {
+          "bpm": 128,
+          "anchor": 1.234
+        },
+        "source": {
+          "path": "cheers/合成组合/合成曲目/合成作者.cheer.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    },
+    {
+      "name": "tapped grid, fractional tempo",
+      "from": "cheerbook",
+      "payload": "v1.bZK9TsMwFIXf5bKGKmnaIHUrQ14CdXBSk1okduW4pVKUgYShqEKUAQmpE1JHxMBKJR4majryClw3_QkVm3V8zufrYyfgD4hU0EngWsiI4ApCNqZBKG7P_QGlEgwYUxkzwaFjGRALHmi3YiqkaF7Pp-V0Xi4-N4sPtCKLxeqgb77ucYF6fySJ2jKappkaENHIQyp0rhJgffQTNHES1ZDT-fr5tYuyL0IhUT9zXdt2HEiNXcb7P3NZz9h2t-u6kPYMoGPKVXXkDeMaELEJemO1bcAy0aJlq2WAohN9iyL7LrJlkb0X-epndVfkL0X2ppV8WSlQv0pPT7ZD-yQMj2x7z7atRvtIz5-QdUrBKuqgoQYcQK09qG3-yXh_Mlwoesw4-4xjHY4uZ4_lw-xkeuzIl7TPdEkJkJEaiGrHgCGVEYurXwBCsoBxEkKKLxlI_RYJeMMIq2teNNo2fgPuD3T_Zpr-Ag",
+      "expect": {
+        "title": "合成曲目",
+        "artist": "合成组合",
+        "duration": 200,
+        "events": 4,
+        "grid": {
+          "bpm": 127.53,
+          "anchor": 0
+        },
+        "source": null
+      }
+    },
+    {
+      "name": "liveglow: chart only",
+      "from": "liveglow",
+      "payload": "v1.lZMxT8JAFMf3formXNG0Fjq44dAvYRyOcsDFa49cDyQhHWwdMMSIg4kJkwmjcXCVxA_TAKNfwd71KGALxKZpev9_33u_95o3BG4HMg4uhpquA5ehJuYB0C90cU4V2OMdyqRypUnpupI5XcQ8HASY-sIElOE29iEByg5oj7loJzB9hsIFqI98rizhZLWE4TeFalYra-UGZxLw8ADkqoe8BtqhyrlEaS46EnmMXONoICWQRN9JNEui9ySe_8zvkvglid6EEs8yBciQsFJKZplntSKbCwnZA6erC0Cwn9Mq44yfUqpjPDWjSNMVWY_QNA7QVI1DFW2zWNGnHP3759glTS_Hj8uHsepYU2GgRZkHsw8I7qM2obenbgchJmsWO8yRXUook3EnjmNZtr2BxBk53Cg-9JDUFpPRcjRJ78Xza718-luJLated5xC4saRxJd_m6StVoBkk3Iu6f74bXFa7yHjOOBbaVZf9-nLetuaPQa5WsVzQ00WcMzJTunp52r6ISpne9hPx6aCTC0MfwE",
+      "expect": {
+        "artist": "合成组合",
+        "duration": 200,
+        "events": 4,
+        "grid": null,
+        "source": null,
+        "title": "合成曲目"
+      }
+    },
+    {
+      "name": "liveglow: chart, grid and source",
+      "from": "liveglow",
+      "payload": "v1.pZPPT-JAFMfv_BXN81qBUmhMb3jgnzAehjLQ0bZDpgOakCYu7CZujBEPm2yCFxOOZg97XTb-MVX05r_gzHRAsCjZbNM0fd_36_Nm8gbg-YhxcAcFwwCP4RbhMRiuIW2hoB73KVPKQUFJh2bm6WIWkjgmNJJOoIx0SIQC0O6Y9piH1xLFN5FewH0cce2SnqyXdEQtqVpVc6Eck0yCkJzCUg1x2MRrVEsu2ZrLiWSd8lLj-FRJkA7v0-E0Hd6lo9nL7Es6-pEOb6UymmYKqJTE3EhmW8Vans1DQfABnKEfQPAxp72Jc3QlqLbx1Mp5mq6suoWm-QlNtfxZR8fKd4wox_98Oc6GoecXl_PvF3rigk6DNmUhygIC0sedgJ7sej7GTPXMT7hE9mhAmcrbaTRs23HeIElGjt6UCIVYaY_j8_n5WLyP1z_rm09_pbBt1-uNRq5wc0vh_fdD0nY7xmpIdS5if6KOtBZ7yDiJ-UqZpz9fxc9i21o9hrhexUpZnyxwwoO11pPfT5NfsnO2h31xbDrJKiQmdJigdwfQ7IbgWpU9E1DkifUXRrFiV0VEttUypou4Dy6oe4hLq0yl1WbaePh783z2raiii0diNhC1fFSpOaIG-s8HkuQV",
+      "expect": {
+        "artist": "合成组合",
+        "duration": 200,
+        "events": 4,
+        "grid": {
+          "anchor": 1.234,
+          "bpm": 128
+        },
+        "source": {
+          "path": "cheers/合成组合/合成曲目/合成作者.cheer.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "title": "合成曲目"
+      }
+    },
+    {
+      "name": "liveglow: tapped grid, fractional tempo",
+      "from": "liveglow",
+      "payload": "v1.lZTPasJAEMbvPkWYXlNJjFrIzR58idLDGlddmmRls1pBcqj2YJFSeygUPBU8lh56rdCHCeqxr9DdTYza-IeGEJLvy8z8ZsKkD04LMQ52P6dp4DBcJzwAzdbks1BQh7coU8pVTknXeuy0MfNIEBDqSxMoI03iIxcSO6Ad5uCdQHENpQu4i32eWNKJa0nDr0vVLOpr5YbEEnikB6nqYa-Gd6hSLlmay45kHiPVOO4pCaLBdzSYRYP3aDj_md9Fw5do8CaV4SxWQIWE-l4yy8yXsmwOct0DcFpyAILDnNY-zuGToDrFUzKyNG2Z9QRN7QhN0ThWsWxmK_qU439_nPKeppfjx-XDOOk4l4RBgzIPxS-4pIubLr09d1oYM1Uz22GK7FCXMhV3Vq1aVrm8gSQxOdooPvKw0haT0XI0Eefi-bWyf_pbiS2rUqlWM4lrJxJf_m2SNhoBVk2quYj98Zvyab2HjJOAb6VZfd2Lm_W21TsM8WQVC0YyWeCEuzulp5-r6YesHO9hV4wtCTJzoQ5NJujtPtTaHthm4SJfsnRAviP-AGAbYfgL",
+      "expect": {
+        "artist": "合成组合",
+        "duration": 200,
+        "events": 4,
+        "grid": {
+          "anchor": 0,
+          "bpm": 127.53
+        },
+        "source": null,
+        "title": "合成曲目"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "empty",
+      "payload": "",
+      "reason": "payload"
+    },
+    {
+      "name": "no version",
+      "payload": "bZK9TsMwFIXf5bKGKmnaCHUrQ18CdXBSk1gkduW4pVKUgYShqEKUAQmpExIjYmClEg8TNR15Ba6b_qQVm3V8zufrYyfgBUQq6CRwLWREcAUhG1M_FLfnXkCpBAPGVMZMcOhYBsSC-9qtmAopmlfzaTmdl4uv9eITrchisdrr6-97XKA-GEmiNoymaaYGRDRykQqdqwTYAP0ETZxENeR0vnp-7aLsiVBI1M96Pdt2HEiNbcb9P3NZz9h2t9vrQdo3gI4pV9WRN4xrQMQm6I3VpgHLRIuWrZYBik70LYrsp8jei-yjyJe_y7sifymyN63k75UC9av09WRbtEfC8MC2d2zbarQP9PwJWacUrKIOGmrAHtTagdrmUcY9ynCh6CHj7DKOtT-6nD2WD7OT6bEjT9IB0yUlQEYqENWOAUMqIxZXvwCEZD7jJIQUX9KX-i0ScIcRVte8wD_AvUCXbzWaditN_wA",
+      "reason": "payload"
+    },
+    {
+      "name": "newer version",
+      "payload": "v2.bZK9TsMwFIXf5bKGKmnaCHUrQ18CdXBSk1gkduW4pVKUgYShqEKUAQmpExIjYmClEg8TNR15Ba6b_qQVm3V8zufrYyfgBUQq6CRwLWREcAUhG1M_FLfnXkCpBAPGVMZMcOhYBsSC-9qtmAopmlfzaTmdl4uv9eITrchisdrr6-97XKA-GEmiNoymaaYGRDRykQqdqwTYAP0ETZxENeR0vnp-7aLsiVBI1M96Pdt2HEiNbcb9P3NZz9h2t9vrQdo3gI4pV9WRN4xrQMQm6I3VpgHLRIuWrZYBik70LYrsp8jei-yjyJe_y7sifymyN63k75UC9av09WRbtEfC8MC2d2zbarQP9PwJWacUrKIOGmrAHtTagdrmUcY9ynCh6CHj7DKOtT-6nD2WD7OT6bEjT9IB0yUlQEYqENWOAUMqIxZXvwCEZD7jJIQUX9KX-i0ScIcRVte8wD_AvUCXbzWaditN_wA",
+      "reason": "version"
+    },
+    {
+      "name": "not base64url",
+      "payload": "v1.abc$def",
+      "reason": "payload"
+    },
+    {
+      "name": "truncated",
+      "payload": "v1.bZK9TsMwFIXf5bKGKmnaCHUrQ18CdXBSk1gkduW4pVKUgYShqEKUAQmpExIjYmClEg8TNR15Ba6b_qQVm3V8zufrYyfgBUQq6CRwLWREcAUhG1M_FLfnXkCpBAPGVMZMcOhYBsSC-9qtmAopmlfzaTmdl4uv9eITrchisdrr6-97XKA-GEmiNoymaaYGRDRykQqdqwTYAP0ETZxENeR0vnp-7aLsiVBI1M96Pdt2HEiN",
+      "reason": "payload"
+    },
+    {
+      "name": "trailing data after the deflate stream",
+      "payload": "v1.bZK9TsMwFIXf5bKGKmnaCHUrQ18CdXBSk1gkduW4pVKUgYShqEKUAQmpExIjYmClEg8TNR15Ba6b_qQVm3V8zufrYyfgBUQq6CRwLWREcAUhG1M_FLfnXkCpBAPGVMZMcOhYBsSC-9qtmAopmlfzaTmdl4uv9eITrchisdrr6-97XKA-GEmiNoymaaYGRDRykQqdqwTYAP0ETZxENeR0vnp-7aLsiVBI1M96Pdt2HEiNbcb9P3NZz9h2t9vrQdo3gI4pV9WRN4xrQMQm6I3VpgHLRIuWrZYBik70LYrsp8jei-yjyJe_y7sifymyN63k75UC9av09WRbtEfC8MC2d2zbarQP9PwJWacUrKIOGmrAHtTagdrmUcY9ynCh6CHj7DKOtT-6nD2WD7OT6bEjT9IB0yUlQEYqENWOAUMqIxZXvwCEZD7jJIQUX9KX-i0ScIcRVte8wD_AvUCXbzWaditN_wABAgM",
+      "reason": "payload",
+      "enforcedBy": "browsers (Compression Streams standard); Node 22 and Apple Compression stop at the end of the stream and cannot see it"
+    },
+    {
+      "name": "tampered byte",
+      "payload": "v1.bZK9TsMwFIXf5bKGKAnaCHUrQ18CdXBSk1gkduW4pVKUgYShqEKUAQmpExIjYmClEg8TNR15Ba6b_qQVm3V8zufrYyfgBUQq6CRwLWREcAUhG1M_FLfnXkCpBAPGVMZMcOhYBsSC-9qtmAopmlfzaTmdl4uv9eITrchisdrr6-97XKA-GEmiNoymaaYGRDRykQqdqwTYAP0ETZxENeR0vnp-7aLsiVBI1M96Pdt2HEiNbcb9P3NZz9h2t9vrQdo3gI4pV9WRN4xrQMQm6I3VpgHLRIuWrZYBik70LYrsp8jei-yjyJe_y7sifymyN63k75UC9av09WRbtEfC8MC2d2zbarQP9PwJWacUrKIOGmrAHtTagdrmUcY9ynCh6CHj7DKOtT-6nD2WD7OT6bEjT9IB0yUlQEYqENWOAUMqIxZXvwCEZD7jJIQUX9KX-i0ScIcRVte8wD_AvUCXbzWaditN_wA",
+      "reason": null
+    },
+    {
+      "name": "not deflate",
+      "payload": "v1.eyJjaGFydCI6eyJmb3JtYXQiOiJsaXZlZ2xvdy1jaGVlciIsInZlcnNpb24iOjEsInNvbmciOnsidGl0bGUiOiLlkIjmiJDmm7Lnm64iLCJhcnRpc3QiOiLlkIjmiJDnu4TlkIgiLCJkdXJhdGlvbiI6MjAwfSwibWVtYmVycyI6W3siaWQiOiJhIiwibmFtZSI6IuWQiOaIkOaIkOWRmEEiLCJjb2xvciI6IiNGRjMzNjYifSx7ImlkIjoiYiIsIm5hbWUiOiLlkIjmiJDmiJDlkZhCIiwiY29sb3IiOiIjMzNBQUZGIn1dLCJldmVudHMiOlt7ImtpbmQiOiJtaXgiLCJzdGFydCI6MTAsImVuZCI6MTQsInRleHQiOiLjgr_jgqTjgqzjg7zvvIHjg5XjgqHjgqTjg6Tjg7zvvIEiLCJtZW1iZXJzIjpbXX0seyJraW5kIjoiY2FsbCIsInN0YXJ0IjozMCwiZW5kIjozMS41LCJ0ZXh0Ijoi44OP44Kk77yBIiwibWVtYmVycyI6WyJhIl19LHsia2luZCI6InBhcnQiLCJzdGFydCI6NDAsImVuZCI6NTAsIm1lbWJlcnMiOlsiYiJdfSx7ImtpbmQiOiJub3RlIiwic3RhcnQiOjYwLCJlbmQiOjYxLCJ0ZXh0Ijoi5ouN5omLIiwibWVtYmVycyI6W119XSwiY3JlZGl0cyI6eyJhdXRob3JzIjpbXSwicGVybWlzc2lvbiI6Im9yaWdpbmFsIn19fQ",
+      "reason": "payload"
+    },
+    {
+      "name": "inflates past the limit",
+      "payload": "v1.7dK9btNQGAbgW0GH1aCEtBm6lSE3gTq4qWktErty3FIpykDCUFQhyoCE1AmpI2JgpRIXEzUduQWOm_6kFXfA80xHn7_vPT_yOPT30qoOG-PwuqyGaVyFQX6Y7Q7Kt8_6e1lWhSQcZtUoL4uw0U7CqCx2m-46rwdZbL48PV4cny7Ofl6d_YitMSsf1Xf1q1_v4yLWdw6qtL7OeNFqTZIwzIbbMTVsvBqHfCf2p7GpSIcrkcenl5-_bsZyvxyUVaw_7fU6nW43TJKbme1_z7xcnel0Njd7vTDZSkJ2mBX1css3edEEDPOj2Duqr1-g3YotTbm9loQ6O2puMZ_-nk_P59Pv89nFn4t389mX-fRbU5mdLyth9SpbzcluovvpYHCf3bnN7rSfr9-nzz7FrMcp8SlWg_abgLugtdug9daDme0HM0VZZ_cz3duZbvtu68XJx8WHk0enj2_Ur7KdvHmkcUgP6r1y-SUJ-1k1zEfLvyCUVb6bF-kgTCaTJwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAf-8v",
+      "reason": "tooLarge"
+    },
+    {
+      "name": "not an object",
+      "payload": "v1.izbUMYoFAA",
+      "reason": "notJSON"
+    },
+    {
+      "name": "not JSON",
+      "payload": "v1.q1ZKzkgsKlGyAgA",
+      "reason": "notJSON"
+    },
+    {
+      "name": "duplicate key",
+      "payload": "v1.bZK_TsMwEMbf5VgDSpo2Q7cy5CVQByc1iUViV45bKkUZSBiKKkQZkJA6IXVEDKxU4mGipiOvwLnpn1CxnT5_3-_sO6fgh0Qq6KZwLWRMsIKIjWkQidtzP6RUggFjKhMmOHQtAxLBA-1WTEUUzev5tJrOq8XnZvGBVmSxRB30zdc9FqgPRpKoLaNlmpkBMY09pEL3KgU2QD9BEydxAzmdr59feyj7IhIS9TPXtW3HgczYZbz_M5fNjG33eq4LWd8AOqZc1S1vGNeAmE3Qm6jtBCwTLVq22gYoOtGvKPPvMl-W-XtZrH5Wd2XxUuZvWimWtQLNp_T1zXZon0TRkW3v2bZ10TnSiydknVJwFE3QUAMOoPYe1DH_ZLw_GS4UPWacfcaxDq2r2WP1MDu5Pc7Il3TA9JBSICMVivrEgCGVMUvqXwBCsoBxEkGGmwyk3kUK3jDG0bWw167CZoT7oV6DmWW_",
+      "reason": "duplicateKey"
+    },
+    {
+      "name": "unknown envelope field",
+      "payload": "v1.bZK9TsMwFIXf5bIalJA2Q7Yy5CVQBzc1rUViV45bKkUZSBiKKkQZkJA6IXVEDKxU4mGipiOvwHXTn7Ris47P-e6PnUDQp0qDl8CNVBHFE4R8xHqhvDsP-owpIDBiKuZSgGcTiKXoGbfmOmRoXs0m5WRWzr_W80-0IovHeq-vvx_wgHp3qKjeMC4tKyUQsaiDVPCuE-Bd9FM0CRrVkJPZ6uWthXIgQ6lQP_N9x3FdSMk20_k_c1XPOE6r5fuQtgmwERO6KnnLhQFEfIzeWG82YFtoMbLdIKDZ2ExRZD9FtiiyjyJf_i7vi_y1yN6Nki8qBeqjtE1nW3RAw_DAdnZsx75oHuj5M7JOKbiKOmhgAHtQYwdqWkeZzlFGSM0OGXeXce196XL6VD5OT7rHHQWKdblZUgJ0qPuyuiEwYCricfULQCre44KGkOJLbmp5MIb0Dw",
+      "reason": "unknownField"
+    },
+    {
+      "name": "lyrics key in the envelope",
+      "payload": "v1.bZLPTsJAEMbfZbxW01rogRse-hKGw1JW2Ljtku2CGNKDrQcMEvFgYsLJhKN_Eq-S-DANxZuv4CwFWoi3ybff95vZ2R2C1yFSQW0IF0L6BCvgrE_bXFwdex1KJRjQpzJkIoCaZUAogrZ2K6Y4RfNyOspG02z2uZq9oxVZLFQ7ffV1iwXqrZ4kas04Nc3IAJ_6TaRC7XwIrIV-gqaA-CXkaLp8fK6j7AkuJOpHrmvbjgORsck0_8-clTO2Xa-7LkQNA2ifBipveckCDfDZAL2hWm_AMtGiZatigKIDfYs0_k7jeRq_psnid3GTJk9p_KKVZJ4rUL5KQ0-2QXuE84Jtb9m2dVIt6MkDsg4puIoyqKsBO1BlC6qae5nmXiYQihYZZ5txrF3rbDzJ7sYH0-OOPElbTC9pCKSnOiI_MaBLpc_C_BeAkKzNAsIhwpfk15J5YfEEb_c_HxOI_gA",
+      "reason": "unknownField"
+    },
+    {
+      "name": "no chart",
+      "payload": "v1.q1ZKL8pMUbKqVkoqyFWyMjSy0FFKzEvOyC8CcvSMjE1qawE",
+      "reason": "unknownField"
+    },
+    {
+      "name": "lyrics key in the chart",
+      "payload": "v1.bZLNTsJAFIXf5bqtprXQBTtc9CUMi6GMMHHaIdMBMU0Xti4wSMSFiQkrE5b-JG4l8WEaijtfwTuUn0Lc3Zw557t37kwEXodIBbUILoT0CVbAWZ-2ubg69jqUSjCgT2XIRAA1y4BQBG3tVkxxiubFZJgPJ_n0czl9RyuyWKi2-vLrFgvUWz1J1IpxapqxAT71m0iF2nkErIV-gqaA-CXkcLJ4fK6j7AkuJOpHrmvbjgOxsc40_8-clTO2Xa-7LsQNA2ifBqpoeckCDfDZAL2hWm3AMtGiZatigKIDfYss-c6SWZa8Zun8d36TpU9Z8qKVdFYoUL5KQ0-2RnuE8x3b3rBt66S6o6cPyDqk4CrKoK4GbEGVDahq7mWae5lAKLrLOJuMY21b56Nxfjc6mB535EnaYnpJEZCe6ojixIAulT4Li18AQrI2CwjHlwB-LZm3GmH9BG_3Px9jnCb-Aw",
+      "reason": "chart"
+    },
+    {
+      "name": "lines key deep in the chart",
+      "payload": "v1.bZK9TsMwFIXf5bIa1JA2Q7cy5CVQBzc1rYVjV45bKkUZSBiKKkQZkJA6IXVEDKxU4mGipiOvwHXTn7Ris0_O-e7JlWMI-lQbaMZwo3RI8QSCj1hPqLvzoM-YBgIjpiOuJDQdApGSPes23AiG5tVsUkxmxfxrPf9EK7J4ZPb6-vsBD6h3h5qaDeOyViPAxkZTixFcsgia1-0kIRCysIOj8BoD7yKEYlLSsDJnMlu9vLVQDpRQGvUz33ddz4OEbDOd_zNX1Yzrtlq-D0kbm4yYNOXIWy4tIORj9EZmsxbHlrWyUydgsDYa8vQnTxd5-pFny9_lfZ695um7VbJFqUD1V9q22RYdUCEObHfHdp2LxoGePSPrlIKrqIIGFrAH1XegRu0o0znKSGXYIePtMp6zH11Mn4rH6Ul73FGgWZfbJcVAh6avyi8EBkyHPCqfBijNe1xSAUmS_AE",
+      "reason": "chart"
+    },
+    {
+      "name": "invalid chart",
+      "payload": "v1.bZI_a8JAGMa_y9v1KEmjGdzskC9RHM541aPJnVxOEUKGJh1SpNQOhYJTwbF06FqhHyYYx36FvmfUROn28tzz_N4_XAz-iCoNnRhupQopViD1iCkgMGUq4lJAxyYQSTE0Js11wNCzWeRlviiXX9vlJ1oRwSN91LffD1igPpgoqneMK8tKCIQs7CMVOjcx8AH6KZoEDRvIfLF5eeui7MtAKtQvPM9xXBcSss_0_89cNzOO0-16HiQ9AmzKhK5a3nFhACGfoTfSu8VtCy1GtlsENJuZLYr0p0hXRfpRZOvf9X2RvRbpu1GyVaVAc5WemWyP9mkQ1GznwHbsy3ZNz56RdU7BUzRBYwM4gloHUNs6yfRPMkJqVmfcQ8a1j63L-VP5OD-bHm_kKzbg5kgx0IkeyeqFwJipkEfVLwCp-JALGkCSJH8",
+      "reason": "chart"
+    },
+    {
+      "name": "unknown grid field",
+      "payload": "v1.bZK9TsMwFIXf5bKGKmnaCHUrQ14CdUhSk1gkduW4pSjKQMJQVCHKgITUCakjYmClEg8TNR15Ba6b_qQVm3V8zufrYyfgBY6Q0EngmovIwRWEdET8kN-eewEhAjQYERFTzqBjaBBz5iu3pDIkaF7NJuVkVs6_1vNPtCKLxnKvr78fcIF6fygcuWE0dT3VICKRi1ToXCVA--h30MScqIaczFYvb12UPR5ygfqZbZumZUGqbTPu_5nLesY0u13bhrSnARkRJqsjbyhTgIiO0RvLTQOGjhYlGy0NJBmrWxTZT5EtiuyjyJe_y_sify2yd6Xki0qB-lV6arIt2nPC8MA2d2zTaLQP9PwZWacUrKIOGijAHtTagdr6UcY9yjAuySFj7TKWsT-6nD6Vj9OT6bEjT5A-VSUl4AxlwKsdDQZERDSufgFwQX3KnBBSfElfqLdIwB1EWF3zAv8A8wJVvtFomlhleCeoh6kx2v8A",
+      "reason": "grid"
+    },
+    {
+      "name": "tempo out of range",
+      "payload": "v1.bZK9TsMwFIXf5bIGlJA2Q7cy5CVQByc1iUViV45bKkUZSBiKKkQZkJA6IXVEDKxU4mGipiOvwHXTn7Ris07O-e71cVLwQyIVdFK4ETImeIKIjWgQibtzP6RUggEjKhMmOHQsAxLBA-1WTEUUzavZpJrMqvnXev6JVmSxRO319fcDHlDvDyVRG8alaWYGxDT2kAqd6xRYH_0ETZzEDeRktnp566Lsi0hI1M9c17YdBzJjm_H-z1w1M7bd7bouZD0D6IhyVY-8ZVwDYjZGb6I2DVgmWrRstQxQdKxvUeY_Zb4o84-yWP4u78vitczftVIsagWaV-npzbZon0TRgW3v2LZ10T7Qi2dknVKwiiZooAF7UGsHaptHGe8ow4Wih4yzyzjWfnQ1faoepyfbY0e-pH2mS0qBDFUo6i8GDKiMWVL_BSAkCxgnEWT4koHUb5GCN4j1VjiLcD_U5ZtZ9gc",
+      "reason": "grid"
+    },
+    {
+      "name": "tempo as text",
+      "payload": "v1.bZK9TsMwFIXf5bIGlDRthm5lyEugDk5qEovErhy3VIoykDAUVYgyICF1QuqIGFipxMNETUdegeumP6Fis47P-Xx97BT8kEgF3RSuhYwJriBiYxpE4vbcDymVYMCYyoQJDl3LgETwQLsVUxFF83o-rabzavG5WXygFVksUQd983WPC9QHI0nUltEyzcyAmMYeUqF7lQIboJ-giZO4gZzO18-vPZR9EQmJ-pnr2rbjQGbsMt7_mctmxrZ7PdeFrG8AHVOu6iNvGNeAmE3Qm6htA5aJFi1bbQMUnehblPl3mS_L_L0sVj-ru7J4KfM3rRTLWoHmVfp6sh3aJ1F0ZNt7tm1ddI704glZpxSsogkaasAB1N6DOuafjPcnw4Wix4yzzzjW4ehq9lg9zE6mx458SQdMl5QCGalQ1DsGDKmMWVL_AhCSBYyTCDJ8yUDqt0jBG8a4ZbVM_Qu4H-r6zSz7BQ",
+      "reason": "grid"
+    },
+    {
+      "name": "anchor past the end",
+      "payload": "v1.bZK9TsMwFIXf5bIGlDRthm5lyEugDk5qEovErhy3VIoykDAUVYgyICF1QuqIGFipxMNETUdegeumP6Fis47P-a597BT8kEgF3RSuhYwJriBiYxpE4vbcDymVYMCYyoQJDl3LgETwQLsVUxFF83o-rabzavG5WXygFVksUQd983WPC9QHI0nUltEyzcyAmMYeUqF7lQIboJ-giZO4gZzO18-vPZR9EQmJ-pnr2rbjQGbsMt7_mctmxrZ7PdeFrG8AHVOu6pE3jGtAzCboTdS2ActEi5attgGKTvQtyvy7zJdl_l4Wq5_VXVm8lPmbVoplrUDzKn19sh3aJ1F0ZNt7tm1ddI704glZpxSsogkaasAB1N6DOuafjPcnw4Wix4yzzzjWYXQ1e6weZienx458SQdMl5QCGalQ1DsGDKmMWVL_AhCSBYyTCDJ8yUDqt0jBG8ZYXQtnEe6HuvyWaWXZLw",
+      "reason": "grid"
+    },
+    {
+      "name": "negative anchor",
+      "payload": "v1.bZK9bsIwFIXf5XYNFSGQgY0OeYmKwQluYjWxkWMoUpShSQcqVJUOlSoxVWKsOnQtUh8mIox9hV4TfgLqZh2f81372Al4AZEKugncCBkRXEHIxtQPxV3DCyiVYMCYypgJDl3TgFhwX7sVUyFF83o-LafzcvG1WXyiFVksVgd98_2AC9QHI0nUltFqNlMDIhq5SIXudQJsgH6CJk6iGnI6X7-89VD2RCgk6heOY1m2Damxy7j_Z67qGcvq9RwH0r4BdEy5qkbeMq4BEZugN1bbBswmWrRstg1QdKJvUWQ_RbYsso8iX_2u7ov8tcjetZIvKwXqV-nrk-3QHgnDI9vasy3zsnOk58_IOqdgFXXQUAMOoPYe1GmeZNyTDBeKHjP2PmObh9Hl7Kl8nJ2dHjvyJB0wXVICZKQCUe0YMKQyYnH1C0BI5jNOQkjxJX2p3yIBdxhhdS2cRbgX6PIbZpr-AQ",
+      "reason": "grid"
+    },
+    {
+      "name": "grid missing anchor",
+      "payload": "v1.bZK9bsIwFIXf5XZ1q4RABjY65CUqBie4wWoSI8dQpChDkw5UqCodKlViqsRYdehaJB4mIox9hV4TfgLqZh2f8_n62Al4fSoVtBO4FTKkuIKAj5gfiPtLr8-YBAIjJmMuImibBGIR-dqtuAoYmtezSTmZlfPvzfwLrcjisTrom59HXKDeG0qqtoyGYaQEQha6SIX2TQK8h36KpoiGNeRktn5976DsiUBI1C8cx7JsG1Kyy7j_Z67rGcvqdBwH0i4BNmKRqo6845EGhHyM3lhtGzANtGjZbBJQbKxvUWSrIlsU2WeRL3-XD0X-VmQfWskXlQL1q3T1ZDu0R4PgyLb2bMu8ah3p-QuyzilYRR000IADqLkHtYyTjHuSiYRix4y9z9jm4ehy-lw-Tc-mx448yXpcl5QAHaq-qHYIDJgMeVz9AhCS-zyiAaT4kr7Ub5GAOwixuoaRpn8",
+      "reason": "grid"
+    },
+    {
+      "name": "source outside the library",
+      "payload": "v1.pZLPToNAEMbfZbwihdJy6K0eeAnTw5auZRXYZtnWGsJB8FDTGOvBxKQnE4_Gg1eb-DCk9OgrOFv6hzbe5LR8fN9vZoeJwfWIkNCK4YKLgOAJfDaifZ9fn7oepQI0GFERMR5Cy9Qg4mFfuSWTPkXzcjYpJrNi_rmaf6AVWSySO331dYcH1HtDQeSaUTeMRIOABl2kQus8BtZDP0FTSIIKcjJbPr20UXa5zwXqJ45jWbYNibbJdP_OnFUzltVuOw4kHQ3oiIayLHnFQgUI2Bi9kVxPwDTQomSzoYGkY3WLPP3O07c8fc-zxc_iNs-e8_RVKdlbqUD1Kh3V2QbtEt_fs60t2zL15p6ePSLrmIKjqIIGCrADNbagpnGQ6R5kQi7pPmNvM7a5K11MH4r76VH3OCNX0B5TQ4qBDKXHyy8aDKgIWFRuAXDB-iwkPiSJWoihcKkKDIj01M3V1kQ1Xa-Nazf6-k2_xLVRDXmk3rTV3_7ng5V_AQ",
+      "reason": "source"
+    },
+    {
+      "name": "source with a local path",
+      "payload": "v1.pZK_T8JAFMf_l-daaUuhAxsObI5OhuEoJz1te-R6RZKmg60DhhhxMDFhMmE0Dq6S-Mc0wOi_4DvKj0Lc7HT53vf7ee9eXwyOS4SERgxXXPgET-CxAe15_PbUcSkVoMGAipDxABqmBiEPesotmfQomheT0XI0WU4_V9MPtCKLhXKnr77u8YB6NxJErhlVw0g08KnfQSo0LmNgXfQTNAXELyFHk8XzaxNlh3tcoH7SalmWbUOibTKdvzNn5YxlNZutFiRtDeiABrIoecMCBfDZEL2hXE_ANNCiZLOmgaRD9Yo8_c7TWZ6-59n8Z36XZy95-qaUbFYoUH5KW3W2QTvE8_Zsa8u2zEp9T8-ekHVMwVGUQX0F2IFqW1DdOMh0DjIBl3SfsbcZ29yVXo4flw_jo-5xRo6gXaaGFAOJpMuLGw36VPgsLLYAuGA9FhAPkkQtRCQcqgJ9Il281S9CBOpD_TwKmaOTynqNKte4Oaonl1Trtvrh__yw-C8",
+      "reason": "source"
+    },
+    {
+      "name": "source checksum not hex",
+      "payload": "v1.pZLPTsJAEMbfZbxWaCn0wA0PfQnDYSkrXW27ZLsgSdNEiyYYYsSDiQleTDgaD17F-DAV8OYrOEv5U4g3e9p--32_nZlMBI5LhIRqBCdc-ARP4LEubXn8_NBxKRWgQZeKkPEAqoYGIQ9ayi2Z9CiaZ6PBfDCaj98W41e0IouFcqMv3q_wgHqzI4hcMkq6HmvgU7-BVKgeR8Ca6CdoCoifQw5Gs_vHGsoO97hA_cC2TdOyINZWmcbfmaN8xjRrNduGuK4B7dJAZk-esUABfNZDbyiXEzB0tCjZKGsgaU91kSafaTJJk5e0P_2ZXqb9hzR5Vkp_kimQb6WuKluhHeJ5W7a5ZptGobKl9--QtU_BUeRBbQXYgMprUEXfyTR2MgGXdJux1hnL2Dw9H97Ob4Z71eOMHEGbTA0pAtKRLs9uNGhT4bMw2wLggrVYQDyIY7UQHeFQFWgT6arO1daExfwCFPNbsvr5-nj6vrguLN2FU1wrVbBLShULGbV_fljZLw",
+      "reason": "source"
+    },
+    {
+      "name": "unknown source field",
+      "payload": "v1.pZLPTsJAEMbfZbxWoBR64IaHvoThsCwrXW27ZLsgSdNEQRMMMeLBxAQvJhyNB69ifJhK8eYrOMvfQrzZ03b2-347M_kioC6RCioRnAjpEzyBxzus6YnzQ-oyJsGADpMhFwFUTANCETS1WnHlMRTPRoN0MErHb_PxK0qRxUO1qc_fr_CA9UZbErVgFAuF2ACf-XWkQuU4At5APUFRQPwMcjCa3T9WsUyFJyTWDxzHsmwbYmPlqf_tOcp6LKtadRyIawawDgvU8skzHmiAz7uoDdViA2YBJbpslgxQrKunSHqfSW-S9F6S_vRnepn0H5Les670J8sKZEep6c5WaEo8b8u21mzLzJW39P4dsvYpuIosqKUBG1BpDSoXdjz1HU8gFNt67LXHNjdPp8Pb9Ga41z3uiErW4HpJEZC2csXyxoAWkz4PlykAIXmTB8SDONaBaEvKtKFFlKsn16kJ89kA5LMpWf18fTx9X1znFurcKcZKN-ySYtnWafjnp5NIqWgHetYu9vkL",
+      "reason": "source"
+    }
+  ]
+}

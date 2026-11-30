@@ -9,7 +9,13 @@ import { h, clear, formatTime, formatClock, debounce, download, storage, typingT
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
 
-const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N } = lib;
+const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO } = lib;
+
+// A draft handed over from Liveglow (docs/draft-handoff.md) is in the address after `#`, which the
+// browser never sends to the server. It is taken out of the address before anything else runs, so
+// a reload does not load it again and a copied address does not carry it on.
+const incomingHash = HO.fromHash(location.hash);
+if (incomingHash) history.replaceState(null, '', location.pathname + location.search);
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -1906,6 +1912,11 @@ function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   if (!result.valid) { status(`无法打开${source}：${result.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return false; }
   if (state.ed && hasWorkToLose() && !confirm('打开这份应援会替换当前草稿（还没有保存到本机）。上一份草稿会留一份备份。继续？')) return false;
   backUpDraft();
+  return openParsed(result, source, { path, sha256 });
+}
+
+/** Replaces the draft with an already checked chart (`cheer.parse` result shape: chart and warnings). */
+function openParsed(result, source, { path = null, sha256 = null, grid = null } = {}) {
   state.sourcePath = path;
   state.sourceSha256 = sha256;
   // How a file from elsewhere was made is not known; only a cheer started here is asked about it.
@@ -1921,8 +1932,84 @@ function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   const playing = { title: song.title, artist: song.artist, duration: audio.duration };
   const mismatch = hasAudio() && audio.duration && !cheer.matchSong({ title: song.title, artist: song.artist, duration: song.duration }, playing);
   const notes = result.warnings.length ? ' ' + result.warnings.map(M.issueMessage).join(' ') : '';
-  status(`已打开${source}（${chart().events.length} 条应援）。${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true);
+  const tempo = grid ? useHandedGrid(grid) : '';
+  status(`已打开${source}（${chart().events.length} 条应援）。${tempo}${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true);
   return true;
+}
+
+/**
+ * A tempo that came with a draft from Liveglow: kept like one typed in here, for the loaded audio
+ * when its length fits the chart, else for the silent clock. Returns a sentence for the status line.
+ */
+function useHandedGrid(grid) {
+  const fits = hasAudio() && Math.abs(duration() - chart().song.duration) <= 0.5;
+  state.manualGrid = { bpm: grid.bpm, anchor: grid.anchor, audioName: fits ? state.audioName : '', duration: fits ? duration() : chart().song.duration };
+  saveDraft();
+  const typed = typedForThisAudio() ? S.gridFromBPM(grid.bpm, grid.anchor, duration()) : null;
+  if (typed) setGrid(typed, handNote(typed));
+  const text = `${Math.round(grid.bpm * 100) / 100} BPM，起拍偏移 ${grid.anchor.toFixed(3)} 秒`;
+  return typed ? `已沿用 BPM 与起拍偏移（${text}）。` : `来自映场的 BPM 与起拍偏移（${text}）会在不选音频、点“播放”无声计时时使用。`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Drafts handed over from Liveglow: `#draft=` in the address, or `#paste` and the clipboard.
+
+const HANDOFF_REASONS = {
+  payload: '网址里的草稿不完整或已损坏，可能是网址被截断了。',
+  version: '这份草稿的格式较新，请刷新页面后再从映场重新打开。',
+  tooLarge: '草稿超过了应援文件 512 KB 的大小上限。',
+  notJSON: '草稿格式不正确。',
+  duplicateKey: '草稿格式不正确（有重复的字段）。',
+  unknownField: '草稿包含当前页面不支持的内容。',
+  grid: '草稿里的 BPM 或起拍偏移超出允许范围。',
+  source: '草稿里的社区原文件信息无效。',
+};
+const handoffReason = result => (result.reason === 'chart' ? '应援文件有误：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ') : HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
+
+/** Asks before a handed-over draft replaces unsaved work; the current draft is backed up first either way. */
+function confirmReplace(what) {
+  backUpDraft();
+  return !(state.ed && hasWorkToLose()) || confirm(`当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`);
+}
+
+async function receiveDraftPayload(payload) {
+  if (typeof DecompressionStream !== 'function') { status('当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。', true); return; }
+  const result = await HO.decode(payload);
+  if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return; }
+  if (!confirmReplace('来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return; }
+  openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
+    { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
+}
+
+/** Text pasted as a cheer file: the same checks as "导入应援…". Returns a message, or '' once it is open. */
+function receivePastedText(text) {
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
+  const result = cheer.parse(bytes, { sharedFile: false });
+  if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
+  if (!confirmReplace('粘贴的草稿')) return '没有载入，当前草稿没有改动。';
+  openParsed(result, '粘贴的草稿');
+  return '';
+}
+
+function openPasteDialog() {
+  $('paste-text').value = '';
+  $('paste-result').textContent = '';
+  $('paste-dialog').showModal();
+  $('paste-text').focus();
+}
+
+function loadPasted(text) {
+  if (!text.trim()) { $('paste-result').textContent = '还没有粘贴内容。'; return; }
+  const message = receivePastedText(text);
+  if (message) { $('paste-result').textContent = message; return; }
+  $('paste-dialog').close();
+}
+
+async function receiveHash(found) {
+  if (!found) return;
+  if (found.kind === 'draft') return receiveDraftPayload(found.payload);
+  openPasteDialog();
 }
 
 function fileName(song, suffix = '') {
@@ -1960,6 +2047,14 @@ function resetDraftLink() {
   $('draft-copy').disabled = draftCopyPending;
 }
 
+/** What goes with a draft to Liveglow besides the file: a tempo tapped or typed in (not one analysed here) and the community file. */
+function handoffExtras() {
+  const grid = state.grid && state.grid.source !== 'beatMap' && duration() > 0
+    ? { bpm: Math.round(state.grid.bpm * 1e6) / 1e6, anchor: Math.round(barLineInside(state.grid) * 1e6) / 1e6 } : null;
+  const source = state.sourcePath && state.sourceSha256 ? { path: state.sourcePath, sha256: state.sourceSha256 } : null;
+  return { grid, source };
+}
+
 async function openDraftInLiveglow() {
   if (draftCopyPending) return;
   resetDraftLink();
@@ -1969,7 +2064,7 @@ async function openDraftInLiveglow() {
   $('draft-copy').disabled = true;
   const current = () => attempt === draftAttempt && snapshot === chart() && $('draft-dialog').open;
   try {
-    const result = await E.copyLocalDraft(snapshot, text => navigator.clipboard.writeText(text));
+    const result = await E.copyLocalDraft(snapshot, text => navigator.clipboard.writeText(text), handoffExtras());
     if (!current()) return;
     if (result.errors) {
       $('draft-result').textContent = '请先修正应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
@@ -1978,7 +2073,7 @@ async function openDraftInLiveglow() {
     const link = $('draft-launch');
     link.href = result.url;
     link.hidden = false;
-    $('draft-result').textContent = '已复制。请使用支持草稿交接的映场客户端。如果没有自动打开，请点“打开映场”。';
+    $('draft-result').textContent = '已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。';
     link.click();
   } catch {
     if (current()) $('draft-result').textContent = '浏览器未能完成剪贴板交接，草稿仍保存在此编辑器。可以允许本站写入剪贴板后重试，或关闭后点“保存到本机”备份。';
@@ -2553,6 +2648,30 @@ function wire() {
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
   $('draft-copy').addEventListener('click', openDraftInLiveglow);
+  // Pasting a cheer file: into the #paste dialog's field, or anywhere on the page outside a text field.
+  $('paste-text').addEventListener('paste', event => {
+    const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
+    if (!text) return;
+    event.preventDefault();
+    $('paste-text').value = '';
+    loadPasted(text);
+  });
+  $('paste-load').addEventListener('click', () => loadPasted($('paste-text').value));
+  document.addEventListener('paste', event => {
+    if (!state.ed || typingTarget(event.target) || !event.clipboardData) return;
+    const text = event.clipboardData.getData('text/plain');
+    // Only something that looks like a JSON object is taken as a file; other text is left alone.
+    if (!/^\s*\{/.test(text)) return;
+    event.preventDefault();
+    const message = receivePastedText(text);
+    if (message) status(message, true);
+  });
+  window.addEventListener('hashchange', () => {
+    const found = HO.fromHash(location.hash);
+    if (!found) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    receiveHash(found);
+  });
   $('draft-launch').addEventListener('click', event => {
     if (!draftSnapshot || draftSnapshot !== chart()) { event.preventDefault(); resetDraftLink(); }
   });
@@ -2662,6 +2781,8 @@ async function start() {
   if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText) { state.lyricsText = draft.lyricsText; applyLyrics(draft.lyricsText, { restoring: true }); state.dirty = !!draft.dirty; }
   if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`);
   else status('选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。');
+  // A draft from Liveglow (taken out of the address when the page started).
+  if (incomingHash) await receiveHash(incomingHash);
   // A link from the library opens that file once; the address is then cleaned so a reload does
   // not open it again over the visitor's edits.
   const wanted = new URLSearchParams(location.search).get('cheer');

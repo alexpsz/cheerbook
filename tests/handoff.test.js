@@ -1,0 +1,98 @@
+'use strict';
+// lib/handoff.js: the draft hand-over envelope (docs/draft-handoff.md) against the shared fixtures
+// that Liveglow's CheerDraftEnvelopeTests.swift reads too, plus the launch link for Liveglow.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const H = require('../lib/handoff');
+const { copyLocalDraft, newChart, serialize } = require('../lib/editor');
+const fixture = require('./fixtures/draft-handoff.json');
+
+const summary = result => ({
+  title: result.chart.song.title, artist: result.chart.song.artist, duration: result.chart.song.duration,
+  events: result.chart.events.length, grid: result.grid, source: result.source,
+});
+
+test('every valid fixture, from either encoder, decodes to what it says', async () => {
+  assert.ok(fixture.valid.some(entry => entry.from === 'cheerbook'));
+  assert.ok(fixture.valid.some(entry => entry.from === 'liveglow'), 'Liveglow-made payloads are in the fixture');
+  for (const entry of fixture.valid) {
+    const result = await H.decode(entry.payload);
+    assert.equal(result.ok, true, `${entry.from}: ${entry.name}: ${result.reason}`);
+    assert.deepEqual(summary(result), entry.expect, entry.name);
+  }
+});
+
+test('every invalid fixture is refused for its reason', async () => {
+  for (const entry of fixture.invalid) {
+    const result = await H.decode(entry.payload);
+    // Node's DecompressionStream (like Apple's Compression in Liveglow) does not report data after the
+    // end of the stream; browsers do (Compression Streams standard). What is read is the intact envelope.
+    if (entry.enforcedBy && result.ok) { assert.equal(result.chart.song.title, '合成曲目'); continue; }
+    assert.equal(result.ok, false, entry.name);
+    if (entry.reason !== null) assert.equal(result.reason, entry.reason, entry.name);
+  }
+});
+
+test('encoding round-trips, drops invalid extras and never carries more than the three fields', async () => {
+  const chart = JSON.parse(serialize(newChart({ title: '合成曲', artist: '合成组合', duration: 120 }, '')));
+  const made = await H.encode({ chart, grid: { bpm: 140, anchor: 2 }, source: { path: 'cheers/甲/乙/丙.cheer.json', sha256: 'b'.repeat(64) } });
+  assert.equal(made.ok, true);
+  assert.ok(made.url.startsWith('https://cheerbook.kozueginko.com/editor/#draft=v1.'));
+  const back = await H.decode(made.payload);
+  assert.deepEqual(back.grid, { bpm: 140, anchor: 2 });
+  assert.deepEqual(back.source, { path: 'cheers/甲/乙/丙.cheer.json', sha256: 'b'.repeat(64) });
+  const dropped = await H.decode((await H.encode({ chart, grid: { bpm: 999, anchor: 0 }, source: { path: '/tmp/x', sha256: 'z' } })).payload);
+  assert.equal(dropped.grid, null);
+  assert.equal(dropped.source, null);
+  assert.equal((await H.encode({ chart: { ...chart, format: 'x' } })).reason, 'chart');
+});
+
+test('a draft too long for an address has no URL, so the editor falls back to the clipboard', async () => {
+  const chart = JSON.parse(serialize(newChart({ title: '合成曲', artist: '合成组合', duration: 600 }, '')));
+  // Text that barely compresses: distinct made-up syllables.
+  const syllables = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワ';
+  let seed = 7;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  chart.events = Array.from({ length: 900 }, (_, i) => ({
+    kind: 'call', start: i * 0.6, end: i * 0.6 + 0.5, members: [],
+    text: Array.from({ length: 20 }, () => syllables[Math.floor(random() * syllables.length)]).join(''),
+  }));
+  const made = await H.encode({ chart });
+  assert.equal(made.ok, true);
+  assert.equal(made.url, null);
+  assert.ok((await H.decode(made.payload)).ok, 'the payload itself is still valid');
+});
+
+test('the limits are the ones Liveglow uses (CheerDraftEnvelopeTests.limitsMatchTheWebEditor)', () => {
+  assert.equal(H.MAX_ENVELOPE_BYTES, 528384);
+  assert.equal(H.MAX_PAYLOAD_CHARS, 705880);
+  assert.equal(H.MAX_URL_CHARS, 32000);
+});
+
+test('the address forms the editor reads', () => {
+  assert.deepEqual(H.fromHash('#draft=v1.abc'), { kind: 'draft', payload: 'v1.abc' });
+  assert.deepEqual(H.fromHash('#paste'), { kind: 'paste' });
+  for (const other of ['', '#', '#pasted', '#draft', '?draft=v1.x', null]) assert.equal(H.fromHash(other), null);
+});
+
+test('source paths are the library\'s own, as Liveglow\'s CheerCommunityClient.chartURL accepts', () => {
+  assert.ok(H.validSourcePath('cheers/合成组合/合成曲目/作者.cheer.json'));
+  for (const bad of ['cheers/a/b.cheer.json', 'cheers/a/b/c/d.cheer.json', 'mix/a/b/c.cheer.json', 'cheers/a/b/.cheer.json',
+    'cheers/a/../c.cheer.json', 'cheers/a/b/c.json', 'cheers/a\\x/b/c.cheer.json', 'cheers/a/​b/c.cheer.json', 'cheers//b/c.cheer.json']) {
+    assert.equal(H.validSourcePath(bad), false, bad);
+  }
+});
+
+test('the Liveglow link adds the tempo and the community file only when there are any', async () => {
+  const draft = newChart({ title: '合成曲', artist: '合成组合', duration: 20 }, '');
+  draft.events = [{ kind: 'note', text: '举灯', start: 1, end: 3 }];
+  let written;
+  const plain = await copyLocalDraft(draft, text => { written = text; });
+  const digest = createHash('sha256').update(written, 'utf8').digest('hex');
+  assert.equal(plain.url, 'liveglow://cheer/draft?sha256=' + digest, 'unchanged for older Liveglow versions');
+  const full = await copyLocalDraft(draft, () => {}, { grid: { bpm: 128.5, anchor: 0.25 }, source: { path: 'cheers/甲/乙/丙.cheer.json', sha256: 'c'.repeat(64) } });
+  assert.equal(full.url, 'liveglow://cheer/draft?sha256=' + digest + '&bpm=128.5&anchor=0.25&path=' + encodeURIComponent('cheers/甲/乙/丙.cheer.json') + '&source=' + 'c'.repeat(64));
+  const outOfSong = await copyLocalDraft(draft, () => {}, { grid: { bpm: 128, anchor: 25 } });
+  assert.equal(outOfSong.url, plain.url, 'a tempo whose bar line is past the song is left out');
+});

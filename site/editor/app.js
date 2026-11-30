@@ -328,6 +328,21 @@ function openVideoDialog() {
   $('video-link').focus();
 }
 
+/**
+ * Bilibili's player cannot be moved from this page, and its own controls may offer no seeking: the
+ * dialog opens again on the loaded video with its start filled in, to load it from another point.
+ */
+function changeBilibiliStart() {
+  const video = state.video;
+  if (!video || video.mode !== 'bilibili') return;
+  $('video-link').value = VD.videoWatchURL(video.link) || '';
+  $('video-start').value = video.start ? formatClock(video.start) : '';
+  renderVideoDialog();
+  $('video-dialog').showModal();
+  $('video-start').focus();
+  $('video-start').select();
+}
+
 /** Reads the pasted link and says what it is; returns it when it is one this page can load. */
 function renderVideoDialog() {
   const text = $('video-link').value.trim();
@@ -421,7 +436,13 @@ async function loadVideo(link, { start = null, offset = null, marked = false } =
     syncSource();
     renderVideo();
     frame(true);
-    status(video.marked ? `已加载 YouTube 视频，歌曲起点在视频的 ${formatTime(from)}。` : '已加载 YouTube 视频。把视频播到这首歌开始的地方，点“歌从这里开始”。', true);
+    // An MV often runs longer than the recording a cheer was timed to (an intro, a drama part): at 0:00
+    // the cheers would all come early by however long the video plays before the song starts.
+    const extra = player.duration() - (chart().song.duration || 0);
+    const longer = !video.marked && chart().song.duration > 0 && extra >= 2
+      ? `这个视频比这份应援打轴用的录音长约 ${Math.round(extra)} 秒（可能有前奏画面或片尾），从 0:00 对时应援会提前。` : '';
+    status(video.marked ? `已加载 YouTube 视频，歌曲起点在视频的 ${formatTime(from)}。`
+      : `已加载 YouTube 视频。${longer}把视频播到这首歌第一个音响起的地方，点“歌从这里开始”。`, true);
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -584,6 +605,7 @@ function renderVideo() {
   $('video-mark').hidden = !youtube;
   $('video-manual').hidden = !hand;
   $('video-manual-note').hidden = video.mode !== 'bilibili';
+  $('video-restart').hidden = video.mode !== 'bilibili';
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
@@ -2657,6 +2679,7 @@ function wire() {
   $('notice-video').addEventListener('click', openVideoDialog);
   $('notice-external').addEventListener('click', startExternal);
   $('open-video').addEventListener('click', openVideoDialog);
+  $('video-restart').addEventListener('click', changeBilibiliStart);
   $('video-link').addEventListener('input', renderVideoDialog);
   $('video-link').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); loadFromDialog(); } });
   $('video-load').addEventListener('click', loadFromDialog);

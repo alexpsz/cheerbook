@@ -182,7 +182,7 @@ test('a video player is the time, shifted by where the song starts in it', async
   assert.equal(transport.videoOffset, 35);
   assert.equal(transport.position(), 5);
   assert.deepEqual(events, ['play', 'pause', 'play', 'seeked', 'seeked']);
-  transport.setVideoOffset(-4);
+  transport.setVideoOffset(Number.NaN);
   assert.equal(transport.videoOffset, 0);
   // Leaving the video keeps the song position and stops the player.
   transport.setVideoOffset(35);
@@ -197,4 +197,41 @@ test('a video player is the time, shifted by where the song starts in it', async
   transport.useVideo({ ...video, duration: () => 20, position: () => 0 }, 30);
   assert.equal(transport.ready, false);
   assert.equal(transport.duration(), 0);
+});
+
+test('before the song starts in a video its time is negative, and a negative start means the video begins mid-song', () => {
+  const { transport } = setup();
+  const video = {
+    time: 0, paused: true, length: 200, rate: 1,
+    position() { return this.time; }, duration() { return this.length; },
+    play() { this.paused = false; }, pause() { this.paused = true; }, seek(to) { this.time = to; }, setRate(rate) { this.rate = rate; },
+  };
+  // An MV whose song starts 2 s in: during the intro the song has not begun.
+  transport.useVideo(video, 2);
+  video.time = 0.5;
+  assert.equal(transport.position(), 0);
+  assert.equal(transport.songTime(), -1.5);
+  video.time = 2.25;
+  assert.equal(transport.songTime(), 0.25);
+  assert.equal(transport.position(), 0.25);
+  // A video that begins 12.5 s into the song.
+  transport.setVideoOffset(-12.5);
+  assert.equal(transport.videoOffset, -12.5);
+  video.time = 0;
+  assert.equal(transport.position(), 12.5);
+  assert.equal(transport.songTime(), 12.5);
+  assert.equal(transport.duration(), 212.5);
+  // A song time the video does not reach goes to the video's own start.
+  transport.seek(5);
+  assert.equal(video.time, 0);
+  transport.seek(20);
+  assert.equal(video.time, 7.5);
+  // Starts outside the format's range are held to it.
+  transport.setVideoOffset(-9000);
+  assert.equal(transport.videoOffset, -7200);
+  transport.useVideo(video, 1e6);
+  assert.equal(transport.videoOffset, 86400);
+  // Other sources have no time before the song.
+  transport.useSilent(100);
+  assert.equal(transport.songTime(), transport.position());
 });

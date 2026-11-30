@@ -129,3 +129,61 @@ test('frame origins are exact and frozen', () => {
   assert.ok(Object.isFrozen(YOUTUBE_FRAME_ORIGINS));
   assert.ok(Object.isFrozen(BILIBILI_FRAME_ORIGINS));
 });
+
+// A cheer file's videos.
+const V = require('../lib/video');
+const cheer = require('../lib/cheer');
+const YT = 'Synth0Video', BV = 'BV1Fa4y1z7Qx';
+
+test('a file entry becomes a link only for ids the format allows, and back again', () => {
+  assert.deepEqual(V.linkFromFile({ platform: 'youtube', id: YT, start: 2 }), { ok: true, platform: 'youtube', id: YT, start: null });
+  assert.deepEqual(V.linkFromFile({ platform: 'bilibili', id: BV, page: 3 }), { ok: true, platform: 'bilibili', bvid: BV, aid: null, page: 3, start: null });
+  for (const bad of [null, {}, { platform: 'youtube', id: 'short' }, { platform: 'bilibili', id: 'av170001' }, { platform: 'bilibili', id: BV, page: 0 }, { platform: 'synthvid', id: 'x' }]) {
+    assert.equal(V.linkFromFile(bad), null, JSON.stringify(bad));
+  }
+  assert.equal(V.videoWatchURL(V.linkFromFile({ platform: 'bilibili', id: BV, page: 2 })), `https://www.bilibili.com/video/${BV}/?p=2`);
+  // A loaded link and its song start make an entry the reader accepts.
+  const yt = V.fileEntry(V.parseVideoLink('https://youtu.be/' + YT + '?t=30'), 2.04449, 'mv');
+  assert.deepEqual(yt, { platform: 'youtube', id: YT, start: 2.044, kind: 'mv' });
+  assert.deepEqual(V.fileEntry(V.parseVideoLink(`https://www.bilibili.com/video/${BV}/?p=1`), -0.0001), { platform: 'bilibili', id: BV, start: 0 });
+  assert.deepEqual(V.fileEntry(V.parseVideoLink(`https://www.bilibili.com/video/${BV}/?p=4`), -12.5, 'teaser'), { platform: 'bilibili', id: BV, page: 4, start: -12.5 });
+  // An av number cannot go into a file; nor can a start out of range.
+  assert.equal(V.fileEntry(V.parseVideoLink('https://www.bilibili.com/video/av170001'), 0), null);
+  assert.equal(V.fileEntry(V.parseVideoLink('https://youtu.be/' + YT), 86400.5), null);
+  assert.equal(V.fileEntry(V.parseVideoLink('https://youtu.be/' + YT), Number.NaN), null);
+  const chart = { format: 'liveglow-cheer', version: 1, song: { title: '合成', artist: '合成', duration: 100 }, events: [], credits: { authors: [{ name: '合成' }], permission: 'original' }, videos: [yt] };
+  assert.equal(cheer.parse(Buffer.from(JSON.stringify(chart))).valid, true);
+});
+
+test('writing a video replaces the same one, keeps its kind and place, and stops at four', () => {
+  const a = { platform: 'youtube', id: YT, start: 2, kind: 'mv' }, b = { platform: 'bilibili', id: BV, start: 0 };
+  const original = [a, b];
+  const replaced = V.withFileVideo(original, { platform: 'youtube', id: YT, start: 2.5 });
+  assert.deepEqual(replaced, { videos: [{ platform: 'youtube', id: YT, start: 2.5, kind: 'mv' }, b], replaced: true });
+  assert.deepEqual(original, [a, b]);
+  // Another part of the same Bilibili video is another video.
+  assert.equal(V.withFileVideo(original, { platform: 'bilibili', id: BV, page: 2, start: 0 }).replaced, false);
+  const full = [a, b, { platform: 'bilibili', id: BV, page: 2 }, { platform: 'bilibili', id: BV, page: 3 }];
+  assert.equal(V.withFileVideo(full, { platform: 'youtube', id: 'xx_Fake-Id9', start: 0 }), null);
+  assert.equal(V.withFileVideo(full, { platform: 'youtube', id: YT, start: 9 }).replaced, true);
+  assert.deepEqual(V.withFileVideo(undefined, b), { videos: [b], replaced: false });
+});
+
+test('a remembered video comes before the file’s only when the listener chose it', () => {
+  const file = [{ platform: 'youtube', id: YT, start: 2 }, { platform: 'bilibili', id: BV, page: 2, start: 30 }];
+  const youtube = V.parseVideoLink('https://youtu.be/' + YT), bilibili = V.parseVideoLink(`https://www.bilibili.com/video/${BV}/?p=2`);
+  // Records from before files had videos: loaded as the file has it, it is not the listener's own.
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 2, marked: true }, file), false);
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 2.1, marked: true }, file), true);
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 0, marked: false }, file), true);
+  assert.equal(V.isCustomRecord({ link: bilibili, start: 30 }, file), false);
+  assert.equal(V.isCustomRecord({ link: V.parseVideoLink('https://youtu.be/xx_Fake-Id9'), offset: 2, marked: true }, file), true);
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 5, marked: true }, []), true);
+  // A record that says what it is is taken at its word.
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 2.1, marked: true, custom: false }, file), false);
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 2, marked: true, custom: true }, file), true);
+  assert.equal(V.isCustomRecord(null, file), false);
+  assert.equal(V.recordStart({ link: youtube, offset: -3, marked: true }), -3);
+  assert.equal(V.matchesFile(youtube, 2.0004, file), true);
+  assert.equal(V.matchesFile(youtube, 2.001, file), false);
+});

@@ -3,7 +3,9 @@
 // from memory and lyric times, with no audio at all. Both look the same to the
 // editor: a position in seconds, a length, playing or not, play / pause / seek / rate.
 // A third source is an embedded video player that reports its own position (site/editor/youtube.js):
-// the song then starts `offset` seconds into the video, and the editor's time is the song's.
+// the song then starts `offset` seconds into the video, and the editor's time is the song's. The
+// offset may be negative (the video begins after the song's 0 s). While the video is before
+// the song's start, `position()` stays at 0 but `songTime()` is negative: the song has not begun.
 //
 // `audio` is an HTMLAudioElement (or anything with its members used here). `now` returns seconds on
 // a monotonic clock; `schedule` / `cancel` are setTimeout / clearTimeout. They are parameters so the
@@ -14,6 +16,8 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
   const emit = name => { for (const listener of listeners[name]) listener(); };
   let kind = 'none';
   let video = null, videoOffset = 0;
+  // Where the song's 0 s may be in a video, as a cheer file may say (spec/README.md §3.6).
+  const clampOffset = offset => (Number.isFinite(offset) ? Math.min(Math.max(offset, -7200), 86400) : 0);
   const silent = { duration: 0, base: 0, startedAt: null, rate: 1, timer: null };
 
   const silentPosition = () => (silent.startedAt === null ? silent.base
@@ -50,6 +54,8 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
       if (kind === 'video') return Math.max(0, video.position() - videoOffset);
       return kind === 'audio' ? audio.currentTime || 0 : kind === 'silent' ? silentPosition() : 0;
     },
+    /** The song's time: as `position()`, except that before the song starts in a video it is negative. */
+    songTime() { return kind === 'video' ? video.position() - videoOffset : this.position(); },
     /** The source's own length in seconds, or 0 when it has none yet. */
     duration() {
       if (kind === 'audio') return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
@@ -104,12 +110,12 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
       hold();
       kind = 'video';
       video = player;
-      videoOffset = Number.isFinite(offset) && offset > 0 ? offset : 0;
+      videoOffset = clampOffset(offset);
       if (wasPlaying) emit('pause');
     },
     /** Where the song starts in the video, in seconds; the position the editor sees moves with it. */
     get videoOffset() { return videoOffset; },
-    setVideoOffset(offset) { videoOffset = Number.isFinite(offset) && offset > 0 ? offset : 0; if (kind === 'video') emit('seeked'); },
+    setVideoOffset(offset) { videoOffset = clampOffset(offset); if (kind === 'video') emit('seeked'); },
     /** The video's own position, whatever the offset. */
     videoPosition() { return kind === 'video' ? video.position() : 0; },
     /** The video player says it started, stopped, ended or jumped. */
@@ -136,7 +142,7 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
     },
     seek(to) {
       if (kind === 'audio') { audio.currentTime = Math.min(Math.max(0, to), this.duration()); return; }
-      if (kind === 'video') { video.seek(Math.max(0, Number.isFinite(to) ? to : 0) + videoOffset); return; }
+      if (kind === 'video') { video.seek(Math.max(0, Math.max(0, Number.isFinite(to) ? to : 0) + videoOffset)); return; }
       if (kind !== 'silent') return;
       const playing = silent.startedAt !== null;
       silent.base = Math.min(Math.max(0, Number.isFinite(to) ? to : 0), silent.duration);

@@ -190,7 +190,7 @@
         {
           "if": { "properties": { "platform": { "const": "bilibili" } } },
           "then": {
-            "properties": { "id": { "pattern": "^BV[0-9A-Za-z]{10}$" }, "page": { "multipleOf": 1, "minimum": 1, "maximum": 1000 } }
+            "properties": { "id": { "pattern": "^BV[0-9A-Za-z]{10}$" }, "page": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000 } }
           }
         },
         {

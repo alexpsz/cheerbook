@@ -304,14 +304,6 @@ function loadFileVideo(entry) {
   if (link.platform === 'youtube') loadVideo(link, { offset: start, marked: start !== 0 });
   else loadVideo(link, { start: start > 0 ? Math.floor(start) : null, songStart: start });
 }
-/** Forgets the video this browser remembers for the cheer, so the file's own are offered again. */
-function forgetVideo() {
-  const key = chartKey();
-  if (!key) return;
-  const all = videoHistory();
-  delete all[key];
-  storage.set(VIDEOS_KEY, all);
-}
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
 function chartKey() {
   const song = chart().song;
@@ -366,7 +358,7 @@ function renderVideoOffer() {
   $('video-offer').hidden = !offer;
   if (offer) $('video-offer-text').textContent = `上次用的是一个 ${platformName(offer.link)} 视频。为保护隐私，没有自动加载；点“加载视频”后会连接 ${platformName(offer.link)}。`;
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
-  $('video-offer-file').hidden = !(offer && fileVideos().length);
+  $('video-offer-file').hidden = !(offer && fileVideos().length) || state.fileOffer;
   renderFileOffer();
 }
 
@@ -498,7 +490,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     if (stale) from = 0;
     video.marked = !stale && (marked || from !== 0);
     // Before the video becomes the source, so filling in a length is not taken for editing against it.
-    fillLengthFromVideo(player.duration() - from);
+    // A length that has not arrived (0) says nothing yet, whatever the start (it may be negative).
+    if (player.duration() > 0) fillLengthFromVideo(player.duration() - from);
     transport.useVideo(player, from);
     transport.setRate(Number($('rate').value) || 1);
     rememberVideo();
@@ -2819,7 +2812,7 @@ function renderAll({ panel = true } = {}) {
   $('undo').disabled = !state.ed.canUndo;
   $('redo').disabled = !state.ed.canRedo;
   renderFileVideoRow();
-  renderFileOffer();
+  renderVideoOffer();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2865,7 +2858,8 @@ function wire() {
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
   $('video-offer-load').addEventListener('click', () => { const offer = state.videoOffer; if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart }); });
   $('video-offer-skip').addEventListener('click', () => { state.videoOffer = null; renderVideoOffer(); });
-  $('video-offer-file').addEventListener('click', () => { forgetVideo(); state.videoOffer = null; state.fileOffer = true; renderVideoOffer(); });
+  // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
+  $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
   $('file-videos-skip').addEventListener('click', () => { state.fileOffer = false; renderVideoOffer(); });
   $('video-write').addEventListener('click', writeVideo);
   $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });

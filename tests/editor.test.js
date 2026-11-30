@@ -767,3 +767,58 @@ test('a public submitter survives export separately from the original authors', 
   assert.deepEqual(output.submittedBy, { name: '合成投稿者', url: 'https://example.com/sender' });
   assert.equal(output.credits.authors[0].name, '合成作者');
 });
+
+// The web editor's wiring of word tapping and the timing moves (site/editor/app.js), as pure rules.
+test('only a MIX or call with words can be tapped word by word', () => {
+  const { wordTappable } = editorModule;
+  assert.equal(wordTappable({ start: 1, end: 2, kind: 'mix', text: 'A！B！' }), true);
+  assert.equal(wordTappable({ start: 1, end: 2, kind: 'call', text: 'Hey' }), true);
+  assert.equal(wordTappable({ start: 1, end: 2, kind: 'call', echo: true, text: 'Hey' }), false);
+  assert.equal(wordTappable({ start: 1, end: 2, kind: 'call', text: '　' }), false);
+  assert.equal(wordTappable({ start: 1, end: 2, kind: 'note', text: '举灯' }), false);
+  assert.equal(wordTappable({ start: 1, end: 2, kind: 'part', members: ['m1'] }), false);
+  assert.equal(wordTappable(null), false);
+});
+
+test('T taps words on a selected MIX or call, else the tempo', () => {
+  const { tKeyAction } = editorModule;
+  const mix = { start: 1, end: 2, kind: 'mix', text: 'A！B！' };
+  const note = { start: 1, end: 2, kind: 'note', text: '举灯' };
+  assert.equal(tKeyAction({ selected: mix }), 'start');
+  assert.equal(tKeyAction({ selected: note }), 'tempo');
+  assert.equal(tKeyAction({}), 'tempo');
+  assert.equal(tKeyAction({ wordTapping: true, selected: null }), 'finish');
+  assert.equal(tKeyAction({ wordTapping: true, tempoTapping: true, selected: mix }), 'finish');
+  // Tempo taps still coming in keep going, even if a MIX was selected meanwhile (the page counts them as
+  // coming in only for 3 s after the last one).
+  assert.equal(tKeyAction({ tempoTapping: true, selected: mix }), 'tempo');
+});
+
+test('the tapping prompt shows the words with names and readings filled', () => {
+  const { wordTapWords } = editorModule;
+  const chart = {
+    song: { title: 'Synthetic Anthem', artist: 'Fixture Unit', duration: 200 },
+    members: [{ id: 'm1', name: 'Alpha', color: '#E4007F' }],
+    events: [
+      { start: 10, end: 14, kind: 'mix', text: '{name}！いくぞ！', members: ['m1'], readings: { kana: ['{name}！', 'いくぞ！'], romaji: ['{name}!', 'ikuzo!'] } },
+      { start: 20, end: 21, kind: 'call', echo: true },
+      { start: 30, end: 31, kind: 'call', text: 'ハイ！ハイ！' },
+    ],
+    credits: { authors: [], sources: [{ kind: 'self' }], permission: 'original' },
+  };
+  assert.deepEqual(wordTapWords(chart, 0), { words: ['Alpha！', 'いくぞ！'], kana: ['Alpha！', 'いくぞ！'], romaji: ['Alpha!', 'ikuzo!'] });
+  assert.deepEqual(wordTapWords(chart, 2), { words: ['ハイ！', 'ハイ！'], kana: [], romaji: [] });
+  assert.equal(wordTapWords(chart, 1), null);
+  assert.equal(wordTapWords(chart, 9), null);
+});
+
+test('edges move by 0.1 s, and by a beat only when the beat is known', () => {
+  const { edgeSteps } = editorModule;
+  assert.deepEqual(edgeSteps(null), [{ seconds: -0.1, beat: false }, { seconds: 0.1, beat: false }]);
+  assert.deepEqual(edgeSteps(suggest.makeGrid(0.5, 0, 'taps')).map(step => step.seconds), [-0.5, -0.1, 0.1, 0.5]);
+  assert.deepEqual(edgeSteps({ beat: 0 }).length, 2);
+  // A whole event moved a beat keeps its length and its word times.
+  const editor = new CheerEditor(synthetic([{ start: 10, end: 12, kind: 'mix', text: 'A！B！', steps: [0, 1] }], 0));
+  assert.equal(editor.shift(0, { start: 0.5, end: 0.5 }), true);
+  assert.deepEqual([editor.chart.events[0].start, editor.chart.events[0].end, editor.chart.events[0].steps], [10.5, 12.5, [0, 1]]);
+});

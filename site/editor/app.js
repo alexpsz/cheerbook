@@ -49,6 +49,8 @@ const state = {
   dismissed: new Set(),
   issues: [],
   taps: null,
+  // When the last tempo tap came (seconds on the page clock): T counts as tempo tapping only right after one.
+  tapsAt: 0,
   held: new Map(),
   fresh: null,
   analysisRun: 0,
@@ -75,6 +77,8 @@ const state = {
   videoOffer: null,
   // Whether this cheer has been edited against a video that the page follows (YouTube).
   watched: false,
+  // 逐词跟拍 in progress: `{ index, words, presses, grid, spans, expectedStart }` (playback times), or null.
+  wordTap: null,
 };
 const DRAFT_BACKUP_KEY = 'cheerbook.editor.draft.backup.v1';
 const DISPLAY_KEY = 'cheerbook.editor.display.v1';
@@ -113,6 +117,7 @@ function newChart(song = {}) {
 }
 
 function useChart(next, { compensation, quiet } = {}) {
+  cancelWordTap(null);
   const keep = state.ed ? state.ed.compensation : E.DEFAULT_COMPENSATION;
   state.ed = new E.CheerEditor(next, { compensation: compensation ?? keep });
   if (state.member && !next.members.some(member => member.id === state.member)) state.member = null;
@@ -198,6 +203,7 @@ function pickAudio() { $('audio-file').click(); }
 
 async function loadAudio(file) {
   if (!file) return;
+  cancelWordTap('换了时间来源，已取消逐词跟拍，这一条没有改动。');
   closeVideo({ quiet: true });
   if (state.audioURL) URL.revokeObjectURL(state.audioURL);
   state.audioURL = URL.createObjectURL(file);
@@ -445,6 +451,7 @@ function startExternal() {
 function closeVideo({ quiet = false } = {}) {
   const video = state.video;
   if (!video) return;
+  cancelWordTap(null);
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
@@ -479,6 +486,7 @@ function manualNudge(delta) {
 }
 
 function manualReset() {
+  cancelWordTap(null);
   const hand = manual();
   if (!hand) return;
   hand.phase = 'standby';
@@ -514,6 +522,7 @@ function unmarkStart() {
   afterOffset();
 }
 function afterOffset() {
+  cancelWordTap('歌曲起点变了，已取消逐词跟拍，这一条没有改动。');
   rememberVideo();
   syncSource();
   renderVideo();
@@ -585,6 +594,7 @@ function renderVideo() {
 
 /** Leaves the audio file for the silent clock ("切回无声"), or clears a file that would not load. */
 function dropAudio({ quiet = false } = {}) {
+  cancelWordTap(null);
   if (state.worker) { state.worker.terminate(); state.worker = null; }
   state.analysisRun++;
   // The clock takes over from where the audio was, so it is asked before the file is let go.
@@ -639,6 +649,7 @@ function syncSource() {
 
 function setMode(watching) {
   dropHeld('已取消正在记录的这一下。');
+  if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
   $('toggle-mode').setAttribute('aria-pressed', String(watching));
   $('toggle-mode').textContent = watching ? '回到编辑' : '观看模式';
@@ -699,7 +710,7 @@ async function analyseBeat(file) {
   state.autoGrid = null;
   // Called once the metadata is in, so the length is known.
   const typed = typedForThisAudio() ? S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration()) : null;
-  const kept = typed || (state.grid && state.grid.source === 'taps' ? state.grid : null);
+  const kept = typed || (state.grid && (state.grid.source === 'taps' || state.grid.source === 'words') ? state.grid : null);
   setGrid(kept, kept ? handNote(kept, '（正在分析…）') : '节拍：正在分析…');
   if (state.worker) { state.worker.terminate(); state.worker = null; }
   try {
@@ -736,6 +747,9 @@ async function analyseBeat(file) {
       status(`已载入音频，按${hand.source === 'manual' ? '手动设置' : '跟拍'}的 ${bpmText(hand)} BPM 对齐。`);
       return;
     }
+    // A grid guessed from word taps stays when the analysis finds none.
+    const guessed = state.grid && state.grid.source === 'words' ? state.grid : null;
+    if (!found && guessed) { setGrid(guessed, handNote(guessed, '（自动分析没找到稳定的节拍）')); status('已载入音频。自动分析没找到稳定的节拍，先按逐词跟拍估出的速度对齐。', true); return; }
     if (!found) { setGrid(null, '节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。'); status('已载入音频。没找到稳定的节拍：MIX 会插到当前位置，推荐只标出空位。', true); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
@@ -743,7 +757,7 @@ async function analyseBeat(file) {
     if (doubtful) status('自动分析的节拍把握不大：播放时看节拍点是否跟上鼓点，不对可以用 ×2、÷2、移一拍调整，跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。', true);
   } catch (error) {
     if (run !== state.analysisRun) return;
-    const hand = handMade(state.grid);
+    const hand = handMade(state.grid) || (state.grid && state.grid.source === 'words' ? state.grid : null);
     setGrid(hand, hand ? handNote(hand, `（自动分析失败：${error.message}）`) : '节拍：分析失败（' + error.message + '），可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。');
   }
 }
@@ -765,10 +779,14 @@ async function decodeForAnalysis(bytes) {
 
 /** A grid's tempo as shown: whole BPM, or up to two decimals for one typed in by hand. */
 const bpmText = grid => String(grid.source === 'manual' ? Math.round(grid.bpm * 100) / 100 : Math.round(grid.bpm));
-/** The grid when it was tapped or typed in rather than analysed, else null. */
-const handMade = grid => (grid && grid.source !== 'beatMap' ? grid : null);
+/**
+ * The grid when it was tapped or typed in rather than analysed, else null. A grid guessed from
+ * word-by-word tapping ('words') is only a stand-in until the audio is analysed, as in Liveglow,
+ * where the song's beat map comes before it.
+ */
+const handMade = grid => (grid && grid.source !== 'beatMap' && grid.source !== 'words' ? grid : null);
 /** The grid status for a tapped or typed-in grid, with an optional note on the analysis. */
-const handNote = (grid, extra = '') => `节拍：${bpmText(grid)} BPM · ${grid.source === 'manual' ? '手动设置' : '跟拍'}${extra}`;
+const handNote = (grid, extra = '') => `节拍：${bpmText(grid)} BPM · ${grid.source === 'manual' ? '手动设置' : grid.source === 'words' ? '逐词跟拍估计' : '跟拍'}${extra}`;
 
 function setGrid(grid, note) {
   state.grid = grid;
@@ -903,6 +921,7 @@ function frame(force = false, { reposition = true } = {}) {
   syncFocus(pos, { force, reposition });
   updateFill(pos);
   if (state.held.size) renderHeldTags(pos);
+  if (state.wordTap) renderWordTap();
 }
 
 transport.on('play', () => {
@@ -1440,7 +1459,7 @@ function renderBand(pos) {
     band.append(h('span', { class: 'next' }, '下一条：', view.upcoming.title || view.upcoming.text || ''),
       view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : `${view.countdown} 秒后`) : null);
   }
-  if (!band.childNodes.length) band.append(h('span', { class: 'idle' }, transport.ready ? '这里会显示正在进行的应援和下一条。' : '填写时长或选择本地音频后开始。'));
+  if (!band.childNodes.length) band.append(h('span', { class: 'idle' }, transport.ready ? '这里会显示正在进行的应援和下一条。' : '加载带时间的歌词、填写时长，或选择本地音频，就能播放。'));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1464,6 +1483,7 @@ function renderSelected() {
   clear(box);
   const event = state.selected !== null ? chart().events[state.selected] : null;
   panel.hidden = !event;
+  syncWordTapButton();
   // Whom a name call was for before its members are changed here: the one member this event last had while selected.
   if (event && (event.members || []).length === 1) state.nameOwner = { index: state.selected, member: event.members[0] };
   else if (!event || !state.nameOwner || state.nameOwner.index !== state.selected) state.nameOwner = null;
@@ -1509,23 +1529,62 @@ function renderSelected() {
       if (text) { patch.text = text; patch.readings = undefined; }
       update(patch);
     } }), h('span', { class: 'swatch', style: { '--member': member.color } }), member.name)));
-  // Times here are playback times, as on the timeline; the file stores them plus the offset.
-  const time = (field, label) => h('span', { class: 'nudge' }, h('span', { class: 'meta' }, label),
-    h('button', { type: 'button', dataset: { focus: field + ':-' }, 'aria-label': `${label}提前 0.05 秒`, onclick: () => { state.ed.nudge(index, { [field]: -0.05 }); changed(); } }, '−'),
-    h('input', { type: 'number', step: '0.05', min: '0', dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, style: { width: '6.5em' },
-      onchange: e => { const value = Number(e.target.value); if (Number.isFinite(value)) update({ [field]: Math.round((value + (chart().offset || 0)) * 1000) / 1000 }); } }),
-    h('button', { type: 'button', dataset: { focus: field + ':+' }, 'aria-label': `${label}推后 0.05 秒`, onclick: () => { state.ed.nudge(index, { [field]: 0.05 }); changed(); } }, '+'));
+  // Times here are playback times, as on the timeline; the file stores them plus the offset. Each
+  // edge, or the whole cheer, moves by 0.1 s, or by a beat when the beat is known (Liveglow's
+  // "这一条"); a move that would leave it shorter than 0.05 s changes nothing.
+  const moves = (label, apply, focusKey) => E.edgeSteps(state.grid).map(step => {
+    const name = `${label}${step.seconds < 0 ? '提前' : '推后'} ${step.beat ? '1 拍' : '0.1 秒'}`;
+    return h('button', { type: 'button', class: 'step', dataset: { focus: `${focusKey}:${step.beat ? 'beat' : 'tenth'}:${step.seconds < 0 ? '-' : '+'}` }, 'aria-label': name, title: name,
+      onclick: () => { if (!apply(step.seconds)) { status('没法再移了：再移会让这一条短于 0.05 秒，或超出歌曲范围。', true); return; } changed(); } },
+    step.beat ? (step.seconds < 0 ? '«' : '»') : (step.seconds < 0 ? '‹' : '›'));
+  });
+  const time = (field, label) => {
+    const [before, after] = (() => { const all = moves(label, seconds => state.ed.shift(index, { [field]: seconds }), field); const half = all.length / 2; return [all.slice(0, half), all.slice(half)]; })();
+    return h('div', { class: 'nudge', role: 'group', 'aria-label': label }, h('span', { class: 'meta' }, label), before,
+      h('input', { type: 'number', step: '0.05', min: '0', dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, class: 'time-input',
+        onchange: e => { const value = Number(e.target.value); if (Number.isFinite(value)) update({ [field]: Math.round((value + (chart().offset || 0)) * 1000) / 1000 }); } }),
+      after);
+  };
+  const whole = h('div', { class: 'nudge', role: 'group', 'aria-label': '整条' }, h('span', { class: 'meta' }, '整条'),
+    moves('整条', seconds => state.ed.shift(index, { start: seconds, end: seconds }), 'whole'));
+  // The arrows are named only on hover and for screen readers; touch screens get this key.
+  const legend = h('p', { class: 'meta legend', 'aria-hidden': 'true' }, state.grid ? '‹ › 挪 0.1 秒 · « » 挪 1 拍' : '‹ › 每次挪 0.1 秒');
+  // MIX and calls with words: word tapping and fitting to the lyric gap (Liveglow's "这一条").
+  const shouted = (event.kind === 'mix' || event.kind === 'call') && event.echo !== true;
+  const tapped = event.tapped === true;
+  const lyricSpans = spans();
+  const timing = shouted ? h('div', { class: 'timing', role: 'group', 'aria-label': '对时' },
+    E.wordTappable(event) ? h('button', { type: 'button', dataset: { focus: 'word-tap' }, 'aria-keyshortcuts': 'T', onclick: startWordTap,
+      title: '从前面一点开始播放，每喊一个词按一下空格' }, '逐词跟拍（T）') : null,
+    h('button', { type: 'button', dataset: { focus: 'fit' },
+      title: !lyricSpans.length ? '请先加载带时间的歌词' : tapped ? '保留逐词跟拍的起点和每个词，只把越过下一句的结尾收回来' : '放到上一句唱完后、下一句开始前，并重新分配每个词的时间',
+      onclick: () => {
+        if (!lyricSpans.length) { status('请先在“歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
+        if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status('没有改动：已经在歌词空档里，或这里放不下。', true); return; }
+        status(tapped ? '已收回结尾，起点和每个词没动。' : '已对齐到歌词空档。', true);
+        changed();
+      } },
+    tapped ? '对齐到歌词空档（只调结尾）' : '对齐到歌词空档'),
+    tapped ? h('button', { type: 'button', dataset: { focus: 'fit-start' }, onclick: () => {
+      if (!lyricSpans.length) { status('请先在“歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
+      if (!confirm('这一条是逐词跟拍按出来的。移动起点会覆盖原结果，并重新分配每个词的时间，确定继续？')) return;
+      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status('已移动起点并重新分配每个词（可以撤销）。', true);
+      else status('没法移动：这里留给这一条的时间不够。', true);
+      changed();
+    } }, '也移动起点…') : null,
+    tapped ? null : h('p', { class: 'meta' }, E.wordTappable(event) ? '用“逐词跟拍”对准每个词最准。' : '填好口号或文字后，就可以逐词跟拍。')) : null;
   // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
   const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': '常用提示，点一个填入文字' }, QUICK_NOTES.map(text =>
     h('button', { type: 'button', dataset: { focus: 'quick:' + text }, onclick: () => update({ text }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
     h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, '种类'), kindSelect), name),
     textField, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
-    h('div', { class: 'row2' }, time('start', '开始'), time('end', '结束')),
+    h('div', { class: 'times' }, time('start', '开始'), time('end', '结束'), whole, legend),
+    timing,
     h('div', { class: 'row2' },
       h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),
       (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, state.grid ? '逐词对齐到拍子' : '逐词均分') : null,
-      h('button', { type: 'button', class: 'danger', onclick: () => { state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); } }, '删除'))));
+      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); } }, '删除'))));
   if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus(); }
 }
 
@@ -1547,6 +1606,7 @@ function renderMembers() {
       } }),
       h('button', { type: 'button', 'aria-label': `删除成员${member.name}`, onclick: () => {
         if (!confirm(`删除成员“${member.name}”？她的演唱段落也会一起删除。`)) return;
+        cancelWordTap(null);
         state.ed.removeMember(member.id);
         if (state.member === member.id) state.member = null;
         changed();
@@ -1757,7 +1817,9 @@ function applyLyrics(text, { restoring = false } = {}) {
   state.suggestions = null;
   changed();
   const count = state.lyrics ? state.lyrics.lines.length : 0;
-  status(count ? `已加载 ${count} 行歌词${lyricLines().length ? '' : '（没有时间，只能显示）'}。${lengthNote}` : '已清除歌词。', true);
+  // Without audio or a video, say that the play button now runs the lyrics on the page's own clock.
+  const silentNote = lyricLines().length && transport.kind === 'silent' && transport.ready && !manual() ? '点“播放”，歌词和应援就跟着页面计时走（没有声音）。' : '';
+  status(count ? (lyricLines().length ? `已加载 ${count} 行歌词。${lengthNote}${silentNote}` : `已加载 ${count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。`) : '已清除歌词。', true);
 }
 
 /** The records an online search found when the song's length is not known yet; picking one fills the box. */
@@ -1826,7 +1888,7 @@ async function lookupLyrics() {
     }
     if ($('lyrics-text').value !== before) { $('lyrics-result').textContent = '查到了歌词，但你已经改过文本框，没有覆盖。'; return; }
     $('lyrics-text').value = found.synced || found.plain;
-    $('lyrics-result').textContent = found.synced ? '找到了带时间的歌词，确认后点“使用这些歌词”。' : '只找到不带时间的歌词：可以显示，但不能用来对时间和推荐。';
+    $('lyrics-result').textContent = found.synced ? '找到了带时间的歌词，确认后点“使用这些歌词”。' : '只找到不带时间的歌词：不会显示在时间轴上，也不能用来对时间和推荐。';
   } catch {
     if (!lookup.signal.aborted) $('lyrics-result').textContent = '连不上 LRCLIB，请稍后再试，或粘贴 / 导入 LRC。';
   } finally {
@@ -2017,6 +2079,147 @@ async function submitShareOnGitHub() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// 逐词跟拍 (word-by-word tapping), as in Liveglow's editor: on the selected MIX or call, playback
+// starts a beat before the lyric line ahead of it; each Space (or a tap on "记下一个词") is the
+// start of the next word; the first press is the new start. The presses are written as one undo
+// step (lib/editor.js `applyWordTaps`). T or the button ends it early, Esc cancels.
+
+// Set by a pointer press of "记下这个词", so the click after it is not counted again.
+let pointerPressed = false;
+
+const wordTapEvent = () => (state.selected !== null ? chart().events[state.selected] : null);
+
+function startWordTap() {
+  if (state.wordTap || root.dataset.mode === 'watch') return;
+  const index = state.selected;
+  const event = wordTapEvent();
+  if (!E.wordTappable(event)) { status('先点选一条有文字的 MIX 或 Call（跟唱不能逐词跟拍），再点“逐词跟拍”或按 T。', true); return; }
+  if (!transport.ready) { status('先加载带时间的歌词、填写时长或选择本地音频，才能逐词跟拍。', true); return; }
+  // Hand sync follows a player elsewhere: the clock cannot be moved back for the run-up.
+  const hand = manual();
+  if (hand && hand.phase !== 'running') { status('先开始播放、点“开始”对上时间，再逐词跟拍。', true); return; }
+  dropHeld('已取消正在记录的这一下。');
+  pointerPressed = false;
+  // Tempo taps left unfinished are dropped, so a later T does not finish them by surprise.
+  state.taps = null;
+  syncTapButton();
+  const expectedStart = playbackTime(event.start);
+  const lyricSpans = spans();
+  state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart };
+  if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid));
+  if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
+  status('每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
+  renderWordTap(true);
+}
+
+function pressWord() {
+  const tap = state.wordTap;
+  if (!tap) return;
+  tap.presses.push(position());
+  if (tap.presses.length >= tap.words) finishWordTap();
+  else renderWordTap(true);
+}
+
+function finishWordTap() {
+  const tap = state.wordTap;
+  if (!tap) return;
+  state.wordTap = null;
+  returnFocus();
+  renderWordTap(true);
+  if (!tap.presses.length) { status('没有按键，已结束逐词跟拍，这一条没有改动。', true); return; }
+  // Its kind or words changed meanwhile in "这一条": the presses no longer fit it.
+  const now = chart().events[tap.index];
+  if (!E.wordTappable(now) || cheer.words(now.text).length !== tap.words) { status('这一条在跟拍时改过，跟拍结果没有写入。', true); return; }
+  const result = state.ed.applyWordTaps(tap.index, tap.presses, tap.grid, tap.spans);
+  if (!result) { status('没能记下逐词跟拍，这一条没有改动。', true); return; }
+  // Presses on the beat are also a tempo: kept for a song with no beat yet, as Liveglow does.
+  if (result.gridFromPresses && !state.grid && result.grid) {
+    const guessed = S.makeGrid(result.grid.beat, result.grid.anchor, 'words');
+    setGrid(guessed, handNote(guessed));
+  }
+  state.selected = tap.index;
+  state.fresh = tap.index;
+  status(result.summary + '。可以撤销。', true);
+  changed();
+}
+
+/** Esc, or anything that takes the event away (undo, a new chart, watching): the event stays as it was. */
+function cancelWordTap(reason = '已取消逐词跟拍，这一条没有改动。') {
+  if (!state.wordTap) return;
+  state.wordTap = null;
+  returnFocus();
+  renderWordTap(true);
+  if (reason) status(reason, true);
+}
+
+/** Focus inside the prompt, which is about to hide, goes to the dock's button rather than the page. */
+function returnFocus() {
+  if ($('word-tap-prompt').contains(document.activeElement)) $('word-tap').focus();
+}
+
+// The prompt over the dock: the whole MIX in large type, the word to press bright, the pressed
+// ones dim; before the first word, "准备 2 · 1" over the two beats where it was expected.
+let wordTapKey = '';
+function renderWordTap(force = false) {
+  const box = $('word-tap-prompt');
+  const tap = state.wordTap;
+  const button = $('word-tap');
+  if (!tap) {
+    box.hidden = true;
+    wordTapKey = '';
+    button.replaceChildren(h('span', {}, '逐词跟拍'), h('span', { class: 'k' }, 'T'));
+    button.setAttribute('aria-pressed', 'false');
+    syncWordTapButton();
+    return;
+  }
+  const prompt = E.wordTapPrompt(tap.presses.length, tap.words, position(), tap.expectedStart, tap.grid ? tap.grid.beat : 0.6);
+  const key = JSON.stringify([prompt, tap.presses.length, state.display]);
+  if (!force && key === wordTapKey) return;
+  wordTapKey = key;
+  box.hidden = false;
+  button.replaceChildren(h('span', {}, `已按 ${tap.presses.length}/${tap.words}`), h('span', { class: 'k' }, 'T'));
+  button.setAttribute('aria-pressed', 'true');
+  syncWordTapButton();
+  const view = E.wordTapWords(chart(), tap.index, state.library) || { words: [], kana: [], romaji: [] };
+  const next = prompt.kind === 'next' ? prompt.index : prompt.kind === 'done' ? tap.words : (tap.presses.length ? tap.words : null);
+  const line = prompt.kind === 'waiting' ? '该喊第一个词时按空格'
+    : prompt.kind === 'countdown' ? `准备 ${prompt.value}`
+    : prompt.kind === 'next' ? `已按 ${tap.presses.length}/${tap.words} · 按空格记这个词` : '完成';
+  // Screen readers hear the word to press with the count; the large words are for the eyes.
+  $('word-tap-line').replaceChildren(line, prompt.kind === 'next' && view.words[prompt.index] ? h('span', { class: 'visually-hidden' }, `：${view.words[prompt.index]}`) : '');
+  $('word-tap-line').classList.toggle('count', prompt.kind === 'countdown');
+  const show = state.display;
+  const words = clear($('word-tap-words'));
+  view.words.forEach((word, i) => {
+    const column = V.rubyColumn(word, view.kana[i], view.romaji[i], show);
+    words.append(h('span', { class: next === null ? 'w' : i === next ? 'w on' : i < next ? 'w past' : 'w' },
+      h('span', { class: 'orig', lang: 'ja' }, column.segments.map(segment => (segment.ruby ? h('ruby', {}, segment.base, h('rt', {}, segment.ruby)) : segment.base))),
+      column.romaji ? h('span', { class: 'romaji', lang: 'ja-Latn' }, column.romaji) : null));
+  });
+}
+
+function syncWordTapButton() {
+  const button = $('word-tap');
+  const tapping = !!state.wordTap;
+  const ready = tapping || (root.dataset.mode !== 'watch' && E.wordTappable(wordTapEvent()));
+  button.setAttribute('aria-disabled', String(!ready));
+  button.title = tapping ? '提前结束并保存（T）' : ready ? '从前面一点开始播放，每喊一个词按一下空格（T）' : '先点选一条有文字的 MIX 或 Call';
+}
+
+/** 更多 → every MIX fitted to its lyric gap, earliest first; tapped ones keep their start and words. */
+function fitAllMix() {
+  $('more-dialog').close();
+  const lyricSpans = spans();
+  if (!lyricSpans.length) { status('请先在“歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
+  if (!chart().events.some(event => event.kind === 'mix')) { status('还没有 MIX。', true); return; }
+  cancelWordTap(null);
+  const moved = state.ed.fitAllMixToLyricGaps(lyricSpans, state.grid);
+  if (!moved) { status('没有改动：全部 MIX 都已经在歌词空档里，或放不下。', true); return; }
+  status('已把全部 MIX 对齐到歌词空档（逐词跟拍过的只调结尾）。可以撤销。', true);
+  changed();
+}
+
+// ---------------------------------------------------------------------------------------------
 // Tap tempo and reaction calibration.
 
 function syncTapButton() {
@@ -2026,7 +2229,7 @@ function syncTapButton() {
 function tapTempo() {
   const playing = transport.ready && !transport.paused;
   // With audio the taps go with the music, so they need it playing; only the silent clock counts taps on their own.
-  if (!playing && (hasAudio() || transport.kind === 'video')) { state.taps = null; syncTapButton(); status('边播放边跟着鼓点按 T（或点“跟拍 8 下估 BPM”），连按 8 下。', true); return; }
+  if (!playing && (hasAudio() || transport.kind === 'video')) { state.taps = null; syncTapButton(); status('边播放边跟着鼓点连点“跟拍 8 下估 BPM”8 下（没选中 MIX 或 Call 时也可以按 T）。', true); return; }
   if (!playing && !(duration() > 0)) { status('先填写歌曲时长或选择本地音频，再跟拍。', true); return; }
   // Without playback the taps are timed on the wall clock: they give the tempo, not where a bar starts.
   const now = performance.now() / 1000;
@@ -2035,6 +2238,7 @@ function tapTempo() {
   state.wallTaps = !playing;
   // Taps along with playback land late by the listener's reaction time, as the sticks do.
   state.taps.push(playing ? position() - state.ed.compensation : now);
+  state.tapsAt = now;
   if (state.taps.length < 8) { syncTapButton(); status(playing ? `跟拍 ${state.taps.length} / 8` : `跟着心里的节奏，连点按钮或按 T 键 8 下（${state.taps.length} / 8）。`, true); return; }
   const found = S.gridFromTaps(state.taps);
   state.taps = null;
@@ -2104,6 +2308,20 @@ async function calibrate() {
 
 const editorSurface = target => target === document.body || target === document.documentElement || !!target.closest('.row, .tag, .timeline');
 
+// While word tapping, Space (each word), T (end) and Esc (cancel) are caught before anything
+// else, wherever focus is outside a text field, so a focused button is not pressed instead.
+window.addEventListener('keydown', event => {
+  if (!state.wordTap || typingTarget(event.target) || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.code === 'Space') { event.preventDefault(); event.stopPropagation(); swallowSpaceUp = true; if (!event.repeat) pressWord(); }
+  else if (event.code === 'KeyT') { event.preventDefault(); event.stopPropagation(); if (!event.repeat) finishWordTap(); }
+  else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelWordTap(); }
+}, true);
+// The keyup of the press that ended the tapping comes after it ended: it must not press the button it lands on.
+let swallowSpaceUp = false;
+window.addEventListener('keyup', event => {
+  if (event.code === 'Space' && swallowSpaceUp) { swallowSpaceUp = false; event.preventDefault(); event.stopPropagation(); }
+}, true);
+
 window.addEventListener('keydown', event => {
   if (!state.ed || typingTarget(event.target) || event.altKey) return;
   const mod = event.metaKey || event.ctrlKey;
@@ -2119,9 +2337,16 @@ window.addEventListener('keydown', event => {
   }
   if (watching) return;
   if ((key === 'Delete' || key === 'Backspace') && state.selected !== null && editorSurface(event.target)) {
-    event.preventDefault(); state.ed.removeEvent(state.selected); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); return;
+    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); return;
   }
-  if (code === 'KeyT' && !event.repeat) { event.preventDefault(); tapTempo(); return; }
+  if (code === 'KeyT' && !event.repeat) {
+    event.preventDefault();
+    // Tempo taps count as under way only while they keep coming (the last one under 3 s ago).
+    const tempoTapping = !!(state.taps && state.taps.length) && performance.now() / 1000 - (state.tapsAt || 0) <= 3;
+    const action = E.tKeyAction({ wordTapping: !!state.wordTap, tempoTapping, selected: wordTapEvent() });
+    if (action === 'start') startWordTap(); else if (action === 'finish') finishWordTap(); else tapTempo();
+    return;
+  }
   const stick = stickForCode(code);
   if (stick) { event.preventDefault(); if (!event.repeat) press(stick, { code }); }
 });
@@ -2140,8 +2365,8 @@ function stickForCode(code) {
   return stickKeys().find(stick => stick.codes.includes(code)) || null;
 }
 
-function undo() { if (state.ed.canUndo) { state.ed.undo(); state.selected = null; status('已撤销。', true); changed(); } }
-function redo() { if (state.ed.canRedo) { state.ed.redo(); state.selected = null; status('已重做。', true); changed(); } }
+function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true); changed(); } }
+function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status('已重做。', true); changed(); } }
 
 // ---------------------------------------------------------------------------------------------
 // Rendering everything that depends on the chart.
@@ -2169,6 +2394,7 @@ function wire() {
     const open = [...document.querySelectorAll('dialog')].some(dialog => dialog.open);
     root.dataset.modal = open ? 'open' : 'none';
     if (open && transport.kind === 'video' && !transport.paused) transport.pause();
+    if (open) cancelWordTap();
   };
   const watcher = new MutationObserver(modal);
   for (const dialog of document.querySelectorAll('dialog')) watcher.observe(dialog, { attributes: true, attributeFilter: ['open'] });
@@ -2294,7 +2520,15 @@ function wire() {
   window.addEventListener('resize', measureLyrics);
   $('tap-tempo').addEventListener('click', tapTempo);
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });
-  $('sort-events').addEventListener('click', () => { state.ed.sortEvents(); state.selected = null; changed(); });
+  $('sort-events').addEventListener('click', () => { cancelWordTap(null); state.ed.sortEvents(); state.selected = null; changed(); });
+  $('fit-all-mix').addEventListener('click', fitAllMix);
+  $('word-tap').addEventListener('click', () => { if (state.wordTap) finishWordTap(); else startWordTap(); });
+  // A pointer press counts on the way down (no click delay); the click that follows it is skipped,
+  // and any other click (Enter, assistive technology) counts once.
+  $('word-tap-next').addEventListener('pointerdown', event => { if (event.button !== 0 || !event.isPrimary) return; event.preventDefault(); pointerPressed = true; pressWord(); });
+  $('word-tap-next').addEventListener('click', () => { if (pointerPressed) { pointerPressed = false; return; } pressWord(); });
+  $('word-tap-finish').addEventListener('click', finishWordTap);
+  $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   $('new-chart').addEventListener('click', () => {
     if (hasWorkToLose() && !confirm('新建空白应援会替换当前草稿（还没有保存到本机）。上一份草稿会留一份备份。继续？')) return;
     backUpDraft();

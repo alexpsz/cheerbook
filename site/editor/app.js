@@ -1831,7 +1831,7 @@ function addGroup() {
   state.ed.addMembers(plan.add);
   if (!state.member) state.member = state.ed.currentMember;
   changed();
-  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}。应援色可以在列表里改。`, true);
+  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}，名字是现场喊的叫法；写了两种的（如“このあ/このたん”）请点“改名”留一种。应援色可以在列表里改。`, true);
 }
 
 /** The current member's penlight carries a mark (what P records for). */
@@ -1849,7 +1849,8 @@ function renderMembers() {
   chart().members.forEach((member, i) => {
     list.append(h('li', { 'aria-current': state.member === member.id ? 'true' : 'false' },
       h('span', { class: 'swatch', style: { '--member': member.color } }),
-      h('button', { type: 'button', class: 'name', 'aria-pressed': state.member === member.id ? 'true' : 'false', title: '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）',
+      h('button', { type: 'button', class: 'name', 'aria-pressed': state.member === member.id ? 'true' : 'false',
+        title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）',
         onclick: () => {
           state.member = state.member === member.id ? null : member.id;
           if (state.member) state.ed.selectMember(state.member);
@@ -1861,6 +1862,18 @@ function renderMembers() {
         onclick: () => { if (state.ed.moveMember(member.id, -1)) changed(); } }, '↑'),
       h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}后移一位`, title: '后移（数字键跟着位置变）', disabled: i === chart().members.length - 1,
         onclick: () => { if (state.ed.moveMember(member.id, 1)) changed(); } }, '↓'),
+      // The name is what {name} and name calls shout; a built-in group gives the call name, two when
+      // fans differ ("このあ/このたん"), so it can be changed here. Calls already made keep their text.
+      h('button', { type: 'button', class: 'move', 'aria-label': `给${member.name}改名`, title: '改名（喊名字时喊的就是这个名字）', onclick: () => {
+        const typed = prompt('成员名（喊名字时喊的就是这个名字，最多 32 字）：', member.name);
+        if (typed === null) return;
+        const name = cheer.trimmed(typed);
+        if (cheer.isBlank(name) || cheer.length(name) > 32 || cheer.hasNewline(name)) { status('成员名不能为空，最多 32 字。', true); return; }
+        if (name === member.name) return;
+        state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.name = name; });
+        changed();
+        status(`已改名为“${name}”（可以撤销）。之前生成的喊名字 call 不会跟着改。`, true);
+      } }, '改名'),
       h('input', { type: 'color', value: member.color.toLowerCase(), 'aria-label': `${member.name}的应援色`, onchange: e => {
         const color = e.target.value.toUpperCase();
         state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = color; });

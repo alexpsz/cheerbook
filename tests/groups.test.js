@@ -19,6 +19,7 @@ test('three groups, current members only, each a valid member list', () => {
     for (const member of group.members) {
       assert.match(member.color, /^#[0-9A-F]{6}$/, member.name);
       assert.ok(cheer.length(member.name) <= 32 && !cheer.isBlank(member.name), member.name);
+      assert.ok(!cheer.isBlank(member.fullName) && member.fullName !== member.name, member.fullName);
     }
     // The whole group makes a chart the reader accepts.
     const editor = new CheerEditor(newChart({ title: '合成曲', artist: group.name, duration: 200 }, '合成作者'));
@@ -42,7 +43,7 @@ test('adding a group skips members already in the chart and is one undo step', (
   assert.equal(plan.group, '≠ME');
   assert.equal(plan.skipped, 1, 'a name written without the space is the same member');
   assert.equal(plan.add.length, 10);
-  assert.equal(plan.add[0].name, '落合 希来里');
+  assert.equal(plan.add[0].name, 'きらりん', 'members are added under their call name');
   const ids = editor.addMembers(plan.add);
   assert.deepEqual(ids.slice(0, 2), ['m2', 'm3']);
   assert.equal(editor.chart.members.length, 11);
@@ -52,4 +53,23 @@ test('adding a group skips members already in the chart and is one undo step', (
   assert.equal(G.membersToAdd(editor.chart, 'nobody'), null);
   assert.deepEqual(editor.addMembers([]), []);
   assert.equal(editor.canRedo, true, 'an empty add is no undo step');
+});
+
+test('members are added under the name fans shout, and found again by their full name', () => {
+  // Call names that differ from the nickname, and the two forms kept where call guides disagree.
+  const call = name => G.GROUPS.flatMap(group => group.members).find(member => member.fullName === name).name;
+  assert.equal(call('齋藤 樹愛羅'), 'きあら');
+  assert.equal(call('髙橋 舞'), 'まいちゃん');
+  assert.equal(call('天野 香乃愛'), 'このあ/このたん');
+  assert.equal(call('山田 杏佳'), 'ももか/ももちゃん');
+  assert.equal(G.fullNameFor('みりにゃ'), '大谷 映美里');
+  assert.equal(G.fullNameFor(' みりにゃ '), '大谷 映美里');
+  assert.equal(G.fullNameFor('合成成员'), null);
+  // A member added earlier under the full name, or already under the call name, is skipped.
+  const editor = new CheerEditor(newChart({ title: '合成曲', artist: '≒JOY', duration: 200 }, '合成作者'));
+  editor.addMember('逢田 珠里依', '#000000');
+  editor.addMember('あゆみん', '#000000');
+  const plan = G.membersToAdd(editor.chart, 'nearly-equal-joy');
+  assert.equal(plan.skipped, 2);
+  assert.ok(!plan.add.some(member => member.name === 'じゅりい' || member.name === 'あゆみん'));
 });

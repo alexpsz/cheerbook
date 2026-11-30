@@ -70,6 +70,23 @@ test('the limits are the ones Liveglow uses (CheerDraftEnvelopeTests.limitsMatch
   assert.equal(H.MAX_URL_CHARS, 32000);
 });
 
+test('a community path too long for Liveglow\'s link limit is left out, the draft still goes', () => {
+  const part = '合'.repeat(320);
+  const source = { path: `cheers/${part}/${part}/${part}.cheer.json`, sha256: 'e'.repeat(64) };
+  assert.ok(H.validSourcePath(source.path));
+  const url = H.liveglowLink('a'.repeat(64), { grid: { bpm: 120, anchor: 0 }, source, duration: 100 });
+  assert.equal(url, 'liveglow://cheer/draft?sha256=' + 'a'.repeat(64) + '&bpm=120&anchor=0');
+  assert.ok(H.liveglowLink('a'.repeat(64), { source: { ...source, path: 'cheers/a/b/c.cheer.json' } }).includes('&path='));
+});
+
+test('a chart nested past the engine\'s stack is refused, not thrown', async () => {
+  let deep = {};
+  for (let i = 0; i < 20000; i++) deep = { a: deep };
+  const result = H.readEnvelope(new TextEncoder().encode('{"chart":{"x":' + '['.repeat(100000) + ']'.repeat(100000) + '}}'));
+  assert.equal(result.ok, false);
+  assert.equal((await H.encode({ chart: { format: 'liveglow-cheer', version: 1, deep } })).ok, false);
+});
+
 test('the address forms the editor reads', () => {
   assert.deepEqual(H.fromHash('#draft=v1.abc'), { kind: 'draft', payload: 'v1.abc' });
   assert.deepEqual(H.fromHash('#paste'), { kind: 'paste' });

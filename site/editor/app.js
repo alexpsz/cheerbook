@@ -1932,6 +1932,12 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   const playing = { title: song.title, artist: song.artist, duration: audio.duration };
   const mismatch = hasAudio() && audio.duration && !cheer.matchSong({ title: song.title, artist: song.artist, duration: song.duration }, playing);
   const notes = result.warnings.length ? ' ' + result.warnings.map(M.issueMessage).join(' ') : '';
+  // On the silent clock a tempo belongs to the chart it was set for, not to the one opened now.
+  if (!hasAudio()) {
+    if (state.manualGrid && state.manualGrid.audioName === state.audioName) state.manualGrid = null;
+    if (state.grid) setGrid(null, '');
+    saveDraft();
+  }
   const tempo = grid ? useHandedGrid(grid) : '';
   status(`已打开${source}（${chart().events.length} 条应援）。${tempo}${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true);
   return true;
@@ -1966,10 +1972,18 @@ const HANDOFF_REASONS = {
 };
 const handoffReason = result => (result.reason === 'chart' ? '应援文件有误：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ') : HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
 
-/** Asks before a handed-over draft replaces unsaved work; the current draft is backed up first either way. */
+/**
+ * Before a handed-over draft replaces this one: the draft as it is now (pending edits written
+ * first) goes to the backup, then any unsaved change at all — cheers or not — is asked about,
+ * saying whether the backup could be written.
+ */
 function confirmReplace(what) {
-  backUpDraft();
-  return !(state.ed && hasWorkToLose()) || confirm(`当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`);
+  if (saveDraft.pending()) saveDraft.flush();
+  const current = storage.get(DRAFT_KEY);
+  const backedUp = !current || storage.set(DRAFT_BACKUP_KEY, current);
+  if (!(state.ed && state.dirty)) return true;
+  return confirm(backedUp ? `当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`
+    : `当前草稿尚未保存到本机，载入${what}会将其替换，而且没能另存备份（浏览器存储已满或被禁用）。要继续吗？`);
 }
 
 async function receiveDraftPayload(payload) {
@@ -1983,8 +1997,9 @@ async function receiveDraftPayload(payload) {
 
 /** Text pasted as a cheer file: the same checks as "导入应援…". Returns a message, or '' once it is open. */
 function receivePastedText(text) {
-  const bytes = new TextEncoder().encode(text);
-  if (bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
+  // Each character is at least one byte, so text this long is over the limit without encoding it.
+  const bytes = text.length > cheer.MAX_BYTES ? null : new TextEncoder().encode(text);
+  if (!bytes || bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
   if (!confirmReplace('粘贴的草稿')) return '没有载入，当前草稿没有改动。';
@@ -2047,10 +2062,14 @@ function resetDraftLink() {
   $('draft-copy').disabled = draftCopyPending;
 }
 
-/** What goes with a draft to Liveglow besides the file: a tempo tapped or typed in (not one analysed here) and the community file. */
+/**
+ * What goes with a draft to Liveglow besides the file: a tempo tapped or typed in (not one analysed
+ * here, nor the stand-in guessed from word tapping) and the community file.
+ */
 function handoffExtras() {
-  const grid = state.grid && state.grid.source !== 'beatMap' && duration() > 0
-    ? { bpm: Math.round(state.grid.bpm * 1e6) / 1e6, anchor: Math.round(barLineInside(state.grid) * 1e6) / 1e6 } : null;
+  const hand = handMade(state.grid);
+  const grid = hand && duration() > 0
+    ? { bpm: Math.round(hand.bpm * 1e6) / 1e6, anchor: Math.round(barLineInside(hand) * 1e6) / 1e6 } : null;
   const source = state.sourcePath && state.sourceSha256 ? { path: state.sourcePath, sha256: state.sourceSha256 } : null;
   return { grid, source };
 }
@@ -2658,10 +2677,10 @@ function wire() {
   });
   $('paste-load').addEventListener('click', () => loadPasted($('paste-text').value));
   document.addEventListener('paste', event => {
-    if (!state.ed || typingTarget(event.target) || !event.clipboardData) return;
+    if (!state.ed || typingTarget(event.target) || document.querySelector('dialog[open]') || !event.clipboardData) return;
     const text = event.clipboardData.getData('text/plain');
-    // Only something that looks like a JSON object is taken as a file; other text is left alone.
-    if (!/^\s*\{/.test(text)) return;
+    // Only text that names the cheer format is taken as a file; anything else pastes as usual.
+    if (!/^\s*\{/.test(text) || !text.includes('"liveglow-cheer"')) return;
     event.preventDefault();
     const message = receivePastedText(text);
     if (message) status(message, true);
@@ -2670,7 +2689,9 @@ function wire() {
     const found = HO.fromHash(location.hash);
     if (!found) return;
     history.replaceState(null, '', location.pathname + location.search);
-    receiveHash(found);
+    // Until the saved draft is restored, a new one waits, so the restore cannot cover it.
+    if (startup) startup.then(() => receiveHash(found));
+    else receiveHash(found);
   });
   $('draft-launch').addEventListener('click', event => {
     if (!draftSnapshot || draftSnapshot !== chart()) { event.preventDefault(); resetDraftLink(); }
@@ -2787,7 +2808,8 @@ async function start() {
   // not open it again over the visitor's edits.
   const wanted = new URLSearchParams(location.search).get('cheer');
   if (wanted !== null) history.replaceState(null, '', location.pathname);
-  if (wanted && /^\/cheers\/[^?#\\]+\.cheer\.json$/.test(wanted) && !wanted.split('/').includes('..')) {
+  // One address opens one thing: a draft from Liveglow wins over a library link beside it.
+  if (!incomingHash && wanted && /^\/cheers\/[^?#\\]+\.cheer\.json$/.test(wanted) && !wanted.split('/').includes('..')) {
     try {
       const reply = await fetch(wanted, { credentials: 'omit' });
       // The repository path, for "提交修改": decoded, and only plain names between the slashes.
@@ -2813,4 +2835,5 @@ async function start() {
   frame(true);
 }
 
-start();
+// Settles once start() has restored the draft; null afterwards.
+let startup = start().finally(() => { startup = null; });

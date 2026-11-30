@@ -29,7 +29,13 @@
 .ed-field > span { color: var(--muted); font-size: 0.8rem; }
 .ed-field.block { display: flex; }
 .ed-field.block textarea { width: 100%; font-family: var(--mono); font-size: 0.88rem; }
-.ed-field.color input { padding: 0; width: 44px; height: 32px; }
+.ed-field.color input { padding: 3px; width: 44px; height: 32px; }
+/* The swatch fills the field; without these the browser's own inset frame shows an empty box. */
+.editor input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.editor input[type="color"]::-webkit-color-swatch { border: none; border-radius: 7px; }
+.editor input[type="color"]::-moz-color-swatch { border: none; border-radius: 7px; }
+.ed-field.hex input { width: 6.5em; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.ed-field.hex input[aria-invalid="true"] { border-color: var(--record); }
 
 .ed-toolbar { display: grid; gap: 10px; }
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
@@ -103,6 +109,11 @@
 .members .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .members .key { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .members li[aria-current="true"] .name { font-weight: 700; }
+.members input[type="color"] { padding: 2px; width: 32px; height: 24px; }
+.members .move { padding: 0 7px; min-height: 0; font-size: 0.8rem; line-height: 1.6; }
+.members .move:disabled { opacity: 0.35; }
+/* What P records for: a small dot in the current member's penlight. */
+.stick[data-current="true"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); opacity: 0.9; }
 .add-member { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
 .mix-list button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 8px 12px; }
 .mix-list .mix-name { font-weight: 600; }
@@ -165,6 +176,7 @@
 .editor .stick:hover:not(:disabled) { background-color: var(--fill); border: 0; filter: brightness(1.06); }
 .stick .k { position: absolute; top: 6px; right: 7px; font-size: 0.7rem; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 6px; color: var(--ink); background: rgba(0, 0, 0, 0.22); font-variant-numeric: tabular-nums; }
 .stick[data-ink="dark"] .k { background: rgba(255, 255, 255, 0.55); }
+.stick .k:empty { display: none; }
 /* Recording: a white ring inside (Liveglow's) and a record-red ring outside, so it shows on either bar. */
 .editor .stick.down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--record); transform: scale(0.97); }
 

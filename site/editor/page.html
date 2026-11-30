@@ -36,7 +36,7 @@
     <li><button type="button" data-start="video">贴视频链接</button>：粘贴 YouTube 或 Bilibili 的完整链接，边看视频边做应援。</li>
     <li><button type="button" data-start="lyrics">只用歌词</button>：粘贴或在线查找带时间的歌词，点“播放”，歌词和应援就跟着页面计时走（没有声音）。没有歌词也可以只<button type="button" data-start="duration">填时长</button>，直接打点。</li>
   </ul>
-  <p class="meta">按住成员按钮（或数字键 1–9）记录演唱段落，M / C / N 记录 MIX、call、提示；右侧 MIX 库一点就插入。点选一条 MIX 或 Call，按 T 就能逐词跟拍。歌词只用来对时间，不会写进应援文件。</p>
+  <p class="meta">按住成员按钮（或数字键 1–9、0；第 11 位起先选为当前成员再按住 P，[ 和 ] 切换当前成员）记录演唱段落，M / C / N 记录 MIX、call、提示；右侧 MIX 库一点就插入。点选一条 MIX 或 Call，按 T 就能逐词跟拍。歌词只用来对时间，不会写进应援文件。</p>
   <p class="meta">草稿自动保存在这个浏览器里。做好后可“保存到本机”，或“分享 / 投稿”到 CheerBook。</p>
 </section>
 
@@ -111,6 +111,7 @@
       <form id="add-member" class="add-member">
         <label class="ed-field"><span>名字</span><input id="member-name" maxlength="32" autocomplete="off" required></label>
         <label class="ed-field color"><span>应援色</span><input id="member-color" type="color" value="#e4007f"></label>
+        <label class="ed-field hex"><span>色号</span><input id="member-hex" maxlength="7" placeholder="#E4007F" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
         <button type="submit">添加</button>
       </form>
     </section>

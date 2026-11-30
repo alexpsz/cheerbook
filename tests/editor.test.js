@@ -106,7 +106,11 @@ test('editor keys map digits and kinds only', () => {
   assert.equal(keyFor('M'), 'mix');
   assert.equal(keyFor('c'), 'call');
   assert.equal(keyFor('n'), 'note');
-  for (const character of ['0', 'x', ' ', '１', '', '12']) assert.equal(keyFor(character), null, character);
+  for (const character of ['x', ' ', '１', '', '12', '０']) assert.equal(keyFor(character), null, character);
+  // The tenth member has 0, and P records for the current member (Liveglow's CheerEditor.Key reads the same).
+  assert.deepEqual(keyFor('0'), { member: 9 });
+  assert.equal(keyFor('p'), 'current');
+  assert.equal(keyFor('P'), 'current');
 });
 
 test('holding a key records a span with reaction compensation', () => {
@@ -847,4 +851,58 @@ test('saving to this computer refuses a file the reader could not open again', (
   assert.equal(typeof kept.text, 'string');
   assert.ok(kept.errors.length > 0);
   assert.equal(cheer.parse(new TextEncoder().encode(kept.text), { sharedFile: false }).valid, false);
+});
+
+// Groups of more than nine: every member records, by digit up to the tenth and by P past it.
+test('members past the ninth record with 0 and with P for the current member', () => {
+  const { memberHint } = editorModule;
+  const editor = new CheerEditor(newChart(songQuery, 'Fixture Maker'));
+  for (let i = 1; i <= 12; i++) editor.addMember('Member ' + i, '#E4007F');
+  assert.deepEqual([0, 8, 9, 10, 11].map(memberHint), ['1', '9', '0', '', '']);
+  assert.ok(editor.press(keyFor('0'), 10));
+  editor.release(keyFor('0'), 12);
+  assert.deepEqual(editor.chart.events.at(-1).members, ['m10']);
+  assert.equal(editor.currentMember, 'm10');
+  assert.equal(editor.press('current', 20), true);
+  assert.equal(editor.press('current', 20.5), false, 'a held P is not pressed again');
+  editor.selectMember('m1');
+  editor.release('current', 22);
+  assert.deepEqual(editor.chart.events.at(-1).members, ['m10'], 'P keeps the member it was pressed for');
+  assert.equal(editor.selectMember('m12'), true);
+  assert.equal(editor.selectMember('nobody'), false);
+  editor.press('current', 30);
+  editor.release('current', 31);
+  assert.deepEqual(editor.chart.events.at(-1).members, ['m12']);
+  assert.equal(editor.cycleMember(1), 'm1', 'wraps round');
+  assert.equal(editor.cycleMember(-1), 'm12');
+  editor.press('current', 40);
+  editor.cancelRecordings();
+  assert.equal(editor.release('current', 41), null);
+});
+
+test('a member moves in the list, keeping its events, and undo puts it back', () => {
+  const editor = new CheerEditor(newChart(songQuery, 'Fixture Maker'));
+  editor.addMember('Alpha', '#E4007F');
+  editor.addMember('Beta', '#00A0E9');
+  editor.press(keyFor('2'), 1);
+  editor.release(keyFor('2'), 3);
+  assert.equal(editor.moveMember('m2', -1), true);
+  assert.deepEqual(editor.chart.members.map(member => member.id), ['m2', 'm1']);
+  assert.deepEqual(editor.chart.events[0].members, ['m2']);
+  assert.equal(editor.moveMember('m2', -1), false, 'already first');
+  assert.equal(editor.moveMember('nobody', 1), false);
+  editor.press(keyFor('1'), 5);
+  assert.equal(editor.moveMember('m1', -1), false, 'not while a span is held');
+  editor.cancelRecordings();
+  editor.undo();
+  assert.deepEqual(editor.chart.members.map(member => member.id), ['m1', 'm2']);
+});
+
+test('penlight colours can be typed as a code', () => {
+  const { normalizedColor } = editorModule;
+  assert.equal(normalizedColor('#e4007f'), '#E4007F');
+  assert.equal(normalizedColor(' E4007F '), '#E4007F');
+  assert.equal(normalizedColor('#f0a'), '#FF00AA');
+  assert.equal(normalizedColor('fff'), '#FFFFFF');
+  for (const bad of ['', '#', '#12345', '#1234567', 'red', 'rgb(1,2,3)', '#GGGGGG', '＃E4007F', null]) assert.equal(normalizedColor(bad), null, String(bad));
 });

@@ -132,6 +132,8 @@ function useChart(next, { compensation, quiet } = {}) {
   const keep = state.ed ? state.ed.compensation : E.DEFAULT_COMPENSATION;
   state.ed = new E.CheerEditor(next, { compensation: compensation ?? keep });
   if (state.member && !next.members.some(member => member.id === state.member)) state.member = null;
+  // The page's current member and the editor's are one (P, and a MIX's name).
+  if (state.member) state.ed.selectMember(state.member);
   state.selected = null;
   state.suggestions = null;
   state.choices.clear();
@@ -999,7 +1001,11 @@ function renderBeatDot(pos) {
 // Keys are matched by physical position (`event.code`), so Shift, the keyboard layout or a
 // number pad never leave a hold without its release.
 function stickKeys() {
-  const keys = chart().members.slice(0, 9).map((member, i) => ({ key: { member: member.id }, codes: [`Digit${i + 1}`, `Numpad${i + 1}`], label: member.name, hint: String(i + 1), color: member.color, id: 'member:' + member.id }));
+  // Every member has a penlight; the first ten also have a digit (1–9, then 0), the rest record with P once current.
+  const keys = chart().members.map((member, i) => {
+    const hint = E.memberHint(i);
+    return { key: { member: member.id }, codes: hint ? [`Digit${hint}`, `Numpad${hint}`] : [], label: member.name, hint, color: member.color, id: 'member:' + member.id };
+  });
   keys.push({ key: 'mix', codes: ['KeyM'], hint: 'M', label: 'MIX', id: 'mix' }, { key: 'call', codes: ['KeyC'], hint: 'C', label: 'Call', id: 'call' }, { key: 'note', codes: ['KeyN'], hint: 'N', label: '提示', id: 'note' });
   return keys;
 }
@@ -1008,6 +1014,13 @@ function press(stick, via = { pointer: true }) {
   if (root.dataset.mode === 'watch' || state.held.has(stick.id)) return;
   if (!transport.ready) { status('先填写歌曲时长或选择本地音频，再打点。', true); return; }
   const pos = position();
+  // Pressing a member makes them current, as in Liveglow: P and a MIX's name follow.
+  if (stick.key && stick.key.member && state.member !== stick.key.member) {
+    state.member = stick.key.member;
+    state.ed.selectMember(state.member);
+    saveDraft();
+    renderMembers();
+  }
   // The clock is not running (no audio, or paused): nothing to hold against, so the cheer goes
   // down at this very position with its default length, and no reaction time is taken off.
   if (transport.paused) { placeAt(stick.key === 'mix' || stick.key === 'call' || stick.key === 'note' ? stick.key : 'part', pos, NaN, { member: stick.key.member }); return; }
@@ -1611,14 +1624,32 @@ function renderSelected() {
 // ---------------------------------------------------------------------------------------------
 // Members, MIX library and sticks.
 
+/** The current member's penlight carries a mark (what P records for). */
+function markCurrentStick() {
+  for (const button of document.querySelectorAll('.stick[data-stick^="member:"]')) {
+    if (button.dataset.stick === 'member:' + state.member) button.dataset.current = 'true';
+    else delete button.dataset.current;
+  }
+}
+
 function renderMembers() {
   const list = clear($('members'));
+  markCurrentStick();
   chart().members.forEach((member, i) => {
     list.append(h('li', { 'aria-current': state.member === member.id ? 'true' : 'false' },
       h('span', { class: 'swatch', style: { '--member': member.color } }),
-      h('button', { type: 'button', class: 'name', 'aria-pressed': state.member === member.id ? 'true' : 'false', title: '设为当前成员（MIX 的 {name} 用这位）',
-        onclick: () => { state.member = state.member === member.id ? null : member.id; saveDraft(); renderMembers(); } }, member.name),
-      i < 9 ? h('span', { class: 'key' }, String(i + 1)) : null,
+      h('button', { type: 'button', class: 'name', 'aria-pressed': state.member === member.id ? 'true' : 'false', title: '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）',
+        onclick: () => {
+          state.member = state.member === member.id ? null : member.id;
+          if (state.member) state.ed.selectMember(state.member);
+          saveDraft();
+          renderMembers();
+        } }, member.name),
+      h('span', { class: 'key' }, E.memberHint(i) || 'P'),
+      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}前移一位`, title: '前移（数字键跟着位置变）', disabled: i === 0,
+        onclick: () => { if (state.ed.moveMember(member.id, -1)) changed(); } }, '↑'),
+      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}后移一位`, title: '后移（数字键跟着位置变）', disabled: i === chart().members.length - 1,
+        onclick: () => { if (state.ed.moveMember(member.id, 1)) changed(); } }, '↓'),
       h('input', { type: 'color', value: member.color.toLowerCase(), 'aria-label': `${member.name}的应援色`, onchange: e => {
         const color = e.target.value.toUpperCase();
         state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = color; });
@@ -1713,6 +1744,7 @@ function renderSticks() {
     });
     box.append(button);
   }
+  markCurrentStick();
 }
 
 function releaseIfPointer(stick) {
@@ -2499,6 +2531,16 @@ window.addEventListener('keydown', event => {
     if (action === 'start') startWordTap(); else if (action === 'finish') finishWordTap(); else tapTempo();
     return;
   }
+  // [ and ] choose the current member; P records for them (members past the tenth have no digit).
+  if (code === 'BracketLeft' || code === 'BracketRight') { event.preventDefault(); if (!event.repeat) cycleMember(code === 'BracketLeft' ? -1 : 1); return; }
+  if (code === 'KeyP') {
+    event.preventDefault();
+    if (event.repeat) return;
+    const current = currentStick();
+    if (current) press(current, { code });
+    else status(chart().members.length ? '先选当前成员：点成员名字，或按 [ 和 ] 切换。' : '先在“成员”里添加成员。', true);
+    return;
+  }
   const stick = stickForCode(code);
   if (stick) { event.preventDefault(); if (!event.repeat) press(stick, { code }); }
 });
@@ -2515,6 +2557,23 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) dropH
 
 function stickForCode(code) {
   return stickKeys().find(stick => stick.codes.includes(code)) || null;
+}
+
+/** The current member's penlight, or null when no member is current. */
+function currentStick() {
+  return state.member ? stickKeys().find(stick => stick.id === 'member:' + state.member) || null : null;
+}
+
+/** Makes the next or previous member current and says who, with the key that records for them. */
+function cycleMember(step) {
+  if (!chart().members.length) { status('先在“成员”里添加成员。', true); return; }
+  if (state.member) state.ed.selectMember(state.member);
+  state.member = state.ed.cycleMember(step);
+  saveDraft();
+  renderMembers();
+  const index = chart().members.findIndex(member => member.id === state.member);
+  const hint = E.memberHint(index);
+  status(`当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true);
 }
 
 function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true); changed(); } }
@@ -2618,12 +2677,24 @@ function wire() {
     $(id).addEventListener('input', e => { if (!e.isComposing) apply(e); });
     $(id).addEventListener('compositionend', apply);
   }
+  // The picker and the code field show the same colour; a code is taken once it reads as one.
+  $('member-color').addEventListener('input', event => { $('member-hex').value = event.target.value.toUpperCase(); });
+  $('member-hex').addEventListener('input', event => {
+    const color = E.normalizedColor(event.target.value);
+    event.target.setAttribute('aria-invalid', event.target.value.trim() && !color ? 'true' : 'false');
+    if (color) $('member-color').value = color.toLowerCase();
+  });
   $('add-member').addEventListener('submit', event => {
     event.preventDefault();
     const name = $('member-name').value.trim();
     if (!name) return;
-    state.ed.addMember(name, $('member-color').value.toUpperCase());
+    // A colour code typed in wins over the picker; one that cannot be read stops the add.
+    const typed = $('member-hex').value.trim();
+    const color = typed ? E.normalizedColor(typed) : $('member-color').value.toUpperCase();
+    if (!color) { status('应援色的色号要写成 #RRGGBB（如 #E4007F），也可以写 3 位的 #F0A。', true); $('member-hex').focus(); return; }
+    state.ed.addMember(name, color);
     $('member-name').value = '';
+    $('member-hex').value = '';
     changed();
   });
   // Dialogs: the cancel buttons only close, so Enter in a field never submits "取消".
@@ -2830,6 +2901,7 @@ async function start() {
   state.heard = draft ? draft.heard !== false : false;
   state.watched = !!(draft && draft.watched === true);
   state.member = draft && typeof draft.member === 'string' && chart().members.some(member => member.id === draft.member) ? draft.member : null;
+  if (state.member) state.ed.selectMember(state.member);
   state.sourcePath = draft && typeof draft.sourcePath === 'string' && draft.sourcePath.startsWith(P.LIBRARY_DIR + '/') ? draft.sourcePath : null;
   state.sourceSha256 = draft && /^[a-f0-9]{64}$/.test(draft.sourceSha256) ? draft.sourceSha256 : null;
   const typed = draft && draft.grid;

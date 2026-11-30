@@ -880,7 +880,8 @@ const VIDEO_H_KEY = 'cheerbook.editor.video-height.v1';
 const STICKS_KEY = 'cheerbook.editor.sticks.v1';
 const PLAYER_MIN = 200;          // YouTube's terms: at least 200 by 200.
 const PANEL_CHROME = 82;         // The panel's tab row, its check line and borders (measured).
-const PANEL_LEAST = 160 + PANEL_CHROME, PANEL_WISH = 220 + PANEL_CHROME;
+// By default the player takes all the height the panel can spare while keeping about 200 px in view.
+const PANEL_LEAST = 160 + PANEL_CHROME, PANEL_WISH = 206 + PANEL_CHROME;
 const TIMING_ROW = 44;           // The timing bar, one line, with its gap.
 /**
  * The height the work area has between what is above it and the bar, in either layout alike (the

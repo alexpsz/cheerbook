@@ -26,7 +26,14 @@
     "M": "https://oshikatsu.co.jp/call/",
     "O": "https://oshikatsu.co.jp/equal-love/call/",
     "Q": "https://note.com/cossey_5051/n/n6f64220a4492",
-    "T": "https://note.com/marux2_idol/n/na20a207fea7f"
+    "T": "https://note.com/marux2_idol/n/na20a207fea7f",
+    "U": "https://idolpedia.tokyo/wotaku/102/",
+    "V": "https://note.com/subliminal0429/n/n0c82494914c8",
+    "X": "https://note.com/mixer_km/n/n48398bf822e0",
+    "Y": "https://omoiyally.com/song/call/2",
+    "Z": "https://koizumiglasses.hatenablog.com/entry/2022/10/06/001040",
+    "AA": "https://oshilivenavi.com/glossary/ietora/",
+    "AB": "https://omoiyally.com/song/call/18"
   },
   "entries": [
     {
@@ -268,8 +275,8 @@
       "romaji": "Aenai yoru ni wa kono sora miage! Kirameku hoshi ni tsutaeyō! Kawaranu kimochi sono mama ni! {name} ga itsu demo daisuki da!",
       "bars": [8, 8],
       "positions": ["outro"],
-      "sources": ["Q", "T"],
-      "note": "8 小节口上，多用在尾奏；{name} 填当前成员。只查到两个出处，是否各现场通用未确认",
+      "sources": ["Q", "T", "AB"],
+      "note": "8 小节口上，多用在尾奏；{name} 填当前成员。查到三个出处（一份口上汇编、两个组合的 call 表），是否各现场通用未确认",
       "readings": {
         "kana": ["あえないよるにはこのそらみあげ", "きらめくほしにつたえよう", "かわらぬきもちそのままに", "{name}がいつでもだいすきだ"],
         "romaji": ["Aenai yoru ni wa kono sora miage", "Kirameku hoshi ni tsutaeyō", "Kawaranu kimochi sono mama ni", "{name} ga itsu demo daisuki da"]
@@ -305,6 +312,134 @@
       "readings": {
         "kana": ["おーーー", "ふっふー"],
         "romaji": ["Ōōō", "Fuffū"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "cheruga",
+      "name": "チェルガ口上",
+      "kind": "mix",
+      "text": "誰にも負けないこの気持ち！{name}に向かって咲いている！世界で一番大好きな！{name}にもっと恋したい！",
+      "romaji": "Dare ni mo makenai kono kimochi! {name} ni mukatte saite iru! Sekai de ichiban daisuki na! {name} ni motto koi shitai!",
+      "bars": [8, 8],
+      "positions": ["interlude", "outro"],
+      "sources": ["M", "Q"],
+      "note": "8 小节口上，用在间奏或尾奏；{name} 填当前成员",
+      "readings": {
+        "kana": ["だれにもまけないこのきもち", "{name}にむかってさいている", "せかいでいちばんだいすきな", "{name}にもっとこいしたい"],
+        "romaji": ["Dare ni mo makenai kono kimochi", "{name} ni mukatte saite iru", "Sekai de ichiban daisuki na", "{name} ni motto koi shitai"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "ginga",
+      "name": "銀河口上",
+      "kind": "mix",
+      "text": "銀河に轟く歌声と！地球に花咲くその笑顔！お前が好きだと輝き叫ぶ！行くぜ全力どこまでも！光のごとく駆け巡る！好きじゃねぇ、愛してる！",
+      "romaji": "Ginga ni todoroku utagoe to! Chikyū ni hanasaku sono egao! Omae ga suki da to kagayaki sakebu! Ikuze zenryoku doko made mo! Hikari no gotoku kakemeguru! Suki ja nē, aishiteru!",
+      "bars": [12, 12],
+      "positions": [],
+      "sources": ["C", "M", "Q"],
+      "note": "12 小节口上，用在较长的间奏或尾奏；不参与自动推荐（否则会排在 12 小节空档的“スタンダードMIX + ジャパニーズMIX”之前）",
+      "readings": {
+        "kana": ["ぎんがにとどろくうたごえと", "ちきゅうにはなさくそのえがお", "おまえがすきだとかがやきさけぶ", "いくぜぜんりょくどこまでも", "ひかりのごとくかけめぐる", "すきじゃねぇ、あいしてる"],
+        "romaji": ["Ginga ni todoroku utagoe to", "Chikyū ni hanasaku sono egao", "Omae ga suki da to kagayaki sakebu", "Ikuze zenryoku doko made mo", "Hikari no gotoku kakemeguru", "Suki ja nē, aishiteru"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "chozetsu-kawaii",
+      "name": "超絶かわいい",
+      "kind": "call",
+      "text": "超絶かわいい！{name}！",
+      "romaji": "Chōzetsu kawaii! {name}!",
+      "bars": [1, 2],
+      "positions": ["verse"],
+      "sources": ["U", "V", "M"],
+      "note": "成员唱完一句后喊；{name} 填正在唱的成员",
+      "readings": {
+        "kana": ["ちょうぜつかわいい", "{name}"],
+        "romaji": ["Chōzetsu kawaii", "{name}"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "fuwafuwa",
+      "name": "ふっふーふわふわ",
+      "kind": "call",
+      "text": "おー！ふっふー！ふわふわ！",
+      "romaji": "Ō! Fuffū! Fuwafuwa!",
+      "bars": [4, 4],
+      "positions": ["verse"],
+      "sources": ["M", "U"],
+      "note": "副歌里用：第 2 小节喊“おー！ふっふー！”，第 4 小节最后两拍喊“ふわふわ！”",
+      "readings": {
+        "kana": ["おー", "ふっふー", "ふわふわ"],
+        "romaji": ["Ō", "Fuffū", "Fuwafuwa"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "haiseno-oi",
+      "name": "はいせーの（おーいおい）",
+      "kind": "call",
+      "text": "はいせーの！おーい！おい！おいおいおいおい！",
+      "romaji": "Hai sēno! Ōi! Oi! Oioioioi!",
+      "bars": [2, 2],
+      "positions": ["verse"],
+      "sources": ["U", "X"],
+      "note": "副歌后半：第 2 小节最后两拍喊“はいせーの！”，接着喊“おーい！おい！おいおいおいおい！”；小节为估计",
+      "readings": {
+        "kana": ["はいせーの", "おーい", "おい", "おいおいおいおい"],
+        "romaji": ["Hai sēno", "Ōi", "Oi", "Oioioioi"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "oremo",
+      "name": "おれもー",
+      "kind": "call",
+      "text": "おれもー！",
+      "romaji": "Oremō!",
+      "bars": [1, 1],
+      "positions": ["verse"],
+      "sources": ["U", "Y"],
+      "note": "歌词唱到“好きだよ”“愛してる”之类时接着喊",
+      "readings": {
+        "kana": ["おれもー"],
+        "romaji": ["Oremō"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "uryaoi",
+      "name": "うりゃおい",
+      "kind": "call",
+      "text": "うりゃ！おい！うりゃ！おい！うりゃ！おい！うりゃ！おい！",
+      "romaji": "Urya! Oi! Urya! Oi! Urya! Oi! Urya! Oi!",
+      "bars": [2, 2],
+      "positions": [],
+      "sources": ["M", "Z", "J"],
+      "note": "前奏、间奏、尾奏等没人唱的地方交替喊，多接在 MIX 前；常喊 4 回，小节为估计；不参与自动推荐",
+      "readings": {
+        "kana": ["うりゃ", "おい", "うりゃ", "おい", "うりゃ", "おい", "うりゃ", "おい"],
+        "romaji": ["Urya", "Oi", "Urya", "Oi", "Urya", "Oi", "Urya", "Oi"]
+      },
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "yettaiga",
+      "name": "イエッタイガー",
+      "kind": "call",
+      "text": "イエッタイガー！",
+      "romaji": "Iettaigā!",
+      "bars": [1, 1],
+      "positions": [],
+      "sources": ["AA", "M"],
+      "note": "副歌前歌声和伴奏停下的 1 小节里喊；部分现场禁止，用前确认；不参与自动推荐",
+      "readings": {
+        "kana": ["いえったいがー"],
+        "romaji": ["Iettaigā"]
       },
       "retrieved": "2026-11-30"
     }

@@ -130,16 +130,19 @@ test('entries added on 2026-11-30 are only later choices, and a 2-bar interlude 
   assert.ok(suggest.candidates(8, 'intro', true, library).some(run => ids(run).join() === 'hiroba,standard'));
   assert.ok(suggest.candidates(8, 'outro', true, library).some(run => ids(run).join() === 'koizora'));
   assert.ok(!suggest.candidates(8, 'outro', false, library).some(run => ids(run).includes('koizora')));
+  assert.ok(suggest.candidates(8, 'interlude', true, library).some(run => ids(run).join() === 'cheruga'));
+  // 銀河口上 has no places, so a 12-bar gap still gets スタンダードMIX + ジャパニーズMIX first.
+  assert.deepEqual(ids(suggest.candidates(12, 'interlude', true, library)[0]), ['standard', 'japanese']);
   // A 2-bar gap had nothing before; now it is offered the double-time ジャパニーズMIX — as the
   // place it suits in an interlude, and as the only run that fits elsewhere.
   for (const kind of ['interlude', 'intro', 'chorusLead', 'outro']) {
     assert.deepEqual(suggest.candidates(2, kind, true, library).map(ids), [['japanese-double']], kind);
   }
   assert.deepEqual(suggest.candidates(1, 'interlude', true, library), []);
-  // The traditional opening, the filler, the verse calls are never offered on their own.
+  // The traditional opening, the filler, 銀河口上 and the calls are never offered on their own.
   const offered = new Set(['intro', 'interlude', 'chorusLead', 'outro'].flatMap(kind =>
-    [2, 4, 8, 16].flatMap(bars => suggest.candidates(bars, kind, true, library).flatMap(ids))));
-  for (const id of ['standard-yossha', 'faibo-waipa', 'oing', 'name-call']) assert.ok(!offered.has(id), id);
+    [2, 4, 8, 12, 16].flatMap(bars => suggest.candidates(bars, kind, true, library).flatMap(ids))));
+  for (const id of ['standard-yossha', 'faibo-waipa', 'oing', 'name-call', 'ginga', 'uryaoi', 'yettaiga', 'fuwafuwa', 'chozetsu-kawaii', 'oremo', 'haiseno-oi']) assert.ok(!offered.has(id), id);
 });
 
 test('suggestions skip filled gaps and know when they cannot count bars', () => {

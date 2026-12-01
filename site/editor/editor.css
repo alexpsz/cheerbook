@@ -434,9 +434,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .timing-row a { font-size: var(--size-small); }
 .editor .start-value { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 4em; }
 .editor .start-edit { width: 7em; font-variant-numeric: tabular-nums; padding: 0.25rem 0.5rem; }
+.editor[data-mode="watch"] #video-mark-more:has(#video-file-start[hidden]),
 .editor[data-mode="watch"] #video-mark-end, .editor[data-mode="watch"] #video-file-row { display: none; }
-.editor[data-mode="watch"] #video-panel:is([data-platform="youtube"], [data-platform="bilibili"]) #video-close,
-.editor[data-mode="edit"] #video-menu-dismiss { display: none; }
+.editor[data-mode="watch"] #video-panel:is([data-platform="youtube"], [data-platform="bilibili"]) #video-close { display: none; }
 /* Less frequent video actions and the explanations wait in "⋯": a menu that opens downward only. */
 .editor .video-more-button { width: 2.125rem; padding: 0.25rem 0; font-weight: 700; letter-spacing: 0.05em; }
 .video-menu { max-width: min(24em, calc(100vw - 1rem)); }

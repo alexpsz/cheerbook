@@ -129,7 +129,7 @@
           <!-- Less frequent: a menu kept clear of the player and playback controls. -->
           <div id="video-more" class="menu video-menu" popover aria-label="视频操作与说明">
             <div class="menu-group" id="video-mark-more" role="group" aria-label="起点">
-              <button type="button" id="video-zero" title="起点回到 0:00（视频开头即歌曲开头）">归零</button>
+              <button type="button" id="video-zero" data-edit-only title="起点回到 0:00（视频开头即歌曲开头）">将歌曲起点设为 0:00</button>
               <button type="button" id="video-file-start" title="恢复这份应援文件里记录的起点" hidden>恢复文件起点</button>
               <button type="button" id="video-mark-end" title="将视频当前位置设为歌曲结尾，并更新歌曲时长">设为结尾</button>
             </div>
@@ -142,7 +142,6 @@
               <button type="button" id="video-restart" hidden title="Bilibili 的播放器不能从这里拖动：从视频里的另一个时间点重新加载">改起点…</button>
               <a id="video-open" target="_blank" rel="noopener" aria-label="在原网站打开视频" hidden>原站打开</a>
               <button type="button" id="video-close">关闭视频</button>
-              <button type="button" id="video-menu-dismiss" popovertarget="video-more" popovertargetaction="hide">收起菜单</button>
             </div>
             <div class="menu-group video-help-body" id="video-help" role="group" aria-label="说明">
               <p class="menu-note" data-for="youtube">应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。</p>

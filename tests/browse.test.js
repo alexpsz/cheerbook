@@ -1,0 +1,131 @@
+'use strict';
+// lib/browse.js: the home page's video cards, covers switch and one-click play intent. Synthetic data only.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const B = require('../lib/browse');
+
+const YT = { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' };
+const YT2 = { platform: 'youtube', id: 'Synth1Video', start: -1.5 };
+const BL = { platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: 26.7, kind: 'live' };
+const PATH = 'cheers/合成组合/合成曲目/甲.cheer.json';
+const NOW = 1_800_000_000_000;
+
+test('a card lists only the videos the site can play, down to the format’s fields', () => {
+  const videos = [YT, { platform: 'vimeo', id: '123' }, { platform: 'youtube', id: 'bad' }, { ...BL, url: 'https://example.com/x' }, { platform: 'bilibili', id: 'BV1Fa4y1z7Qx' }];
+  assert.deepEqual(B.cardVideos(videos), [
+    { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' },
+    { platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: 26.7, kind: 'live' },
+    { platform: 'bilibili', id: 'BV1Fa4y1z7Qx', start: 0 },
+  ]);
+  assert.deepEqual(B.cardVideos(undefined), []);
+  assert.deepEqual(B.cardVideos([{ ...YT, kind: 'trailer', start: 'x' }]), [{ platform: 'youtube', id: 'Synth0Video', start: 0 }]);
+});
+
+test('a video is named by its site first, then its kind', () => {
+  assert.equal(B.videoLabel(YT), 'YouTube · MV');
+  assert.equal(B.videoLabel(BL), 'Bilibili P2 · 现场');
+  assert.equal(B.videoLabel(YT2), 'YouTube');
+  assert.equal(B.videoLabel({ platform: 'other' }), '');
+  // Two that would read the same are numbered, in the file's order.
+  assert.deepEqual(B.videoLabels([YT2, { platform: 'bilibili', id: 'BV1Fa4y1z7Qx' }, YT, { platform: 'bilibili', id: 'BV1xx411c7mD' }]),
+    ['YouTube', 'Bilibili 1', 'YouTube · MV', 'Bilibili 2']);
+});
+
+test('one click plays what the editor would offer first: the listener’s own choice, the file’s video used last, or the file’s first', () => {
+  const videos = B.cardVideos([YT, BL, YT2]);
+  assert.deepEqual(B.cardChoice(videos, null), { index: 0 });
+  assert.equal(B.cardChoice([], null), null);
+  // The editor's record for the file's Bilibili video, at the file's start, marked as the file's own.
+  const record = { link: { ok: true, platform: 'bilibili', bvid: 'BV1Fa4y1z7Qx', aid: null, page: 2, start: 26 }, songStart: 26.7, custom: false, at: 1 };
+  assert.deepEqual(B.cardChoice(videos, record), { index: 1 });
+  // The listener moved that video's start: their own choice is played, never replaced by the file's.
+  const own = { ...record, songStart: 27, custom: true };
+  assert.deepEqual(B.cardChoice(videos, own), { own: true, link: own.link });
+  assert.equal(B.linkLabel(own.link), 'Bilibili');
+  // A video the file does not have, pasted by the listener, is theirs too.
+  const pasted = { link: { ok: true, platform: 'youtube', id: 'Synth9Video', start: null }, offset: 4, at: 2 };
+  assert.deepEqual(B.cardChoice(videos, pasted), { own: true, link: pasted.link });
+  // A record with a link the page would not load counts for nothing.
+  assert.deepEqual(B.cardChoice(videos, { link: { ok: true, platform: 'youtube', id: 'bad' }, custom: true }), { index: 0 });
+  assert.deepEqual(B.cardChoice(videos, { link: 'broken' }), { index: 0 });
+});
+
+test('the saved record is found by the file’s path, never by an inherited key', () => {
+  const record = { link: { platform: 'youtube', id: 'Synth0Video' } };
+  assert.equal(B.savedRecord({ [PATH]: record }, PATH), record);
+  assert.equal(B.savedRecord({ [PATH]: record }, 'cheers/x.cheer.json'), null);
+  assert.equal(B.savedRecord({}, 'constructor'), null);
+  assert.equal(B.savedRecord({ [PATH]: { link: null } }, PATH), null);
+  assert.equal(B.savedRecord(null, PATH), null);
+});
+
+test('covers come only from YouTube’s image host, built from a checked id', () => {
+  assert.deepEqual(B.coverImage(YT), {
+    src: 'https://i.ytimg.com/vi/Synth0Video/mqdefault.jpg',
+    srcset: 'https://i.ytimg.com/vi/Synth0Video/mqdefault.jpg 320w, https://i.ytimg.com/vi/Synth0Video/hqdefault.jpg 480w',
+  });
+  assert.deepEqual(B.COVER_ORIGINS, ['https://i.ytimg.com']);
+  assert.equal(B.coverImage(BL), null);
+  for (const id of ['Synth0Vide/', '../../a/b?c', 'Synth0Video"', 'x']) assert.equal(B.coverImage({ platform: 'youtube', id }), null, id);
+  for (const video of [B.coverImage(YT)]) for (const url of [video.src, ...video.srcset.split(', ').map(part => part.split(' ')[0])]) {
+    assert.equal(new URL(url).origin, B.COVER_ORIGINS[0]);
+  }
+});
+
+test('covers are on only for the exact stored value', () => {
+  assert.equal(B.coversOn('on'), true);
+  for (const value of [null, undefined, '', 'true', 'ON', '1', true]) assert.equal(B.coversOn(value), false, String(value));
+});
+
+test('a click’s intent opens exactly that video of exactly that file, once and soon', () => {
+  const videos = [YT, BL, YT2];
+  const intent = B.playIntent('/' + PATH, BL, NOW);
+  assert.deepEqual(intent, { path: '/' + PATH, platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, at: NOW });
+  const raw = JSON.stringify(intent);
+  assert.deepEqual(B.acceptIntent(raw, '/' + PATH, videos, NOW + 1500), { index: 1, explicit: false });
+  // Picked by name under "其他视频" rather than by clicking the cover.
+  assert.deepEqual(B.acceptIntent(JSON.stringify(B.playIntent('/' + PATH, YT2, NOW, true)), '/' + PATH, videos, NOW), { index: 2, explicit: true });
+  assert.deepEqual(B.acceptIntent(JSON.stringify(B.playIntent('/' + PATH, 'own', NOW)), '/' + PATH, videos, NOW), { own: true });
+  // Another file, too late (the time is taken when the video would load), from the future, or a video the file does not have.
+  assert.equal(B.acceptIntent(raw, '/cheers/其他/曲/乙.cheer.json', videos, NOW), null);
+  assert.equal(B.acceptIntent(raw, '/' + PATH, videos, NOW + B.PLAY_TTL + 1), null);
+  assert.equal(B.acceptIntent(raw, '/' + PATH, videos, NOW - 1), null);
+  assert.equal(B.acceptIntent(raw, '/' + PATH, [YT, { ...BL, page: 3 }], NOW), null);
+  assert.equal(B.acceptIntent(raw, '/' + PATH, [], NOW), null);
+});
+
+test('an intent for the longest paths the library accepts still fits', () => {
+  const long = '/' + ['cheers', '合'.repeat(100), '曲'.repeat(100), '作'.repeat(100) + '.cheer.json'].map(encodeURIComponent).join('/');
+  const raw = JSON.stringify(B.playIntent(long, BL, NOW));
+  assert.ok(raw.length > 2000 && raw.length < B.MAX_INTENT, String(raw.length));
+  assert.deepEqual(B.acceptIntent(raw, long, [BL], NOW), { index: 0, explicit: false });
+});
+
+test('nothing but a well-formed intent is accepted', () => {
+  const videos = [YT];
+  for (const raw of [null, '', 'x', '[]', 'null', '{}', JSON.stringify({ path: '/' + PATH, platform: 'youtube', id: 'Synth0Video' }),
+    JSON.stringify({ path: '/' + PATH, platform: 'youtube', id: 'Synth0Video', at: 'soon' }),
+    JSON.stringify({ path: '/' + PATH, platform: 'youtube', id: 'Synth0Video', at: String(NOW) }),
+    JSON.stringify({ path: '/' + PATH, platform: 'youtube', id: 'Synth0Video', at: [NOW] }),
+    JSON.stringify({ path: '/' + PATH, own: 'yes', at: NOW }),
+    JSON.stringify({ path: '/' + PATH, platform: 'youtube', id: 'javascript:1', at: NOW }), 'x'.repeat(B.MAX_INTENT + 1)]) {
+    assert.equal(B.acceptIntent(raw, '/' + PATH, videos, NOW), null, String(raw).slice(0, 40));
+  }
+  assert.equal(B.playIntent('', YT, NOW), null);
+  assert.equal(B.playIntent('/' + PATH, { platform: 'youtube', id: 'bad' }, NOW), null);
+  assert.equal(B.playIntent('/' + PATH, YT, NaN), null);
+});
+
+test('the home page finds the record under the key the editor keeps it under', () => {
+  assert.equal(B.recordKey(PATH, { title: '合成曲目', artist: '合成组合' }), PATH);
+  // A name with `#`, `?` or a backslash: the editor keeps no path, and keys by artist and title.
+  assert.equal(B.recordKey('cheers/合成组合/合成曲#1/甲.cheer.json', { title: '合成曲#1', artist: '合成组合' }), '合成组合\n合成曲#1');
+  assert.equal(B.recordKey('cheers/a/b?/c.cheer.json', { title: 'b?' }), null);
+});
+
+test('an intent counts only on the navigation from the home page', () => {
+  const origin = 'https://cheerbook.example.com';
+  assert.equal(B.fromHome(origin + '/', origin), true);
+  assert.equal(B.fromHome(origin + '/index.html', origin), true);
+  for (const referrer of ['', origin + '/mix/', origin + '/editor/', 'https://example.com/', 'not a url', undefined]) assert.equal(B.fromHome(referrer, origin), false, String(referrer));
+});

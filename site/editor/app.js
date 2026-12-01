@@ -25,6 +25,17 @@ if (incomingHash) {
   history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
 }
 
+// A click on a video card on the home page (lib/browse.js): taken out of this tab's session storage at
+// once, whatever it says, so it is used at most once. It is never in the address: a shared, copied or
+// reloaded `?cheer=` link still asks before loading a video.
+const playIntent = (() => {
+  try {
+    const raw = sessionStorage.getItem(lib.browse.PLAY_KEY);
+    sessionStorage.removeItem(lib.browse.PLAY_KEY);
+    return raw;
+  } catch { return null; }
+})();
+
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const BAND_LEAD = 5;
@@ -381,6 +392,11 @@ function offerVideo() {
   } : null;
   state.fileOffer = !state.video && !state.videoOffer && files.length > 0;
   renderVideoOffer();
+}
+
+function loadVideoOffer() {
+  const offer = state.videoOffer;
+  if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart });
 }
 
 function renderVideoOffer() {
@@ -3507,7 +3523,7 @@ function wire() {
   $('video-link').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); loadFromDialog(); } });
   $('video-load').addEventListener('click', loadFromDialog);
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
-  $('video-offer-load').addEventListener('click', () => { const offer = state.videoOffer; if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart }); });
+  $('video-offer-load').addEventListener('click', loadVideoOffer);
   $('video-offer-skip').addEventListener('click', () => collapseVideoOffers(true));
   $('video-show-options').addEventListener('click', () => collapseVideoOffers(false));
   // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
@@ -4265,6 +4281,7 @@ async function start() {
   // not open it again over the visitor's edits.
   const wanted = new URLSearchParams(location.search).get('cheer');
   if (wanted !== null) history.replaceState(null, '', location.pathname);
+  let chosenVideo = null;
   // One address opens one thing: a draft from Liveglow wins over a library link beside it.
   if (!incomingHash && wanted && /^\/cheers\/[^?#\\]+\.cheer\.json$/.test(wanted) && !wanted.split('/').includes('..')) {
     try {
@@ -4278,17 +4295,29 @@ async function start() {
         const digest = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)) : null;
         const sha256 = digest ? [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('') : null;
         // "在网页中播放": it opens ready to watch, on the silent clock until audio is chosen.
-        if (importCheer(bytes, '社区库里的这份应援', { path: plainPath ? path : null, sha256 }) && !hasAudio()) {
+        const opened = importCheer(bytes, '社区库里的这份应援', { path: plainPath ? path : null, sha256 });
+        if (opened && !hasAudio()) {
           state.notice = 'community';
           setMode(true);
         }
+        // The card clicked on the home page was for this file: load what it named, as "加载视频" would, if
+        // still within moments of the click (a confirmation left open past that asks again).
+        // Only on the navigation from the home page's link: not typed, bookmarked or linked from elsewhere.
+        chosenVideo = opened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
+          ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), Date.now()) : null;
+        // A cover click never replaces the listener's own video for this cheer (it may have changed since the home
+        // page read it); naming one of the file's videos does, as its "加载视频" here would.
+        if (chosenVideo && !chosenVideo.own && !chosenVideo.explicit && VD.isCustomRecord(videoHistory()[chartKey()], fileVideos())) chosenVideo = null;
       } else status('没能读取社区库里的这份应援。', true);
     } catch { status('没能读取社区库里的这份应援。', true); }
   }
   check.flush();
   syncSource();
   renderAll();
+  if (chosenVideo && !chosenVideo.own) loadFileVideo(fileVideos()[chosenVideo.index]);
   if (!state.videoOffer) offerVideo();
+  // The listener's own video for this cheer: only when the editor offers it too.
+  if (chosenVideo && chosenVideo.own && state.videoOffer && !state.video) loadVideoOffer();
   frame(true);
 }
 

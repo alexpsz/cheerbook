@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { checkLibrary, buildIndex, regularFile } = require('../lib/library');
 const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
+const B = require('../lib/browse');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
@@ -65,13 +66,18 @@ ${body}
 `;
 }
 
-// A file with videos says so in words — which sites, never an id or a link — and that the
-// videos are the contributor's own choice; nothing is fetched from those sites for the page.
-const VIDEO_SITES = { youtube: 'YouTube', bilibili: 'Bilibili' };
-function videoMark(entry) {
-  const sites = (entry.videoPlatforms || []).map(platform => VIDEO_SITES[platform]).filter(Boolean);
-  return sites.length ? ` · 带对时视频（${sites.join('、')}，由投稿者提供，未经核对）` : '';
+// A file's videos. The page names each by site and kind; ids sit only in a data attribute for the
+// page's script (lib/browse.js). Nothing is fetched from a video site for the page: covers come only after
+// the visitor turns them on, and a click on a card is the visitor's choice to load that video.
+const VIDEO_TERMS = `<a href="https://www.youtube.com/t/terms" rel="noreferrer">YouTube 服务条款</a>`;
+/** The first character a reader sees in a title, for the placeholder where a cover would be. */
+function firstGlyph(text) {
+  const value = plainUserText(text).trim();
+  for (const { segment } of new Intl.Segmenter('und', { granularity: 'grapheme' }).segment(value)) return segment;
+  return '♪';
 }
+/** One of six placeholder tints, fixed per file so the grid does not reshuffle between builds. */
+const tone = file => crypto.createHash('sha256').update(file).digest()[0] % 6;
 
 function licenseLabel(entry) {
   if (entry.license) return LICENSE_NAMES[entry.license] || entry.license;
@@ -90,30 +96,57 @@ function referenceLinks(items) {
   return links.length ? `<span class="meta">参考资料：${links.join('、')}</span>` : '';
 }
 
-// Groups follow the folders, which already fold case and spacing (lib/library.js), so "BiSH"
-// and "BISH" are one artist; each group shows the spelling of its first file in path order.
+// One card per cheer file, in path order (artist folder, then song folder, then file), so no-video cheers
+// stay where they always were. A card with videos plays one with a click (site/browse.js); without the
+// script it is a plain link to the editor, which then asks before loading a video.
+function tileHTML(entry) {
+  const videos = entry.videos || [];
+  const title = plainUserText(entry.song.title);
+  const plain = `/editor/?cheer=${encodeURIComponent(href(entry.path))}`;
+  const search = plainUserText([entry.song.artist, entry.song.title, ...entry.authors].join(' '));
+  const first = videos[0];
+  const labels = B.videoLabels(videos);
+  const cover = first
+    ? `<a class="cover tone-${tone(entry.path)}" href="${plain}" data-video="0" aria-label="${escapeHTML(`${title}，播放 ${labels[0]}`)}"><span class="poster" aria-hidden="true">${escapeHTML(firstGlyph(title))}</span><span class="chip play" data-chip>${escapeHTML(labels[0])}</span></a>`
+    : `<a class="cover tone-${tone(entry.path)}" href="${plain}" aria-label="${escapeHTML(`${title}，打开应援（无视频）`)}"><span class="poster" aria-hidden="true">${escapeHTML(firstGlyph(title))}</span><span class="chip">无视频</span></a>`;
+  // With one video the list starts hidden: the page shows it when the cover plays the listener's own choice.
+  const others = videos.length
+    ? `<p class="also"${videos.length === 1 ? ' hidden' : ''}>其他视频：${videos.map((video, i) => `<a href="${plain}" data-video="${i}" aria-label="${escapeHTML(`${title}，播放 ${labels[i]}`)}"${i === 0 ? ' hidden' : ''}>${escapeHTML(labels[i])}</a>`).join('<span class="sep">、</span>')}</p>`
+    : '';
+  // Each fact stays on one line ("CC BY 4.0" never breaks); the line breaks between them.
+  const facts = [PERMISSIONS[entry.permission] || entry.permission, clock(entry.song.duration), `${entry.events} 处标记`, licenseLabel(entry)]
+    .map(fact => `<span class="fact">${escapeHTML(fact)}</span>`).join(' · ');
+  return `<li class="tile" data-search="${escapeHTML(search)}" ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
+${cover}
+<div class="tile-body">
+<h3>${userText(entry.song.title)}</h3>
+<p class="byline">${userText(entry.song.artist)} · ${userText(entry.authors.join('、'))}</p>
+<p class="meta">${facts}</p>
+${others}<details class="more"><summary>更多</summary>
+${entry.note ? `<p class="meta">说明：${userText(entry.note)}</p>` : ''}${videos.length ? '<p class="meta">视频由投稿者提供，未经核对。</p>' : ''}${referenceLinks(entry.references)}
+<p class="actions">${videos.length ? `<a href="${plain}">只看应援</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
+</details>
+</div>
+</li>`;
+}
+
 function homePage(entries, library, mixRecords) {
-  const artists = new Map();
-  for (const entry of [...entries].sort((a, b) => byCodePoint(a.path, b.path))) {
-    const [, artistFolder, titleFolder] = entry.path.split('/');
-    const artist = artists.get(artistFolder.toLowerCase()) || { name: entry.song.artist, songs: new Map() };
-    const song = artist.songs.get(titleFolder.toLowerCase()) || { title: entry.song.title, files: [] };
-    song.files.push(entry);
-    artist.songs.set(titleFolder.toLowerCase(), song);
-    artists.set(artistFolder.toLowerCase(), artist);
-  }
-  const songCount = [...artists.values()].reduce((sum, artist) => sum + artist.songs.size, 0);
+  const songCount = new Set(entries.map(entry => entry.path.split('/').slice(1, 3).join('/').toLowerCase())).size;
+  const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
+  const withVideos = listed.some(entry => entry.videos && entry.videos.length);
   const browse = entries.length === 0
     ? `<div class="card empty"><p>还没有投稿。第一份应援可以由你来做。</p><p><a href="${REPO}/blob/main/CONTRIBUTING.md">阅读投稿指南</a></p></div>`
-    : `<div class="filter" hidden><label for="filter">搜索</label><input id="filter" type="search" placeholder="艺人、歌名或作者" autocomplete="off"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${userText(artist.name)}</h3><ul class="songs">
-${[...artist.songs.values()].map(song => {
-    const search = plainUserText([artist.name, song.title, ...song.files.flatMap(entry => entry.authors)].join(' '));
-    return `<li class="song card" data-search="${escapeHTML(search)}"><h4>${userText(song.title)}</h4><ul class="files">
-${song.files.map(entry => `<li><span>${userText(entry.authors.join('、'))}</span><span class="meta">${escapeHTML(PERMISSIONS[entry.permission] || entry.permission)} · ${escapeHTML(licenseLabel(entry))} · ${entry.events} 处标记 · 时长 ${clock(entry.song.duration)}${videoMark(entry)}${entry.note ? ` · 说明：${userText(entry.note)}` : ''}</span>${referenceLinks(entry.references)}<span class="actions"><a href="/editor/?cheer=${encodeURIComponent(href(entry.path))}">在网页中播放</a><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></span></li>`).join('\n')}
-</ul></li>`;
-  }).join('\n')}
-</ul></div>`).join('\n')}`;
+    : `<div class="browse-bar"><div class="filter" hidden><label for="filter">搜索</label><input id="filter" type="search" placeholder="艺人、歌名或作者" autocomplete="off" data-unit="份应援"><span id="filter-status" role="status" aria-live="polite"></span></div>
+${withVideos ? '<button type="button" class="switch" id="covers" role="switch" aria-checked="false" hidden><span class="knob" aria-hidden="true"></span>视频封面</button>' : ''}</div>
+${withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : ''}
+<ul class="tiles">
+${listed.map(tileHTML).join('\n')}
+</ul>
+${withVideos ? `<dialog id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
+<h3 id="covers-dialog-title">显示视频封面？</h3>
+<p id="covers-dialog-text">封面将从 YouTube 加载，YouTube 能看到你的网络地址。</p>
+<div class="dialog-actions"><button type="button" id="covers-cancel">取消</button><button type="button" class="primary" id="covers-confirm">显示封面</button></div>
+</dialog>` : ''}`;
   const body = `<div class="hero">
 <h1>偶像歌曲的应援本，大家一起写。</h1>
 <p>什么时候喊 MIX、喊 call，哪位成员在唱，什么时候举灯——CheerBook 把这些按秒记在 <code>.cheer.json</code> 文件里。社区通过 Pull Request 收录，大家都可以按各文件的许可下载使用。文件只有时间轴，不含歌词。</p>
@@ -137,7 +170,8 @@ ${browse}
 <div class="card"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
 </div>
 </section>`;
-  return layout({ title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body });
+  return layout({ title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body,
+    scripts: [{ src: '/app.js' }, { src: '/browse.js', module: true }] });
 }
 
 function artistMixSection(mixRecords) {
@@ -215,6 +249,7 @@ function privacyPage() {
 <li>你选择的音频只在浏览器里播放和分析节拍，不会上传。</li>
 <li>你加载的歌词只用来对时间和显示，不会上传，也不会写进应援文件。</li>
 <li>草稿、显示设置，以及你贴过的视频链接和对时位置，保存在这个浏览器的本地存储里。想清掉，在浏览器里清除本站的数据即可。只有你点了“附带到这份应援”，视频的平台、编号和歌曲起点才会写进应援文件。</li>
+<li>首页“视频封面”开关打开时，这个选择记在本地存储里；关掉即删除。在首页点带视频的卡片时，要加载哪支视频会在这个标签页的会话存储里留存片刻，制作页读到后立即删除。</li>
 <li>从映场带到制作页的草稿放在网址的“#”之后，浏览器不会把这部分内容发送给本站服务器；页面读取后会立即从地址栏清除，但浏览器的浏览历史仍可能记下完整网址（开启历史同步时也会随之同步）。草稿过大时，映场会改为复制到剪贴板，由你手动粘贴进来，网页不会主动读取剪贴板。</li>
 </ul></section>
 <section aria-labelledby="privacy-third"><h2 id="privacy-third">会连接的其他服务</h2>
@@ -224,14 +259,15 @@ function privacyPage() {
 <li><strong>Cloudflare Turnstile</strong>：打开“免账号投稿”时加载，用来确认不是自动程序；投稿接口按来源网络地址限流。</li>
 <li><strong>YouTube</strong>：在制作页贴了 YouTube 链接并点“加载视频”之后，才会加载 YouTube 的播放器。这一功能通过 YouTube API 服务（YouTube IFrame Player API）实现：使用它即表示你同意受 <a href="https://www.youtube.com/t/terms">YouTube 服务条款</a>约束；YouTube 如何处理你的信息，见 <a href="http://www.google.com/policies/privacy">Google 隐私权政策</a>。CheerBook 只从播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 YouTube 账号信息或观看记录，也不会把你的应援内容发给 YouTube。YouTube 的播放器可能在你的设备上存取 Cookie 或类似技术。</li>
 <li><strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。通常 CheerBook 读不到它的播放信息；如果你自行安装了本站的 Bilibili 自动跟随脚本，页面会通过该脚本在你的浏览器里读取播放器的进度、时长和播放状态，用来让应援跟着视频走，这些数据不离开你的浏览器。CheerBook 不向哔哩哔哩发送应援内容。</li>
+<li><strong>视频封面</strong>（首页“浏览应援”）：默认关闭，首页不连接任何视频网站。你打开“视频封面”开关并确认后，页面才从 YouTube 的图片服务器（i.ytimg.com）加载带 YouTube 视频的应援的封面图；YouTube 能看到你的网络地址、浏览器信息和所请求的封面，但看不到你在本站的其他操作。Bilibili 视频不显示封面。这个选择只记在这个浏览器里；再点一次开关即可关闭，关闭后不再加载封面。</li>
 </ul>
-<p>打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。</p>
+<p>打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。在首页点带视频的卡片，视同你点了那支视频的“加载视频”：进入制作页后直接连接那个视频网站。这只对你在本站首页的那次点击有效，不写进网址；别人发给你的链接、复制或刷新的网址，打开后仍要你点“加载视频”。</p>
 <p>网站由 Cloudflare 托管，托管方会像任何网站的服务器一样处理访问请求。</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">投稿后公开的</h2>
 <p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
 <p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
-  return layout({ title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩。', current: '', body, scripts: [] });
+  return layout({ title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
 }
 
 function editorPage(markup) {
@@ -253,7 +289,7 @@ function mixFormPage(markup) {
 }
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|style|app)\.(?:js|css))\1/g;
+const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|style|app|browse|browse-lib)\.(?:js|css))\1/g;
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
@@ -325,8 +361,12 @@ const VIDEO_FRAMES = ['https://www.youtube.com', 'https://player.bilibili.com', 
 const SUBMISSION_CSP = EDITOR_CSP.replace("script-src 'self';", `script-src 'self' https://challenges.cloudflare.com ${VIDEO_SCRIPTS.join(' ')}; frame-src https://challenges.cloudflare.com ${VIDEO_FRAMES.join(' ')};`);
 // The embedded submission page runs the challenge and posts to this site, and nothing else.
 const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+// Every page's policy. The home page alone may also show cover images from YouTube's image host
+// (lib/browse.js COVER_ORIGINS), which its script asks for only after the visitor turns covers on.
+const SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const HOME_CSP = SITE_CSP.replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
 const HEADERS = `/*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: ${SITE_CSP}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
@@ -351,6 +391,14 @@ const HEADERS = `/*
 
 /spec/*
   Access-Control-Allow-Origin: *
+
+/
+  ! Content-Security-Policy
+  Content-Security-Policy: ${HOME_CSP}
+
+/index.html
+  ! Content-Security-Policy
+  Content-Security-Policy: ${HOME_CSP}
 
 /editor/mix/
   ! Content-Security-Policy
@@ -406,9 +454,12 @@ function buildSite(root, output) {
   const bundle = bundleLib(read, fs.readdirSync(path.join(root, 'lib')));
   const editorFiles = fs.readdirSync(path.join(root, 'site', 'editor')).sort();
   const hash = crypto.createHash('sha256').update(bundle);
-  for (const file of ['style.css', 'app.js', ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
+  // The home page's script gets only the two modules it uses, not the editor's whole bundle.
+  const browseBundle = bundleLib(read, ['browse.js', 'video.js']);
+  hash.update('\0browse-lib.js\0').update(browseBundle);
+  for (const file of ['style.css', 'app.js', 'browse.js', ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
-  const stamped = file => file.endsWith('.html') || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
+  const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
   const write = (file, content) => {
     fs.mkdirSync(path.dirname(path.join(output, file)), { recursive: true });
     fs.writeFileSync(path.join(output, file), stamped(file) ? stampAssets(content.toString('utf8'), version) : content);
@@ -419,6 +470,7 @@ function buildSite(root, output) {
   write('editor/index.html', editorPage(read('site/editor/page.html').toString('utf8')));
   if (fs.existsSync(path.join(root, 'site', 'editor', 'mix.html'))) write('editor/mix/index.html', mixFormPage(read('site/editor/mix.html').toString('utf8')));
   write('editor/lib.js', bundle);
+  write('browse-lib.js', browseBundle);
   const pages = new Set(['page.html', 'mix.html']);
   for (const entry of fs.readdirSync(path.join(root, 'site', 'editor'), { withFileTypes: true })) {
     if (!pages.has(entry.name)) write('editor/' + entry.name, read('site/editor/' + entry.name));
@@ -435,7 +487,10 @@ function buildSite(root, output) {
     write(record.path, bytes);
     return JSON.parse(bytes.toString('utf8'));
   };
-  const listedEntries = entries.map(entry => ({ ...entry, references: publishFile(entry).credits?.references }));
+  const listedEntries = entries.map(entry => {
+    const file = publishFile(entry);
+    return { ...entry, references: file.credits?.references, videos: B.cardVideos(file.videos) };
+  });
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
   const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references }));
   write('index.html', homePage(listedEntries, library, mixRecords));
@@ -446,7 +501,7 @@ function buildSite(root, output) {
     mixes: artistMixes,
   }, null, 2) + '\n');
   for (const file of ['cheer.schema.json', 'mix-library.json']) write('spec/' + file, read('spec/' + file));
-  for (const file of ['style.css', 'app.js', 'favicon.svg']) write(file, read('site/' + file));
+  for (const file of ['style.css', 'app.js', 'browse.js', 'favicon.svg']) write(file, read('site/' + file));
   return { entries: entries.length, mixes: mixRecords.length };
 }
 
@@ -465,4 +520,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, EDITOR_CSP, EMBED_CSP, HEADERS, USER_SCRIPT };
+module.exports = { buildSite, bundleLib, escapeHTML, href, clock, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, HEADERS, USER_SCRIPT };

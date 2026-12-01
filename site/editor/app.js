@@ -702,16 +702,20 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   }
 }
 
-function manualStart() {
+/** "开始" when the song starts; with `line` (synced lyrics' first sung line), "首句起跑" as that line begins. */
+function manualStart(line = null) {
   const hand = manual();
   if (!hand) return;
   if (!transport.ready) { status('还不知道这首歌多长：先点上方的歌名填“时长”，或在“更多 → 加载歌词…”里在线查找。', true); return; }
   // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
   const lead = hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0;
   if (lead >= duration()) { status('这个视频从这首歌结束之后才开始，对不上这份应援。', true); return; }
+  // Pressed a reaction time after the line began, as "对齐首句" takes it (lib/video.js startFromPress).
+  const from = line ? line.start + state.ed.compensation : lead;
+  if (from >= duration()) return;
   hand.phase = 'running';
   hand.nudge = 0;
-  transport.seek(lead);
+  transport.seek(from);
   transport.play();
   syncSource();
   renderVideo();
@@ -894,6 +898,7 @@ function renderVideo() {
   if (hand) {
     const running = hand.phase === 'running';
     for (const id of ['manual-earlier', 'manual-later', 'manual-reset']) $(id).disabled = !running;
+    $('manual-first-line').hidden = running || !firstLine();
     $('manual-nudge').textContent = hand.nudge > 0.049 ? `已提前 ${hand.nudge.toFixed(1)} 秒` : hand.nudge < -0.049 ? `已推后 ${(-hand.nudge).toFixed(1)} 秒` : '';
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
     if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
@@ -3556,6 +3561,7 @@ function wire() {
   $('manual-earlier').addEventListener('click', () => manualNudge(0.1));
   $('manual-later').addEventListener('click', () => manualNudge(-0.1));
   $('manual-reset').addEventListener('click', manualReset);
+  $('manual-first-line').addEventListener('click', () => manualStart(firstLine()));
   $('notice-close').addEventListener('click', () => { state.notice = null; syncSource(); });
   $('metronome').addEventListener('change', e => click.enable(e.target.checked));
   for (const node of document.querySelectorAll('[data-start]')) {

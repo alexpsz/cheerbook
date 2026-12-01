@@ -1435,7 +1435,7 @@ function release(stick) {
 }
 
 /** Puts a cheer down at a position rather than by holding a key: from a lyric row, or with the clock stopped. */
-function placeAt(kind, start, end, { member = null, echo = false } = {}) {
+function placeAt(kind, start, end, { member = null, echo = false, focusText = false } = {}) {
   if (kind === 'part') {
     if (!chart().members.length) { status('请先在右侧“成员”栏添加成员，再标记演唱段落。', true); return; }
     member = member || state.member || chart().members[0].id;
@@ -1450,6 +1450,11 @@ function placeAt(kind, start, end, { member = null, echo = false } = {}) {
   const fill = event.kind === 'part' || event.echo ? '' : '在“这一条”里填写内容。';
   status(`已添加 ${describe(event)} · ${formatTime(playbackTime(event.start))}。${fill}`, true);
   changed();
+  if (focusText) {
+    $('issues-bar').open = false;
+    showTab('selected');
+    $('selected-editor').querySelector('[data-focus="text"]').focus();
+  }
 }
 
 /** Notes offered with one click in "这一条": things the audience does without shouting. */
@@ -1459,7 +1464,8 @@ const QUICK_NOTES = ['ケチャ', 'クラップ', 'ジャンプ', '振りコピ'
 function singerOf(row) {
   const offset = chart().offset || 0;
   const sung = N.singer(chart(), row.start + offset, row.end + offset);
-  return { member: sung ?? state.member ?? chart().members[0].id, sung: sung !== null };
+  const current = chart().members.find(person => person.id === state.member);
+  return { member: sung ?? current?.id ?? chart().members[0].id, sung: sung !== null };
 }
 
 /**
@@ -1470,11 +1476,35 @@ function singerOf(row) {
 function nameCall(pattern, row) {
   if (!chart().members.length) { status('请先在右侧“成员”栏添加成员，名字用现场喊的叫法（如“レノン”）。', true); return; }
   const { member, sung } = singerOf(row);
+  const person = chart().members.find(item => item.id === member);
+  const choices = G.callNamesFor(person.name);
+  const nickname = choices?.choices.includes(person.name) ? person.name : choices?.choices[0] || person.name;
+  const input = $('shout-name');
+  input.value = N.remembered(chart(), member, pattern) ?? N.shout(nickname, pattern);
+  const preview = () => {
+    const value = input.value.trim();
+    const text = value ? N.callText(value, pattern) : '';
+    $('shout-preview').textContent = text;
+    input.setCustomValidity(!value ? '请填写现场喊名。' : cheer.length(text) > cheer.TEXT_LIMIT.call ? '喊名太长，请缩短。' : '');
+  };
+  $('shout-title').textContent = (pattern === 'four' ? '名字四连 · ' : '喊名字 · ') + person.name;
+  input.oninput = preview;
+  preview();
+  $('shout-form').onsubmit = e => {
+    e.preventDefault();
+    $('shout-dialog').close();
+    insertNameCall(pattern, row, member, sung, input.value.trim());
+  };
+  $('shout-dialog').showModal();
+  input.select();
+}
+
+function insertNameCall(pattern, row, member, sung, shout) {
   // Once: from where the line is sung to, which the lyrics may only estimate; a row runs on to the next line.
   const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
   const position = pattern === 'once' ? (line ? line.end : row.end) : row.start;
   // The line's start keeps the call on the line asked for (lib/namecall.js afterLine).
-  const result = position < duration() ? N.place(chart(), { member, pattern, position, lineStart: row.start, grid: state.grid, spans: spans() }) : { index: null, reason: 'room' };
+  const result = position < duration() ? N.place(chart(), { member, pattern, position, lineStart: row.start, lineEnd: row.end, grid: state.grid, spans: spans(), shout }) : { index: null, reason: 'room' };
   if (result.index === null) {
     status(result.reason === 'long' ? '这位成员的名字太长，放不进一条 Call（上限 60 字）。可以加一条 Call 自己写。'
       : result.reason === 'full' ? '这份应援已经有 2000 条，不能再加了。' : '这里放不下：不在歌曲范围内。', true);
@@ -1488,11 +1518,13 @@ function nameCall(pattern, row) {
   const name = chart().members.find(item => item.id === member).name;
   const who = sung ? `按这一句标的演唱成员（${name}）` : `这一句没有标演唱，用了${state.member === member ? '当前成员' : '第一位成员'}（${name}）`;
   // Sung lines that follow one another without a rest leave no room after the line: the call goes over its end.
-  const from = playbackTime(event.start), to = playbackTime(event.end);
-  const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，先按 ${Math.round(to - from)} 秒放，请调整结束时间。`)
+  const to = playbackTime(event.end);
+  const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，暂放到 ${formatTime(to)}，可逐词跟拍。`)
     : result.fit === 'tail' ? '后面没有空档，放在了这一句的结尾，请按实际调整时间。' : '';
   status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true);
   changed();
+  $('issues-bar').open = false;
+  showTab('selected', { focus: true });
 }
 
 /** 句后 Call: one second after the line, or over its end when the next line follows at once, so it stays on this line. */
@@ -1514,7 +1546,7 @@ function rowActions(row) {
     act('句后 Call', () => afterLineCall(row)),
     act('喊名字', () => nameCall('once', row)),
     act('名字 4 連', () => nameCall('four', row)),
-    act('加提示', () => placeAt('note', start, start + 1)),
+    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
   ];
   return [
     act('插入 MIX…', () => {
@@ -1525,7 +1557,7 @@ function rowActions(row) {
       status('已定位到这段空位：在“MIX”栏点一条插入。', true);
     }),
     act('加 Call', () => placeAt('call', start, start + 1)),
-    act('加提示', () => placeAt('note', start, start + 1)),
+    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
   ];
 }
 

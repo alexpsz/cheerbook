@@ -373,6 +373,18 @@
   </div>
 </dialog>
 
+<dialog id="shout-dialog" aria-labelledby="shout-title">
+  <form class="dialog-body" id="shout-form">
+    <h2 id="shout-title">喊名字</h2>
+    <label class="ed-field block"><span>现场喊名</span><input id="shout-name" required autocomplete="off" spellcheck="false"></label>
+    <output id="shout-preview" for="shout-name" aria-live="polite"></output>
+    <div class="dialog-row end">
+      <button type="button" data-close>取消</button>
+      <button type="submit" class="primary">加入这一句</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="rename-dialog" aria-labelledby="rename-title">
   <form class="dialog-body" id="rename-form" novalidate>
     <h2 id="rename-title">给成员改名</h2>

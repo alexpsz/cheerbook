@@ -338,3 +338,15 @@ test('four never starts in the line before the one asked for', () => {
   // Without a grid it starts at the line.
   assert.equal(inserted(chart(), { ...four, position: 9.9, lineStart: 9.9, spans: lines }).event.start, 9.9);
 });
+
+test('a four-call without a grid stays within the lyric row and the song', () => {
+  const opts = { ...four, position: 9, lineStart: 9, lineEnd: 15, spans: [{ start: 9 }, { start: 12 }] };
+  assert.equal(inserted(chart(), opts).event.end, 12);
+  assert.equal(inserted(chart(), { ...opts, spans: [] }).event.end, 15);
+  assert.equal(place(chart(), { ...opts, lineEnd: 9.01 }).index, null);
+  assert.equal(inserted(chart(), { ...opts, lineEnd: 9 }).event.end, 12);
+  assert.equal(inserted(chart(), { ...opts, position: 1.11, lineStart: 1.11, lineEnd: 1.16 }).event.end, 1.16);
+  const last = chart();
+  last.song.duration = 11;
+  assert.equal(inserted(last, opts).event.end, 11);
+});

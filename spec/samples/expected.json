@@ -4,6 +4,31 @@
   "description": "Expected result of reading each sample as a shared file (README §7). \"errors\" and \"warnings\" compare as unordered sets of {code, path, detail}; \"schema\" says whether cheer.schema.json alone accepts the file (null: not JSON); \"eventStarts\" are the starts of the loaded events, known kinds only, in reading order; \"sharing\" is shareable or localOnly.",
   "samples": [
     {
+      "file": "valid/fan-edition-references.cheer.json",
+      "description": "A fan edition with an optional video reference is shareable.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [],
+      "schema": true
+    },
+    {
+      "file": "invalid/reference-fields.cheer.json",
+      "description": "References use the same URL and calendar date checks as sources.",
+      "valid": false,
+      "errors": [
+        {
+          "code": "url",
+          "path": "credits.references[0].url"
+        },
+        {
+          "code": "retrievedDate",
+          "path": "credits.references[0].retrieved"
+        }
+      ],
+      "schema": false
+    },
+    {
       "file": "valid/minimal.cheer.json",
       "description": "Only the required fields; no events.",
       "valid": true,

@@ -210,6 +210,7 @@
       "properties": {
         "authors": { "description": "A shared file names at least one author.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/author" } },
         "sources": { "type": ["array", "null"], "items": { "$ref": "#/$defs/source" } },
+        "references": { "type": ["array", "null"], "items": { "$ref": "#/$defs/source" } },
         "permission": { "enum": ["original", "open-license", "consented", "public-only", "official", "unknown"] },
         "license": { "type": ["string", "null"] },
         "note": { "type": ["string", "null"], "maxLength": 200 }

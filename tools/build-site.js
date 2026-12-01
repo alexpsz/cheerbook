@@ -17,8 +17,7 @@ const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
-const PERMISSIONS = { original: '自己听写', 'open-license': '开放许可', consented: '作者同意转载' };
-const MIX_PERMISSIONS = { ...PERMISSIONS, original: '自己创作' };
+const PERMISSIONS = { original: '个人版本', 'open-license': '开放许可', consented: '作者同意转载' };
 const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -59,7 +58,7 @@ ${body}
 </div></main>
 <footer class="site"><div class="wrap">
 <p>CheerBook 是社区维护的应援时间轴库，不隶属于任何偶像组合、事务所或音乐平台；文件不含歌词。</p>
-<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（自己听写的默认 CC BY 4.0）。<a href="/privacy/">隐私说明</a> · <a href="${REPO}/blob/main/docs/takedown.md">下架请求</a> · <a href="${REPO}">源代码</a> · <a href="${LIVEGLOW}">映场 Liveglow</a></p>
+<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。<a href="/privacy/">隐私说明</a> · <a href="${REPO}/blob/main/docs/takedown.md">下架请求</a> · <a href="${REPO}">源代码</a> · <a href="${LIVEGLOW}">映场 Liveglow</a></p>
 </div></footer>
 </body>
 </html>
@@ -77,6 +76,18 @@ function videoMark(entry) {
 function licenseLabel(entry) {
   if (entry.license) return LICENSE_NAMES[entry.license] || entry.license;
   return '按原作者同意的条件（见投稿说明）';
+}
+
+function referenceLinks(items) {
+  if (!Array.isArray(items)) return '';
+  const links = [];
+  for (const reference of items) {
+    if (reference.url) {
+      const label = reference.title || reference.url;
+      links.push(`<a href="${escapeHTML(reference.url)}" rel="noreferrer">${userText(label)}</a>`);
+    } else if (reference.title) links.push(userText(reference.title));
+  }
+  return links.length ? `<span class="meta">参考资料：${links.join('、')}</span>` : '';
 }
 
 // Groups follow the folders, which already fold case and spacing (lib/library.js), so "BiSH"
@@ -99,7 +110,7 @@ ${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${use
 ${[...artist.songs.values()].map(song => {
     const search = plainUserText([artist.name, song.title, ...song.files.flatMap(entry => entry.authors)].join(' '));
     return `<li class="song card" data-search="${escapeHTML(search)}"><h4>${userText(song.title)}</h4><ul class="files">
-${song.files.map(entry => `<li><span>${userText(entry.authors.join('、'))}</span><span class="meta">${escapeHTML(PERMISSIONS[entry.permission] || entry.permission)} · ${escapeHTML(licenseLabel(entry))} · ${entry.events} 处标记 · 时长 ${clock(entry.song.duration)}${videoMark(entry)}${entry.note ? ` · 说明：${userText(entry.note)}` : ''}</span><span class="actions"><a href="/editor/?cheer=${encodeURIComponent(href(entry.path))}">在网页中播放</a><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></span></li>`).join('\n')}
+${song.files.map(entry => `<li><span>${userText(entry.authors.join('、'))}</span><span class="meta">${escapeHTML(PERMISSIONS[entry.permission] || entry.permission)} · ${escapeHTML(licenseLabel(entry))} · ${entry.events} 处标记 · 时长 ${clock(entry.song.duration)}${videoMark(entry)}${entry.note ? ` · 说明：${userText(entry.note)}` : ''}</span>${referenceLinks(entry.references)}<span class="actions"><a href="/editor/?cheer=${encodeURIComponent(href(entry.path))}">在网页中播放</a><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></span></li>`).join('\n')}
 </ul></li>`;
   }).join('\n')}
 </ul></div>`).join('\n')}`;
@@ -121,7 +132,7 @@ ${browse}
 <div class="grid">
 <div class="card"><h3>在网页上</h3><ol class="steps"><li>打开<a href="/editor/">制作应援</a>，选择本地音频；没有音频就填上时长或在线查歌词。</li><li>加载歌词，按住成员按钮或数字键边听边点，或从通用 MIX 一点插入。</li><li>保存到本机，或直接投稿到 CheerBook。</li></ol></div>
 <div class="card"><h3>在映场中</h3><ol class="steps"><li>点应援文件旁的“在映场中打开”，在支持社区应援的版本中预览并确认导入。</li><li>使用较早版本时，可以下载文件，在<a href="${LIVEGLOW}">映场</a>“正在播放”侧栏的“应援”标签点“导入…”。</li><li>播放到匹配的录音时，MIX 与 call 会跟着歌词出现。</li></ol></div>
-<div class="card"><h3>投稿</h3><p>只收自己听写打轴、或有开放许可 / 原作者同意的时间轴，不能有歌词原文。在<a href="/editor/">制作页</a>选择免账号投稿，送出后可凭链接查看进度。也可以按<a href="${REPO}/blob/main/CONTRIBUTING.md">投稿指南</a>自行在 GitHub 提交。</p></div>
+<div class="card"><h3>投稿</h3><p>可以发布自己整理的应援版本，参考视频可选填。文件只收录应援内容，不含歌曲唱词。在<a href="/editor/">制作页</a>选择免账号投稿，送出后可凭链接查看进度。也可以按<a href="${REPO}/blob/main/CONTRIBUTING.md">投稿指南</a>自行在 GitHub 提交。</p></div>
 <div class="card"><h3>MIX</h3><p><a href="/mix/">MIX 页</a>收录通用 MIX 与各位艺人的专属 MIX。你可以<a href="/editor/mix/?type=proposal">提议通用 MIX</a>，审核后并入内置库；也可以<a href="/editor/mix/?type=artist">投稿艺人专属 MIX</a>，制作这位艺人的歌时就能一点插入。</p></div>
 <div class="card"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
 </div>
@@ -148,7 +159,8 @@ ${artist.items.map(record => {
     const file = record.path.split('/').map(encodeURIComponent).join('/');
     return `<li class="song card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${userText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
 <p class="chant">${userText(record.text)}</p>
-<p class="meta">${record.songs ? `只用于：${record.songs.map(userText).join('、')}` : '用于这位艺人的所有歌'} · ${userText(record.authors.join('、'))} · ${escapeHTML(MIX_PERMISSIONS[record.permission] || record.permission)} · ${escapeHTML(licenseLabel(record))}</p>
+<p class="meta">${record.songs ? `只用于：${record.songs.map(userText).join('、')}` : '用于这位艺人的所有歌'} · ${userText(record.authors.join('、'))} · ${escapeHTML(PERMISSIONS[record.permission] || record.permission)} · ${escapeHTML(licenseLabel(record))}</p>
+${referenceLinks(record.references)}
 <p class="actions"><a href="/editor/mix/?mix=${encodeURIComponent(href(record.path))}">在网页中编辑</a><a href="${href(record.path)}" download>下载</a><a href="${REPO}/blob/main/${file}">GitHub</a></p></li>`;
   }).join('\n')}
 </ul></div>`).join('\n')}`;
@@ -171,7 +183,7 @@ ${entry.readingNote ? `<dt>读音</dt><dd>${escapeHTML(entry.readingNote)}</dd>`
 </article>`).join('\n');
   const body = `<div class="hero">
 <h1>MIX</h1>
-<p>通用 MIX 是偶像现场通用的 MIX 与 call，按“${escapeHTML(library.credit)}”署名，以 CC0 公开，只收在多个相互独立的公开来源中核对为通用的口号；映场内置同一份库。艺人专属 MIX 是某个组合或某首歌自己的口号，由社区投稿、按各自的许可公开。<code>{name}</code> 处填入成员名字。</p>
+<p>通用 MIX 是偶像现场通用的 MIX 与 call，按“${escapeHTML(library.credit)}”署名，以 CC0 公开，只收在多个相互独立的公开来源中核对为通用的口号；映场内置同一份库。艺人专属 MIX 用于某个组合或某首歌。每个人都可以投稿自己整理的版本，也可以选填参考链接。<code>{name}</code> 处填入成员名字。</p>
 <p class="cta"><a class="button" href="/editor/mix/?type=proposal">提议通用 MIX</a><a class="button" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a><span class="meta">填写口号与读音后在 GitHub 投稿。通用 MIX 一律人工审核；新增艺人专属 MIX 通过检查后自动收录。</span></p>
 <p class="meta">跳到：<a href="#builtin">通用 MIX（${library.entries.length}）</a> · <a href="#artists">艺人专属 MIX（${mixRecords.length}）</a></p>
 </div>
@@ -396,8 +408,6 @@ function buildSite(root, output) {
     fs.writeFileSync(path.join(output, file), stamped(file) ? stampAssets(content.toString('utf8'), version) : content);
   };
   write(MARKER, 'Generated by tools/build-site.js; the whole folder is replaced on every build.\n');
-  write('index.html', homePage(entries, library, mixRecords));
-  write('mix/index.html', mixPage(library, mixRecords));
   write('404.html', notFoundPage());
   write('privacy/index.html', privacyPage());
   write('editor/index.html', editorPage(read('site/editor/page.html').toString('utf8')));
@@ -411,12 +421,16 @@ function buildSite(root, output) {
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
   write('_headers', HEADERS);
   write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
-  for (const entry of entries) write(entry.path, read(entry.path));
-  const artistMixes = mixRecords.map(record => {
+  const publishFile = record => {
     const bytes = read(record.path);
     write(record.path, bytes);
-    return { path: record.path, ...JSON.parse(bytes.toString('utf8')) };
-  });
+    return JSON.parse(bytes.toString('utf8'));
+  };
+  const listedEntries = entries.map(entry => ({ ...entry, references: publishFile(entry).credits?.references }));
+  const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
+  const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references }));
+  write('index.html', homePage(listedEntries, library, mixRecords));
+  write('mix/index.html', mixPage(library, listedMixes));
   write('mix/artists.json', JSON.stringify({
     format: 'cheerbook-artist-mixes', version: 1,
     description: 'Every artist MIX in CheerBook (mix/artists/), each file\'s content plus its path, for the web editor. Generated by tools/build-site.js.',

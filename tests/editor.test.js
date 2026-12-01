@@ -15,7 +15,7 @@ const library = require('../spec/mix-library.json');
 
 const {
   CheerEditor, keyFor, newChart, calibrationReaction, CALIBRATION_INTERVAL, wordTaps, wordTapLeadIn, wordTapPrompt,
-  serialize, validateChart, shareOutcome, shareNote, shareOrigin, prepareForSharing, sharingOf,
+  serialize, validateChart, shareOutcome, shareNote, shareOrigin, prepareForSharing, saveShareCredits, sharingOf,
   eventTitle, legibleColor, contrastOnBlack, bandItems, secondsUntilChange, accessibilityLabel, bandAnnouncements,
 } = editorModule;
 
@@ -345,6 +345,51 @@ test('the share choice derives the permission', () => {
   assert.deepEqual(shareOrigin(unsure.credits), { kind: 'referenced', link, consented: false });
   // The chart given is left alone.
   assert.deepEqual(licensed.credits.authors, [{ name: 'A' }]);
+});
+
+test('a personal edition keeps its full credits, canonicalizes a BV number and reopens from the local file', () => {
+  const base = tappedChart();
+  const authors = [{ name: '甲', url: 'https://example.com/a' }, { name: '乙' }];
+  const reference = { kind: 'video', title: '合成现场', url: 'https://example.com/concert', retrieved: '2026-10-18' };
+  base.credits = { authors, sources: [reference], permission: 'public-only' };
+  const editor = new CheerEditor(base);
+  const bv = 'BV1abc123DEF';
+  const canonical = 'https://www.bilibili.com/video/' + bv + '/';
+  const prepare = links => prepareForSharing(editor.chart, '替换作者', { kind: 'selfMade', referenceLinks: links });
+  assert.equal(saveShareCredits(editor, prepare([reference.url, bv, canonical])), true);
+  const reopened = new CheerEditor(cheer.parse(new TextEncoder().encode(serialize(editor.chart))).chart);
+  assert.deepEqual(shareOrigin(reopened.chart.credits), { kind: 'selfMade' });
+  assert.deepEqual(reopened.chart.credits.authors, authors);
+  assert.deepEqual(reopened.chart.credits.references, [reference, { kind: 'other', url: canonical }]);
+  assert.deepEqual(reopened.chart.events, base.events);
+  const before = editor.chart;
+  assert.equal(saveShareCredits(editor, prepare(['BV1abc'])), false);
+  assert.strictEqual(editor.chart, before);
+  assert.equal(saveShareCredits(editor, prepare([])), true);
+  assert.equal(editor.chart.credits.references, undefined);
+});
+
+test('draft repost edits retain source details, other authors and existing licence', () => {
+  const chart = tappedChart();
+  const authors = [{ name: '甲' }, { name: '乙', url: 'https://example.com/b' }];
+  const sources = [{ kind: 'official', title: '线下说明' }, { kind: 'video', title: '参考现场', url: 'https://example.com/a' },
+    { kind: 'call-sheet', title: '现场记录', url: 'https://example.com/b' }];
+  chart.credits = { authors, sources, references: [{ kind: 'video', title: '参考资料' }], permission: 'open-license', license: 'CC-BY-4.0' };
+  const editor = new CheerEditor(chart);
+  assert.deepEqual(prepareForSharing(editor.chart, '甲、乙', shareOrigin(chart.credits)).credits, chart.credits);
+  const corrected = prepareForSharing(editor.chart, '甲、乙', { kind: 'referenced', link: 'https://example.com/fixed', consented: true });
+  assert.deepEqual(corrected.credits.sources[0], { ...sources[1], url: 'https://example.com/fixed' });
+  const revised = prepareForSharing(editor.chart, '甲、乙', { kind: 'referenced', link: sources[2].url, consented: true });
+  assert.equal(saveShareCredits(editor, revised), true);
+  assert.equal(editor.chart.credits.permission, 'open-license');
+  assert.equal(editor.chart.credits.license, chart.credits.license);
+  assert.deepEqual(editor.chart.credits.authors, authors);
+  assert.deepEqual(editor.chart.credits.sources, [sources[2], sources[0]]);
+  assert.deepEqual(editor.chart.credits.references, chart.credits.references);
+  const published = new CheerEditor({ ...chart, submittedBy: { name: '投稿者' } });
+  assert.deepEqual(prepareForSharing(published.chart, '甲', { kind: 'selfMade', referenceLinks: [] }), published.chart);
+  assert.equal(saveShareCredits(published, revised), false);
+  assert.deepEqual(published.chart.credits, chart.credits);
 });
 
 test('the share step takes lyricIssues from lib/lyrics.js unless given one', () => {

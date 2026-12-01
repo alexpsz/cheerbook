@@ -442,13 +442,10 @@
     </section>
     <p id="share-video-result" class="meta" role="status"></p>
     <label class="ed-field"><span>作者名（可以用昵称）</span><input id="share-author" maxlength="64" autocomplete="nickname"></label>
-    <fieldset class="ed-choice">
-      <legend>这份应援是</legend>
-      <label><input type="radio" name="origin" value="self" checked> 自己做的</label>
-      <label><input type="radio" name="origin" value="referenced"> 参考了别人的版本</label>
-    </fieldset>
+    <label class="ed-field block" id="share-citations-row"><span>参考链接（选填，每行一个）</span><textarea id="share-citations" rows="2"></textarea></label>
+    <label class="check"><input id="share-repost" type="checkbox"> 转载他人的整份应援谱</label>
     <div id="share-referenced" hidden>
-      <label class="ed-field block"><span>参考的链接</span><input id="share-link" type="url" placeholder="https://"></label>
+      <label class="ed-field block"><span>原谱链接</span><input id="share-link" type="url" placeholder="https://"></label>
       <fieldset class="ed-choice">
         <legend>原作者同意转载吗？</legend>
         <label><input type="radio" name="consent" value="yes"> 是</label>
@@ -464,7 +461,6 @@
     <div id="share-videos" hidden>
       <p>随文件公开的附带视频（他人打开时可手动加载对照）：</p>
       <ul id="share-videos-list" class="file-videos"></ul>
-      <p class="meta">附带视频仅供播放对照，不算“参考了别人的版本”。</p>
     </div>
     <p id="share-unheard" class="meta" hidden><span id="share-unheard-text">这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。</span> <button type="button" id="share-note-fill">填入制作说明</button></p>
     <label class="ed-field block"><span>制作说明（选填，最多 200 字）</span><textarea id="share-note" rows="2" maxlength="200"></textarea></label>

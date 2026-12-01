@@ -122,6 +122,9 @@ test('valid accountless submission uses scoped, signed App token and receives an
   const { handle } = await worker;
   const u = upstream();
   const data = input();
+  const withReference = chart();
+  withReference.credits.references = [{ kind: 'video', url: 'https://example.com/reference' }];
+  data.chart = JSON.stringify(withReference);
   for (let i = 0; i < 2; i++) {
     const r = await handle(request(data), env(), u.fetcher);
     assert.deepEqual(u.state.errors, []);
@@ -132,6 +135,7 @@ test('valid accountless submission uses scoped, signed App token and receives an
   assert.equal(u.state.pr.draft, false);
   assert.match(u.state.pr.body, /https:\/\/example.com\/profile/);
   assert.deepEqual(u.state.content.credits.authors, [{ name: '时间轴作者' }]);
+  assert.deepEqual(u.state.content.credits.references, withReference.credits.references);
   assert.deepEqual(u.state.content.submittedBy, { name: '投稿昵称', url: data.contact });
   assert.ok(!u.state.calls.some(c => c.startsWith('lrclib.net')));
 });
@@ -157,6 +161,7 @@ test('invalid file, hidden lyric field, unrecognized fields, oversize, unsafe pa
     [{ chart: valid.chart.replace('"version":1', '"version":1,"version":1') }, 422],
     [{ chart: JSON.stringify({ ...c, other: { lines: ['synthetic'] } }) }, 422],
     [{ chart: JSON.stringify({ ...c, fileFromEditor: 'private' }) }, 422],
+    [{ chart: JSON.stringify({ ...c, credits: { ...c.credits, references: [{ kind: 'video', localNote: 'private' }] } }) }, 422],
     [{ chart: ' '.repeat(512 * 1024 + 1) }, 413],
     [{ rightsConfirmed: false }, 422], [{ nickname: 'a'.repeat(65) }, 422],
     [{ contact: 'https://example.com/' + 'a'.repeat(301) }, 422], [{ contact: 'test@example.com' }, 422],

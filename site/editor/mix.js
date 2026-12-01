@@ -15,7 +15,7 @@ const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.
 // The groups problems are shown next to (`data-group` in mix.html); a problem's field names one.
 const GROUP_TITLES = {
   artist: '艺人', songs: '指定歌曲', name: '名称', kind: '种类', text: '口号', readings: '逐词读音', romaji: '整句罗马音', id: '编号',
-  bars: '小节数', positions: '常见位置', note: '说明', readingNote: '读音说明', sources: '核对来源', retrieved: '读取日期', credits: '署名与来源',
+  bars: '小节数', positions: '常见位置', note: '说明', readingNote: '读音说明', sources: '核对来源', retrieved: '读取日期', credits: '发布信息',
 };
 const GROUPS = Object.keys(GROUP_TITLES);
 
@@ -51,7 +51,7 @@ const env = {
 
 const COMMON = ['id', 'idEdited', 'name', 'kind', 'text', 'romaji', 'barsMin', 'barsMax', 'positions', 'note', 'readingNote', 'words', 'readings', 'readingsOn'];
 const PROPOSAL_ONLY = ['sources', 'retrieved'];
-const ARTIST_ONLY = ['artist', 'songs', 'authors', 'permission', 'license', 'creditSources', 'creditNote'];
+const ARTIST_ONLY = ['artist', 'songs', 'authors', 'permission', 'license', 'creditSources', 'creditReferences', 'creditNote'];
 
 /** The form's fields from a file's content (either format); a value of the wrong type reads as empty. */
 function fromValue(value) {
@@ -77,6 +77,7 @@ function fromValue(value) {
     permission: X.SHAREABLE.includes(credits.permission) ? credits.permission : '',
     license: P.LICENSES.includes(credits.license) ? credits.license : '',
     creditSources: Array.isArray(credits.sources) ? credits.sources.filter(isObject).map(source => ({ ...source })) : [],
+    creditReferences: Array.isArray(credits.references) ? credits.references.filter(isObject).map(source => ({ ...source })) : [],
     creditNote: str(credits.note),
     editPath: null,
   };
@@ -92,7 +93,7 @@ function normalize(s) {
 }
 
 /** An empty form of `type`, from lib/mixes.js's templates; both readings columns start on. */
-function blankState(type = 'proposal', artist = '') {
+function blankState(type = 'artist', artist = '') {
   const proposal = fromValue(X.newProposal());
   const artistMix = fromValue(X.newArtistMix(artist));
   return normalize({
@@ -131,6 +132,7 @@ function fromDraft(saved) {
   if (X.SHAREABLE.includes(f.permission) || f.permission === '') s.permission = f.permission;
   if (P.LICENSES.includes(f.license) || f.license === '') s.license = f.license;
   if (Array.isArray(f.creditSources)) s.creditSources = f.creditSources.filter(isObject).map(source => ({ ...source }));
+  if (Array.isArray(f.creditReferences)) s.creditReferences = f.creditReferences.filter(isObject).map(source => ({ ...source }));
   if (isString(f.editPath) && f.editPath.startsWith(X.ARTISTS_DIR + '/') && f.editPath.endsWith(X.SUFFIX)) s.editPath = f.editPath;
   return normalize(s);
 }
@@ -141,7 +143,7 @@ function hasContent(s) {
   return [s.name, s.text, s.romaji, s.note, s.readingNote, s.creditNote].some(item => !blank(item)) ||
     (s.idEdited && !blank(s.id)) || any(s.readings.kana) || any(s.readings.romaji) || any(s.sources) || any(s.songs) ||
     s.authors.some(author => !blank(author.name) || !blank(author.url)) ||
-    s.creditSources.some(source => !blank(source.url) || !blank(source.title));
+    s.creditSources.some(hasSourceContent) || s.creditReferences.some(hasSourceContent);
 }
 
 const readingsOn = s => (s.type === 'proposal' ? { kana: true, romaji: true } : s.readingsOn);
@@ -181,8 +183,10 @@ function buildCredits(s) {
   if (s.permission === 'original') {
     if (s.license && s.license !== P.DEFAULT_LICENSE) credits.license = s.license;
   } else if (s.license) credits.license = s.license;
-  const sources = s.creditSources.filter(hasSourceContent).filter(source => s.permission !== 'original' || source.kind === 'self').map(cleanSource);
+  const sources = s.creditSources.map(cleanSource);
   if (sources.length) credits.sources = sources;
+  const references = s.creditReferences.filter(source => source.kind || hasSourceContent(source)).map(source => cleanSource({ ...source, kind: source.kind || 'other' }));
+  if (references.length) credits.references = references;
   if (!blank(s.creditNote)) credits.note = clean(s.creditNote);
   return credits;
 }
@@ -287,6 +291,18 @@ function renderSources(focus = null) {
   focusRow('mf-sources', focus, 'mf-add-source');
 }
 
+function renderReferences(focus = null) {
+  const list = clear($('mf-references'));
+  state.creditReferences.forEach((source, i) => {
+    list.append(h('li', { class: 'mf-line mf-author' },
+      listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': `参考链接 ${i + 1}` } }),
+      listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: '标题（选填）', 'aria-label': `参考资料 ${i + 1} 的标题` } }),
+      h('button', { type: 'button', 'aria-label': `删除参考资料 ${i + 1}`, onclick: () => removeRow('creditReferences', i) }, '删除')));
+  });
+  $('mf-add-reference').disabled = state.creditReferences.length >= X.SOURCE_LIMIT;
+  focusRow('mf-references', focus, 'mf-add-reference');
+}
+
 function renderAuthors(focus = null) {
   const list = clear($('mf-authors'));
   state.authors.forEach((author, i) => {
@@ -307,10 +323,11 @@ function focusRow(listID, index, fallback) {
   (row ? row.querySelector('input') : $(fallback)).focus();
 }
 
-const RENDER_LIST = { songs: renderSongs, sources: renderSources, authors: renderAuthors };
+const RENDER_LIST = { songs: renderSongs, sources: renderSources, authors: renderAuthors, creditReferences: renderReferences };
 
 function addRow(list) {
-  state[list].push(list === 'authors' ? { name: '', url: '' } : '');
+  const newRows = { authors: { name: '', url: '' }, creditReferences: { title: '', url: '' } };
+  state[list].push(newRows[list] ?? '');
   RENDER_LIST[list](state[list].length - 1);
   schedule();
 }
@@ -359,7 +376,7 @@ function renderCredits() {
   const extra = $('mf-extra-sources');
   extra.hidden = others === 0;
   extra.textContent = original
-    ? `选“自己创作”时不写别人的来源：已有的 ${others} 个来源不会写进文件。`
+    ? `文件包含 ${others} 个转载来源。请核对发布方式。`
     : `导入的文件里另有 ${others} 个来源，会原样保留。`;
 }
 
@@ -411,6 +428,8 @@ function fillForm() {
   renderSongs();
   renderSources();
   renderAuthors();
+  renderReferences();
+  $('mf-publishing-options').open = state.permission !== 'original';
   renderCredits();
   renderReadings();
   renderEditing();
@@ -480,6 +499,7 @@ function invalidControls(name, list, group) {
       if (fields.has('credits.permission')) out.push(...form.querySelectorAll('input[name="mf-permission"]'));
       if (fields.has('credits.license')) out.push($('mf-license'));
       if (fields.has('credits.sources')) out.push($('mf-source-link'));
+      if (fields.has('credits.references')) out.push(...$('mf-references').querySelectorAll('input'));
       if (fields.has('credits.note')) out.push($('mf-credit-note'));
       return out.length ? out : controls;
     }
@@ -660,7 +680,7 @@ function onEdit(event) {
     }
   } else if (t.dataset.list) {
     const i = Number(t.dataset.index);
-    if (t.dataset.list === 'authors') state.authors[i] = { ...state.authors[i], [t.dataset.part]: t.value };
+    if (t.dataset.part) state[t.dataset.list][i] = { ...state[t.dataset.list][i], [t.dataset.part]: t.value };
     else state[t.dataset.list][i] = t.value;
   } else if (t.dataset.row !== undefined && t.dataset.column) {
     state.readings[t.dataset.column][Number(t.dataset.row)] = t.value;
@@ -673,6 +693,11 @@ function onEdit(event) {
     state.readingsOn = { ...state.readingsOn, [t.id === 'mf-use-kana' ? 'kana' : 'romaji']: t.checked };
     renderReadings();
   } else if (t.name === 'mf-permission') {
+    if (t.value === 'original' && state.permission !== 'original') {
+      state.creditReferences.push(...state.creditSources.filter(source => source.kind !== 'self'));
+      state.creditSources = state.creditSources.filter(source => source.kind === 'self');
+      renderReferences();
+    }
     state.permission = t.value;
     renderCredits();
   } else if (t.id === 'mf-license') {
@@ -680,7 +705,7 @@ function onEdit(event) {
   } else if (t.id === 'mf-source-link') {
     const index = linkIndex(state);
     if (index >= 0) state.creditSources[index] = { ...state.creditSources[index], url: t.value };
-    else state.creditSources.push({ kind: 'other', url: t.value });
+    else if (!blank(t.value)) state.creditSources.push({ kind: 'other', url: t.value });
   } else if (t.id === 'mf-credit-note') {
     state.creditNote = t.value;
   } else return;
@@ -850,6 +875,7 @@ function wire() {
   for (const radio of document.querySelectorAll('input[name="mf-type"]')) radio.addEventListener('change', () => { if (radio.checked) setType(radio.value); });
   $('mf-add-song').addEventListener('click', () => addRow('songs'));
   $('mf-add-source').addEventListener('click', () => addRow('sources'));
+  $('mf-add-reference').addEventListener('click', () => addRow('creditReferences'));
   $('mf-add-author').addEventListener('click', () => addRow('authors'));
   $('mf-import').addEventListener('click', () => $('mf-import-file').click());
   $('mf-import-file').addEventListener('change', event => {
@@ -904,7 +930,7 @@ async function start() {
   const artist = artistParam !== null ? clean(artistParam) : '';
   let message = '';
   if (mixParam !== null || !draft || !hasContent(draft)) {
-    state = mixParam === null || !draft ? blankState(type || (mixParam !== null ? 'artist' : draft ? draft.type : 'proposal'), artist) : draft;
+    state = mixParam === null || !draft ? blankState(type || (mixParam !== null ? 'artist' : draft?.type || 'artist'), artist) : draft;
     if (mixParam === null && draft && !artist && !blank(draft.artist)) state.artist = draft.artist;
   } else if (artist && cheer.normalizedName(artist) !== cheer.normalizedName(draft.artist)) {
     const current = draft.type === 'artist' && !blank(draft.artist) ? `“${clean(draft.artist)}”的专属 MIX` : '一条通用 MIX 提议';

@@ -1037,7 +1037,7 @@ function sizeVideo() {
   // Wrap controls before allocating height. In watch mode the controls keep this compact width
   // even as the video grows, so assigning the rest to lyrics cannot wrap the controls again.
   bar.style.width = wide && !panel.hidden ? (watching && hasPlayer ? minLeft : column) + 'px' : '';
-  const timing = panel.hidden ? 0 : bar.offsetHeight + (hasPlayer ? px(panel, 'rowGap') : 0);
+  const timing = panel.hidden || bar.hidden ? 0 : bar.offsetHeight + (hasPlayer ? px(panel, 'rowGap') : 0);
   const split = $('vsplitter');
   const splitHeight = px(split, 'height') + px(split, 'marginTop') + px(split, 'marginBottom');
   const between = watching || panel.hidden ? 0 : px(left, 'rowGap') * (hasPlayer ? 2 : 1) + (hasPlayer ? splitHeight : 0);
@@ -1069,7 +1069,7 @@ function sizeVideo() {
   } else {
     const gap = px(root, 'rowGap');
     const minLines = 6 * rem;
-    const atPageWidth = bar.offsetHeight + px(panel, 'rowGap') + px(panel, 'paddingBottom');
+    const atPageWidth = (bar.hidden ? 0 : bar.offsetHeight + px(panel, 'rowGap')) + px(panel, 'paddingBottom');
     const available = room - atPageWidth - (watching ? minLines + gap : 0);
     const height = watching ? available : Math.min(window.innerHeight * 0.35, available);
     videoWidth = Math.min(width, cap, Math.max(minPlayer, height * 16 / 9));
@@ -2757,7 +2757,7 @@ function saveLocal() {
   download(fileName(chart().song), saved.text);
   markExported();
   if (saved.errors.length) { status(`已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：${saved.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return; }
-  status(`已保存到本机下载文件夹。这份文件可以在映场里“导入…”。${unheard() ? (state.watched ? '这份应援是对着视频做的，可以在“分享 / 投稿”的制作说明里写明版本或场次。' : '这份应援还没有对着音频校对过，可以在“分享 / 投稿”里填写制作说明。') : ''}`, true);
+  status('本地已保存', true);
 }
 
 // CheerEditor replaces its immutable chart on edits. A completed copy is usable only while
@@ -2820,11 +2820,17 @@ async function openDraftInLiveglow() {
   }
 }
 
+let shareInitialCredits = null;
+let shareEditsPending = false;
+const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
+
 function shareChoice() {
-  const origin = document.querySelector('input[name="origin"]:checked').value;
+  if (!$('share-repost').checked) {
+    const referenceLinks = $('share-citations').value.split(/\r?\n/).map(link => link.trim()).filter(Boolean);
+    return { kind: 'selfMade', referenceLinks };
+  }
   const consent = document.querySelector('input[name="consent"]:checked').value;
   const link = $('share-link').value.trim();
-  if (origin === 'self') return { kind: 'selfMade' };
   return { kind: 'referenced', link: link || undefined, consented: consent === 'yes' };
 }
 
@@ -2848,32 +2854,28 @@ function renderShare() {
     : '这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。';
   const choice = shareChoice();
   $('share-referenced').hidden = choice.kind !== 'referenced';
+  $('share-citations-row').hidden = choice.kind === 'referenced';
   const author = $('share-author').value.trim();
-  const original = chart().credits;
-  const published = !!chart().submittedBy;
-  const prepared = published ? chart() : E.prepareForSharing(chart(), author, choice);
-  // A submitter can publish a credited work. Carry all its existing authors, links and sources.
-  if (!published) {
-    if (original.authors.length) prepared.credits.authors = original.authors;
-    if (choice.kind === 'referenced') {
-      const missing = (original.sources || []).filter(source => source.kind !== 'self' && source.url !== choice.link);
-      prepared.credits.sources.push(...missing);
-    } else if (original.permission === 'original') {
-      prepared.credits.sources = original.sources;
-    }
-  }
+  const published = publishedShare();
+  const current = chart();
+  // Use the original author/source records while editing. A temporary radio selection must
+  // not discard a licence, title or co-author before the maker finishes the form.
+  const credits = { ...(shareInitialCredits || current.credits), note: current.credits.note };
+  if (choice.kind === 'referenced') credits.references = current.credits.references;
+  const basis = { ...current, credits };
+  const prepared = published ? current : E.prepareForSharing(basis, author, choice);
   const outcome = E.shareOutcome(prepared, lyricTexts(), $('share-confirm').checked);
   $('share-confirm-row').hidden = outcome.kind !== 'unchecked' && !$('share-confirm').checked;
   let message = '', mode = null;
   if (outcome.kind === 'blocked') message = '还不能分享：' + outcome.issues.slice(0, 3).map(M.issueMessage).join(' ');
   else if (outcome.kind === 'unchecked') message = '没有加载带时间的歌词，无法核对文件里有没有歌词原文。确认没有后勾选上面的选项。';
-  else if (outcome.kind === 'noteOnly') { message = '参考了别人的版本、又不确定原作者是否同意时，只能分享来源说明（作者和链接），不能分享时间轴。'; mode = 'note'; }
+  else if (outcome.kind === 'noteOnly') { message = '转载他人的成谱需要开放许可或原作者同意。目前可以分享来源说明。'; mode = 'note'; }
   else if (outcome.kind === 'file') {
     mode = 'file';
     message = published ? '分享会保留原文件的全部作者、来源和使用条件。'
       : choice.kind === 'referenced'
       ? '可以分享：会保留你和原作者的署名与链接。投稿时请在 Pull Request 里附上原作者同意的说明。'
-      : '可以分享：自己听写的应援投稿到 CheerBook 默认以 CC BY 4.0 授权。';
+      : prepared.credits.license ? `可以投稿。这份谱以 ${prepared.credits.license} 分享。` : '可以投稿。你的版本默认以 CC BY 4.0 分享。';
   }
   if ($('share-outcome').textContent !== message) $('share-outcome').textContent = message;
   $('share-dialog').classList.toggle('source-note-only', mode === 'note');
@@ -2884,6 +2886,16 @@ function renderShare() {
   $('share-github').disabled = mode !== 'file';
   $('share-submit').textContent = editing ? '免账号提交修改…' : '免账号投稿…';
   return { prepared, outcome, mode, author, editing };
+}
+
+function storeShareEdits() {
+  if (!shareEditsPending || publishedShare()) return true;
+  const before = chart();
+  const { prepared } = renderShare();
+  if (!E.saveShareCredits(state.ed, prepared)) return false;
+  shareEditsPending = false;
+  if (before !== chart()) changed({ panel: false });
+  return true;
 }
 
 async function submitShareOnGitHub() {
@@ -3570,23 +3582,37 @@ function wire() {
     $('share-video-result').textContent = '';
     $('share-confirm').checked = false;
     const credits = chart().credits;
+    shareInitialCredits = credits;
+    shareEditsPending = false;
     const source = E.shareOrigin(credits);
     const author = $('share-author');
     author.value = credits.authors.map(entry => entry.name).join('、');
-    author.readOnly = credits.authors.length > 0;
-    const published = !!chart().submittedBy;
-    for (const field of document.querySelectorAll('#share-dialog input[name="origin"], #share-dialog input[name="consent"], #share-link')) {
+    author.readOnly = publishedShare() || credits.authors.length > 0;
+    const published = publishedShare();
+    for (const field of document.querySelectorAll('#share-repost, #share-citations, #share-dialog input[name="consent"], #share-link')) {
       field.disabled = published;
     }
-    document.querySelector(`input[name="origin"][value="${source.kind === 'selfMade' ? 'self' : 'referenced'}"]`).checked = true;
+    $('share-note').readOnly = published;
+    $('share-note-fill').disabled = published;
+    $('share-repost').checked = source.kind !== 'selfMade';
+    const citations = [...(credits.references || []), ...(credits.sources || []).filter(s => s.kind !== 'self')];
+    $('share-citations').value = [...new Set(citations.map(s => s.url).filter(Boolean))].join('\n');
     $('share-link').value = source.link || '';
     $('share-note').value = credits.note || '';
     document.querySelector(`input[name="consent"][value="${source.consented ? 'yes' : 'unsure'}"]`).checked = true;
     renderShare();
     $('share-dialog').showModal();
   });
-  for (const input of document.querySelectorAll('#share-dialog input')) input.addEventListener('input', renderShare);
+  for (const input of document.querySelectorAll('#share-dialog input, #share-citations')) {
+    const editsCredits = input.matches('#share-author, #share-repost, #share-citations, #share-link, [name="consent"]');
+    input.addEventListener('input', () => {
+      if (editsCredits) shareEditsPending = true;
+      renderShare();
+    });
+    if (editsCredits) input.addEventListener('change', storeShareEdits);
+  }
   const setNote = text => {
+    if (publishedShare()) return;
     state.ed.edit(draft => {
       if (text.trim()) draft.credits.note = text;
       else delete draft.credits.note;
@@ -3610,9 +3636,14 @@ function wire() {
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
     const { mode, author } = renderShare();
-    if (mode === 'file') submission.open(chart().credits.authors.length ? '' : author);
+    if (mode === 'file') submission.open(shareInitialCredits?.authors.length ? '' : author);
   });
-  $('share-dialog').addEventListener('close', submission.close);
+  $('share-dialog').addEventListener('close', () => {
+    if (!storeShareEdits()) status('参考链接尚未保存。请填写完整网址或 BV 号后再关闭，之前保存的资料仍在草稿中。', true);
+    shareInitialCredits = null;
+    shareEditsPending = false;
+    submission.close();
+  });
   window.addEventListener('beforeunload', event => {
     if (saveDraft.pending()) saveDraft.flush();
     // The draft (with any typed tempo) stays in this browser; leaving asks only about edits not yet saved to a file.
@@ -3831,6 +3862,10 @@ function syncTiming() {
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('video-timing').hidden = !open;
   const toggle = $('timing-toggle');
+  const timingBar = $('timing-bar');
+  const nextControl = watching ? $('more-button') : $('video-timing');
+  if (toggle.nextElementSibling !== nextControl) nextControl.before(toggle);
+  timingBar.hidden = watching && !open;
   toggle.hidden = !hasFrame;
   toggle.setAttribute('aria-expanded', String(open));
   const start = songStartOf(video);
@@ -3852,13 +3887,15 @@ function wireTiming() {
     syncTiming();
     sizeVideo();
   });
-  $('timing-bar').addEventListener('keydown', event => {
+  function foldOnEscape(event) {
     if (event.key !== 'Escape' || toggle.hidden || $('video-timing').hidden) return;
     event.preventDefault();
     event.stopPropagation();
     toggle.click();
     toggle.focus();
-  });
+  }
+  $('timing-bar').addEventListener('keydown', foldOnEscape);
+  toggle.addEventListener('keydown', foldOnEscape);
 }
 
 function wireModeSwitch() {

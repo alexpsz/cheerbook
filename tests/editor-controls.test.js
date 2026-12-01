@@ -16,7 +16,7 @@ function editor({ width = 1280, height = 720, rem = 16 } = {}) {
     const node = new EventTarget();
     const attributes = new Map([...tag[0].matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
     Object.assign(node, {
-      id: tag[1], dataset: {}, style: new Map(), hidden: /\shidden\b/.test(tag[0]),
+      id: tag[1], before(other) { other.nextElementSibling = this; }, dataset: {}, style: new Map(), hidden: /\shidden\b/.test(tag[0]),
       tabIndex: Number(attributes.get('tabindex') || 0),
       setAttribute: (k, v) => attributes.set(k, v), getAttribute: k => attributes.get(k),
       click: () => node.dispatchEvent(new Event('click')), focus: () => { document.activeElement = node; },
@@ -45,7 +45,7 @@ function editor({ width = 1280, height = 720, rem = 16 } = {}) {
   const top = width <= 640 ? 134 : 45 + 8 + 18 * 1.7 + 14;
   work.previousElementSibling = { getClientRects: () => [1], getBoundingClientRect: () => ({ bottom: top }) };
   Object.defineProperty(get('timing-bar'), 'offsetHeight', {
-    get: () => get('video-timing').hidden ? 34 : root.dataset.mode === 'watch' ? 80 : 42,
+    get: () => get('timing-bar').hidden ? 0 : get('video-timing').hidden ? 34 : root.dataset.mode === 'watch' ? 80 : 42,
   });
 
   const panel = get('video-panel');
@@ -179,6 +179,8 @@ test('timing disclosure tracks the signed start and mode preference, Escape fold
   assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   assert.equal(get('timing-caption').textContent, '收起');
   get('mode-watch').click();
+  assert.equal(toggle.nextElementSibling, get('more-button'));
+  assert.equal(get('timing-bar').hidden, true);
   assert.equal(bar.hidden, true);
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(get('timing-caption').textContent, '对时 0:02.0');
@@ -228,7 +230,7 @@ test('six viewports reserve chrome, readable lyrics and panel space in both mode
         assert.ok(w >= 356 && w <= (watch ? 1152 : 960) && h >= 200);
         assert.ok(lyrics >= 384);
         const compactEdit = !watch && bench && height <= 864;
-        const chrome = top + (compactEdit ? 12 : 24) + dock.offsetHeight + 10 + 8 + get('timing-bar').offsetHeight;
+        const chrome = top + (compactEdit ? 12 : 24) + dock.offsetHeight + 10 + (get('timing-bar').hidden ? 0 : 8 + get('timing-bar').offsetHeight);
         const alongside = compactEdit && width >= 1152 && height <= 736;
         const content = height - chrome - h - (alongside ? 10 + 2 + 8 : compactEdit ? 10 + 36 + 28 + 3 + 8 : 18 + 44 + 36 + 3 + 28);
         if (bench && !watch) {
@@ -244,12 +246,11 @@ test('six viewports reserve chrome, readable lyrics and panel space in both mode
           console.log([width, height, mode, open, Math.round(w), Math.round(h), Math.round(lyrics), !watch && bench ? Math.round(content) : ''].join(' '));
       }
       assert.equal(sizes[0], sizes[2]);
-      // Rounded frame widths from a real Chrome run with the same video and dock.
-      if (mode === 'watch') {
-        if (width === 1280) assert.equal(Math.round(sizes[0]), 749);
-        if (width === 1512) assert.equal(Math.round(sizes[0]), 939);
-        if (width === 1920) assert.equal(Math.round(sizes[1]), 1112);
+      if (mode === 'watch' && (width === 1280 || width === 1512)) {
+        assert.ok(sizes[0] > sizes[1], 'the folded toolbar gives its space back to the video');
+        assert.equal(get('timing-bar').offsetHeight, 0);
       }
+      if (mode === 'watch' && width === 1920) assert.equal(Math.round(sizes[1]), 1112);
     }
   }
 });

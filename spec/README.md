@@ -109,11 +109,12 @@
 | --- | --- | --- | --- |
 | `authors` | 数组 | 是 | 每项 `{ "name": 字符串, "url"?: 字符串 }`；`name` 非空、最多 64 字；`url` 见下。**分享出去的文件至少一位作者**（只存在本机的副本可以为空，见 §6） |
 | `sources` | 数组 | 否 | 每项 `{ "kind", "title"?, "url"?, "retrieved"? }`；`kind` 为 `self`（自己听写打轴）、`call-sheet`（粉丝 call 表）、`video`（视频）、`official`（官方应援法）、`other`；`title` 最多 120 字；`retrieved` 为日历上存在的日期 `YYYY-MM-DD` |
+| `references` | 数组 | 否 | 制作者可列出参考视频、现场记录等，格式与 `sources` 相同。参考资料不参与 §9 的分享判断。转载他人已制作的时间轴仍按 §9 填写 `sources` 和 `permission` |
 | `permission` | 字符串 | 是 | 授权状态，§9 |
 | `license` | 字符串 | 视情况 | `permission` 为 `open-license` 时必填且非空，如 `CC-BY-4.0` |
 | `note` | 字符串 | 否 | 说明，最多 200 字 |
 
-链接（`authors[].url`、`sources[].url`）必须以 `http://` 或 `https://` 开头（大小写不限），并能解析为 URL（§14 第 4 条）。
+链接（`authors[].url`、`sources[].url`、`references[].url`）必须以 `http://` 或 `https://` 开头（大小写不限），并能解析为 URL（§14 第 4 条）。
 
 ### 3.6 `videos[]`：对好时的视频
 
@@ -129,7 +130,7 @@
 
 - **`start` 的含义**：视频播到 `start` 秒时，歌曲（`song` 描述的那份录音）正好在 0 秒。用这个视频播放时，`应援时间 = 视频位置 − start + 文件 offset + 用户偏移`（§8）。`start` 为负表示视频从歌曲中途开始（或录音开头比视频多出一段）。视频位置小于 `start` 时**还没进歌**：播放端不显示放在 0 秒的应援，倒计时照常走，不把这段时间当成歌曲的 0 秒。`start` 只在用这个视频播放时生效；文件的 `offset` 对所有播放方式都生效。
 - **只能对一个起点**：视频与录音须是同一版本（同样的速度、没有剪辑）。现场版、短版、中间插了剧情的视频对不上一个起点，不写进这份文件。
-- **与 `credits.sources` 里的 `video` 是两回事**：来源里的 `video` 说的是“这份时间轴是照着别人的视频整理的”，会让 `original` 的文件只在本机使用（§9）；`videos` 说的是“播放时可以对照这个视频”，**不影响能否分享**。自己听写打轴、来源只有 `self`、另外附上对时视频的文件可以分享。
+- `videos` 用于跟随播放。自己记录的时间轴可在 `credits.references` 中列出参考过的视频；转载他人时间轴时在 `credits.sources` 中列出原谱来源（§9）。
 - **同一个视频只写一条**：`platform` 与 `id` 相同（`bilibili` 另须 `page` 相同，缺省按 1）的两条指向同一个视频，后一条是错误 `duplicateVideo`。
 - **不认识的平台**：`platform` 不是 `youtube`、`bilibili` 的条目被**跳过**，并给出警告 `unknownPlatform`；文件照常读取。被跳过的条目只检查字段类型（`platform`、`id` 为字符串，`page`、`start` 为数字，`kind` 为字符串），不检查编号、分 P、起点与种类，但计入 4 条上限，也在问题编号中占位。这为以后在第 1 版里增加平台留出余地（§11）。
 - **连接平台的时机**：读取方不得因为文件里有 `videos` 就去连接视频平台（取封面、标题或时长都不行）；只有使用者明确要求加载某个视频时才连接。
@@ -212,7 +213,7 @@
 4. `format` 不是 `"liveglow-cheer"`（含缺失）→ `wrongFormat`。
 5. `version` 缺失、不是数字、是布尔或不是整数 → `malformed`；是其他整数 → `unsupportedVersion`。
 6. 扫描整个文件：任何层级的对象里有歌词键（§10）→ 每个一条 `lyricField`；嵌套超过 8 层 → `tooDeep`（顶层对象为第 0 层，每进入一层对象或数组加一）。
-7. 按 §3 检查结构与类型：缺必填字段、类型不对、枚举值不在列表中（`permission`、`sources[].kind`）→ `malformed`（只报第一个）。`videos[].platform` 与 `videos[].kind` 在这一步只检查是字符串。
+7. 按 §3 检查结构与类型：缺必填字段、类型不对、枚举值不在列表中（`permission`、`sources[].kind`、`references[].kind`）→ `malformed`（只报第一个）。`videos[].platform` 与 `videos[].kind` 在这一步只检查是字符串。
 8. 跳过不认识种类的事件（§4.4，警告）与不认识平台的视频（§3.6，警告）。
 9. 按 §3–§5 检查其余规则，列出全部错误与警告。有任何错误即拒绝。
 10. 读取成功：丢弃对不上的读音，事件排序，`isrc` 归一化。
@@ -265,8 +266,8 @@
 | `authorMissing` | | `credits.authors` | 分享的文件没有作者 |
 | `authorName` | | `credits.authors[i].name` | 空或超过 64 字 |
 | `url` | | `…url` | 不以 http:// / https:// 开头，或不能解析为 URL |
-| `retrievedDate` | | `credits.sources[i].retrieved` | 不是真实日期 `YYYY-MM-DD` |
-| `sourceTitle` | | `credits.sources[i].title` | 超过 120 字 |
+| `retrievedDate` | | `credits.sources[i].retrieved` 或 `credits.references[i].retrieved` | 不是真实日期 `YYYY-MM-DD` |
+| `sourceTitle` | | `credits.sources[i].title` 或 `credits.references[i].title` | 超过 120 字 |
 | `licenseRequired` | | `credits.license` | `open-license` 却没写许可名称 |
 | `note` | | `credits.note` | 超过 200 字 |
 | `tooManyVideos` | | `videos` | 视频超过 4 条（含不认识的平台） |
@@ -303,14 +304,14 @@
 
 | `permission` | 含义 | 能否分享 |
 | --- | --- | --- |
-| `original` | 制作者自己的作品（自己听写打轴） | 可以；但 `sources` 里有 `self` 以外的来源时给警告并只在本机使用 |
+| `original` | 制作者自己记录、校准的版本，可附参考资料 | 可以；但 `sources` 里有 `self` 以外的来源时给警告并只在本机使用 |
 | `open-license` | 来源有明确的开放许可（`license` 写明） | 可以，保留署名 |
 | `consented` | 原作者或官方同意转载 | 可以，保留署名 |
-| `public-only` | 只是公开可见（含从视频整理的时间轴） | 只在本机使用 |
+| `public-only` | 转载的原谱仅公开可见 | 只在本机使用 |
 | `official` | 官方应援法，未明确允许转载 | 只在本机使用 |
 | `unknown` | 未标明 | 只在本机使用 |
 
-“只在本机使用”的文件仍然是有效文件，可以读取和使用；播放端只是不把它当作可分享的文件导出。`videos`（§3.6）不影响能否分享。
+“只在本机使用”的文件仍然是有效文件，可以读取和使用；播放端只是不把它当作可分享的文件导出。`references`（§3.5）和 `videos`（§3.6）不影响能否分享。
 
 ## 10. 不含歌词原文
 
@@ -393,6 +394,6 @@
 4. **链接与 ISRC**：链接以 `http://` 或 `https://`（大小写不限）开头且能解析为 URL 即可（§3.5）；ISRC 只接受 ASCII 字母数字，去掉连字符与空白后把 ASCII 字母转大写，剩下任何非 ASCII 字符即无效（§3.2）。样例：`valid/link-forms`、`invalid/link-unparseable`、`invalid/link-bad-port`、`valid/isrc-spaced`、`invalid/isrc-non-ascii`。
 5. **重复键与 BOM**：写文件不得有重复键；读到重复键即无效（`duplicateKey`）。JSON 解析器通常不报重复键（`JSON.parse` 取最后一个），读取方须在解析前另行检测：键按转义还原后的码位比较，报文件中第一个重复。读取前去掉开头的 UTF-8 BOM。样例：`invalid/duplicate-key-root`、`invalid/duplicate-key-escaped`、`valid/bom-prefixed`。
 6. **事件编号与上限**：问题里的 `events[i]` 一律按文件中的原始顺序编号，被跳过的未知种类也占位；2000 条上限计入全部事件。样例：`invalid/unknown-kind-then-error`、`invalid/too-many-events-with-unknown`。
-7. **重新保存保留未知字段**：读取方重新保存或导出一个读进来的文件时，原样保留它不认识的内容：顶层与每个已知对象（`song`、成员、事件、`readings`、`credits`、作者、来源、`submittedBy`、视频）里的未知键，不认识种类的事件（§4.4），以及不认识平台的视频（§3.6）。“原样”指值不变：键的顺序、缩进与数字写法可以按写出方的规则重排（映场按键名排序，`1.0` 写成 `1`），超出双精度的数字可能失去精度；未知键的值是 `null` 时照样写出，已知可选字段的 `null` 仍等同不写（§3），写出时省略；写 `[]` 的可选数组与不写相同，写出时也可以省略。歌词键、重复键与嵌套深度的检查照旧，但保留下来的文字没有经过内容层的歌词核对（§10 第 2 条），所以**分享给别人的文件**（导出分享、投稿）只写本规格里的字段，不带保留的未知内容；社区投稿服务也只收这些字段。映场照此实现（本机保存保留，分享导出不带）；CheerBook 网页编辑器目前只写它认识的字段（含 `videos`）。不认识种类的事件与起止相同的已知事件之间保持文件中的先后。已知局限：同一对象里两个只差 Unicode 规范等价写法的未知键（如预组合的“é”与“e”加 U+0301），按 §6 第 3 步是两个不同的键，但映场重新保存后只剩其中一个；这只影响未知字段，样例不收这种情况。样例：`valid/unknown-fields-saved`（映场读入再保存逐字节不变）。
+7. **重新保存保留未知字段**：读取方重新保存或导出一个读进来的文件时，原样保留它不认识的内容：顶层与每个已知对象（`song`、成员、事件、`readings`、`credits`、作者、来源、参考资料、`submittedBy`、视频）里的未知键，不认识种类的事件（§4.4），以及不认识平台的视频（§3.6）。“原样”指值不变：键的顺序、缩进与数字写法可以按写出方的规则重排（映场按键名排序，`1.0` 写成 `1`），超出双精度的数字可能失去精度；未知键的值是 `null` 时照样写出，已知可选字段的 `null` 仍等同不写（§3），写出时省略；写 `[]` 的可选数组与不写相同，写出时也可以省略。歌词键、重复键与嵌套深度的检查照旧，但保留下来的文字没有经过内容层的歌词核对（§10 第 2 条），所以**分享给别人的文件**（导出分享、投稿）只写本规格里的字段，不带保留的未知内容；社区投稿服务也只收这些字段。映场照此实现（本机保存保留，分享导出不带）；CheerBook 网页编辑器目前只写它认识的字段（含 `videos`）。不认识种类的事件与起止相同的已知事件之间保持文件中的先后。已知局限：同一对象里两个只差 Unicode 规范等价写法的未知键（如预组合的“é”与“e”加 U+0301），按 §6 第 3 步是两个不同的键，但映场重新保存后只剩其中一个；这只影响未知字段，样例不收这种情况。样例：`valid/unknown-fields-saved`（映场读入再保存逐字节不变）。
 
 仍需注意的一点：“能解析为 URL”由各平台的 URL 解析器判断（映场为 Foundation `URL(string:)`，网页为 WHATWG `new URL()`），两者对极少数畸形链接（如只有 `https://`、主机名中带反斜杠）结论不同；样例只收两者一致的情况。

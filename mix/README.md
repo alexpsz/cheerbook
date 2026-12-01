@@ -54,7 +54,7 @@
 
 ## 艺人专属 MIX
 
-某个组合或某首歌自己的口号。只收自己创作、有明确开放许可或原作者同意转载的；只是公开可见的不收。
+某个组合或某首歌的专属口号。每个人都可以发布自己整理、打轴的版本，也可以选填现场或视频参考。直接转载他人已完成的 MIX 时，请填写其开放许可或转载同意。
 
 ```json
 {
@@ -81,7 +81,7 @@
 | `songs` | 可选：只用于这些歌（1–50 个歌名）；不写表示用于这位艺人的所有歌 |
 | `id`、`name`、`kind`、`text`、`bars`、`positions`、`note` | 同上；`id` 与文件名相同 |
 | `romaji`、`readings` | 可选；写了就要与口号的词数对得上（可以只写 `kana` 或只写 `romaji`） |
-| `credits` | 与应援文件相同（`spec/README.md` §3.5）：`authors` 1–16 位；`permission` 只能是 `original`、`open-license`、`consented`；自己创作的不写 `license` 时按 CC BY 4.0，也可选 CC0-1.0 或 CC-BY-SA-4.0；开放许可要写明 `license`；原作者同意的请在 Pull Request 里附上同意的说明 |
+| `credits` | 与应援文件相同（`spec/README.md` §3.5）：`authors` 1–16 位；`permission` 只能是 `original`、`open-license`、`consented`；个人版本可选填 `credits.references`（与 `credits.sources` 相同的对象数组，最多 10 项），默认按 CC BY 4.0，也可选 CC0-1.0 或 CC-BY-SA-4.0；开放许可要写明 `license`；原作者同意的请在 Pull Request 里附上同意的说明 |
 
 编辑器插入专属 MIX 时，把口号、读音和名称（`name`）写进应援文件，映场和其他播放器不认识这份 MIX 文件也能照常显示。
 

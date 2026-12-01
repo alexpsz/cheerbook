@@ -20,6 +20,7 @@ test('places are named in words', () => {
   assert.equal(issueMessage({ code: 'memberName', path: 'members[0].name' }), '第 1 位成员：请填写成员名字（最多 32 个字）。');
   assert.equal(issueMessage({ code: 'url', path: 'credits.authors[1].url' }), '第 2 位作者的链接：链接需要以 http:// 或 https:// 开头，并且是有效的网址。');
   assert.equal(issuePlace({ code: 'authorName', path: 'credits.authors[0].name' }), null);
+  assert.equal(issuePlace({ code: 'url', path: 'credits.references[1].url' }), '第 2 个参考资料');
   assert.equal(issueMessage({ code: 'textTooLong', path: 'events[0].text', detail: 60 }), '第 1 条应援：文字太长了，最多 60 个字。');
   assert.equal(issueMessage({ code: 'songTitle', path: 'song.title' }), '缺少歌名。');
   assert.equal(isWarning({ code: 'readings' }), true);

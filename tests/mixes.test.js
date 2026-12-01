@@ -114,6 +114,20 @@ test('an artist MIX is credited and licensed like a cheer file', () => {
   assert.equal(mixes.licenseOf({ permission: 'consented' }), null);
 });
 
+test('a fan edition can cite a video without changing its sharing permission', () => {
+  const chart = artistMix();
+  const video = { url: 'https://example.org/video', retrieved: '2026-11-25', title: '现场参考', kind: 'video' };
+  chart.credits.references = [video];
+  assert.deepEqual(mixes.artistMixProblems(chart), []);
+  const restored = mixes.readFile(new TextEncoder().encode(mixes.serializeArtistMix(chart))).value;
+  assert.deepEqual(restored.credits, chart.credits);
+  chart.credits.references = [{ kind: 'video', url: 'javascript:void(0)' }];
+  assert.deepEqual(fields(mixes.artistMixProblems(chart)), ['credits.references']);
+  chart.credits.references = [video];
+  chart.credits.permission = 'open-license';
+  assert.deepEqual(fields(mixes.artistMixProblems(chart)), ['credits.license']);
+});
+
 test('files are read strictly: no byte order mark, no repeated keys, not too large', () => {
   const bytes = text => new TextEncoder().encode(text);
   assert.ok(mixes.readFile(bytes(JSON.stringify(artistMix()))).value);

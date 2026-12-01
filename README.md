@@ -56,10 +56,10 @@ CheerBook 与 [映场 Liveglow](https://github.com/alexpsz/liveglow)（Apple 芯
 
 - 新增应援及艺人专属 MIX 检查通过可自动合并。改动已有文件和所有通用 MIX 均需人工合并。
 
-- 只收**自己听写打轴**的文件，或来源有明确开放许可、原作者同意转载的文件；从别人的 call 表或视频整理的时间轴不收。
+- 每个人都可以发布自己制作的版本。同一首歌可以有多个版本，现场喊法、成员名 call 和参考视频都可以帮你打轴；参考链接选填。直接转载他人做好的文件时，写明开放许可或原作者的同意。
 - 文件里**不能有歌词原文**；跟唱的那一句用“跟唱”（`echo`）标记。
 - 可以在[网页编辑器](https://cheerbook.kozueginko.com/editor/)里做好后直接投稿，也可以用映场制作。
-- 自己听写的投稿默认以 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) 授权，也可以选 CC0 或 CC BY-SA 4.0；转载的文件按来源的许可或原作者同意的条件。
+- 个人版本默认以 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) 授权，也可以选 CC0 或 CC BY-SA 4.0；转载的文件按来源的许可或原作者同意的条件。
 
 ## 下架
 
@@ -102,7 +102,7 @@ npm run site      # 生成网站到 _site/
 | 代码（`lib/`、`tools/`、`tests/` 等） | [GPL-3.0-only](./LICENSE) |
 | 格式说明、Schema 与样例（`spec/`） | [CC0 1.0](./spec/LICENSE) |
 | 内置 MIX 库（`spec/mix-library.json`） | CC0 1.0，署名“应援圈传统” |
-| 社区投稿（`cheers/`、`mix/artists/`） | 每个文件自己的许可：自己听写的默认 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，转载的按来源许可或原作者同意的条件；见 `index.json` 中的 `license` |
+| 社区投稿（`cheers/`、`mix/artists/`） | 每个文件自己的许可：个人版本默认 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，转载的按来源许可或原作者同意的条件；见 `index.json` 中的 `license` |
 
 署名要求：使用 CC BY / CC BY-SA 授权的文件时，请保留文件中的作者署名。
 

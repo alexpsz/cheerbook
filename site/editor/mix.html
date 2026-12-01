@@ -1,4 +1,4 @@
-<div class="editor mixform" id="mixform" data-type="proposal">
+<div class="editor mixform" id="mixform" data-type="artist">
 <noscript><p class="card">这个页面需要开启 JavaScript。</p></noscript>
 
 <div class="mf-head">
@@ -11,14 +11,14 @@
   <fieldset class="mf-types">
     <legend>要做哪一种</legend>
     <div class="mf-type">
-      <input type="radio" name="mf-type" id="mf-type-proposal" value="proposal" checked aria-describedby="mf-type-proposal-hint">
-      <label for="mf-type-proposal">提议通用 MIX</label>
-      <p class="meta" id="mf-type-proposal-hint">维护者审核合并后进入内置库，编辑器的插入与推荐都会用到，映场下个版本同步。只收偶像圈通用、不属于某个组合的口号，并附至少两个能看到它的公开网页。</p>
+      <input type="radio" name="mf-type" id="mf-type-artist" value="artist" checked aria-describedby="mf-type-artist-hint">
+      <label for="mf-type-artist">投稿艺人专属 MIX</label>
+      <p class="meta" id="mf-type-artist-hint">只在编辑这位艺人（或指定歌曲）的应援时出现。可以发布自己整理的喊法和编排。</p>
     </div>
     <div class="mf-type">
-      <input type="radio" name="mf-type" id="mf-type-artist" value="artist" aria-describedby="mf-type-artist-hint">
-      <label for="mf-type-artist">投稿艺人专属 MIX</label>
-      <p class="meta" id="mf-type-artist-hint">只在编辑这位艺人（或指定歌曲）的应援时出现。只收自己创作、有开放许可或原作者同意转载的 MIX。</p>
+      <input type="radio" name="mf-type" id="mf-type-proposal" value="proposal" aria-describedby="mf-type-proposal-hint">
+      <label for="mf-type-proposal">提议通用 MIX</label>
+      <p class="meta" id="mf-type-proposal-hint">维护者审核合并后进入内置库，编辑器的插入与推荐都会用到，映场下个版本同步。只收偶像圈通用、不属于某个组合的口号，并附至少两个能看到它的公开网页。</p>
     </div>
   </fieldset>
   <div class="mf-tools">
@@ -158,34 +158,41 @@
   </section>
 
   <section class="card mf-section" data-only="artist" aria-labelledby="mf-credits-title">
-    <h2 id="mf-credits-title">署名与来源</h2>
+    <h2 id="mf-credits-title">发布信息</h2>
     <div class="mf-group mf-credits" data-group="credits">
       <fieldset class="mf-fieldset">
         <legend>作者</legend>
-        <p class="mf-hint" id="mf-authors-hint">可以用昵称；链接可选（个人主页或社交账号）。</p>
+        <p class="mf-hint" id="mf-authors-hint">可以使用昵称。个人版本默认以 CC BY 4.0 分享。</p>
         <ul class="mf-rows" id="mf-authors"></ul>
         <div><button type="button" id="mf-add-author">添加作者</button></div>
       </fieldset>
       <fieldset class="mf-fieldset">
-        <legend>这条 MIX 是</legend>
-        <div class="mf-choices mf-permissions">
-          <label><input type="radio" name="mf-permission" value="original" aria-describedby="mf-permission-hint"> 自己创作</label>
-          <label><input type="radio" name="mf-permission" value="open-license" aria-describedby="mf-permission-hint"> 有开放许可</label>
-          <label><input type="radio" name="mf-permission" value="consented" aria-describedby="mf-permission-hint"> 原作者同意转载</label>
-        </div>
-        <p class="mf-hint" id="mf-permission-hint">只是在网上见过的口号不收。</p>
+        <legend>参考资料（选填）</legend>
+        <ul class="mf-rows" id="mf-references"></ul>
+        <div><button type="button" id="mf-add-reference">添加参考链接</button></div>
       </fieldset>
-      <div class="mf-pair">
-        <label for="mf-license" id="mf-license-label">许可</label>
-        <select id="mf-license" aria-describedby="mf-license-hint"></select>
-        <p class="mf-hint" id="mf-license-hint"></p>
-      </div>
-      <div class="mf-pair" id="mf-source-row">
-        <label for="mf-source-link">来源链接</label>
-        <input id="mf-source-link" type="url" inputmode="url" placeholder="https://" aria-describedby="mf-source-hint" spellcheck="false">
-        <p class="mf-hint" id="mf-source-hint"></p>
-      </div>
-      <p class="mf-hint" id="mf-extra-sources" hidden></p>
+      <details id="mf-publishing-options">
+        <summary>转载或调整分享许可</summary>
+        <fieldset class="mf-fieldset">
+          <legend>发布方式</legend>
+          <div class="mf-choices mf-permissions">
+            <label><input type="radio" name="mf-permission" value="original"> 发布我制作的版本</label>
+            <label><input type="radio" name="mf-permission" value="open-license"> 转载有开放许可的成品</label>
+            <label><input type="radio" name="mf-permission" value="consented"> 经原作者同意转载成品</label>
+          </div>
+        </fieldset>
+        <div class="mf-pair">
+          <label for="mf-license" id="mf-license-label">许可</label>
+          <select id="mf-license" aria-describedby="mf-license-hint"></select>
+          <p class="mf-hint" id="mf-license-hint"></p>
+        </div>
+        <div class="mf-pair" id="mf-source-row">
+          <label for="mf-source-link">来源链接</label>
+          <input id="mf-source-link" type="url" inputmode="url" placeholder="https://" aria-describedby="mf-source-hint" spellcheck="false">
+          <p class="mf-hint" id="mf-source-hint"></p>
+        </div>
+        <p class="mf-hint" id="mf-extra-sources" hidden></p>
+      </details>
       <div class="mf-pair">
         <label for="mf-credit-note">署名说明（可选）</label>
         <input id="mf-credit-note" aria-describedby="mf-credit-note-hint">

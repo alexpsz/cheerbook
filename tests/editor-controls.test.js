@@ -272,6 +272,38 @@ test('paging follows label widths even when twelve shorter names would fit the s
   }
 });
 
+test('sharing distinguishes a local video, a changed start, a full list and an av link', () => {
+  const { get, run, transport } = editor();
+  run(source('dom.js').match(/export function formatTime\(seconds\) \{[\s\S]*?\n\}/)[0].replace('export ', ''));
+  run(`state.ed = {chart:{videos:[]}};
+    state.video = {mode:'youtube', link:VD.parseVideoLink('https://youtu.be/abcdefghijk')};
+    renderFileVideoRow();`);
+  const prompt = get('share-video-prompt'), attach = get('share-video-attach');
+  assert.equal(prompt.hidden, false);
+  assert.equal(get('share-video-detail').textContent, 'YouTube · 歌曲起点在视频 0:02.0');
+  run("state.skippedShareVideos.add($('share-video-prompt').dataset.key); renderFileVideoRow()");
+  assert.equal(prompt.hidden, true);
+  assert.equal(get('video-local-hint').hidden, false);
+  transport.videoOffset = -2;
+  run('renderFileVideoRow()');
+  assert.equal(prompt.hidden, false);
+  assert.equal(get('share-video-detail').textContent, 'YouTube · 视频从歌曲 0:02.0 开始');
+  run("chart().videos = ['12345678901','12345678902','12345678903','12345678904'].map(id => ({platform:'youtube',id,start:0})); renderFileVideoRow()");
+  assert.equal(attach.hidden, true);
+  assert.match(get('share-video-question').textContent, /4 个视频/);
+  run("chart().videos[0] = VD.fileEntry(state.video.link, 0); renderFileVideoRow()");
+  assert.equal(attach.hidden, false);
+  assert.equal(attach.textContent, '更新附带起点');
+  run("chart().videos[0].start = -2; renderFileVideoRow()");
+  assert.equal(prompt.hidden, true);
+  assert.equal(get('video-local-hint').hidden, true);
+  run("state.video = {mode:'bilibili',link:VD.parseVideoLink('https://www.bilibili.com/video/av1234/')}; renderFileVideoRow()");
+  assert.equal(attach.hidden, true);
+  assert.match(get('share-video-question').textContent, /BV 号/);
+  run("state.video = null; renderFileVideoRow()");
+  assert.equal(prompt.hidden, true);
+});
+
 test('narrow player exception, larger text, short windows and bench hysteresis', () => {
   for (const available of [200, 284, 355, 356, 400]) {
     const { get, run, video, root } = editor({ width: available + 16, height: 650, rem: 32 });

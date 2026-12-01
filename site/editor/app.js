@@ -59,6 +59,7 @@ const state = {
   suggestions: null,
   choices: new Map(),
   dismissed: new Set(),
+  skippedShareVideos: new Set(),
   issues: [],
   taps: null,
   // When the last tempo tap came (seconds on the page clock): T counts as tempo tapping only right after one.
@@ -158,6 +159,7 @@ function useChart(next, { compensation, quiet } = {}) {
   state.suggestions = null;
   state.choices.clear();
   state.dismissed.clear();
+  state.skippedShareVideos.clear();
   syncSongFields();
   if (!quiet) changed({ save: false });
   else renderAll();
@@ -759,18 +761,43 @@ function renderFileVideoRow() {
   const video = state.video, start = songStartOf(video);
   const show = start !== null && !!video.link;
   $('video-file-row').hidden = !show;
-  if (!show) return;
+  const hint = $('video-local-hint'), prompt = $('share-video-prompt');
+  if (!show) {
+    hint.hidden = true;
+    prompt.hidden = true;
+    return;
+  }
   const files = fileVideos();
   const written = VD.matchesFile(video.link, start, files);
   const present = files.some(entry => VD.sameVideo(entry, video.link));
   const writable = !!VD.fileEntry(video.link, start);
-  $('video-write').hidden = written;
-  $('video-write').disabled = !writable;
-  $('video-write').textContent = present ? '更新附带起点' : '附带到这份应援';
+  const full = !present && (chart().videos || []).length >= VD.MAX_FILE_VIDEOS;
+  const attach = $('video-write');
+  attach.hidden = written;
+  attach.disabled = !writable || full;
+  attach.textContent = present ? '更新附带起点' : '附带到这份应援';
   $('video-unwrite').hidden = !present;
+  hint.hidden = written;
+  if (written) prompt.hidden = true;
+  else {
+    const limit = `已附带 ${VD.MAX_FILE_VIDEOS} 个视频。要换成当前视频，请先移除一个。`;
+    const unavailable = video.link.aid ? '要附带这个视频，请改贴 BV 号链接。' : '当前起点无法附带，请调整起点。';
+    const blocked = !writable ? unavailable : full ? limit : '';
+    hint.textContent = blocked || (present
+      ? '新起点仅存此浏览器，可在「···」里更新。' : '视频链接仅存此浏览器，可在「···」里附带。');
+    prompt.dataset.key = JSON.stringify([VD.videoWatchURL({ ...video.link, start: null }), Math.round(start * 1000)]);
+    prompt.hidden = state.skippedShareVideos.has(prompt.dataset.key);
+    $('share-video-question').textContent = blocked || (present
+      ? '要更新这份应援里的视频起点吗？' : '要一起分享视频链接和起点吗？');
+    const part = video.link.page > 1 ? ` P${video.link.page}` : '';
+    $('share-video-detail').textContent = platformName(video.link) + part + ' · ' + describeStart(start);
+    $('share-video-attach').textContent = attach.textContent;
+    $('share-video-attach').hidden = attach.disabled;
+    $('share-video-skip').textContent = present ? '暂不更新' : '暂不附带';
+  }
   const bilibili = video.mode === 'bilibili' ? ' Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。' : '';
   $('video-file-state').textContent = (written ? `已附带到这份应援（${describeStart(start)}），分享/投稿时会随文件公开。`
-    : !writable ? 'av 号链接无法附带到应援，请改贴该视频的 BV 号链接。'
+    : !writable || full ? $('video-local-hint').textContent
       : present ? `当前起点（${describeStart(start)}）与这份应援里记的不同，仅存在本机浏览器里。`
         : '目前只存在本机浏览器里；附带后会在分享/投稿时随文件公开。') + (writable ? bilibili : '');
 }
@@ -786,7 +813,9 @@ function writeVideo() {
   changed();
   rememberVideo();
   renderFileVideoRow();
-  status(`${next.replaced ? '已更新附带起点：' : '已附带 '}${platformName(video.link)} 视频（${describeStart(start)}），分享/投稿时会随文件公开，可撤销。`, true);
+  const message = next.replaced ? '已更新附带起点，可撤销。' : '已附带视频链接和起点，可撤销。';
+  if ($('share-dialog').open) $('share-video-result').textContent = message;
+  status(message, true, { brief: true });
 }
 
 /** Removes the file's entry for a video (the loaded one, or one listed when sharing); one step that can be undone. */
@@ -797,14 +826,16 @@ function removeFileVideo(target) {
   changed();
   if (state.video && state.video.link) rememberVideo();
   renderFileVideoRow();
+  if ($('share-dialog').open) $('share-video-result').textContent = '已移除附带视频，可撤销。';
   status('已取消随这份应援附带，可撤销。', true, { brief: true });
 }
 
 /** The share dialog lists the videos that go out with the file, with their kind and a way to remove each. */
 function renderShareVideos() {
   const files = fileVideos();
-  $('share-videos').hidden = !files.length && !(state.video && state.video.link);
-  clear($('share-videos-list')).append(...(files.length ? files.map(entry => {
+  renderFileVideoRow();
+  $('share-videos').hidden = !files.length;
+  clear($('share-videos-list')).append(...files.map(entry => {
     const kind = h('select', { 'aria-label': '视频类型' },
       h('option', { value: '' }, '不标明类型'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
     kind.value = entry.kind || '';
@@ -817,8 +848,8 @@ function renderShareVideos() {
       changed();
     });
     return h('li', {}, h('span', {}, describeFileVideo(entry)), kind,
-      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShareVideos(); } }, '移除'));
-  }) : [h('li', { class: 'meta' }, '暂无。加载视频并对好时后，可点视频旁的“附带到这份应援”。')]));
+      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShare(); } }, '移除'));
+  }));
 }
 
 /** Leaves the audio file for the silent clock ("切回无声"), or clears a file that would not load. */
@@ -2788,6 +2819,7 @@ function renderShare() {
       : '可以分享：自己听写的应援投稿到 CheerBook 默认以 CC BY 4.0 授权。';
   }
   if ($('share-outcome').textContent !== message) $('share-outcome').textContent = message;
+  $('share-dialog').classList.toggle('source-note-only', mode === 'note');
   $('share-download').textContent = mode === 'note' ? '下载来源说明' : '下载分享文件';
   $('share-download').disabled = !mode;
   $('share-submit').disabled = mode !== 'file';
@@ -3247,6 +3279,16 @@ function wire() {
   $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
   $('file-videos-skip').addEventListener('click', () => { state.fileOffer = false; renderVideoOffer(); });
   $('video-write').addEventListener('click', writeVideo);
+  $('share-video-attach').addEventListener('click', () => {
+    writeVideo();
+    renderShare();
+    $('share-author').focus();
+  });
+  $('share-video-skip').addEventListener('click', () => {
+    state.skippedShareVideos.add($('share-video-prompt').dataset.key);
+    $('share-video-prompt').hidden = true;
+    $('share-author').focus();
+  });
   $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
   $('video-close').addEventListener('click', () => closeVideo());
   $('video-change').addEventListener('click', openVideoDialog);
@@ -3467,6 +3509,7 @@ function wire() {
     return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}) };
   });
   $('open-share').addEventListener('click', () => {
+    $('share-video-result').textContent = '';
     $('share-confirm').checked = false;
     const credits = chart().credits;
     const source = E.shareOrigin(credits);

@@ -71,9 +71,23 @@ export function backUpDraft(store, { save, record, draftKey, backupKey }) {
   return value ? store.set(backupKey, value) : false;
 }
 
+/**
+ * Before the draft is replaced (opening a file, a draft from Liveglow, "新建"): a draft
+ * with unsaved changes of any kind (members and their names count, not only cheers) is asked about
+ * first, then backed up; if the backup cannot be written the maker is asked again, without the
+ * promise. A draft with nothing unsaved is replaced as it is and the backup slot is left alone, so
+ * an earlier backup is not overwritten by a file opened and left unchanged. True to go on.
+ */
+export function confirmReplace({ unsaved, action, ask, backUp }) {
+  if (!unsaved) return true;
+  if (!ask(`当前草稿还没有保存到本机，${action}会替换它。会先为它留一份备份。要继续吗？`)) return false;
+  if (backUp()) return true;
+  return ask(`没能为当前草稿留备份（浏览器存储已满或被禁用），${action}后它就找不回来了。仍要继续吗？`);
+}
+
 /** True while the keyboard belongs to a text field, a menu or a dialog rather than the editor. */
 export function typingTarget(target) {
   if (!(target instanceof Element)) return false;
-  if (target.closest('dialog[open]')) return true;
+  if (target.closest('dialog[open], .menu:popover-open, #rate')) return true;
   return target.matches('input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]), textarea, select, [contenteditable="true"]');
 }

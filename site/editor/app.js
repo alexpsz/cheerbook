@@ -5,7 +5,7 @@
 // the browser, except that "在线查找" sends the song's title, artist and length to lrclib.net.
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
-import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup } from '/editor/dom.js';
+import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
 import { parseSignedStart, formatSignedStart, startActions } from '/editor/videostart.js';
@@ -59,6 +59,7 @@ const state = {
   suggestions: null,
   choices: new Map(),
   dismissed: new Set(),
+  skippedShareVideos: new Set(),
   issues: [],
   taps: null,
   // When the last tempo tap came (seconds on the page clock): T counts as tempo tapping only right after one.
@@ -89,6 +90,7 @@ const state = {
   videoOffer: null,
   // The videos the cheer file carries are offered (listed, never loaded by themselves).
   fileOffer: false,
+  offersCollapsed: false,
   // Whether this cheer has been edited against a video that the page follows (YouTube).
   watched: false,
   // 逐词跟拍 in progress: `{ index, words, presses, grid, spans, expectedStart }` (playback times), or null.
@@ -116,12 +118,27 @@ const lyricLines = () => (state.lyrics && state.lyrics.lines.filter(line => Numb
 const lyricTexts = () => (state.lyrics ? state.lyrics.lines.map(line => line.text) : []);
 const spans = () => (lyricLines().length ? S.spans(state.lyrics) : []);
 
-function status(text, flash = false) {
+// A message that only confirms something done, needing nothing from the maker (`brief`), is read out
+// and shown for a few seconds, then fades from the toolbar: a confirmation like "已加载 YouTube 视频"
+// left standing there says nothing. Errors and messages that ask for a step stay until the next one.
+const BRIEF_SHOWN = 4000;
+let statusTimer = 0;
+function status(text, flash = false, { brief = false } = {}) {
   const node = $('status');
+  clearTimeout(statusTimer);
+  node.classList.remove('fading');
   node.textContent = text;
   // It sits in the toolbar's one line, cut short when long: the whole message on hover (and read out).
   node.title = text;
   node.classList.toggle('flash', flash);
+  if (!brief) return;
+  statusTimer = setTimeout(() => {
+    if (node.textContent !== text) return;
+    const clearIt = () => { if (node.textContent === text) { node.textContent = ''; node.title = ''; } node.classList.remove('fading'); };
+    if (reducedMotion()) { clearIt(); return; }
+    node.classList.add('fading');
+    statusTimer = setTimeout(clearIt, 400);
+  }, BRIEF_SHOWN);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -143,6 +160,7 @@ function useChart(next, { compensation, quiet } = {}) {
   state.suggestions = null;
   state.choices.clear();
   state.dismissed.clear();
+  state.skippedShareVideos.clear();
   syncSongFields();
   if (!quiet) changed({ save: false });
   else renderAll();
@@ -181,8 +199,11 @@ function changed({ save = true, panel = true } = {}) {
   if (save) saveDraft();
 }
 
-/** Work that would be lost by replacing the chart: unsaved changes to a chart with cheers. */
-const hasWorkToLose = () => state.dirty && (chart().events.length > 0 || (chart().videos || []).length > 0);
+/**
+ * Work that would be lost by replacing the chart: any unsaved change (members and their names, the
+ * song, cheers), or a tempo tapped or typed on the silent clock, which does not mark the chart changed.
+ */
+const hasWorkToLose = () => !!state.ed && (state.dirty || !!(handMade(state.grid) && !hasAudio()));
 
 /** The backup "新建" and "导入" promise: the editor as it is now, pending edits included (as `confirmReplace`). */
 function backUpDraft() {
@@ -335,6 +356,7 @@ function videoHistory() {
 
 /** After a cheer is opened: the video used with it last time is offered, never loaded by itself. */
 function offerVideo() {
+  state.offersCollapsed = false;
   const key = chartKey();
   const saved = key ? videoHistory()[key] || null : null;
   // What was stored is checked again as if it had just been pasted.
@@ -353,7 +375,9 @@ function offerVideo() {
 }
 
 function renderVideoOffer() {
-  const offer = state.videoOffer;
+  const collapsed = state.offersCollapsed;
+  const offer = !state.video && !collapsed && state.videoOffer;
+  $('video-offer-shortcut').hidden = !!state.video || !collapsed || !(state.videoOffer || (state.fileOffer && fileVideos().length));
   $('video-offer').hidden = !offer;
   if (offer) $('video-offer-text').textContent = `上次用的是一个 ${platformName(offer.link)} 视频。为保护隐私，没有自动加载；点“加载视频”后会连接 ${platformName(offer.link)}。`;
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
@@ -363,7 +387,7 @@ function renderVideoOffer() {
 
 /** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
 function renderFileOffer() {
-  const files = state.fileOffer && !state.video ? fileVideos() : [];
+  const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
   $('file-videos').hidden = !files.length;
   if (!files.length) return;
   $('file-videos-terms').hidden = !files.some(entry => entry.platform === 'youtube');
@@ -374,6 +398,13 @@ function renderFileOffer() {
       h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer' }, `去 ${platformName(link)} 打开`),
       h('button', { type: 'button', onclick: () => loadFileVideo(entry) }, '加载视频'));
   }));
+}
+
+function collapseVideoOffers(collapsed) {
+  state.offersCollapsed = collapsed;
+  renderVideoOffer();
+  const target = collapsed ? $('video-show-options') : state.videoOffer ? $('video-offer-load') : $('file-videos-list').querySelector('button');
+  target?.focus();
 }
 
 function openVideoDialog() {
@@ -413,7 +444,7 @@ function renderVideoDialog() {
   if (!bilibili) $('video-start').value = '';
   else if (!$('video-start').value && found.start) $('video-start').value = formatClock(found.start);
   $('video-recognized').textContent = !text ? ''
-    : ok ? (bilibili ? '已识别：Bilibili 视频（页面读不到播放进度，加载后用“开始 / 微调”手动对时）。' : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
+    : ok ? (bilibili ? '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。' : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
       : found.reason === 'shortLink' ? '这是短链，页面认不出它指向哪个视频。请先在浏览器打开视频，再复制地址栏的完整链接。'
         : '认不出这个链接。目前只支持 YouTube 和 Bilibili 的链接，不支持 b23.tv 这类短链——请先在浏览器打开视频，再复制地址栏的完整链接。其他来源请点下方“改用手动对时”。';
   return ok ? found : null;
@@ -446,6 +477,10 @@ function loadFromDialog() {
  * `start` is where Bilibili's player should open; `offset` and `marked` restore a YouTube start.
  */
 async function loadVideo(link, { start = null, offset = null, marked = false, songStart = null } = {}) {
+  if (root.clientWidth < px($('video-frame'), 'minWidth')) {
+    status('窗口太窄，无法显示播放器。请加宽窗口后再加载。', true);
+    return;
+  }
   closeVideo({ quiet: true });
   state.videoOffer = null;
   state.fileOffer = false;
@@ -466,7 +501,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     syncSource();
     renderVideo();
     const lead = formatTime(-state.video.songStart);
-    const midSong = state.video.songStart < 0 ? `视频从歌曲 ${lead} 开始：开播时直接点“开始”，时间轴会从 ${lead} 起算。` : '在视频里播放，歌一响就点“开始”。';
+    const midSong = state.video.songStart < 0 ? `视频从歌曲 ${lead} 开始：开播时直接点底部播放键，时间轴会从 ${lead} 起算。` : '在视频里播放，歌一响就点底部播放键。';
     status(transport.ready ? `已加载 Bilibili 视频。${midSong}` : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true);
     return;
   }
@@ -503,8 +538,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点“设为起点”。`
-        : '已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点“设为起点”。', true);
+      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“设为起点”。`
+        : `已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“设为起点”。`, true, { brief: !!video.marked });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -543,16 +578,24 @@ function startExternal() {
   closeVideo({ quiet: true });
   if (hasAudio()) dropAudio({ quiet: true });
   state.video = { mode: 'external', link: null, phase: 'standby', nudge: 0 };
+  renderVideoOffer();
   restAtStart();
   syncSource();
   renderVideo();
-  status(transport.ready ? '在别处播放这首歌，歌一响就点“开始”。' : '先在上方填写歌曲时长，才能对时。', true);
+  status(transport.ready ? '在别处播放这首歌，歌一响就点底部播放键。' : '先在上方填写歌曲时长，才能对时。', true);
 }
 
-function closeVideo({ quiet = false } = {}) {
+function currentVideoOffer(video) {
+  if (!video.link) return null;
+  const timing = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked } : video.again;
+  return { ...timing, link: video.link, start: video.start, songStart: video.songStart };
+}
+
+function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   const video = state.video;
   if (!video) return;
-  cancelWordTap(null);
+  const offer = quiet ? null : currentVideoOffer(video);
+  if (!keepWordTap) cancelWordTap(null);
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
@@ -562,7 +605,14 @@ function closeVideo({ quiet = false } = {}) {
   syncSource();
   renderVideo();
   frame(true);
-  if (!quiet) status('已关闭。现在是无声计时：页面自己计时，没有声音。', true);
+  if (!quiet) {
+    state.videoOffer = offer;
+    state.fileOffer = (!offer || video.mode === 'failed') && fileVideos().length > 0;
+    state.offersCollapsed = false;
+    renderVideoOffer();
+    status(offer ? '已关闭视频，当前使用无声计时。' : '已结束手动对时。', true, { brief: true });
+    ($('video-offer').hidden ? $('more-button') : $('video-offer-load')).focus();
+  }
 }
 
 function manualStart() {
@@ -611,7 +661,7 @@ function markStart() {
   const lag = transport.paused ? 0 : state.ed.compensation;
   // A press is only good to a tenth of a second; a start typed or taken from the file keeps its milliseconds.
   setStart(Math.round((transport.videoPosition() - lag) * 10) / 10);
-  status(`起点已设为${startWords(transport.videoOffset)}${lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : ''}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true);
+  status(`起点已设为${startWords(transport.videoOffset)}${lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : ''}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true, { brief: true });
 }
 /** The song's 0 s in the video (negative: the video begins after it); every change goes through here. */
 function setStart(seconds) {
@@ -677,7 +727,7 @@ function markEnd() {
   if (conflict) { status(`没有改时长：${conflict}`, true); return; }
   updateSong({ duration: seconds }, 'song:duration');
   const from = transport.videoOffset;
-  status(`已将歌曲时长设为 ${formatClock(seconds)}（视频 ${formatTime(from)}–${formatTime(from + seconds)}）。`, true);
+  status(`已将歌曲时长设为 ${formatClock(seconds)}（视频 ${formatTime(from)}–${formatTime(from + seconds)}）。`, true, { brief: true });
 }
 
 const VIDEO_FAILURES = {
@@ -701,12 +751,11 @@ function renderVideo() {
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
-  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : '关闭';
-  $('video-close').setAttribute('aria-label', video.mode === 'external' ? '结束手动对时' : '关闭视频');
+  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : video.mode === 'failed' ? '返回视频选择' : '关闭视频';
   $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
     : video.loading ? '正在连接 YouTube…'
       : youtube ? 'YouTube 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。'
-        : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点“开始”' : '歌一响，就点“开始”'}`
+        : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点底部播放键' : '歌一响，就点底部播放键'}`
           : transport.paused ? '已暂停' : '正在跟着计时。对不上时用“提前 / 推后 0.1 秒”。';
   // Only what asks for a step (connecting, a failure, "点开始") stays on screen; the rest is still
   // read out (the element keeps aria-live) but no longer sits beside the player.
@@ -724,12 +773,10 @@ function renderVideo() {
     for (const id of ['manual-earlier', 'manual-later', 'manual-reset']) $(id).disabled = !running;
     $('manual-nudge').textContent = hand.nudge > 0.049 ? `已提前 ${hand.nudge.toFixed(1)} 秒` : hand.nudge < -0.049 ? `已推后 ${(-hand.nudge).toFixed(1)} 秒` : '';
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
-    if ($('rate').value !== '1') { $('rate').value = '1'; transport.setRate(1); }
+    if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
   $('rate').disabled = !!hand;
-  $('timing-toggle').hidden = root.dataset.video !== 'frame';
-  // Without a player (a failure, manual timing) the bar is all there is: never left collapsed.
-  if (root.dataset.video !== 'frame' && root.dataset.timing === 'collapsed') setTimingOpen(true);
+  syncTiming();
   syncPlayLabel();
   requestAnimationFrame(sizeVideo);
 }
@@ -739,18 +786,43 @@ function renderFileVideoRow() {
   const video = state.video, start = songStartOf(video);
   const show = start !== null && !!video.link;
   $('video-file-row').hidden = !show;
-  if (!show) return;
+  const hint = $('video-local-hint'), prompt = $('share-video-prompt');
+  if (!show) {
+    hint.hidden = true;
+    prompt.hidden = true;
+    return;
+  }
   const files = fileVideos();
   const written = VD.matchesFile(video.link, start, files);
   const present = files.some(entry => VD.sameVideo(entry, video.link));
   const writable = !!VD.fileEntry(video.link, start);
-  $('video-write').hidden = written;
-  $('video-write').disabled = !writable;
-  $('video-write').textContent = present ? '更新附带起点' : '附带到这份应援';
+  const full = !present && (chart().videos || []).length >= VD.MAX_FILE_VIDEOS;
+  const attach = $('video-write');
+  attach.hidden = written;
+  attach.disabled = !writable || full;
+  attach.textContent = present ? '更新附带起点' : '附带到这份应援';
   $('video-unwrite').hidden = !present;
+  hint.hidden = written;
+  if (written) prompt.hidden = true;
+  else {
+    const limit = `已附带 ${VD.MAX_FILE_VIDEOS} 个视频。要换成当前视频，请先移除一个。`;
+    const unavailable = video.link.aid ? '要附带这个视频，请改贴 BV 号链接。' : '当前起点无法附带，请调整起点。';
+    const blocked = !writable ? unavailable : full ? limit : '';
+    hint.textContent = blocked || (present
+      ? '新起点仅存此浏览器，可在「···」里更新。' : '视频链接仅存此浏览器，可在「···」里附带。');
+    prompt.dataset.key = JSON.stringify([VD.videoWatchURL({ ...video.link, start: null }), Math.round(start * 1000)]);
+    prompt.hidden = state.skippedShareVideos.has(prompt.dataset.key);
+    $('share-video-question').textContent = blocked || (present
+      ? '要更新这份应援里的视频起点吗？' : '要一起分享视频链接和起点吗？');
+    const part = video.link.page > 1 ? ` P${video.link.page}` : '';
+    $('share-video-detail').textContent = platformName(video.link) + part + ' · ' + describeStart(start);
+    $('share-video-attach').textContent = attach.textContent;
+    $('share-video-attach').hidden = attach.disabled;
+    $('share-video-skip').textContent = present ? '暂不更新' : '暂不附带';
+  }
   const bilibili = video.mode === 'bilibili' ? ' Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。' : '';
   $('video-file-state').textContent = (written ? `已附带到这份应援（${describeStart(start)}），分享/投稿时会随文件公开。`
-    : !writable ? 'av 号链接无法附带到应援，请改贴该视频的 BV 号链接。'
+    : !writable || full ? $('video-local-hint').textContent
       : present ? `当前起点（${describeStart(start)}）与这份应援里记的不同，仅存在本机浏览器里。`
         : '目前只存在本机浏览器里；附带后会在分享/投稿时随文件公开。') + (writable ? bilibili : '');
 }
@@ -766,7 +838,9 @@ function writeVideo() {
   changed();
   rememberVideo();
   renderFileVideoRow();
-  status(`${next.replaced ? '已更新附带起点：' : '已附带 '}${platformName(video.link)} 视频（${describeStart(start)}），分享/投稿时会随文件公开，可撤销。`, true);
+  const message = next.replaced ? '已更新附带起点，可撤销。' : '已附带视频链接和起点，可撤销。';
+  if ($('share-dialog').open) $('share-video-result').textContent = message;
+  status(message, true, { brief: true });
 }
 
 /** Removes the file's entry for a video (the loaded one, or one listed when sharing); one step that can be undone. */
@@ -777,14 +851,16 @@ function removeFileVideo(target) {
   changed();
   if (state.video && state.video.link) rememberVideo();
   renderFileVideoRow();
-  status('已取消随这份应援附带，可撤销。', true);
+  if ($('share-dialog').open) $('share-video-result').textContent = '已移除附带视频，可撤销。';
+  status('已取消随这份应援附带，可撤销。', true, { brief: true });
 }
 
 /** The share dialog lists the videos that go out with the file, with their kind and a way to remove each. */
 function renderShareVideos() {
   const files = fileVideos();
-  $('share-videos').hidden = !files.length && !(state.video && state.video.link);
-  clear($('share-videos-list')).append(...(files.length ? files.map(entry => {
+  renderFileVideoRow();
+  $('share-videos').hidden = !files.length;
+  clear($('share-videos-list')).append(...files.map(entry => {
     const kind = h('select', { 'aria-label': '视频类型' },
       h('option', { value: '' }, '不标明类型'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
     kind.value = entry.kind || '';
@@ -797,8 +873,8 @@ function renderShareVideos() {
       changed();
     });
     return h('li', {}, h('span', {}, describeFileVideo(entry)), kind,
-      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShareVideos(); } }, '移除'));
-  }) : [h('li', { class: 'meta' }, '暂无。加载视频并对好时后，可点视频旁的“附带到这份应援”。')]));
+      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShare(); } }, '移除'));
+  }));
 }
 
 /** Leaves the audio file for the silent clock ("切回无声"), or clears a file that would not load. */
@@ -821,7 +897,7 @@ function dropAudio({ quiet = false } = {}) {
   syncTapButton();
   syncSource();
   frame(true);
-  if (!quiet) status('已切回无声计时：页面自己计时，没有声音。', true);
+  if (!quiet) status('已切回无声计时：页面自己计时，没有声音。', true, { brief: true });
 }
 
 // Without an audio file the silent clock plays the song's own length, so a cheer with a length can
@@ -840,6 +916,7 @@ function syncSource() {
   sourceKey = key;
   for (const id of ['play', 'seek']) $(id).disabled = !ready;
   $('seek').max = String(duration());
+  $('total-time').textContent = formatClock(duration());
   $('grid-set').hidden = !ready;
   $('source').hidden = !ready;
   $('source').textContent = hasAudio() ? '本地音频' : transport.kind === 'video' ? 'YouTube'
@@ -860,8 +937,14 @@ function setMode(watching) {
   dropHeld('已取消正在记录的这一下。');
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
-  $('toggle-mode').setAttribute('aria-pressed', String(watching));
-  $('toggle-mode').textContent = watching ? '回到编辑' : '观看模式';
+  // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
+  syncTiming();
+  for (const mode of ['edit', 'watch']) {
+    const selected = mode === root.dataset.mode;
+    const button = $('mode-' + mode);
+    button.setAttribute('aria-checked', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  }
   state.adding = null;
   if (watching && state.selected !== null) { state.selected = null; renderSelected(); }
   // Its switch is not shown while watching, so it does not keep ticking there.
@@ -871,86 +954,131 @@ function setMode(watching) {
   requestAnimationFrame(() => { sizeVideo(); frame(true); });
 }
 
-// The workbench (editor.css, #editor[data-layout="bench"]): on a wide window that can give the player,
-// its timing bar and a usable panel their room, the page does not scroll and the columns share the
-// height between the toolbar and the bar. Otherwise the page scrolls as on a narrow screen.
-const WIDE = matchMedia('(min-width: 901px)');
-const SPLIT_KEY = 'cheerbook.editor.split.v1';
-const VIDEO_H_KEY = 'cheerbook.editor.video-height.v1';
+// Ratios refer to the space shared by the two panes, excluding the controls between them.
 const STICKS_KEY = 'cheerbook.editor.sticks.v1';
-const PLAYER_MIN = 200;          // YouTube's terms: at least 200 by 200.
-const PANEL_CHROME = 82;         // The panel's tab row, its check line and borders (measured).
-// By default the player takes all the height the panel can spare while keeping about 200 px in view.
-const PANEL_LEAST = 160 + PANEL_CHROME, PANEL_WISH = 206 + PANEL_CHROME;
-const TIMING_ROW = 44;           // The timing bar, one line, with its gap.
-/**
- * The height the work area has between what is above it and the bar, in either layout alike (the
- * header, the padding and the bar are the same in both), so the choice never flips by itself.
- */
+const splitPrefs = {
+  x: { key: 'cheerbook.editor.column-ratio.v2', initial: 0.46 },
+  y: { key: 'cheerbook.editor.video-ratio.v2', initial: null },
+};
+function loadSplit(axis, space) {
+  const pref = splitPrefs[axis];
+  if (pref.ratio === undefined) {
+    const saved = storage.get(pref.key);
+    const old = Number(storage.get(axis === 'x' ? 'cheerbook.editor.split.v1' : 'cheerbook.editor.video-height.v1'));
+    const legacy = old / (axis === 'x' ? 100 : space);
+    pref.ratio = saved > 0 && saved <= 1 ? saved
+      : saved == null && old > 0 ? Math.min(1, legacy) : pref.initial;
+    // convert legacy pixels once, while the original usable height is known.
+    if (axis === 'y' && saved == null && old > 0 && space > 0) storage.set(pref.key, pref.ratio);
+  }
+  return pref.ratio;
+}
+const px = (element, property) => parseFloat(getComputedStyle(element)[property]) || 0;
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+function showSplit(axis, space, min, max, autoSize) {
+  const pref = splitPrefs[axis];
+  const ratio = loadSplit(axis, space);
+  const value = clamp(ratio === null ? autoSize : ratio * space, min, max);
+  Object.assign(pref, { space, min, max, value });
+  const handle = $(axis === 'x' ? 'splitter' : 'vsplitter');
+  for (const [name, n] of Object.entries({ min, max, now: value })) handle.setAttribute('aria-value' + name, String(Math.round(n)));
+  handle.setAttribute('aria-valuetext', (axis === 'x' ? '左栏宽 ' : '视频高 ') + Math.round(value) + ' 像素');
+  return value;
+}
+
 function workRoom() {
   let above = $('workarea').previousElementSibling;
   while (above && !above.getClientRects().length) above = above.previousElementSibling;
-  const top = above ? above.getBoundingClientRect().bottom + window.scrollY : 0;
-  return window.innerHeight - top - 12 - document.querySelector('.ed-dock').offsetHeight - 12 - 10;
+  const top = above ? above.getBoundingClientRect().bottom + window.scrollY : root.getBoundingClientRect().top + window.scrollY;
+  return window.innerHeight - top - 2 * px(root, 'rowGap') - document.querySelector('.ed-dock').offsetHeight
+    - px(document.querySelector('main'), 'paddingBottom');
 }
-/**
- * The layout, then the player: a plain 16:9 rectangle as large as fits, never under anything and never
- * below 200 by 200. Making, the panel under it keeps at least about 160 px in view (220 where the
- * window allows); watching, the left box is as wide as the player the height allows.
- */
+// A page needs an extra 16px before returning to the bench. A bench yields as soon as it stops fitting.
+function fitsBench(width, height, requiredWidth, requiredHeight, previous) {
+  const margin = previous === 'page' ? 16 : 0;
+  return width >= requiredWidth + margin && height >= requiredHeight + margin;
+}
 function sizeVideo() {
-  const work = $('workarea'), left = $('left-column');
-  const frame = !$('video-panel').hidden && root.dataset.video === 'frame';
-  const timing = frame && root.dataset.timing !== 'collapsed' ? TIMING_ROW : 0;
-  const room = workRoom();
+  const work = $('workarea'), left = $('left-column'), panel = $('video-panel'), bar = $('timing-bar');
+  const hasPlayer = !panel.hidden && root.dataset.video === 'frame';
   const watching = root.dataset.mode === 'watch';
-  const need = watching ? Math.max(frame ? PLAYER_MIN + timing + 8 : 0, 220) : (frame ? PLAYER_MIN + timing + 10 : 0) + PANEL_LEAST;
-  const layout = WIDE.matches && room >= need ? 'bench' : 'page';
-  if (root.dataset.layout !== layout) root.dataset.layout = layout;
-  if (!frame || layout !== 'bench') {
-    work.style.removeProperty('--watch-left');
-    left.style.removeProperty('--video-w');
+  const previous = root.dataset.layout;
+  const rem = px(document.documentElement, 'fontSize');
+  const width = root.clientWidth, room = workRoom();
+  const frame = $('video-frame');
+  // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
+  if (hasPlayer && width > 0 && width < px(frame, 'minWidth')) {
+    const video = state.video;
+    const offer = currentVideoOffer(video);
+    const tapping = !!state.wordTap;
+    const wasPlaying = !transport.paused;
+    if (wasPlaying) transport.pause();
+    closeVideo({ quiet: true, keepWordTap: tapping });
+    state.videoOffer = offer;
+    state.offersCollapsed = false;
+    renderVideoOffer();
+    if (tapping && wasPlaying) transport.play().catch(() => status('跟拍记录已保留，点播放可继续无声计时。', true));
+    status(tapping ? '窗口太窄，视频已收起。跟拍记录已保留，可用无声计时继续。'
+      : '窗口太窄，已收起播放器。加宽窗口后可重新加载视频。', true);
     return;
   }
-  if (watching) {
-    const width = Math.max(356, Math.min(work.clientWidth * 0.62, (room - timing) * 16 / 9));
-    work.style.setProperty('--watch-left', Math.floor(width) + 'px');
-    left.style.removeProperty('--video-w');
-    return;
+  const minHeight = px(frame, 'minHeight'), cap = px(frame, 'maxWidth');
+  const minPlayer = Math.ceil(minHeight * 16 / 9);
+  const minLeft = Math.max(22 * rem, hasPlayer ? minPlayer : 0), minLyrics = 24 * rem;
+  const gutter = watching ? px(work, 'columnGap') : px($('splitter'), 'width');
+  const space = width - gutter;
+  const wide = fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
+  const hasPanel = !watching || !panel.hidden;
+  let column = width;
+  if (wide && hasPanel) {
+    column = watching ? Math.min(cap, room * 16 / 9, space - minLyrics) : showSplit('x', space, minLeft, space - minLyrics);
   }
-  work.style.removeProperty('--watch-left');
-  // The player takes what the panel's wish leaves, between 200 high and the column's width; or the
-  // height chosen with the divider under it, as long as the panel keeps 120 px. The bar as it is now (it
-  // may wrap in a narrow column); the choice of layout above keeps the fixed estimate.
-  const bar = timing ? Math.max(TIMING_ROW, $('video-timing').offsetHeight + 8) : 0;
-  const most = Math.max(PLAYER_MIN, room - bar - 10 - 8 - (120 + PANEL_CHROME));
-  const chosen = Number(storage.get(VIDEO_H_KEY));
-  const column = left.clientWidth;
-  const height = chosen > 0 ? Math.min(most, Math.max(PLAYER_MIN, chosen)) : Math.max(PLAYER_MIN, room - bar - 10 - PANEL_WISH);
-  const width = Math.floor(Math.min(column, Math.max(Math.min(column, 356), height * 16 / 9)));
-  left.style.setProperty('--video-w', width + 'px');
-  const shown = Math.max(PLAYER_MIN, Math.round((width * 9) / 16));
+
+  // Wrap controls before allocating height. In watch mode the controls keep this compact width
+  // even as the video grows, so assigning the rest to lyrics cannot wrap the controls again.
+  bar.style.width = wide && !panel.hidden ? (watching && hasPlayer ? minLeft : column) + 'px' : '';
+  const timing = panel.hidden ? 0 : bar.offsetHeight + (hasPlayer ? px(panel, 'rowGap') : 0);
   const split = $('vsplitter');
-  split.setAttribute('aria-valuemax', String(Math.max(PLAYER_MIN, Math.round(Math.min(most, (column * 9) / 16)))));
-  split.setAttribute('aria-valuenow', String(shown));
-  split.setAttribute('aria-valuetext', `视频高 ${shown} 像素`);
-  // The divider's share, once the width is known: never read out as less than the 380 px column.
-  const share = Number($('splitter').getAttribute('aria-valuenow'));
-  const least = Math.ceil((380 / work.clientWidth) * 100);
-  if (share < least && least <= 60) setSplit(least, { save: false });
-}
-/** The divider between the columns: dragged, or moved with the arrow keys; kept as a share of the width. */
-function setSplit(share, { save = true } = {}) {
-  // The left column is never narrower than 380 px (editor.css), so the share read out never says less.
-  const width = $('workarea').clientWidth;
-  const least = width > 0 ? Math.min(60, Math.max(20, Math.ceil((380 / width) * 100))) : 20;
-  const value = Math.min(60, Math.max(least, Math.round(share)));
-  $('workarea').style.setProperty('--left-share', value + '%');
-  const splitter = $('splitter');
-  splitter.setAttribute('aria-valuenow', String(value));
-  splitter.setAttribute('aria-valuetext', `左栏占 ${value}%`);
-  if (save) storage.set(SPLIT_KEY, value);
-  requestAnimationFrame(sizeVideo);
+  const splitHeight = px(split, 'height') + px(split, 'marginTop') + px(split, 'marginBottom');
+  const between = watching || panel.hidden ? 0 : px(left, 'rowGap') * (hasPlayer ? 2 : 1) + (hasPlayer ? splitHeight : 0);
+  const usable = room - timing - between;
+  const tabs = $('side-tabs');
+  const tabList = document.querySelector('.tab-list');
+  const sideRail = getComputedStyle(tabList).flexDirection === 'column';
+  tabList.setAttribute('aria-orientation', sideRail ? 'vertical' : 'horizontal');
+  const panelBorder = px(tabs, 'borderTopWidth') + px(tabs, 'borderBottomWidth');
+  const controls = tabList.offsetHeight + document.querySelector('.issues-bar > summary').offsetHeight + px($('issues-bar'), 'borderTopWidth');
+  const pages = document.querySelector('.tab-panels');
+  const panelPadding = px(pages, 'paddingTop') + px(pages, 'paddingBottom');
+  const panelSpace = content => panelBorder + (sideRail ? Math.max(controls, content) : controls + content);
+  const minPanel = watching ? 0 : panelSpace(4 * rem);
+  const preferredPanel = panelSpace(panelPadding + 13 * rem);
+  const bench = wide && fitsBench(width, room, minLeft + minLyrics + gutter,
+    Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous);
+  root.dataset.layout = bench ? 'bench' : 'page';
+  if (bench && hasPanel && !(watching && hasPlayer)) work.style.setProperty('--left-w', column + 'px');
+  if (!bench || !watching || !hasPlayer) bar.style.width = '';
+  if (!hasPlayer) { panel.style.removeProperty('--video-w'); return; }
+
+  let videoWidth;
+  if (bench) {
+    const maxHeight = Math.min(column, cap) * 9 / 16;
+    const height = watching ? Math.min(maxHeight, usable) : showSplit('y', usable, minPlayer * 9 / 16, Math.min(maxHeight, usable - minPanel), usable - preferredPanel);
+    videoWidth = Math.min(column, height * 16 / 9);
+    if (watching) work.style.setProperty('--left-w', Math.max(minLeft, videoWidth) + 'px');
+  } else {
+    const gap = px(root, 'rowGap');
+    const minLines = 6 * rem;
+    const atPageWidth = bar.offsetHeight + px(panel, 'rowGap') + px(panel, 'paddingBottom');
+    const available = room - atPageWidth - (watching ? minLines + gap : 0);
+    const height = watching ? available : Math.min(window.innerHeight * 0.35, available);
+    videoWidth = Math.min(width, cap, Math.max(minPlayer, height * 16 / 9));
+    // A short viewport must be able to scroll the entire player away to reach the controls.
+    root.dataset.pinVideo = String(room >= atPageWidth + Math.max(minHeight, videoWidth * 9 / 16) + minLines + gap);
+    if (watching) root.style.setProperty('--watch-lyrics-h', Math.max(minLines,
+      room - atPageWidth - Math.max(minHeight, videoWidth * 9 / 16) - gap) + 'px');
+  }
+  panel.style.setProperty('--video-w', videoWidth + 'px');
 }
 
 // 节拍提示音: a tick on each beat of the grid while the clock runs, so a tempo typed or tapped
@@ -1037,7 +1165,7 @@ async function analyseBeat(file) {
     const hand = handMade(state.grid);
     if (hand) {
       setGrid(hand, handNote(hand, found ? `（自动分析为 ${Math.round(found.bpm)} BPM）` : ''));
-      status(`已载入音频，按${hand.source === 'manual' ? '手动设置' : '跟拍'}的 ${bpmText(hand)} BPM 对齐。`);
+      status(`已载入音频，按${hand.source === 'manual' ? '手动设置' : '跟拍'}的 ${bpmText(hand)} BPM 对齐。`, false, { brief: true });
       return;
     }
     // A grid guessed from word taps stays when the analysis finds none.
@@ -1046,7 +1174,7 @@ async function analyseBeat(file) {
     if (!found) { setGrid(null, '节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。'); status('已载入音频。没找到稳定的节拍：MIX 会插到当前位置，推荐只标出空位。', true); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
-    status(`已载入音频，节拍 ${Math.round(found.bpm)} BPM。${lyricLines().length ? '可以边听边点了。' : '可以加载歌词，然后边听边点。'}`);
+    status(`已载入音频，节拍 ${Math.round(found.bpm)} BPM。${lyricLines().length ? '可以边听边点了。' : '可以加载歌词，然后边听边点。'}`, false, { brief: true });
     if (doubtful) status('自动分析的节拍把握不大：播放时看节拍点是否跟上鼓点，不对可以用 ×2、÷2、移一拍调整，跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。', true);
   } catch (error) {
     if (run !== state.analysisRun) return;
@@ -1111,7 +1239,7 @@ function adjustGrid(kind) {
   const next = S.makeGrid(beat, anchor, grid.source);
   if (next.source === 'manual') rememberManualGrid(next);
   setGrid(next, `节拍：${bpmText(next)} BPM · 已手动调整`);
-  status(kind === 'shift' ? '小节线已移后一拍。' : `已改为 ${bpmText(next)} BPM。`, true);
+  status(kind === 'shift' ? '小节线已移后一拍。' : `已改为 ${bpmText(next)} BPM。`, true, { brief: true });
 }
 
 // Tempo and first bar line typed in by hand, for when the analysis and the taps both miss: a
@@ -1168,15 +1296,16 @@ function restoreAutoGrid() {
   if (typedForThisAudio()) rememberManualGrid(null);
   setGrid(state.autoGrid, state.autoNote);
   $('grid-dialog').close('cancel');
-  status('已恢复自动分析的节拍。', true);
+  status('已恢复自动分析的节拍。', true, { brief: true });
 }
 
-/** The play button says what it will do; with a YouTube video it names YouTube, whose player it drives. */
+/** The source has its own label. Keep the manual clock's start/resume distinction. */
 function syncPlayLabel() {
   const hand = manual();
-  const youtube = transport.kind === 'video';
-  $('play').textContent = !transport.paused ? (youtube ? '暂停 YouTube' : '暂停')
-    : hand ? (hand.phase === 'standby' ? '开始' : '继续') : youtube ? '播放 YouTube' : '播放';
+  const label = !transport.paused ? '暂停' : hand ? (hand.phase === 'standby' ? '开始' : '继续') : '播放';
+  $('play').setAttribute('aria-label', label);
+  $('play').title = label;
+  $('play-icon').textContent = transport.paused ? '▶' : 'Ⅱ';
 }
 
 function togglePlay() {
@@ -1206,7 +1335,7 @@ function startLoop() { if (!rafId && !transport.paused) rafId = requestAnimation
 
 function frame(force = false, { reposition = true } = {}) {
   const pos = position();
-  $('clock').textContent = `${formatTime(pos)} / ${formatClock(duration())}`;
+  $('clock').textContent = formatTime(pos);
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
   // Before the song starts in a video its time is negative: cheers at 0 s wait, the countdown runs.
   renderBand(transport.kind === 'video' ? transport.songTime() : pos);
@@ -1252,10 +1381,18 @@ transport.on('durationchange', () => {
   renderVideo();
   frame(true);
 });
+function showRate(value) {
+  const choices = [...$('rate-menu').querySelectorAll('button')];
+  if (!choices.some(choice => choice.value === value)) return;
+  const button = $('rate');
+  button.value = value;
+  button.textContent = value + '×';
+  button.setAttribute('aria-label', '播放速度，' + button.textContent);
+  for (const choice of choices) choice.setAttribute('aria-checked', String(choice.value === value));
+}
 transport.on('ratechange', () => {
   if (transport.kind !== 'video') return;
-  const rate = String(state.video.player.rate);
-  if ([...$('rate').options].some(option => option.value === rate)) $('rate').value = rate;
+  showRate(String(state.video.player.rate));
   click.reset();
 });
 transport.on('seeked', () => { click.reset(); frame(true); });
@@ -1318,12 +1455,12 @@ function release(stick) {
   state.selected = index;
   state.fresh = index;
   const event = chart().events[index];
-  status(`已记录 ${describe(event)} · ${formatTime(playbackTime(event.start))}–${formatTime(playbackTime(event.end))}`, true);
+  status(`已记录 ${describe(event)} · ${formatTime(playbackTime(event.start))}–${formatTime(playbackTime(event.end))}`, true, { brief: true });
   changed();
 }
 
 /** Puts a cheer down at a position rather than by holding a key: from a lyric row, or with the clock stopped. */
-function placeAt(kind, start, end, { member = null, echo = false } = {}) {
+function placeAt(kind, start, end, { member = null, echo = false, focusText = false } = {}) {
   if (kind === 'part') {
     if (!chart().members.length) { status('请先在右侧“成员”栏添加成员，再标记演唱段落。', true); return; }
     member = member || state.member || chart().members[0].id;
@@ -1338,6 +1475,11 @@ function placeAt(kind, start, end, { member = null, echo = false } = {}) {
   const fill = event.kind === 'part' || event.echo ? '' : '在“这一条”里填写内容。';
   status(`已添加 ${describe(event)} · ${formatTime(playbackTime(event.start))}。${fill}`, true);
   changed();
+  if (focusText) {
+    $('issues-bar').open = false;
+    showTab('selected');
+    $('selected-editor').querySelector('[data-focus="text"]').focus();
+  }
 }
 
 /** Notes offered with one click in "这一条": things the audience does without shouting. */
@@ -1347,7 +1489,8 @@ const QUICK_NOTES = ['ケチャ', 'クラップ', 'ジャンプ', '振りコピ'
 function singerOf(row) {
   const offset = chart().offset || 0;
   const sung = N.singer(chart(), row.start + offset, row.end + offset);
-  return { member: sung ?? state.member ?? chart().members[0].id, sung: sung !== null };
+  const current = chart().members.find(person => person.id === state.member);
+  return { member: sung ?? current?.id ?? chart().members[0].id, sung: sung !== null };
 }
 
 /**
@@ -1358,10 +1501,35 @@ function singerOf(row) {
 function nameCall(pattern, row) {
   if (!chart().members.length) { status('请先在右侧“成员”栏添加成员，名字用现场喊的叫法（如“レノン”）。', true); return; }
   const { member, sung } = singerOf(row);
+  const person = chart().members.find(item => item.id === member);
+  const choices = G.callNamesFor(person.name);
+  const nickname = choices?.choices.includes(person.name) ? person.name : choices?.choices[0] || person.name;
+  const input = $('shout-name');
+  input.value = N.remembered(chart(), member, pattern) ?? N.shout(nickname, pattern);
+  const preview = () => {
+    const value = input.value.trim();
+    const text = value ? N.callText(value, pattern) : '';
+    $('shout-preview').textContent = text;
+    input.setCustomValidity(!value ? '请填写现场喊名。' : cheer.length(text) > cheer.TEXT_LIMIT.call ? '喊名太长，请缩短。' : '');
+  };
+  $('shout-title').textContent = (pattern === 'four' ? '名字四连 · ' : '喊名字 · ') + person.name;
+  input.oninput = preview;
+  preview();
+  $('shout-form').onsubmit = e => {
+    e.preventDefault();
+    $('shout-dialog').close();
+    insertNameCall(pattern, row, member, sung, input.value.trim());
+  };
+  $('shout-dialog').showModal();
+  input.select();
+}
+
+function insertNameCall(pattern, row, member, sung, shout) {
   // Once: from where the line is sung to, which the lyrics may only estimate; a row runs on to the next line.
   const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
   const position = pattern === 'once' ? (line ? line.end : row.end) : row.start;
-  const result = position < duration() ? N.place(chart(), { member, pattern, position, grid: state.grid, spans: spans() }) : { index: null, reason: 'room' };
+  // The line's start keeps the call on the line asked for (lib/namecall.js afterLine).
+  const result = position < duration() ? N.place(chart(), { member, pattern, position, lineStart: row.start, lineEnd: row.end, grid: state.grid, spans: spans(), shout }) : { index: null, reason: 'room' };
   if (result.index === null) {
     status(result.reason === 'long' ? '这位成员的名字太长，放不进一条 Call（上限 60 字）。可以加一条 Call 自己写。'
       : result.reason === 'full' ? '这份应援已经有 2000 条，不能再加了。' : '这里放不下：不在歌曲范围内。', true);
@@ -1374,12 +1542,22 @@ function nameCall(pattern, row) {
   const event = chart().events[result.index];
   const name = chart().members.find(item => item.id === member).name;
   const who = sung ? `按这一句标的演唱成员（${name}）` : `这一句没有标演唱，用了${state.member === member ? '当前成员' : '第一位成员'}（${name}）`;
-  // Sung lines that follow one another without a rest leave no room after the line: the call is put there all the same.
-  const from = playbackTime(event.start), to = playbackTime(event.end);
-  const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，先按 ${Math.round(to - from)} 秒放，请调整结束时间。`)
-    : spans().some(span => span.start < to - 1e-6 && span.end > from + 1e-6) ? '下一句紧接着唱，这条和它重叠了，请按实际调整时间。' : '';
+  // Sung lines that follow one another without a rest leave no room after the line: the call goes over its end.
+  const to = playbackTime(event.end);
+  const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，暂放到 ${formatTime(to)}，可逐词跟拍。`)
+    : result.fit === 'tail' ? '后面没有空档，放在了这一句的结尾，请按实际调整时间。' : '';
   status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true);
   changed();
+  $('issues-bar').open = false;
+  showTab('selected', { focus: true });
+}
+
+/** 句后 Call: one second after the line, or over its end when the next line follows at once, so it stays on this line. */
+function afterLineCall(row) {
+  const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
+  const spot = N.afterLine({ lineStart: row.start, lineEnd: line ? line.end : row.end, spans: spans(), length: 1 });
+  if (!spot) { status('这里放不下：不在歌曲范围内。', true); return; }
+  placeAt('call', spot.start, spot.end);
 }
 
 /** What can be put on a lyric line or on a stretch nobody sings, without playing through it. */
@@ -1390,10 +1568,10 @@ function rowActions(row) {
     act('标演唱', () => placeAt('part', start, end)),
     act('标跟唱', () => placeAt('call', start, end, { echo: true })),
     act('句前 Call', () => placeAt('call', Math.max(0, start - 1), start)),
-    act('句后 Call', () => placeAt('call', end, end + 1)),
+    act('句后 Call', () => afterLineCall(row)),
     act('喊名字', () => nameCall('once', row)),
     act('名字 4 連', () => nameCall('four', row)),
-    act('加提示', () => placeAt('note', start, start + 1)),
+    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
   ];
   return [
     act('插入 MIX…', () => {
@@ -1404,7 +1582,7 @@ function rowActions(row) {
       status('已定位到这段空位：在“MIX”栏点一条插入。', true);
     }),
     act('加 Call', () => placeAt('call', start, start + 1)),
-    act('加提示', () => placeAt('note', start, start + 1)),
+    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
   ];
 }
 
@@ -1593,7 +1771,7 @@ function removeEventAt(index) {
   cancelWordTap(null);
   state.ed.removeEvent(index);
   state.selected = null;
-  status('已删除这一条（可以撤销）。', true);
+  status('已删除这一条（可以撤销）。', true, { brief: true });
   changed();
   // Keyboard users stay on the timeline: the next cheer, else the one before.
   const next = document.querySelector(`.tag[data-event="${index}"]`) || document.querySelector(`.tag[data-event="${index - 1}"]`);
@@ -1758,17 +1936,19 @@ function renderBand(pos) {
   // what comes next and its countdown still show.
   if (pos < 0) { view.current = []; view.singers = []; }
   // Rebuilt only when what it shows changes, not on every frame.
-  const key = JSON.stringify([view, transport.ready, state.display]);
+  const key = JSON.stringify([view, transport.ready, state.display, root.dataset.mode]);
   if (key === bandKey) return;
   bandKey = key;
   clear(band);
+  // Readings above or below the words need a taller row; the height follows the choice, not the cheer.
+  band.dataset.readings = state.display && (state.display.kana || state.display.romaji) ? 'on' : 'off';
   if (view.singers && view.singers.length) {
-    band.append(h('span', { class: 'item singing', style: { '--member': view.singers[0].color } },
+    band.append(h('span', { class: 'item singing', style: { '--member': memberColor([view.singers[0].id]) || view.singers[0].color } },
       h('span', { class: 'kind meta' }, '演唱'), view.singers.map(singer => singer.name).join('・')));
   }
   const show = state.display;
   for (const item of view.current || []) {
-    const color = item.singers && item.singers[0] ? item.singers[0].color : null;
+    const color = item.singers && item.singers[0] ? memberColor([item.singers[0].id]) || item.singers[0].color : null;
     const words = item.words && item.words.length ? item.words : [item.text];
     const columns = words.map((word, i) => V.rubyColumn(word, item.kana?.[i], item.romaji?.[i], show));
     band.append(h('span', { class: 'item', style: color ? { '--member': color } : undefined },
@@ -1784,7 +1964,20 @@ function renderBand(pos) {
     band.append(h('span', { class: 'next' }, '下一条：', view.upcoming.title || view.upcoming.text || ''),
       view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : `${view.countdown} 秒后`) : null);
   }
-  if (!band.childNodes.length) band.append(h('span', { class: 'idle' }, transport.ready ? '这里会显示正在进行的应援和下一条。' : '加载带时间的歌词、填写时长，或选择本地音频，就能播放。'));
+  // Nothing under way and nothing ahead: the band stays, empty and the same height; a standing explanation
+  // there would say nothing. Only the step still missing before anything can play is said.
+  if (!band.childNodes.length && !transport.ready) band.append(h('span', { class: 'idle' }, '加载带时间的歌词、填写时长，或选择本地音频，就能播放。'));
+  fitBand(band);
+}
+
+/** Watching, the band keeps one height: what does not fit is set smaller (down to 1 rem), not cut off. */
+function fitBand(band) {
+  band.style.removeProperty('font-size');
+  if (root.dataset.mode !== 'watch') return;
+  for (const size of ['--size-lyric', '--size-title', '--size-body']) {
+    if (band.scrollHeight <= band.clientHeight + 1) break;
+    band.style.fontSize = `var(${size})`;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1853,7 +2046,7 @@ function renderSelected() {
             const patch = E.removeWordPatch(chart().events[index], i, state.library);
             if (!patch) return;
             update(patch);
-            status(`已删去“${word}”（可以撤销）。`);
+            status(`已删去“${word}”（可以撤销）。`, false, { brief: true });
             // The rebuilt panel has no button for this word any more: focus the next word's, else the text box.
             const next = box.querySelector(`[data-focus="word:${Math.min(i, words.length - 2)}"]`) || box.querySelector('[data-focus="text"]');
             if (next) next.focus();
@@ -1862,7 +2055,7 @@ function renderSelected() {
     const origin = E.libraryOrigin(current, state.library);
     if (origin && origin.edited) {
       wordBox.append(h('p', { class: 'meta word-origin' }, `改自库里的“${origin.entry.name}”。`,
-        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status('已恢复库里的原文（可以撤销）。'); } }, '恢复原文')));
+        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status('已恢复库里的原文（可以撤销）。', false, { brief: true }); } }, '恢复原文')));
     }
   };
   const retyped = e => {
@@ -1925,14 +2118,14 @@ function renderSelected() {
       onclick: () => {
         if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
         if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status('没有改动：已经在歌词空档里，或这里放不下。', true); return; }
-        status(tapped ? '已收回结尾，起点和每个词没动。' : '已对齐到歌词空档。', true);
+        status(tapped ? '已收回结尾，起点和每个词没动。' : '已对齐到歌词空档。', true, { brief: true });
         changed();
       } },
     tapped ? '对齐到歌词空档（只调结尾）' : '对齐到歌词空档'),
     tapped ? h('button', { type: 'button', dataset: { focus: 'fit-start' }, onclick: () => {
       if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
       if (!confirm('这一条是逐词跟拍按出来的。移动起点会覆盖原结果，并重新分配每个词的时间，确定继续？')) return;
-      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status('已移动起点并重新分配每个词（可以撤销）。', true);
+      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status('已移动起点并重新分配每个词（可以撤销）。', true, { brief: true });
       else status('没法移动：这里留给这一条的时间不够。', true);
       changed();
     } }, '也移动起点…') : null,
@@ -1948,7 +2141,7 @@ function renderSelected() {
     h('div', { class: 'row2' },
       h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),
       (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, state.grid ? '逐词对齐到拍子' : '逐词均分') : null,
-      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); } }, '删除'))));
+      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true, { brief: true }); changed(); } }, '删除'))));
   if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus(); }
 }
 
@@ -1991,6 +2184,7 @@ function markCurrentStick() {
 
 function renderMembers() {
   syncGroupPreset();
+  renderCallNameOffer();
   const list = clear($('members'));
   markCurrentStick();
   chart().members.forEach((member, i) => {
@@ -2009,22 +2203,9 @@ function renderMembers() {
         onclick: () => { if (state.ed.moveMember(member.id, -1)) changed(); } }, '↑'),
       h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}后移一位`, title: '后移（数字键跟着位置变）', disabled: i === chart().members.length - 1,
         onclick: () => { if (state.ed.moveMember(member.id, 1)) changed(); } }, '↓'),
-      // The name is what {name} and name calls shout; a built-in group gives the call name, two when
-      // fans differ ("このあ/このたん"), so it can be changed here. Calls already made keep their text.
-      h('button', { type: 'button', class: 'move', 'aria-label': `给${member.name}改名`, title: '改名（喊名字时喊的就是这个名字）', onclick: () => {
-        const typed = prompt('成员名（喊名字时喊的就是这个名字，最多 32 字）：', member.name);
-        if (typed === null) return;
-        const name = cheer.trimmed(typed);
-        if (cheer.isBlank(name) || cheer.length(name) > 32 || cheer.hasNewline(name)) { status('成员名不能为空，最多 32 字。', true); return; }
-        if (name === member.name) return;
-        // Two members with one name would make {name} and the penlights ambiguous.
-        if (chart().members.some(m => m.id !== member.id && m.name === name)) { status(`已有成员叫“${name}”，没有改名。`, true); return; }
-        state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.name = name; });
-        changed();
-        status(`已改名为“${name}”；已生成的喊名字 call 不跟着改。`, true);
-        const again = document.querySelector(`#members [aria-label="${CSS.escape(`给${name}改名`)}"]`);
-        if (again) again.focus();
-      } }, '改名'),
+      // The name is what {name} and name calls shout; a built-in member's call name is offered (both
+      // forms where fans differ, "このあ/このたん"). Calls already made keep their text.
+      h('button', { type: 'button', class: 'move', 'aria-label': `给${member.name}改名`, title: '改名（喊名字时喊的就是这个名字）', 'aria-haspopup': 'dialog', onclick: () => openRename(member.id) }, '改名'),
       h('input', { type: 'color', value: member.color.toLowerCase(), 'aria-label': `${member.name}的应援色`, onchange: e => {
         const color = e.target.value.toUpperCase();
         state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = color; });
@@ -2038,6 +2219,99 @@ function renderMembers() {
         changed();
       } }, '×')));
   });
+}
+
+/** Members still under a full name, or both forms of a call name, that the built-in lists can rename. */
+function renderCallNameOffer() {
+  const updates = G.callNameUpdates(chart());
+  $('callnames-offer').hidden = !updates.length;
+  if (!updates.length) return;
+  $('callnames-offer-text').textContent = `有 ${updates.length} 位成员可换成现场喊法。`;
+}
+
+/** Renames member `id` to `typed`, if it is a usable name: true when renamed. One undo step. */
+function renameMember(id, typed) {
+  const member = chart().members.find(m => m.id === id);
+  if (!member) return false;
+  const name = cheer.trimmed(typed);
+  if (cheer.isBlank(name) || cheer.hasNewline(name)) { $('rename-result').textContent = '名字不能为空。'; return false; }
+  if (cheer.length(name) > 32) { $('rename-result').textContent = '名字不能超过 32 字。'; return false; }
+  // Two members with one name would make {name} and the penlights ambiguous.
+  if (chart().members.some(m => m.id !== id && m.name === name)) { $('rename-result').textContent = `已有成员叫“${name}”，请换一个名字。`; return false; }
+  $('rename-dialog').close('done');
+  if (name === member.name) return false;
+  cancelWordTap(null);
+  state.ed.edit(draft => { const target = draft.members.find(m => m.id === id); if (target) target.name = name; });
+  changed();
+  status(`已改名为“${name}”；已生成的喊名字 call 不会跟着改。`, true, { brief: true });
+  const again = document.querySelector(`#members [aria-label="${CSS.escape(`给${name}改名`)}"]`);
+  if (again) again.focus();
+  return true;
+}
+
+/** 改名: a small dialog; a built-in member's call name (each form) is one press away, any name can be typed. */
+function openRename(id) {
+  const member = chart().members.find(m => m.id === id);
+  if (!member) return;
+  const calls = G.callNamesFor(member.name);
+  const taken = new Set(chart().members.filter(m => m.id !== id).map(m => m.name));
+  const choices = calls ? calls.choices.filter(name => name !== member.name && !taken.has(name)) : [];
+  $('rename-title').textContent = `给“${member.name}”改名`;
+  $('rename-calls').hidden = !choices.length;
+  $('rename-calls-note').textContent = calls && calls.fullName !== member.name ? `${calls.fullName}的现场喊法（点一下直接改名）：` : '现场喊法（点一下直接改名）：';
+  clear($('rename-choices')).append(...choices.map(name => h('button', { type: 'button', onclick: () => renameMember(id, name) }, name)));
+  $('rename-label').textContent = choices.length ? '或自定义名字' : '新名字';
+  $('rename-name').value = member.name;
+  $('rename-result').textContent = '';
+  $('rename-dialog').dataset.member = id;
+  $('rename-dialog').showModal();
+  const first = $('rename-choices').querySelector('button');
+  if (first) first.focus(); else $('rename-name').select();
+}
+
+/** 换成现场喊法…: every member the built-in lists can rename, in one step; two forms wait for the user's pick. */
+function openCallNames() {
+  const updates = G.callNameUpdates(chart());
+  if (!updates.length) return;
+  const list = clear($('callnames-list'));
+  for (const update of updates) {
+    const shown = update.name === update.fullName ? update.name : `${update.name}（${update.fullName}）`;
+    if (update.choices.length === 1) {
+      list.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, dataset: { member: update.id, name: update.choices[0] } }),
+        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, '改为'), update.choices[0])));
+    } else {
+      const group = 'callname-' + update.id;
+      list.append(h('fieldset', { class: 'ed-choice' }, h('legend', {}, shown),
+        ...update.choices.map(name => h('label', {}, h('input', { type: 'radio', name: group, value: name, dataset: { member: update.id, name } }), ' ', name)),
+        h('label', {}, h('input', { type: 'radio', name: group, value: '', checked: true }), ' 保持原样')));
+    }
+  }
+  countCallNames();
+  $('callnames-dialog').showModal();
+  const first = list.querySelector('input');
+  if (first) first.focus();
+}
+
+/** The confirm button says how many will be renamed, and waits while none is picked. */
+function countCallNames() {
+  const count = $('callnames-list').querySelectorAll('input[data-member]:checked').length;
+  $('callnames-apply').textContent = count ? `替换这 ${count} 位` : '替换所选';
+  $('callnames-apply').disabled = !count;
+}
+
+function applyCallNames() {
+  const picks = [...$('callnames-list').querySelectorAll('input[data-member]:checked')].map(input => ({ id: input.dataset.member, name: input.dataset.name }));
+  $('callnames-dialog').close('done');
+  // Checked again against the chart as it is now: a name another member has is left alone.
+  const allowed = new Map(G.callNameUpdates(chart()).map(update => [update.id, update.choices]));
+  const renames = picks.filter(pick => (allowed.get(pick.id) || []).includes(pick.name));
+  if (!renames.length) { status('没有换名字。', true); return; }
+  cancelWordTap(null);
+  state.ed.edit(draft => { for (const pick of renames) { const target = draft.members.find(m => m.id === pick.id); if (target) target.name = pick.name; } });
+  changed();
+  status(`已将 ${renames.length} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。`, true, { brief: true });
+  const offer = $('callnames-offer');
+  (offer.hidden ? $('group-add') : $('callnames-open')).focus();
 }
 
 /** The artist MIX for the song being edited (lib/mixes.js), song-specific ones first; remembered per title and artist. */
@@ -2088,7 +2362,7 @@ function insertMix(entry) {
   state.selected = result.index;
   state.fresh = result.index;
   const event = chart().events[result.index];
-  status(`已插入 ${entry.name} · ${formatTime(playbackTime(event.start))}${state.grid ? '（对齐到拍子）' : ''}`, true);
+  status(`已插入 ${entry.name} · ${formatTime(playbackTime(event.start))}${state.grid ? '（对齐到拍子）' : ''}`, true, { brief: true });
   changed();
 }
 
@@ -2099,13 +2373,13 @@ function renderSticks() {
   const key = JSON.stringify(stickKeys().map(stick => [stick.id, stick.label, stick.color]));
   if (key === sticksKey || state.held.size) return;
   sticksKey = key;
-  const box = clear($('sticks'));
+  const members = clear($('member-sticks')), kinds = clear($('kind-sticks'));
   for (const stick of stickKeys()) {
     // A member's penlight is filled with their colour; the ink is whichever of white and near-black
     // contrasts more. The two contrasts multiply to 21, so they cross at √21 ≈ 4.58.
     const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
-      'aria-keyshortcuts': stick.hint, 'aria-label': `${stick.label}，按住记录，快捷键 ${stick.hint}` },
+      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (stick.hint ? '，快捷键 ' + stick.hint : '') },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
     button.addEventListener('pointerdown', event => {
       if (event.button !== 0 || !event.isPrimary) return;
@@ -2117,7 +2391,7 @@ function renderSticks() {
     button.addEventListener('keydown', event => {
       if ((event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') && !event.repeat) { event.preventDefault(); event.stopPropagation(); press(stick, { code: event.code }); }
     });
-    box.append(button);
+    (stick.id.startsWith('member:') ? members : kinds).append(button);
   }
   markCurrentStick();
 }
@@ -2159,7 +2433,7 @@ function ghostTag({ suggestion }) {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);
       commit(next);
-      status(`已采纳：${names}（可以撤销）`, true);
+      status(`已采纳：${names}（可以撤销）`, true, { brief: true });
     } }, '采纳') : null,
     options.length > 1 ? h('button', { type: 'button', onclick: () => { state.choices.set(suggestion.id, choice + 1); renderTimeline(); } }, '换一个') : null,
     h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, '忽略'));
@@ -2175,6 +2449,7 @@ function renderIssues() {
   const summary = errors ? `还有 ${errors} 个问题要改` : state.issues.length ? `格式检查通过，有 ${state.issues.length} 条提醒` : '格式检查通过';
   if (summary !== issuesSummary) { issuesSummary = summary; $('issues-summary').textContent = summary; }
   $('issues-line').textContent = summary;
+  $('issues-line').title = summary;
   $('issues-bar').dataset.state = errors ? 'error' : state.issues.length ? 'warning' : 'ok';
   if (!state.issues.length) { list.append(h('li', { class: 'ok' }, '格式检查通过。')); return; }
   for (const found of state.issues) {
@@ -2193,7 +2468,13 @@ function syncSongFields() {
     if (document.activeElement !== $(id)) $(id).value = song[key] || '';
   }
   if (document.activeElement !== $('song-duration')) $('song-duration').value = song.duration ? formatClock(song.duration) : '';
-  $('song-summary-text').textContent = [song.title || '未填歌名', song.artist, song.duration ? formatClock(song.duration) : '未填时长'].filter(Boolean).join(' · ');
+  // The title first, the artist after it in a lighter voice (a built-in group by its own name); the
+  // length is beside the progress bar, so it is named here only while it is missing.
+  const artist = G.artistName(song.artist);
+  $('song-summary-text').replaceChildren(h('span', { class: 'song-title' }, song.title || '未填歌名'),
+    // Read out with a pause between them, as the eye sees them apart.
+    artist ? h('span', { class: 'visually-hidden' }, '，') : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
+    song.duration ? '' : h('span', { class: 'visually-hidden' }, '，'), song.duration ? '' : h('span', { class: 'song-missing' }, '未填时长'));
   $('offset').value = String(chart().offset || 0);
   $('compensation').value = String(state.ed.compensation);
 }
@@ -2336,8 +2617,7 @@ async function lookupLyrics() {
 function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) { status(`无法打开${source}：${result.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return false; }
-  if (state.ed && hasWorkToLose() && !confirm('打开这份应援会替换当前草稿（还没有保存到本机）。上一份草稿会留一份备份。继续？')) return false;
-  backUpDraft();
+  if (!confirmReplace(`打开${source}`)) return false;
   return openParsed(result, source, { path, sha256 });
 }
 
@@ -2406,14 +2686,10 @@ const handoffReason = result => (result.reason === 'chart' ? '应援文件有误
  * first) goes to the backup, then any unsaved change at all — cheers or not — is asked about,
  * saying whether the backup could be written.
  */
-function confirmReplace(what) {
-  if (!state.ed) return true;
-  // The backup is made from the editor itself, so it holds the latest edits even when saving the draft failed.
-  const backedUp = backUpDraft();
-  // A tempo tapped or typed on the silent clock is work too, though it does not mark the chart changed.
-  if (!state.dirty && !(handMade(state.grid) && !hasAudio())) return true;
-  return confirm(backedUp ? `当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`
-    : `当前草稿尚未保存到本机，载入${what}会将其替换，而且没能另存备份（浏览器存储已满或被禁用）。要继续吗？`);
+/** Every way of replacing the draft asks the same (dom.js confirmReplace). The backup is made from the
+ *  editor itself, so it holds the latest edits even when saving the draft failed. */
+function confirmReplace(action) {
+  return askReplace({ unsaved: hasWorkToLose(), action, ask: text => confirm(text), backUp: backUpDraft });
 }
 
 // Each draft handed over (address or paste) takes a number; a slower decode that finishes after a
@@ -2426,7 +2702,7 @@ async function receiveDraftPayload(payload) {
   const result = await HO.decode(payload);
   if (request !== handoffRequest) return;
   if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return; }
-  if (!confirmReplace('来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return; }
+  if (!confirmReplace('载入来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return; }
   openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
     { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
 }
@@ -2439,7 +2715,7 @@ function receivePastedText(text) {
   if (!bytes || bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
-  if (!confirmReplace('粘贴的草稿')) return '没有载入，当前草稿没有改动。';
+  if (!confirmReplace('载入粘贴的草稿')) return '没有载入，当前草稿没有改动。';
   openParsed(result, '粘贴的草稿');
   return '';
 }
@@ -2600,6 +2876,7 @@ function renderShare() {
       : '可以分享：自己听写的应援投稿到 CheerBook 默认以 CC BY 4.0 授权。';
   }
   if ($('share-outcome').textContent !== message) $('share-outcome').textContent = message;
+  $('share-dialog').classList.toggle('source-note-only', mode === 'note');
   $('share-download').textContent = mode === 'note' ? '下载来源说明' : '下载分享文件';
   $('share-download').disabled = !mode;
   $('share-submit').disabled = mode !== 'file';
@@ -2659,7 +2936,7 @@ function startWordTap() {
   if (!transport.ready) { status('先加载带时间的歌词、填写时长或选择本地音频，才能逐词跟拍。', true); return; }
   // Hand sync follows a player elsewhere: the clock cannot be moved back for the run-up.
   const hand = manual();
-  if (hand && hand.phase !== 'running') { status('先开始播放、点“开始”对上时间，再逐词跟拍。', true); return; }
+  if (hand && hand.phase !== 'running') { status('先开始播放、点底部播放键对上时间，再逐词跟拍。', true); return; }
   dropHeld('已取消正在记录的这一下。');
   pointerPressed = false;
   // Tempo taps left unfinished are dropped, so a later T does not finish them by surprise.
@@ -2667,11 +2944,34 @@ function startWordTap() {
   syncTapButton();
   const expectedStart = playbackTime(event.start);
   const lyricSpans = spans();
-  state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart };
+  // Where focus was (the dock's button, "这一条", or the page for T): it goes back there afterwards.
+  const origin = document.activeElement;
+  state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart,
+    origin: origin && origin !== document.body ? origin : null, originFocus: origin && origin.dataset ? origin.dataset.focus || null : null };
   if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid));
   if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
   status('每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
   renderWordTap(true);
+  revealWordTap();
+}
+
+/**
+ * The prompt comes to the maker, as Liveglow's overlay does: focus on "记下这个词", and where the page
+ * scrolls (a narrow or short window) the page moves just enough to show it whole, clear of the player
+ * stuck at the top. Nothing moves when it is already in view.
+ */
+function revealWordTap() {
+  const box = $('word-tap-prompt');
+  if (box.hidden) return;
+  $('word-tap-next').focus({ preventScroll: true });
+  const rect = box.getBoundingClientRect();
+  const video = $('video-panel');
+  const stuck = root.dataset.layout !== 'bench' && !video.hidden ? Math.max(0, video.getBoundingClientRect().bottom) : 0;
+  const margin = 12;
+  let by = 0;
+  if (rect.bottom > window.innerHeight - margin) by = rect.bottom - (window.innerHeight - margin);
+  if (rect.top - by < stuck + margin) by = rect.top - (stuck + margin);
+  if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
 function pressWord() {
@@ -2686,7 +2986,7 @@ function finishWordTap() {
   const tap = state.wordTap;
   if (!tap) return;
   state.wordTap = null;
-  returnFocus();
+  returnFocus(tap);
   renderWordTap(true);
   if (!tap.presses.length) { status('没有按键，已结束逐词跟拍，这一条没有改动。', true); return; }
   // Its kind or words changed meanwhile in "这一条": the presses no longer fit it.
@@ -2701,22 +3001,34 @@ function finishWordTap() {
   }
   state.selected = tap.index;
   state.fresh = tap.index;
-  status(result.summary + '。可以撤销。', true);
+  // Words left off the beat or filled in are worth a look: that summary stays.
+  status(result.summary + '。可以撤销。', true, { brief: !(result.unsnapped > 0 || result.filled > 0) });
   changed();
 }
 
 /** Esc, or anything that takes the event away (undo, a new chart, watching): the event stays as it was. */
 function cancelWordTap(reason = '已取消逐词跟拍，这一条没有改动。') {
-  if (!state.wordTap) return;
+  const tap = state.wordTap;
+  if (!tap) return;
   state.wordTap = null;
-  returnFocus();
+  returnFocus(tap);
   renderWordTap(true);
   if (reason) status(reason, true);
 }
 
-/** Focus inside the prompt, which is about to hide, goes to the dock's button rather than the page. */
-function returnFocus() {
-  if ($('word-tap-prompt').contains(document.activeElement)) $('word-tap').focus();
+/**
+ * Focus inside the prompt, which is about to hide, goes back where it was when tapping began: the same
+ * control (or the one rebuilt in its place in "这一条"), the page itself after T, else the dock's button.
+ */
+function returnFocus(tap) {
+  if (!$('word-tap-prompt').contains(document.activeElement)) return;
+  const rebuilt = tap.originFocus ? document.querySelector(`#selected-panel [data-focus="${CSS.escape(tap.originFocus)}"]`) : null;
+  // A lyric row or cheer tag is rebuilt by the edit that follows and has no key to find it again.
+  const kept = tap.origin && tap.origin.isConnected && !tap.origin.closest('#timeline') ? tap.origin : null;
+  const back = kept || rebuilt;
+  if (back && back.getClientRects().length) back.focus({ preventScroll: true });
+  else if (!tap.origin && !tap.originFocus) document.activeElement.blur();
+  else $('word-tap').focus({ preventScroll: true });
 }
 
 // The prompt over the dock: the whole MIX in large type, the word to press bright, the pressed
@@ -2726,6 +3038,7 @@ function renderWordTap(force = false) {
   const box = $('word-tap-prompt');
   const tap = state.wordTap;
   const button = $('word-tap');
+  $('open-share').classList.toggle('primary', !tap);
   if (!tap) {
     box.hidden = true;
     wordTapKey = '';
@@ -2777,7 +3090,7 @@ function fitAllMix() {
   cancelWordTap(null);
   const moved = state.ed.fitAllMixToLyricGaps(lyricSpans, state.grid);
   if (!moved) { status('没有改动：全部 MIX 都已经在歌词空档里，或放不下。', true); return; }
-  status('已把全部 MIX 对齐到歌词空档（逐词跟拍过的只调结尾）。可以撤销。', true);
+  status('已把全部 MIX 对齐到歌词空档（逐词跟拍过的只调结尾）。可以撤销。', true, { brief: true });
   changed();
 }
 
@@ -2810,7 +3123,7 @@ function tapTempo() {
     // The taps replace a grid typed in for this recording.
     if (typedForThisAudio()) rememberManualGrid(null);
     setGrid(found, `节拍：${Math.round(found.bpm)} BPM · 跟拍`);
-    status(`已按跟拍对齐：${Math.round(found.bpm)} BPM。`, true);
+    status(`已按跟拍对齐：${Math.round(found.bpm)} BPM。`, true, { brief: true });
     return;
   }
   const first = lyricLines()[0];
@@ -2899,7 +3212,7 @@ window.addEventListener('keydown', event => {
   }
   if (watching) return;
   if ((key === 'Delete' || key === 'Backspace') && state.selected !== null && editorSurface(event.target)) {
-    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); return;
+    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status('已删除这一条（可以撤销）。', true, { brief: true }); changed(); return;
   }
   if (code === 'KeyT' && !event.repeat) {
     event.preventDefault();
@@ -2951,11 +3264,11 @@ function cycleMember(step) {
   renderMembers();
   const index = chart().members.findIndex(member => member.id === state.member);
   const hint = E.memberHint(index);
-  status(`当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true);
+  status(`当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true, { brief: true });
 }
 
-function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true); changed(); } }
-function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status('已重做。', true); changed(); } }
+function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true, { brief: true }); changed(); } }
+function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status('已重做。', true, { brief: true }); changed(); } }
 
 // ---------------------------------------------------------------------------------------------
 // Rendering everything that depends on the chart.
@@ -2987,7 +3300,14 @@ function wire() {
   $('audio-file').addEventListener('change', e => { loadAudio(e.target.files[0]); e.target.value = ''; });
   $('play').addEventListener('click', togglePlay);
   $('seek').addEventListener('input', e => seek(Number(e.target.value)));
-  $('rate').addEventListener('change', e => { transport.setRate(Number(e.target.value) || 1); click.reset(); });
+  $('rate-menu').addEventListener('click', event => {
+    const choice = event.target.closest('button');
+    if (!choice) return;
+    showRate(choice.value);
+    transport.setRate(Number(choice.value));
+    click.reset();
+    $('rate').focus();
+  });
   $('undo').addEventListener('click', undo);
   $('redo').addEventListener('click', redo);
   $('suggest').addEventListener('click', computeSuggestions);
@@ -2999,7 +3319,7 @@ function wire() {
   $('grid-auto').addEventListener('click', restoreAutoGrid);
   $('grid-dialog').addEventListener('close', () => { if ($('grid-dialog').returnValue === 'apply') applyGridDialog(); });
   $('save-local').addEventListener('click', saveLocal);
-  $('toggle-mode').addEventListener('click', () => setMode(root.dataset.mode !== 'watch'));
+  wireModeSwitch();
   $('source-silent').addEventListener('click', () => dropAudio());
   $('notice-audio').addEventListener('click', pickAudio);
   $('notice-video').addEventListener('click', openVideoDialog);
@@ -3011,11 +3331,22 @@ function wire() {
   $('video-load').addEventListener('click', loadFromDialog);
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
   $('video-offer-load').addEventListener('click', () => { const offer = state.videoOffer; if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart }); });
-  $('video-offer-skip').addEventListener('click', () => { state.videoOffer = null; renderVideoOffer(); });
+  $('video-offer-skip').addEventListener('click', () => collapseVideoOffers(true));
+  $('video-show-options').addEventListener('click', () => collapseVideoOffers(false));
   // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
   $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
-  $('file-videos-skip').addEventListener('click', () => { state.fileOffer = false; renderVideoOffer(); });
+  $('file-videos-skip').addEventListener('click', () => collapseVideoOffers(true));
   $('video-write').addEventListener('click', writeVideo);
+  $('share-video-attach').addEventListener('click', () => {
+    writeVideo();
+    renderShare();
+    $('share-author').focus();
+  });
+  $('share-video-skip').addEventListener('click', () => {
+    state.skippedShareVideos.add($('share-video-prompt').dataset.key);
+    $('share-video-prompt').hidden = true;
+    $('share-author').focus();
+  });
   $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
   $('video-close').addEventListener('click', () => closeVideo());
   $('video-change').addEventListener('click', openVideoDialog);
@@ -3024,17 +3355,17 @@ function wire() {
   $('video-mark-start').addEventListener('click', markStart);
   $('video-mark-earlier').addEventListener('click', () => nudgeStart(-0.1));
   $('video-mark-later').addEventListener('click', () => nudgeStart(0.1));
-  $('video-zero').addEventListener('click', () => { setStart(0); status('歌曲起点已归零：视频 0:00 就是歌曲 0:00。', true); });
+  $('video-zero').addEventListener('click', () => { setStart(0); status('歌曲起点已归零：视频 0:00 就是歌曲 0:00。', true, { brief: true }); });
   $('video-file-start').addEventListener('click', () => {
     const start = fileStartFor(state.video);
     if (start === null) return;
     setStart(start);
-    status(`已恢复文件里的起点：${startWords(start).trim()}。`, true);
+    status(`已恢复文件里的起点：${startWords(start).trim()}。`, true, { brief: true });
   });
   $('video-preview').addEventListener('click', previewStart);
   $('video-mark-at').addEventListener('click', () => editStart(true));
   $('video-start-edit').addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); editStart(false); $('video-mark-at').focus(); return; }
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); editStart(false); $('video-mark-at').focus(); return; }
     if (event.key !== 'Enter') return;
     event.preventDefault();
     const seconds = parseSignedStart(event.target.value);
@@ -3044,7 +3375,7 @@ function wire() {
     editStart(false);
     setStart(seconds);
     $('video-mark-at').focus();
-    status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true);
+    status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true, { brief: true });
   });
   $('video-start-edit').addEventListener('blur', () => editStart(false));
   $('video-mark-end').addEventListener('click', markEnd);
@@ -3136,27 +3467,40 @@ function wire() {
   // A manual scroll of the lyric list (wheel, touch, keys, the scroll bar) holds it for a while.
   const box = lyricsBox();
   box.addEventListener('wheel', noteManualScroll, { passive: true });
-  box.addEventListener('touchstart', noteManualScroll, { passive: true });
+  // The word tapping prompt sits in this box: touches and keys on its buttons are not scrolling.
+  const onPrompt = event => !!(event.target.closest && event.target.closest('#word-tap-prompt'));
+  box.addEventListener('touchstart', event => { if (!onPrompt(event)) noteManualScroll(); }, { passive: true });
   box.addEventListener('pointerdown', event => { if (event.target === box) noteManualScroll(); });
-  box.addEventListener('keydown', event => { if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) noteManualScroll(); });
+  box.addEventListener('keydown', event => { if (!onPrompt(event) && ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) noteManualScroll(); });
   // The room above and below the lines (CSS) follows the list's height, set at once and on resize.
-  const measureLyrics = () => box.style.setProperty('--lyrics-h', box.clientHeight + 'px');
+  const measureLyrics = () => {
+    const height = box.clientHeight + 'px';
+    if (box.style.getPropertyValue('--lyrics-h') === height) return;
+    box.style.setProperty('--lyrics-h', height);
+    if (root.dataset.layout === 'page' && root.dataset.mode === 'watch' && state.ed) syncFocus(position(), { force: true });
+  };
   measureLyrics();
   new ResizeObserver(measureLyrics).observe(box);
   window.addEventListener('resize', measureLyrics);
   // Anything above the stage (the toolbar wrapping, a notice) changes the editor's own size too.
   // The player's size follows the work area, the left column and the timing bar.
-  const sizing = new ResizeObserver(() => sizeVideo());
+  const sizing = new ResizeObserver(() => {
+    sizeVideo();
+    if (document.querySelector('.menu:popover-open')) syncModal();
+  });
   // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
   // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
-  for (const node of [root, $('workarea'), $('left-column'), $('video-timing'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
-  WIDE.addEventListener('change', () => sizeVideo());
+  for (const node of [root, $('workarea'), $('left-column'), $('timing-bar'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
   window.addEventListener('resize', () => sizeVideo());
   wireLayout();
   $('tap-tempo').addEventListener('click', tapTempo);
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });
   $('sort-events').addEventListener('click', () => { cancelWordTap(null); state.ed.sortEvents(); state.selected = null; changed(); });
   $('fit-all-mix').addEventListener('click', fitAllMix);
+  $('callnames-open').addEventListener('click', openCallNames);
+  $('callnames-list').addEventListener('change', countCallNames);
+  $('callnames-form').addEventListener('submit', event => { event.preventDefault(); applyCallNames(); });
+  $('rename-form').addEventListener('submit', event => { event.preventDefault(); renameMember($('rename-dialog').dataset.member, $('rename-name').value); });
   $('word-tap').addEventListener('click', () => { if (state.wordTap) finishWordTap(); else startWordTap(); });
   // A pointer press counts on the way down (no click delay); the click that follows it is skipped,
   // and any other click (Enter, assistive technology) counts once.
@@ -3165,8 +3509,7 @@ function wire() {
   $('word-tap-finish').addEventListener('click', finishWordTap);
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   $('new-chart').addEventListener('click', () => {
-    if (hasWorkToLose() && !confirm('新建空白应援会替换当前草稿（还没有保存到本机）。上一份草稿会留一份备份。继续？')) return;
-    backUpDraft();
+    if (!confirmReplace('新建空白应援')) return;
     state.dirty = false;
     state.sourcePath = null;
     state.sourceSha256 = null;
@@ -3179,7 +3522,7 @@ function wire() {
     renderVideoOffer();
     useChart(newChart({ title: chart().song.title, artist: chart().song.artist, duration: duration() }));
     $('more-dialog').close();
-    status('已新建空白应援。', true);
+    status('已新建空白应援。', true, { brief: true });
   });
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
@@ -3224,6 +3567,7 @@ function wire() {
     return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}) };
   });
   $('open-share').addEventListener('click', () => {
+    $('share-video-result').textContent = '';
     $('share-confirm').checked = false;
     const credits = chart().credits;
     const source = E.shareOrigin(credits);
@@ -3260,8 +3604,8 @@ function wire() {
   });
   $('share-download').addEventListener('click', () => {
     const { prepared, outcome, mode } = renderShare();
-    if (mode === 'file') { download(fileName(prepared.song, ' (分享)'), outcome.text); markExported(); status('已下载分享文件。', true); }
-    else if (mode === 'note') { download(fileName(prepared.song, ' (来源说明)').replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status('已下载来源说明。', true); }
+    if (mode === 'file') { download(fileName(prepared.song, ' (分享)'), outcome.text); markExported(); status('已下载分享文件。', true, { brief: true }); }
+    else if (mode === 'note') { download(fileName(prepared.song, ' (来源说明)').replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status('已下载来源说明。', true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
@@ -3271,60 +3615,145 @@ function wire() {
   $('share-dialog').addEventListener('close', submission.close);
   window.addEventListener('beforeunload', event => {
     if (saveDraft.pending()) saveDraft.flush();
-    if (state.ed && hasWorkToLose()) { event.preventDefault(); event.returnValue = ''; }
+    // The draft (with any typed tempo) stays in this browser; leaving asks only about edits not yet saved to a file.
+    if (state.ed && state.dirty) { event.preventDefault(); event.returnValue = ''; }
   });
 }
 
-// A dialog is open, or the "更多" menu lies over the player (a narrow window): the video pauses and
-// its frame is hidden, so nothing covers a player.
+function overlaps(a, b) {
+  return b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+// A modal pauses the player. Dismiss a menu if a layout change puts it over a protected control.
 function syncModal() {
-  const dialog = [...document.querySelectorAll('dialog')].some(node => node.open);
-  const frame = $('video-frame');
-  let covers = false;
-  if (!$('video-panel').hidden && frame.firstChild) {
-    const b = frame.getBoundingClientRect();
-    covers = [...document.querySelectorAll('.menu:popover-open')].some(menu => {
-      const a = menu.getBoundingClientRect();
-      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-    });
+  const dialog = !!document.querySelector('dialog[open]');
+  const frame = $('video-frame').getBoundingClientRect();
+  for (const menu of document.querySelectorAll('.menu:popover-open')) {
+    const box = menu.getBoundingClientRect();
+    if (overlaps(box, frame) || (menu.id === 'video-more' && overlaps(box, $('play').getBoundingClientRect()))) menu.hidePopover();
   }
-  const open = dialog || covers;
-  root.dataset.modal = open ? 'open' : 'none';
-  if (open && transport.kind === 'video' && !transport.paused) transport.pause();
+  root.dataset.modal = dialog ? 'open' : 'none';
+  if (dialog && transport.kind === 'video' && !transport.paused) transport.pause();
   if (dialog) cancelWordTap();
 }
 
+// Try below or above the anchor, then the free space beside the frame.
+function videoMenuPosition(anchor, frame, dock, viewport, width, height) {
+  const gap = 8, left = clamp(anchor.right - width, gap, viewport.width - width - gap);
+  const nearSide = Math.min(anchor.right + gap, viewport.width - width - gap);
+  const farSide = Math.max(nearSide, frame.width ? frame.right + gap : 0);
+  const choices = [];
+  for (const [x, placement] of [[left, 'below'], [left, 'above'], [nearSide, 'beside'], [farSide, 'beside']]) {
+    if (x + width > viewport.width - gap) continue;
+    let strips = [[gap, viewport.height - gap]];
+    for (const box of [frame, dock]) {
+      if (!box.width || x >= box.right + gap || x + width <= box.left - gap) continue;
+      strips = strips.flatMap(([lo, hi]) => [
+        [lo, Math.min(hi, box.top - gap)], [Math.max(lo, box.bottom + gap), hi],
+      ]).filter(([lo, hi]) => hi > lo);
+    }
+    if (placement === 'above') strips.reverse();
+    for (let [lo, hi] of strips) {
+      if (placement === 'below') lo = Math.max(lo, anchor.bottom + gap);
+      if (placement === 'above') hi = Math.min(hi, anchor.top - gap);
+      const available = hi - lo;
+      if (available <= 0) continue;
+      const top = placement === 'above' ? Math.max(lo, hi - height)
+        : placement === 'beside' ? clamp(anchor.top, lo, Math.max(lo, hi - height)) : lo;
+      const choice = { left: x, top, height: hi - top };
+      if (choice.height >= height) return choice;
+      choices.push(choice);
+    }
+  }
+  return choices.sort((a, b) => b.height - a.height)[0];
+}
 /**
  * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
- * several times in a row), by Esc, a scroll or a resize. The video's "⋯" opens downward under the timing
- * bar, so it never reaches up over the player; where the window ends first it scrolls inside. Should a
- * menu still land on the player, the player is paused and hidden as under a dialog (syncModal).
+ * several times in a row), by Esc, a scroll or a resize. Keep all menus clear of the player, including on a single-column page.
  */
-function wireMenu(menu, button, { up = () => false } = {}) {
-  // Placed before it is shown, so it never appears for a moment somewhere else. `up()`: the bar's menu in
-  // the workbench opens upward from the foot of the page, over the lyrics at the right and away from the
-  // player at the top left; in the scrolling layout (the player stuck at the top) it opens downward too.
+function wireMenu(menu, button, { up = false } = {}) {
+  button.setAttribute('aria-expanded', 'false');
+  button.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    event.stopPropagation();
+    menu.showPopover();
+  });
   menu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
     const at = button.getBoundingClientRect();
-    menu.style.right = Math.round(Math.max(8, document.documentElement.clientWidth - at.right)) + 'px';
-    if (up() && at.top > 160) {
-      menu.style.top = 'auto';
-      menu.style.bottom = Math.round(window.innerHeight - at.top + 6) + 'px';
-      menu.style.maxHeight = Math.round(at.top - 14) + 'px';
+    const width = document.documentElement.clientWidth;
+    const menuWidth = parseFloat(getComputedStyle(menu).width);
+    if (menu.id === 'video-more') {
+      // A closed popover has no rendered height. Measure its actual visible items before the first paint.
+      menu.style.visibility = 'hidden';
+      menu.style.display = 'block';
+      menu.style.maxHeight = 'none';
+      const wanted = menu.offsetHeight;
+      menu.style.display = ''; menu.style.visibility = '';
+      const frame = $('video-frame').getBoundingClientRect();
+      const viewport = { width, height: window.innerHeight };
+      const dock = document.querySelector('.ed-dock').getBoundingClientRect();
+      let fit = videoMenuPosition(at, frame, dock, viewport, menuWidth, wanted);
+      const chrome = px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth');
+      if (!fit || fit.height <= chrome + px(document.documentElement, 'fontSize')) {
+        fit = videoMenuPosition(at, frame, $('play').getBoundingClientRect(), viewport, menuWidth, wanted);
+      }
+      if (!fit || fit.height <= chrome) { event.preventDefault(); return; }
+      Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: fit.height + 'px' });
       return;
     }
-    const top = Math.round(at.bottom + 6);
-    menu.style.bottom = 'auto';
-    menu.style.top = top + 'px';
-    menu.style.maxHeight = Math.max(120, window.innerHeight - top - 8) + 'px';
+    const left = Math.max(8, Math.min(width - menuWidth - 8, at.right - menuWidth));
+    menu.style.left = left + 'px';
+    const frame = $('video-frame').getBoundingClientRect();
+    const alongside = frame.width > 0 && left < frame.right && left + menuWidth > frame.left;
+    let ceiling = 8, floor = window.innerHeight - 8;
+    if (alongside) {
+      const above = frame.top - 8, below = frame.bottom + 8;
+      if (above - ceiling > floor - below) floor = Math.min(floor, above);
+      else ceiling = Math.max(ceiling, below);
+    }
+    if (floor - ceiling <= px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth')) {
+      event.preventDefault();
+      return;
+    }
+    // Prefer the anchor's edge. Near a viewport edge use the remaining safe strip.
+    const minimum = Math.min(120, Math.max(0, floor - ceiling));
+    if (up) {
+      const bottom = Math.min(floor, Math.max(ceiling + minimum, at.top - 6));
+      menu.style.top = 'auto';
+      menu.style.bottom = (window.innerHeight - bottom) + 'px';
+      menu.style.maxHeight = Math.max(0, bottom - ceiling) + 'px';
+    } else {
+      const top = Math.max(ceiling, Math.min(floor - minimum, at.bottom + 6));
+      menu.style.bottom = 'auto';
+      menu.style.top = top + 'px';
+      menu.style.maxHeight = Math.max(0, floor - top) + 'px';
+    }
   });
-  menu.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+  const items = () => [...menu.querySelectorAll('button, a[href], input')].filter(node => !node.disabled && node.checkVisibility());
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      menu.hidePopover();
+      button.focus();
+      return;
+    }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    const choices = items();
+    if (!choices.length) return;
+    const index = choices.indexOf(document.activeElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1
+      : (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
+    event.preventDefault();
+    event.stopPropagation();
+    choices[next].focus();
+  });
   menu.addEventListener('toggle', event => {
     const open = event.newState === 'open';
     button.setAttribute('aria-expanded', String(open));
     if (open) {
-      const first = [...menu.querySelectorAll(':is(button, a, input):not([hidden]):not(:disabled)')].find(node => node.checkVisibility());
+      const first = items().find(choice => choice.getAttribute('aria-checked') === 'true') || items()[0];
       if (first) first.focus();
     }
     syncModal();
@@ -3359,15 +3788,20 @@ function wireLayout() {
 
   wireMenu($('more-menu'), $('more-button'));
   wireMenu($('video-more'), $('video-more-button'));
-  wireMenu($('beat-menu'), $('beat-button'), { up: () => root.dataset.layout === 'bench' });
+  wireMenu($('beat-menu'), $('beat-button'), { up: true });
+  wireMenu($('rate-menu'), $('rate'), { up: true });
   wireSticksRow();
-  wireVideoSplit();
+  wireDivider('x');
+  wireDivider('y');
 
   for (const name of TABS) $(`tab-${name}`).addEventListener('click', () => showTab(name));
   document.querySelector('.tab-list').addEventListener('keydown', event => {
     const at = TABS.findIndex(name => $(`tab-${name}`) === document.activeElement);
     if (at < 0) return;
-    const to = event.key === 'ArrowRight' ? (at + 1) % TABS.length : event.key === 'ArrowLeft' ? (at + TABS.length - 1) % TABS.length
+    const vertical = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
+    const next = event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown');
+    const prev = event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp');
+    const to = next ? (at + 1) % TABS.length : prev ? (at + TABS.length - 1) % TABS.length
       : event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : null;
     if (to === null) return;
     // Handled here: the editor's own arrow keys (seek) must not also run.
@@ -3376,68 +3810,139 @@ function wireLayout() {
     showTab(TABS[to], { focus: true });
   });
 
-  const splitter = $('splitter'), work = $('workarea');
-  const saved = Number(storage.get(SPLIT_KEY));
-  setSplit(Number.isFinite(saved) && saved > 0 ? saved : 34, { save: false });
-  splitter.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    splitter.setPointerCapture(event.pointerId);
-    const move = e => { const box = work.getBoundingClientRect(); setSplit(((e.clientX - box.left) / box.width) * 100, { save: false }); };
-    const end = () => {
-      splitter.removeEventListener('pointermove', move);
-      setSplit(Number(splitter.getAttribute('aria-valuenow')));
-    };
-    splitter.addEventListener('pointermove', move);
-    splitter.addEventListener('lostpointercapture', end, { once: true });
-  });
-  splitter.addEventListener('keydown', event => {
-    const now = Number(splitter.getAttribute('aria-valuenow'));
-    const to = event.key === 'ArrowLeft' ? now - 2 : event.key === 'ArrowRight' ? now + 2 : event.key === 'Home' ? 0 : event.key === 'End' ? 60 : null;
-    if (to === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setSplit(to);
-  });
-
-  // "收起对时": the player takes the timing bar's row; a plain switch, no animation.
-  $('timing-toggle').addEventListener('click', () => setTimingOpen(root.dataset.timing === 'collapsed'));
+  wireTiming();
   // The menu was placed for the window as it was; a resize closes it rather than leave it anywhere (over the player).
   for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { for (const menu of document.querySelectorAll('.menu:popover-open')) menu.hidePopover(); }, { passive: true });
 }
 
-function setTimingOpen(open) {
+// The timing bar is each mode's own: making, it is open until closed for the
+// visit; watching, it is folded away so the player can grow, unless the viewer opened it there once
+// (remembered in this browser).
+const TIMING_WATCH_KEY = 'cheerbook.editor.timing-watch.v1';
+let timingEditOpen = true;
+let timingWatchOpen = storage.get(TIMING_WATCH_KEY) === true;
+
+function syncTiming() {
+  const video = state.video;
+  const hasFrame = root.dataset.video === 'frame';
+  const watching = root.dataset.mode === 'watch';
+  const open = !hasFrame || (video?.mode === 'bilibili' ? video.timingOpen !== false
+    : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
-  $('timing-toggle').setAttribute('aria-expanded', String(open));
-  $('timing-toggle').textContent = open ? '收起对时' : '展开对时';
-  sizeVideo();
+  $('video-timing').hidden = !open;
+  const toggle = $('timing-toggle');
+  toggle.hidden = !hasFrame;
+  toggle.setAttribute('aria-expanded', String(open));
+  const start = songStartOf(video);
+  const value = start === null ? '' : formatSignedStart(start);
+  $('timing-caption').textContent = open && !watching ? '收起' : value ? '对时 ' + value : '对时';
+  toggle.title = open ? '收起对时' : '展开对时';
+  toggle.setAttribute('aria-label', '对时' + (value ? '，起点 ' + value : '') + (open ? '，已展开' : '，已收起'));
 }
 
-/**
- * The penlights: one row that scrolls sideways (MIX, Call and 提示 stay at its right end, editor.css), with
- * ‹ › to page through it — a press on a penlight records, so a swipe there must not also scroll it — and
- * "收起打点", which leaves the bar to the band and the playing controls (the keys still record).
- */
+function wireTiming() {
+  const toggle = $('timing-toggle');
+  toggle.addEventListener('click', () => {
+    const open = $('video-timing').hidden;
+    if (state.video?.mode === 'bilibili') state.video.timingOpen = open;
+    else if (root.dataset.mode === 'watch') {
+      timingWatchOpen = open;
+      storage.set(TIMING_WATCH_KEY, open);
+    } else timingEditOpen = open;
+    syncTiming();
+    sizeVideo();
+  });
+  $('timing-bar').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || toggle.hidden || $('video-timing').hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggle.click();
+    toggle.focus();
+  });
+}
+
+function wireModeSwitch() {
+  for (const mode of ['edit', 'watch']) {
+    const button = $('mode-' + mode);
+    button.addEventListener('click', () => {
+      if (root.dataset.mode !== mode) setMode(mode === 'watch');
+    });
+    button.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation(); // The same arrows seek from the editor surface.
+      const next = event.key === 'Home' ? 'edit' : event.key === 'End' ? 'watch' : mode === 'edit' ? 'watch' : 'edit';
+      const target = $('mode-' + next);
+      target.focus();
+      target.click();
+    });
+  }
+}
+
+// Keep the Tab stops even for clipped keys. A focused key reveals itself synchronously.
+function syncStickEdge(box, focused) {
+  const bounds = box.getBoundingClientRect();
+  if (focused) {
+    const rect = focused.getBoundingClientRect();
+    if (rect.left < bounds.left || rect.right > bounds.right) box.scrollBy({ left: rect.left - bounds.left, behavior: 'instant' });
+  }
+  for (const key of box.querySelectorAll('.stick')) {
+    const rect = key.getBoundingClientRect();
+    key.classList.toggle('clipped', rect.left < bounds.left - 0.5 || rect.right > bounds.right + 0.5);
+  }
+}
+function pageSticks(box, forward) {
+  const keys = [...box.querySelectorAll('.stick')];
+  const { left, right } = box.getBoundingClientRect();
+  // Start the next page at the first unseen key; end the previous one immediately before this page.
+  const rects = keys.map(key => key.getBoundingClientRect());
+  const previous = rects.findLast(rect => rect.left < left - 0.5);
+  const target = forward ? rects.find(rect => rect.right > right + 0.5)
+    : previous && rects.find(rect => rect.left >= previous.right - (right - left) - 0.5);
+  if (target) box.scrollBy({ left: target.left - left, behavior: 'instant' });
+}
+// Measure against the space the row would have with both arrows folded. Otherwise the
+// arrows' own width can keep them visible after the last key already fits.
+function needsStickPages(portWidth, contentWidth, arrowSpace) {
+  return contentWidth > portWidth + arrowSpace + 1;
+}
 function wireSticksRow() {
-  const box = $('sticks'), prev = $('sticks-prev'), next = $('sticks-next'), toggle = $('sticks-toggle');
+  const row = $('stick-row'), all = $('sticks'), members = $('member-sticks'), prev = $('sticks-prev'), next = $('sticks-next'), toggle = $('sticks-toggle');
+  // CSS pins the three kind keys in their own column where there is room. On a phone all keys scroll together.
+  const scroller = () => getComputedStyle(members).display === 'contents' ? all : members;
   const sync = () => {
-    const over = box.scrollWidth > box.clientWidth + 1;
+    const box = scroller();
+    if (!box.clientWidth) {
+      prev.hidden = true; next.hidden = true;
+      if (box === members) for (const key of all.querySelectorAll('.clipped')) key.classList.remove('clipped');
+      return;
+    }
+    const beside = !prev.hidden && getComputedStyle(row).display === 'flex';
+    const recovered = beside ? prev.offsetWidth + next.offsetWidth + 2 * px(row, 'columnGap') : 0;
+    const over = needsStickPages(box.clientWidth, box.scrollWidth, recovered);
     prev.hidden = !over; next.hidden = !over;
-    prev.disabled = box.scrollLeft <= 0;
+    prev.disabled = box.scrollLeft <= 0.5;
     next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+    if (box === members) {
+      for (const key of $('kind-sticks').children) key.classList.remove('clipped');
+      $('word-tap').classList.remove('clipped');
+    }
+    syncStickEdge(box);
   };
-  // A step of what shows beside the pinned MIX / Call / 提示 (when they are pinned), so no member is skipped.
-  const page = direction => {
-    const pinned = [...box.querySelectorAll('.stick')].filter(node => getComputedStyle(node).position === 'sticky');
-    const covered = pinned.reduce((sum, node) => sum + node.offsetWidth + 8, 0);
-    const step = Math.max(80, (box.clientWidth - covered) * 0.85);
-    box.scrollBy({ left: direction * step, behavior: reducedMotion() ? 'auto' : 'smooth' });
-  };
-  prev.addEventListener('click', () => page(-1));
-  next.addEventListener('click', () => page(1));
-  box.addEventListener('scroll', sync, { passive: true });
-  new ResizeObserver(sync).observe(box);
-  new MutationObserver(sync).observe(box, { childList: true });
+  prev.addEventListener('click', () => pageSticks(scroller(), false));
+  next.addEventListener('click', () => pageSticks(scroller(), true));
+  for (const box of [all, members]) box.addEventListener('scroll', sync, { passive: true });
+  all.addEventListener('focusin', event => {
+    const box = scroller();
+    if (box.contains(event.target)) syncStickEdge(box, event.target);
+  });
+  const observer = new ResizeObserver(() => {
+    sync();
+    const box = scroller();
+    if (box.contains(document.activeElement)) syncStickEdge(box, document.activeElement);
+  });
+  for (const box of [all, members, row]) observer.observe(box);
+  new MutationObserver(sync).observe(all, { childList: true, subtree: true });
   const show = (open, save = true) => {
     root.dataset.sticks = open ? 'open' : 'collapsed';
     toggle.setAttribute('aria-expanded', String(open));
@@ -3449,26 +3954,48 @@ function wireSticksRow() {
   toggle.addEventListener('click', () => show(root.dataset.sticks === 'collapsed'));
 }
 
-/** The divider between the player and the panel: dragged, or moved with the arrow keys; kept in this browser. */
-function wireVideoSplit() {
-  const split = $('vsplitter');
-  const set = height => { storage.set(VIDEO_H_KEY, Math.round(height)); sizeVideo(); };
+/** A resize only changes the displayed value. Commit a preference at the end of a user gesture. */
+function wireDivider(axis) {
+  const horizontal = axis === 'x', pref = splitPrefs[axis];
+  const split = $(horizontal ? 'splitter' : 'vsplitter');
+  let dirty = false, drag = null;
+  const adjust = value => {
+    if (!(pref.space > 0)) return;
+    pref.ratio = clamp(value, pref.min, pref.max) / pref.space;
+    dirty = true;
+    sizeVideo();
+  };
+  const finish = () => {
+    if (dirty) storage.set(pref.key, pref.ratio ?? 'auto');
+    dirty = false;
+  };
+  const reset = () => { pref.ratio = pref.initial; dirty = true; sizeVideo(); };
+  const coord = event => horizontal ? event.clientX : event.clientY;
   split.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !event.isPrimary) return;
     event.preventDefault();
+    split.focus();
+    drag = { start: coord(event), value: pref.value, ratio: pref.ratio };
     split.setPointerCapture(event.pointerId);
-    const move = e => set(e.clientY - $('video-frame').getBoundingClientRect().top - 8);
-    split.addEventListener('pointermove', move);
-    split.addEventListener('lostpointercapture', () => split.removeEventListener('pointermove', move), { once: true });
   });
+  split.addEventListener('pointermove', event => { if (drag && event.isPrimary) adjust(drag.value + coord(event) - drag.start); });
+  split.addEventListener('pointercancel', () => {
+    if (drag) { pref.ratio = drag.ratio; dirty = false; drag = null; sizeVideo(); }
+  });
+  split.addEventListener('lostpointercapture', () => { drag = null; finish(); });
+  split.addEventListener('dblclick', () => { reset(); finish(); });
+  const before = horizontal ? 'ArrowLeft' : 'ArrowUp', after = horizontal ? 'ArrowRight' : 'ArrowDown';
+  const keys = [before, after, 'Home', 'End', 'Enter'];
   split.addEventListener('keydown', event => {
-    const now = Number(split.getAttribute('aria-valuenow')), most = Number(split.getAttribute('aria-valuemax'));
-    const to = event.key === 'ArrowUp' ? now - 16 : event.key === 'ArrowDown' ? now + 16 : event.key === 'Home' ? PLAYER_MIN : event.key === 'End' ? most : null;
-    if (to === null) return;
+    if (!keys.includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
-    set(Math.min(most, Math.max(PLAYER_MIN, to)));
+    if (event.key === 'Enter') { if (!event.repeat) reset(); return; }
+    const step = px(document.documentElement, 'fontSize');
+    adjust(event.key === 'Home' ? pref.min : event.key === 'End' ? pref.max : pref.value + (event.key === before ? -step : step));
   });
+  split.addEventListener('keyup', event => { if (keys.includes(event.key)) finish(); });
+  split.addEventListener('blur', finish);
 }
 
 /** The draft from this browser, if it has the shape of a chart; null otherwise (never throws). */
@@ -3513,7 +4040,7 @@ async function start() {
   state.manualGrid = typed && typeof typed === 'object' && typeof typed.audioName === 'string' && Number.isFinite(typed.duration) && typed.duration > 0 &&
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? { bpm: typed.bpm, anchor: typed.anchor, audioName: typed.audioName, duration: typed.duration } : null;
   if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText) { state.lyricsText = draft.lyricsText; applyLyrics(draft.lyricsText, { restoring: true }); state.dirty = !!draft.dirty; }
-  if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`);
+  if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`, false, { brief: !draft.audioName });
   else status('选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。');
   // A draft from Liveglow (taken out of the address when the page started).
   if (incomingHash) await receiveHash(incomingHash);

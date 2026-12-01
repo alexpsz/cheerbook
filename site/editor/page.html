@@ -6,14 +6,18 @@
     <button type="button" id="song-summary" class="song-summary" aria-expanded="false" aria-controls="song-fields" aria-describedby="song-summary-hint"><span id="song-summary-text">未填歌名</span></button>
     <span id="song-summary-hint" class="visually-hidden">点按编辑歌名、艺人和时长</span>
     <p id="status" class="ed-status" role="status" aria-live="polite"></p>
-    <div class="ed-actions" role="toolbar" aria-label="操作">
-      <button type="button" id="undo" class="icon" aria-label="撤销" title="撤销（⌘Z / Ctrl+Z）" aria-keyshortcuts="Control+Z Meta+Z">↶</button>
-      <button type="button" id="redo" class="icon" aria-label="重做" title="重做（⇧⌘Z / Ctrl+Shift+Z）" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">↷</button>
-      <button type="button" id="suggest" aria-describedby="suggest-hint">✦ 推荐</button>
-      <button type="button" id="timing-toggle" aria-expanded="true" aria-controls="video-timing" hidden>收起对时</button>
-      <button type="button" id="toggle-mode" aria-pressed="false">观看模式</button>
-      <button type="button" id="more-button" popovertarget="more-menu">更多</button>
-      <button type="button" id="open-share" class="primary">分享 / 投稿…</button>
+    <div class="ed-actions" role="group" aria-label="操作">
+      <div class="history-actions" role="group" aria-label="编辑历史" data-edit-only>
+        <button type="button" id="undo" class="icon" aria-label="撤销" title="撤销（⌘Z / Ctrl+Z）" aria-keyshortcuts="Control+Z Meta+Z">↶</button>
+        <button type="button" id="redo" class="icon" aria-label="重做" title="重做（⇧⌘Z / Ctrl+Shift+Z）" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">↷</button>
+      </div>
+      <button type="button" id="suggest" aria-describedby="suggest-hint" data-edit-only>✦ 推荐</button>
+      <div class="mode-switch" id="mode-switch" role="radiogroup" aria-label="工作台模式">
+        <button type="button" id="mode-edit" role="radio" aria-checked="true">编辑</button>
+        <button type="button" id="mode-watch" role="radio" aria-checked="false" tabindex="-1">观看</button>
+      </div>
+      <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span></button>
+      <button type="button" id="open-share" class="primary" aria-label="分享 / 投稿" data-edit-only>分享<span> / 投稿…</span></button>
     </div>
   </div>
   <div class="ed-song" id="song-fields" hidden>
@@ -81,64 +85,75 @@
   <button type="button" id="file-videos-skip">暂不加载</button>
 </section>
 
+<div id="video-offer-shortcut" hidden><button type="button" id="video-show-options">查看可用视频</button></div>
+
 <div class="ed-work" id="workarea">
   <div class="ed-left" id="left-column">
     <section class="ed-video" id="video-panel" aria-labelledby="video-title" hidden>
       <h2 id="video-title" class="visually-hidden">视频与对时</h2>
       <div id="video-frame" class="video-frame"></div>
-      <div class="video-timing" id="video-timing">
-        <p id="video-status" class="video-status" role="status" aria-live="polite"></p>
-        <div id="video-mark" class="timing-row" hidden>
-          <span class="start-label" id="video-start-label">起点</span>
-          <button type="button" id="video-mark-at" class="start-value" aria-describedby="video-start-label video-start-value-hint" title="点按直接输入起点"></button>
-          <span id="video-start-value-hint" class="visually-hidden">歌曲起点，点按修改</span>
-          <input id="video-start-edit" class="start-edit" autocomplete="off" inputmode="decimal" maxlength="12" aria-label="歌曲起点，按分:秒或秒数填写，如 1:23.4，负数表示视频从歌曲中途开始" hidden>
-          <button type="button" id="video-mark-earlier" aria-label="起点提前 0.1 秒" title="起点提前 0.1 秒，应援早 0.1 秒出现">−0.1 秒</button>
-          <button type="button" id="video-mark-later" aria-label="起点推后 0.1 秒" title="起点推后 0.1 秒，应援晚 0.1 秒出现">+0.1 秒</button>
-          <span id="video-mark-hint" class="visually-hidden">歌响起时点按，将当前位置设为起点；播放中会扣掉反应时间，可反复点按。</span>
-          <button type="button" id="video-mark-start" aria-describedby="video-mark-hint" title="歌响起时点按，将当前位置设为起点；播放中会扣掉反应时间，可反复点按。">设为起点</button>
-          <button type="button" id="video-preview" title="从起点前 2 秒开始播放，检查歌响起时是否正好过 0:00">试听起点</button>
-        </div>
-        <div id="video-manual" class="timing-row" hidden>
-          <span id="video-manual-hint"></span>
-          <button type="button" id="manual-earlier" title="应援早 0.1 秒出现">提前 0.1 秒</button>
-          <button type="button" id="manual-later" title="应援晚 0.1 秒出现">推后 0.1 秒</button>
-          <button type="button" id="manual-reset" title="在视频上暂停或拖动后，点这里从歌的开头重新对时">从头对齐</button>
-          <span id="manual-nudge" class="meta"></span>
-        </div>
-        <div class="timing-row">
-          <button type="button" id="video-change" hidden>换一个视频</button>
-          <button type="button" id="video-retry" hidden>重试</button>
-          <button type="button" id="video-to-external" hidden>改用手动对时</button>
-          <button type="button" id="video-more-button" class="video-more-button" popovertarget="video-more" aria-label="更多视频操作与说明" title="更多视频操作与说明">⋯</button>
-        </div>
-        <!-- Less frequent: a menu that opens downward, under the bar and away from the player. -->
-        <div id="video-more" class="menu video-menu" popover aria-label="视频操作与说明">
-          <div class="menu-group" id="video-mark-more" role="group" aria-label="起点">
-            <button type="button" id="video-zero" title="起点回到 0:00（视频开头即歌曲开头）">归零</button>
-            <button type="button" id="video-file-start" title="恢复这份应援文件里记录的起点" hidden>恢复文件起点</button>
-            <button type="button" id="video-mark-end" title="将视频当前位置设为歌曲结尾，并更新歌曲时长">设为结尾</button>
+      <div class="timing-bar" id="timing-bar">
+        <button type="button" id="timing-toggle" aria-expanded="true" aria-controls="video-timing" hidden>
+          <span id="timing-caption">对时</span><span class="chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="video-timing" id="video-timing">
+          <p id="video-status" class="video-status" role="status" aria-live="polite"></p>
+          <div id="video-mark" class="timing-row" hidden>
+            <div class="start-stepper" role="group" aria-label="微调歌曲起点">
+              <button type="button" id="video-mark-earlier" aria-label="起点提前 0.1 秒" title="起点提前 0.1 秒，应援早 0.1 秒出现">−0.1</button>
+              <button type="button" id="video-mark-at" class="start-value" aria-describedby="video-start-value-hint" title="点按直接输入起点"></button>
+              <span id="video-start-value-hint" class="visually-hidden">歌曲起点，点按修改</span>
+              <input id="video-start-edit" class="start-edit" autocomplete="off" inputmode="decimal" maxlength="12" aria-label="歌曲起点，按分:秒或秒数填写，如 1:23.4，负数表示视频从歌曲中途开始" hidden>
+              <button type="button" id="video-mark-later" aria-label="起点推后 0.1 秒" title="起点推后 0.1 秒，应援晚 0.1 秒出现">+0.1</button>
+            </div>
+            <div class="timing-actions" role="group" aria-label="标记与试听">
+              <span id="video-mark-hint" class="visually-hidden">歌响起时点按，将当前位置设为起点；播放中会扣掉反应时间，可反复点按。</span>
+              <button type="button" id="video-mark-start" aria-describedby="video-mark-hint" title="歌响起时点按，将当前位置设为起点">设为起点</button>
+              <button type="button" id="video-preview" aria-label="试听起点" title="从起点前 2 秒开始播放，检查歌响起时是否正好过 0:00">试听</button>
+            </div>
           </div>
-          <div class="menu-group" id="video-file-row" role="group" aria-label="附带到应援" hidden>
-            <button type="button" id="video-write">附带到这份应援</button>
-            <button type="button" id="video-unwrite" hidden>取消附带</button>
-            <p id="video-file-state" class="menu-note"></p>
+          <div id="video-manual" class="timing-row" hidden>
+            <span id="video-manual-hint"></span>
+            <button type="button" id="manual-earlier" title="应援早 0.1 秒出现">提前 0.1 秒</button>
+            <button type="button" id="manual-later" title="应援晚 0.1 秒出现">推后 0.1 秒</button>
+            <button type="button" id="manual-reset" title="在视频上暂停或拖动后，点这里从歌的开头重新对时">从头对齐</button>
+            <span id="manual-nudge" class="meta"></span>
           </div>
-          <div class="menu-group" role="group" aria-label="视频">
-            <button type="button" id="video-restart" hidden title="Bilibili 的播放器不能从这里拖动：从视频里的另一个时间点重新加载">改起点…</button>
-            <a id="video-open" target="_blank" rel="noopener" aria-label="在原网站打开视频" hidden>原站打开</a>
-            <button type="button" id="video-close">关闭</button>
+          <div class="timing-row">
+            <button type="button" id="video-change" hidden>换一个视频</button>
+            <button type="button" id="video-retry" hidden>重试</button>
+            <button type="button" id="video-to-external" hidden>改用手动对时</button>
+            <button type="button" id="video-more-button" class="video-more-button" popovertarget="video-more" aria-label="更多视频操作与说明" title="更多视频操作与说明">⋯</button>
           </div>
-          <div class="menu-group video-help-body" id="video-help" role="group" aria-label="说明">
-            <p class="menu-note" data-for="youtube">应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。</p>
-            <p class="menu-note" id="video-manual-note" hidden>页面读不到 Bilibili 的进度：在视频上暂停或拖动后，应援不会跟着变，点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。</p>
-            <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
+          <p class="meta" id="video-local-hint" hidden></p>
+          <!-- Less frequent: a menu kept clear of the player and playback controls. -->
+          <div id="video-more" class="menu video-menu" popover aria-label="视频操作与说明">
+            <div class="menu-group" id="video-mark-more" role="group" aria-label="起点">
+              <button type="button" id="video-zero" data-edit-only title="起点回到 0:00（视频开头即歌曲开头）">将歌曲起点设为 0:00</button>
+              <button type="button" id="video-file-start" title="恢复这份应援文件里记录的起点" hidden>恢复文件起点</button>
+              <button type="button" id="video-mark-end" title="将视频当前位置设为歌曲结尾，并更新歌曲时长">设为结尾</button>
+            </div>
+            <div class="menu-group" id="video-file-row" role="group" aria-label="附带到应援" hidden>
+              <button type="button" id="video-write">附带到这份应援</button>
+              <button type="button" id="video-unwrite" hidden>取消附带</button>
+              <p id="video-file-state" class="menu-note"></p>
+            </div>
+            <div class="menu-group" role="group" aria-label="视频">
+              <button type="button" id="video-restart" hidden title="Bilibili 的播放器不能从这里拖动：从视频里的另一个时间点重新加载">改起点…</button>
+              <a id="video-open" target="_blank" rel="noopener" aria-label="在原网站打开视频" hidden>原站打开</a>
+              <button type="button" id="video-close">关闭视频</button>
+            </div>
+            <div class="menu-group video-help-body" id="video-help" role="group" aria-label="说明">
+              <p class="menu-note" data-for="youtube">应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。</p>
+              <p class="menu-note" id="video-manual-note" hidden>页面读不到 Bilibili 的进度：在视频上暂停或拖动后，应援不会跟着变，点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。</p>
+              <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="ed-vsplitter" id="vsplitter" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="调整视频与面板的高度" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
+    <div class="ed-vsplitter" id="vsplitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="调整视频与面板的高度" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
 
     <section class="ed-tabs card" id="side-tabs" aria-label="编辑面板">
       <div class="tab-list" role="tablist" aria-label="编辑面板">
@@ -157,6 +172,7 @@
         <div role="tabpanel" id="panel-members" aria-labelledby="tab-members" class="tab-panel" hidden>
           <section class="ed-panel" aria-labelledby="members-title">
       <h2 id="members-title" class="visually-hidden">成员</h2>
+      <p id="callnames-offer" class="callnames-offer" hidden><span id="callnames-offer-text"></span> <button type="button" id="callnames-open">换成现场喊法…</button></p>
       <ul id="members" class="members"></ul>
       <form id="add-member" class="add-member">
         <label class="ed-field"><span>名字</span><input id="member-name" maxlength="32" autocomplete="off" required></label>
@@ -188,37 +204,47 @@
     </section>
   </div>
 
-  <div class="ed-splitter" id="splitter" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="调整左右两栏宽度" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
+  <div class="ed-splitter" id="splitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="调整左右两栏宽度" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
 
   <section class="ed-lyrics card" aria-labelledby="timeline-title">
     <h2 id="timeline-title" class="visually-hidden">歌词与应援</h2>
     <p id="watch-note" class="timeline-empty" hidden>应援文件不含歌词。可以在“更多”里点“加载歌词…”查找或导入，也可以直接看下面按时间排列的应援。</p>
     <ol id="timeline" class="timeline" aria-label="歌词与应援，按时间排列"></ol>
     <p id="timeline-empty" class="timeline-empty">还没有歌词。没有歌词也可以打点，应援会按时间列在这里。</p>
+    <div id="word-tap-prompt" class="word-tap" role="group" aria-labelledby="word-tap-title" hidden>
+      <h2 id="word-tap-title" class="visually-hidden">逐词跟拍</h2>
+      <p id="word-tap-line" class="word-tap-line" role="status" aria-live="polite"></p>
+      <p id="word-tap-words" class="word-tap-words" aria-hidden="true"></p>
+      <div class="word-tap-actions">
+        <button type="button" id="word-tap-next" class="primary" aria-keyshortcuts="Space">记下这个词（空格）</button>
+        <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束（T）</button>
+        <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消（Esc）</button>
+      </div>
+    </div>
   </section>
 </div>
 
 <section class="ed-dock" aria-label="播放与打点">
-  <div id="word-tap-prompt" class="word-tap" role="group" aria-labelledby="word-tap-title" hidden>
-    <h2 id="word-tap-title" class="visually-hidden">逐词跟拍</h2>
-    <p id="word-tap-line" class="word-tap-line" role="status" aria-live="polite"></p>
-    <p id="word-tap-words" class="word-tap-words" aria-hidden="true"></p>
-    <div class="word-tap-actions">
-      <button type="button" id="word-tap-next" class="primary" aria-keyshortcuts="Space">记下这个词（空格）</button>
-      <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束（T）</button>
-      <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消（Esc）</button>
-    </div>
-  </div>
   <div id="band" class="band" aria-live="off"></div>
   <div class="transport">
-    <button type="button" id="play" class="play" aria-keyshortcuts="Space" disabled>播放</button>
+    <button type="button" id="play" class="play" aria-keyshortcuts="Space" aria-describedby="source" aria-label="播放" title="播放" disabled><span id="play-icon" aria-hidden="true">▶</span></button>
     <span id="source" class="source" hidden></span>
     <button type="button" id="source-silent" class="source-switch" hidden title="不用这个音频，改由页面自己计时（没有声音）">切回无声</button>
-    <span id="clock" class="clock">0:00.0 / 0:00</span>
-    <input type="range" id="seek" min="0" max="0" step="0.01" value="0" aria-label="播放位置" disabled>
-    <label class="ed-field rate"><span>速度</span>
-      <select id="rate"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select>
-    </label>
+    <div class="play-progress">
+      <span id="clock" class="clock">0:00.0</span>
+      <input type="range" id="seek" min="0" max="0" step="0.01" value="0" aria-label="播放位置" disabled>
+      <span id="total-time" class="clock">0:00</span>
+    </div>
+    <div class="ed-field rate"><span aria-hidden="true">速度</span>
+      <button type="button" id="rate" value="1" popovertarget="rate-menu" aria-haspopup="menu" aria-expanded="false" aria-label="播放速度，1×">1×</button>
+    </div>
+    <div id="rate-menu" class="menu rate-menu" popover role="menu" aria-label="播放速度">
+      <div class="menu-group" role="none">
+        <button type="button" role="menuitemradio" aria-checked="false" value="0.5">0.5×</button>
+        <button type="button" role="menuitemradio" aria-checked="false" value="0.75">0.75×</button>
+        <button type="button" role="menuitemradio" aria-checked="true" value="1">1×</button>
+      </div>
+    </div>
     <span id="beat-dot" class="beat-dot" data-on="off" aria-hidden="true"></span>
     <button type="button" id="beat-button" class="beat-button" popovertarget="beat-menu">节拍</button>
     <button type="button" id="sticks-toggle" class="sticks-toggle" aria-expanded="true" aria-controls="stick-row">收起打点</button>
@@ -239,9 +265,12 @@
   </div>
   <div class="stick-row" id="stick-row">
     <button type="button" id="sticks-prev" class="sticks-page" aria-label="向前翻看打点按钮" hidden>‹</button>
-    <div id="sticks" class="sticks" role="toolbar" aria-label="打点：按住记录，松开结束"></div>
+    <div id="sticks" class="sticks" role="toolbar" aria-label="打点：按住记录，松开结束">
+      <div id="member-sticks" class="member-sticks"></div>
+      <div id="kind-sticks" class="kind-sticks"></div>
+      <button type="button" id="word-tap" class="stick word-tap-button" aria-pressed="false" aria-keyshortcuts="T" aria-disabled="true" aria-label="逐词跟拍"><span>逐词跟拍</span><span class="k">T</span></button>
+    </div>
     <button type="button" id="sticks-next" class="sticks-page" aria-label="向后翻看打点按钮" hidden>›</button>
-    <button type="button" id="word-tap" class="stick word-tap-button" aria-pressed="false" aria-keyshortcuts="T" aria-disabled="true" aria-label="逐词跟拍"><span>逐词跟拍</span><span class="k">T</span></button>
   </div>
 </section>
 
@@ -346,6 +375,47 @@
   </div>
 </dialog>
 
+<dialog id="shout-dialog" aria-labelledby="shout-title">
+  <form class="dialog-body" id="shout-form">
+    <h2 id="shout-title">喊名字</h2>
+    <label class="ed-field block"><span>现场喊名</span><input id="shout-name" required autocomplete="off" spellcheck="false"></label>
+    <output id="shout-preview" for="shout-name" aria-live="polite"></output>
+    <div class="dialog-row end">
+      <button type="button" data-close>取消</button>
+      <button type="submit" class="primary">加入这一句</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="rename-dialog" aria-labelledby="rename-title">
+  <form class="dialog-body" id="rename-form" novalidate>
+    <h2 id="rename-title">给成员改名</h2>
+    <div id="rename-calls" class="rename-calls" hidden>
+      <p id="rename-calls-note"></p>
+      <div id="rename-choices" class="dialog-row" role="group" aria-labelledby="rename-calls-note"></div>
+    </div>
+    <label class="ed-field block"><span id="rename-label">名字</span><input id="rename-name" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="rename-hint"></label>
+    <p id="rename-hint" class="meta">用于喊名字 call 和 MIX 里的 {name}，最多 32 字。已生成的喊名字 call 不会跟着改。</p>
+    <p id="rename-result" role="status" aria-live="polite"></p>
+    <div class="dialog-row end">
+      <button type="button" data-close>取消</button>
+      <button type="submit" id="rename-apply" class="primary">改名</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="callnames-dialog" aria-labelledby="callnames-title" aria-describedby="callnames-intro">
+  <form class="dialog-body" id="callnames-form" novalidate>
+    <h2 id="callnames-title">换成现场喊法</h2>
+    <p id="callnames-intro">喊名字 call 和 MIX 里的 {name} 会用这里的名字。有两种喊法的请自己选一种。已生成的喊名字 call 不会跟着改，可以撤销。</p>
+    <div id="callnames-list" class="callnames"></div>
+    <div class="dialog-row end">
+      <button type="button" data-close>取消</button>
+      <button type="submit" id="callnames-apply" class="primary">替换所选</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="paste-dialog" aria-labelledby="paste-title" aria-describedby="paste-intro">
   <div class="dialog-body">
     <h2 id="paste-title">载入来自映场的草稿</h2>
@@ -362,6 +432,15 @@
 <dialog id="share-dialog" aria-labelledby="share-title">
   <div class="dialog-body">
     <h2 id="share-title">分享 / 投稿</h2>
+    <section id="share-video-prompt" aria-labelledby="share-video-question" hidden>
+      <p id="share-video-question"></p>
+      <p class="meta" id="share-video-detail"></p>
+      <div class="dialog-row">
+        <button type="button" id="share-video-attach">附带到这份应援</button>
+        <button type="button" id="share-video-skip">暂不附带</button>
+      </div>
+    </section>
+    <p id="share-video-result" class="meta" role="status"></p>
     <label class="ed-field"><span>作者名（可以用昵称）</span><input id="share-author" maxlength="64" autocomplete="nickname"></label>
     <fieldset class="ed-choice">
       <legend>这份应援是</legend>

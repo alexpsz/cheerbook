@@ -108,13 +108,13 @@
             </div>
             <div class="timing-actions" role="group" aria-label="标记与试听">
               <span id="video-mark-hint" class="visually-hidden">歌响起时点按，将当前位置设为起点；播放中会扣掉反应时间，可反复点按。</span>
-              <span id="video-align-hint" class="visually-hidden">首句开唱时点按，播放中或暂停定位后都可以；按首句时间推算起点，播放中会扣掉反应时间，不改歌词与应援，可反复重对。</span>
+              <span id="video-align-hint" class="visually-hidden">首句开唱时点按，播放中或暂停时都可以，可反复重对。</span>
               <button type="button" id="video-align" aria-describedby="video-align-hint video-first-line" hidden>对齐首句</button>
               <button type="button" id="video-mark-start" aria-describedby="video-mark-hint" title="歌曲开头响起时点按，将视频当前位置设为歌曲 0:00">设为起点</button>
               <button type="button" id="video-preview" aria-label="试听起点" title="从起点前 2 秒开始播放，检查歌响起时是否正好过 0:00">试听</button>
             </div>
             <p id="video-first-line" class="first-line" hidden></p>
-            <p id="video-no-anchor" class="first-line" hidden><span id="video-no-anchor-text"></span> <button type="button" id="video-align-lyrics">载入同步歌词…</button></p>
+            <p id="video-no-anchor" class="first-line" hidden><button type="button" id="video-align-lyrics" title="载入带时间的歌词后，可按首句对齐">载入同步歌词…</button></p>
           </div>
           <div id="video-manual" class="timing-row" hidden>
             <span id="video-manual-hint"></span>
@@ -133,7 +133,7 @@
           <!-- Less frequent: a menu kept clear of the player and playback controls. -->
           <div id="video-more" class="menu video-menu" popover aria-label="视频操作与说明">
             <div class="menu-group" id="video-mark-more" role="group" aria-label="起点">
-              <button type="button" id="video-mark-here" title="将视频当前位置设为歌曲 0:00，不按首句推算" hidden>将当前位置设为起点</button>
+              <button type="button" id="video-mark-here" title="把视频当前位置当作歌曲 0:00" hidden>将当前位置设为起点</button>
               <button type="button" id="video-zero" data-edit-only title="起点回到 0:00（视频开头即歌曲开头）">将歌曲起点设为 0:00</button>
               <button type="button" id="video-file-start" title="恢复这份应援文件里记录的起点" hidden>恢复文件起点</button>
               <button type="button" id="video-mark-end" title="将视频当前位置设为歌曲结尾，并更新歌曲时长">设为结尾</button>

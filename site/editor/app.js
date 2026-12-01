@@ -539,7 +539,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
       : longer ? `已加载 YouTube 视频${longer}：${firstLine() ? '首句开唱时' : '播到歌响起的地方，'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`
-        : `已加载 YouTube 视频。${firstLine() ? '若开头有剧情或空白，在首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked });
+        : `已加载 YouTube 视频。${firstLine() ? '首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -670,26 +670,21 @@ function pressStart(line) {
   if (!video || transport.kind !== 'video') return;
   const lag = transport.paused ? 0 : state.ed.compensation;
   const start = VD.startFromPress({ videoPosition: transport.videoPosition(), lineStart: line ? line.start : 0, lag, rate: playRate() });
-  if (start === null) { status('此位置算出的起点超出范围，未改动。请定位到首句开唱处再点。', true); return; }
+  if (start === null) { status('起点超出范围，未改动。', true); return; }
   setStart(start);
   const less = lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : '';
   if (!line) {
     status(`起点已设为${startWords(transport.videoOffset)}${less}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true, { brief: true });
     return;
   }
-  // One bracket at most: a video that begins mid-song and the reaction time share it.
-  const offset = transport.videoOffset, notes = [];
-  if (offset < 0) notes.push(`视频从歌曲 ${formatSignedStart(-offset)} 开始`);
-  if (lag) notes.push(`已扣 ${lag.toFixed(2)} 秒反应时间`);
-  const where = offset < 0 ? `起点 ${formatSignedStart(offset)}` : `起点在视频 ${formatSignedStart(offset)}`;
-  status(`已对齐首句，${where}${notes.length ? `（${notes.join('，')}）` : ''}。播放听首句是否对上，不准可重对或用 −0.1 / +0.1 微调。`, true, { brief: true });
+  status(`已对齐首句，起点 ${formatSignedStart(transport.videoOffset)}。`, true, { brief: true });
 }
 /** YouTube: the song starts where the video is now; from then on the editor's time is the song's. */
 function markStart() { pressStart(null); }
 /** YouTube with synced lyrics: the first sung line begins where the video is now. */
 function alignFirstLine() {
   const line = firstLine();
-  if (!line) { status('当前歌词没有可对齐的首句，请先载入带时间的歌词，或改用“设为起点”。', true); return; }
+  if (!line) { status('歌词里没有可对齐的首句。', true); return; }
   pressStart(line);
 }
 /** The song's 0 s in the video (negative: the video begins after it); every change goes through here. */
@@ -804,14 +799,10 @@ function renderVideo() {
     $('video-mark-here').hidden = !line;
     $('video-no-anchor').hidden = !!line;
     if (line) {
-      $('video-first-line').textContent = `首句 ${formatTime(line.start)} · ${line.text}`;
+      $('video-first-line').textContent = `首句 · ${line.text}`;
       $('video-first-line').title = line.text;
-      $('video-align').title = `首句开唱时点按（播放或暂停定位均可），按首句 ${formatTime(line.start)} 推算起点，不改歌词与应援`;
+      $('video-align').title = '首句开唱时点按';
     }
-    const someLyrics = !!(state.lyrics && state.lyrics.lines.length);
-    $('video-no-anchor-text').textContent = !someLyrics ? '未载入同步歌词 ·' : lyricLines().length ? '当前歌词找不到首句 ·' : '当前歌词无时间 ·';
-    $('video-align-lyrics').title = someLyrics ? '当前歌词缺少带时间的演唱行，载入带时间的歌词后可按首句对齐起点'
-      : '载入带时间的歌词后，可在首句开唱时点按对齐起点';
   }
   if (hand) {
     const running = hand.phase === 'running';

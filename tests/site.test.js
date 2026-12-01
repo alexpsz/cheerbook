@@ -70,12 +70,12 @@ test('the home page escapes the production note on its own cheer entry', () => {
   const out = path.join(root, '_site');
   buildSite(root, out);
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  assert.match(home, /<li><span><bdi>甲<\/bdi><\/span><span class="meta">[^<]*说明：<bdi>合成&lt;甲&gt; &amp; 乙<\/bdi>/);
+  assert.match(home, /<p class="byline"><bdi>合成组合<\/bdi> · <bdi>甲<\/bdi><\/p>[^]*?<p class="meta">说明：<bdi>合成&lt;甲&gt; &amp; 乙<\/bdi><\/p>/);
   assert.equal(home.split('说明：').length - 1, 1);
   assert.ok(!home.includes(withNote.credits.note));
 });
 
-test('an entry with videos is marked in words, with no id, link or request to the video sites', () => {
+test('a card with videos names their sites and plays one, with no address or request of a video site in the page', () => {
   const song = { title: '合成曲目', artist: '合成组合', duration: 180 };
   const withVideos = chart(song, '甲');
   withVideos.videos = [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }];
@@ -83,11 +83,68 @@ test('an entry with videos is marked in words, with no id, link or request to th
   const out = path.join(root, '_site');
   buildSite(root, out);
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  assert.match(home, /<bdi>甲<\/bdi><\/span><span class="meta">[^<]* · 带对时视频（Bilibili、YouTube，由投稿者提供，未经核对）<\/span>/);
-  assert.equal(home.split('带对时视频').length - 1, 1);
-  for (const text of ['Synth0Video', 'BV1Fa4y1z7Qx', 'youtube.com', 'bilibili.com']) assert.ok(!home.includes(text), text);
+  const tiles = home.match(/<li class="tile"[^]*?<\/li>/g);
+  assert.equal(tiles.length, 2);
+  // The first video in the file is the one a click plays; the others stay a click away.
+  const link = '/editor/?cheer=' + encodeURIComponent(href('cheers/合成组合/合成曲目/a.cheer.json'));
+  assert.ok(tiles[0].includes(`<a class="cover tone-`), tiles[0]);
+  assert.match(tiles[0], new RegExp(`<a class="cover tone-[0-5]" href="${link.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" data-video="0" aria-label="合成曲目，播放 Bilibili P2">`));
+  assert.match(tiles[0], /<span class="chip play" data-chip>Bilibili P2<\/span>/);
+  assert.match(tiles[0], /其他视频：<a [^>]*data-video="0"[^>]* hidden>Bilibili P2<\/a><span class="sep">、<\/span><a [^>]*data-video="1"[^>]*>YouTube · MV<\/a>/);
+  assert.match(tiles[0], /视频由投稿者提供，未经核对/);
+  // The ids are only data for the page's script, already reduced to the format's fields.
+  const data = JSON.parse(tiles[0].match(/data-videos="([^"]*)"/)[1].replace(/&quot;/g, '"'));
+  assert.deepEqual(data, [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }]);
+  // A file without videos is listed the same way, as a plain link, with nothing to play.
+  assert.match(tiles[1], /<span class="chip">无视频<\/span>/);
+  assert.doesNotMatch(tiles[1], /data-video|data-videos/);
+  // No address of a video site or its images, no image at all of another site, no player; the covers
+  // switch starts off and hidden, and its confirmation is in the page.
+  for (const text of ['youtube.com/watch', 'youtube.com/embed', 'bilibili.com', 'ytimg', 'hdslb', '<iframe']) assert.ok(!home.includes(text), text);
+  assert.doesNotMatch(home, /<img(?![^>]*src="\/favicon\.svg")/);
+  assert.match(home, /<button type="button" class="switch" id="covers" role="switch" aria-checked="false" hidden>/);
+  assert.match(home, /<dialog id="covers-dialog"[^]*从 YouTube 加载[^]*网络地址[^]*<\/dialog>/);
+  assert.match(home, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
   const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));
   assert.deepEqual(index.cheers.map(entry => entry.videoPlatforms ?? null), [['bilibili', 'youtube'], null]);
+});
+
+test('without a video in the library there is no covers switch, and no link plays a video', () => {
+  const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.doesNotMatch(home, /id="covers"|covers-dialog|data-video/);
+});
+
+test('the home page policy lets in cover images from YouTube’s image host and nothing else of another site', () => {
+  const root = makeRepo({});
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
+  const browse = require('../lib/browse');
+  const policies = [...('\n' + headers).matchAll(/\n(\/[^\n]*)\n(?: {2}[^\n]*\n)*? {2}Content-Security-Policy: ([^\n]*)\n/g)]
+    .map(([, route, value]) => [route, Object.fromEntries(value.split(';').map(part => part.trim().split(' ')).map(([name, ...values]) => [name, values]))]);
+  const byRoute = Object.fromEntries(policies);
+  for (const route of ['/', '/index.html']) {
+    const csp = byRoute[route];
+    assert.ok(csp, route);
+    // Exactly the site's own policy, with one more image source: the host lib/browse.js builds covers on.
+    assert.deepEqual(csp['img-src'], ["'self'", ...browse.COVER_ORIGINS], route);
+    assert.deepEqual(browse.COVER_ORIGINS, ['https://i.ytimg.com']);
+    const rest = { ...csp };
+    delete rest['img-src'];
+    const site = { ...byRoute['/*'] };
+    delete site['img-src'];
+    assert.deepEqual(rest, site, route);
+    assert.equal(csp['connect-src'], undefined, route);
+    assert.equal(csp['frame-src'], undefined, route);
+  }
+  // Both home routes detach the site-wide policy rather than add a second one.
+  assert.match(headers, /\n\/\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
+  assert.match(headers, /\n\/index\.html\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
+  // No other page may show another site's images.
+  for (const [route, csp] of policies) if (route !== '/' && route !== '/index.html') assert.deepEqual(csp['img-src'] ?? ["'self'"], ["'self'"], route);
 });
 
 test('pages load only this site’s own script and style, with no inline code', () => {
@@ -97,8 +154,9 @@ test('pages load only this site’s own script and style, with no inline code', 
   for (const page of ['index.html', 'mix/index.html', '404.html']) {
     const html = fs.readFileSync(path.join(out, page), 'utf8');
     const scripts = html.match(/<script[^>]*>/g) || [];
-    assert.equal(scripts.length, 1, page);
+    assert.equal(scripts.length, page === 'index.html' ? 2 : 1, page);
     assert.match(scripts[0], /^<script src="\/app\.js\?v=[0-9a-f]{10}" defer>$/, page);
+    if (page === 'index.html') assert.match(scripts[1], /^<script type="module" src="\/browse\.js\?v=[0-9a-f]{10}">$/);
     assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=/i, page);
     assert.doesNotMatch(html, /(src|href)="\/\/|<link[^>]+href="https?:/, page);
   }
@@ -149,9 +207,9 @@ test('one artist and one song per folder, whatever the case or spacing the files
   const out = path.join(root, '_site');
   buildSite(root, out);
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  assert.equal((home.match(/data-artist/g) || []).length, 1);
-  assert.equal((home.match(/class="song card"/g) || []).length, 1);
-  assert.match(home, /<h3><bdi>BiSH<\/bdi><\/h3>/);
+  // One card per file, but one artist and one song in the count.
+  assert.equal((home.match(/<li class="tile"/g) || []).length, 2);
+  assert.match(home, /<li><strong>2<\/strong><span>份应援<\/span><\/li>\n<li><strong>1<\/strong><span>首歌<\/span><\/li>/);
 });
 
 test('bidirectional controls are removed from contributors’ text and each piece is isolated', () => {
@@ -271,6 +329,25 @@ test('no page carries a video player, or anything of another site, before the vi
   }
 });
 
+test('a click on a card reaches the editor only through this tab’s session storage, read once, never through the address', () => {
+  const root = makeRepo({});
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const browse = fs.readFileSync(path.join(out, 'browse.js'), 'utf8');
+  const app = fs.readFileSync(path.join(out, 'editor', 'app.js'), 'utf8');
+  // The home page writes the intent to session storage only, and builds no address of its own.
+  assert.match(browse, /sessionStorage\.setItem\(B\.PLAY_KEY, /);
+  // Every other click first drops a choice an earlier click left behind.
+  assert.match(browse, /document\.addEventListener\('click', event => \{\n  dropIntent\(\);/);
+  assert.doesNotMatch(browse, /localStorage\.setItem\(B\.PLAY_KEY|location\.(?:href|assign|replace)|searchParams\.set|history\.(?:push|replace)State/);
+  // The editor takes it out before anything else and checks it against the file it opened.
+  const read = app.indexOf('sessionStorage.getItem(lib.browse.PLAY_KEY)');
+  const removed = app.indexOf('sessionStorage.removeItem(lib.browse.PLAY_KEY)');
+  assert.ok(read > 0 && removed > read && removed < app.indexOf('async function start()'));
+  assert.match(app, /lib\.browse\.acceptIntent\(playIntent, wanted, fileVideos\(\), Date\.now\(\)\)/);
+  assert.equal((app.match(/browse\.PLAY_KEY/g) || []).length, 2);
+});
+
 test('the privacy page says which services are reached and links the terms YouTube asks for', () => {
   const root = makeRepo({});
   const out = path.join(root, '_site');
@@ -292,13 +369,13 @@ test('every page and script asks for the scripts and styles of its own build, by
   const out = path.join(root, '_site');
   buildSite(root, out);
   const texts = ['index.html', 'mix/index.html', '404.html', 'privacy/index.html', 'editor/index.html', 'editor/mix/index.html', 'submit/index.html',
-    ...fs.readdirSync(path.join(out, 'editor')).filter(file => file.endsWith('.js')).map(file => 'editor/' + file), 'submit/embed.js']
+    ...fs.readdirSync(path.join(out, 'editor')).filter(file => file.endsWith('.js')).map(file => 'editor/' + file), 'submit/embed.js', 'browse.js']
     .map(file => [file, fs.readFileSync(path.join(out, file), 'utf8')]);
   const versions = new Set();
   let named = 0;
   for (const [file, text] of texts) {
     // Any quoted address of one of this site's scripts or styles, with or without a version.
-    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|style|app)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
+    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|style|app|browse|browse-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
       assert.ok(version, `${file} names ${address} without a version`);
       versions.add(version);
       named++;

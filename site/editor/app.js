@@ -5,7 +5,7 @@
 // the browser, except that "在线查找" sends the song's title, artist and length to lrclib.net.
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
-import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup } from '/editor/dom.js';
+import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
 import { parseSignedStart, formatSignedStart, startActions } from '/editor/videostart.js';
@@ -116,12 +116,27 @@ const lyricLines = () => (state.lyrics && state.lyrics.lines.filter(line => Numb
 const lyricTexts = () => (state.lyrics ? state.lyrics.lines.map(line => line.text) : []);
 const spans = () => (lyricLines().length ? S.spans(state.lyrics) : []);
 
-function status(text, flash = false) {
+// A message that only confirms something done, needing nothing from the maker (`brief`), is read out
+// and shown for a few seconds, then fades from the toolbar: a confirmation like "已加载 YouTube 视频"
+// left standing there says nothing. Errors and messages that ask for a step stay until the next one.
+const BRIEF_SHOWN = 4000;
+let statusTimer = 0;
+function status(text, flash = false, { brief = false } = {}) {
   const node = $('status');
+  clearTimeout(statusTimer);
+  node.classList.remove('fading');
   node.textContent = text;
   // It sits in the toolbar's one line, cut short when long: the whole message on hover (and read out).
   node.title = text;
   node.classList.toggle('flash', flash);
+  if (!brief) return;
+  statusTimer = setTimeout(() => {
+    if (node.textContent !== text) return;
+    const clearIt = () => { if (node.textContent === text) { node.textContent = ''; node.title = ''; } node.classList.remove('fading'); };
+    if (reducedMotion()) { clearIt(); return; }
+    node.classList.add('fading');
+    statusTimer = setTimeout(clearIt, 400);
+  }, BRIEF_SHOWN);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -181,8 +196,11 @@ function changed({ save = true, panel = true } = {}) {
   if (save) saveDraft();
 }
 
-/** Work that would be lost by replacing the chart: unsaved changes to a chart with cheers. */
-const hasWorkToLose = () => state.dirty && (chart().events.length > 0 || (chart().videos || []).length > 0);
+/**
+ * Work that would be lost by replacing the chart: any unsaved change (members and their names, the
+ * song, cheers), or a tempo tapped or typed on the silent clock, which does not mark the chart changed.
+ */
+const hasWorkToLose = () => !!state.ed && (state.dirty || !!(handMade(state.grid) && !hasAudio()));
 
 /** The backup "新建" and "导入" promise: the editor as it is now, pending edits included (as `confirmReplace`). */
 function backUpDraft() {
@@ -503,8 +521,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点“设为起点”。`
-        : '已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点“设为起点”。', true);
+      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点${root.dataset.timing === 'collapsed' ? '“展开对时”里的' : ''}“设为起点”。`
+        : `已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点${root.dataset.timing === 'collapsed' ? '“展开对时”里的' : ''}“设为起点”。`, true, { brief: !!video.marked });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -562,7 +580,7 @@ function closeVideo({ quiet = false } = {}) {
   syncSource();
   renderVideo();
   frame(true);
-  if (!quiet) status('已关闭。现在是无声计时：页面自己计时，没有声音。', true);
+  if (!quiet) status('已关闭。现在是无声计时：页面自己计时，没有声音。', true, { brief: true });
 }
 
 function manualStart() {
@@ -611,7 +629,7 @@ function markStart() {
   const lag = transport.paused ? 0 : state.ed.compensation;
   // A press is only good to a tenth of a second; a start typed or taken from the file keeps its milliseconds.
   setStart(Math.round((transport.videoPosition() - lag) * 10) / 10);
-  status(`起点已设为${startWords(transport.videoOffset)}${lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : ''}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true);
+  status(`起点已设为${startWords(transport.videoOffset)}${lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : ''}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true, { brief: true });
 }
 /** The song's 0 s in the video (negative: the video begins after it); every change goes through here. */
 function setStart(seconds) {
@@ -677,7 +695,7 @@ function markEnd() {
   if (conflict) { status(`没有改时长：${conflict}`, true); return; }
   updateSong({ duration: seconds }, 'song:duration');
   const from = transport.videoOffset;
-  status(`已将歌曲时长设为 ${formatClock(seconds)}（视频 ${formatTime(from)}–${formatTime(from + seconds)}）。`, true);
+  status(`已将歌曲时长设为 ${formatClock(seconds)}（视频 ${formatTime(from)}–${formatTime(from + seconds)}）。`, true, { brief: true });
 }
 
 const VIDEO_FAILURES = {
@@ -729,7 +747,8 @@ function renderVideo() {
   $('rate').disabled = !!hand;
   $('timing-toggle').hidden = root.dataset.video !== 'frame';
   // Without a player (a failure, manual timing) the bar is all there is: never left collapsed.
-  if (root.dataset.video !== 'frame' && root.dataset.timing === 'collapsed') setTimingOpen(true);
+  if (root.dataset.video !== 'frame' && root.dataset.timing === 'collapsed') setTimingOpen(true, { remember: false });
+  else if (root.dataset.video === 'frame' && (root.dataset.timing === 'collapsed') !== !timingWanted()) setTimingOpen(timingWanted(), { remember: false });
   syncPlayLabel();
   requestAnimationFrame(sizeVideo);
 }
@@ -777,7 +796,7 @@ function removeFileVideo(target) {
   changed();
   if (state.video && state.video.link) rememberVideo();
   renderFileVideoRow();
-  status('已取消随这份应援附带，可撤销。', true);
+  status('已取消随这份应援附带，可撤销。', true, { brief: true });
 }
 
 /** The share dialog lists the videos that go out with the file, with their kind and a way to remove each. */
@@ -821,7 +840,7 @@ function dropAudio({ quiet = false } = {}) {
   syncTapButton();
   syncSource();
   frame(true);
-  if (!quiet) status('已切回无声计时：页面自己计时，没有声音。', true);
+  if (!quiet) status('已切回无声计时：页面自己计时，没有声音。', true, { brief: true });
 }
 
 // Without an audio file the silent clock plays the song's own length, so a cheer with a length can
@@ -860,6 +879,8 @@ function setMode(watching) {
   dropHeld('已取消正在记录的这一下。');
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
+  // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
+  setTimingOpen(root.dataset.video !== 'frame' || timingWanted(), { remember: false });
   $('toggle-mode').setAttribute('aria-pressed', String(watching));
   $('toggle-mode').textContent = watching ? '回到编辑' : '观看模式';
   state.adding = null;
@@ -913,9 +934,18 @@ function sizeVideo() {
     return;
   }
   if (watching) {
-    const width = Math.max(356, Math.min(work.clientWidth * 0.62, (room - timing) * 16 / 9));
+    // The bar as it is now (it may wrap beside a narrower player), as when making.
+    const bar = timing ? Math.max(TIMING_ROW, $('video-timing').offsetHeight + 8) : 0;
+    let width = Math.max(356, Math.min(work.clientWidth * 0.62, (room - bar) * 16 / 9));
     work.style.setProperty('--watch-left', Math.floor(width) + 'px');
     left.style.removeProperty('--video-w');
+    // Whatever the estimate missed (the playing controls cut off at the window's
+    // foot): the page must not scroll while watching, so the player gives up the overflow.
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    if (over > 0 && width > 356) {
+      width = Math.max(356, width - Math.ceil(over * 16 / 9) - 2);
+      work.style.setProperty('--watch-left', Math.floor(width) + 'px');
+    }
     return;
   }
   work.style.removeProperty('--watch-left');
@@ -1037,7 +1067,7 @@ async function analyseBeat(file) {
     const hand = handMade(state.grid);
     if (hand) {
       setGrid(hand, handNote(hand, found ? `（自动分析为 ${Math.round(found.bpm)} BPM）` : ''));
-      status(`已载入音频，按${hand.source === 'manual' ? '手动设置' : '跟拍'}的 ${bpmText(hand)} BPM 对齐。`);
+      status(`已载入音频，按${hand.source === 'manual' ? '手动设置' : '跟拍'}的 ${bpmText(hand)} BPM 对齐。`, false, { brief: true });
       return;
     }
     // A grid guessed from word taps stays when the analysis finds none.
@@ -1046,7 +1076,7 @@ async function analyseBeat(file) {
     if (!found) { setGrid(null, '节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。'); status('已载入音频。没找到稳定的节拍：MIX 会插到当前位置，推荐只标出空位。', true); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
-    status(`已载入音频，节拍 ${Math.round(found.bpm)} BPM。${lyricLines().length ? '可以边听边点了。' : '可以加载歌词，然后边听边点。'}`);
+    status(`已载入音频，节拍 ${Math.round(found.bpm)} BPM。${lyricLines().length ? '可以边听边点了。' : '可以加载歌词，然后边听边点。'}`, false, { brief: true });
     if (doubtful) status('自动分析的节拍把握不大：播放时看节拍点是否跟上鼓点，不对可以用 ×2、÷2、移一拍调整，跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。', true);
   } catch (error) {
     if (run !== state.analysisRun) return;
@@ -1111,7 +1141,7 @@ function adjustGrid(kind) {
   const next = S.makeGrid(beat, anchor, grid.source);
   if (next.source === 'manual') rememberManualGrid(next);
   setGrid(next, `节拍：${bpmText(next)} BPM · 已手动调整`);
-  status(kind === 'shift' ? '小节线已移后一拍。' : `已改为 ${bpmText(next)} BPM。`, true);
+  status(kind === 'shift' ? '小节线已移后一拍。' : `已改为 ${bpmText(next)} BPM。`, true, { brief: true });
 }
 
 // Tempo and first bar line typed in by hand, for when the analysis and the taps both miss: a
@@ -1168,7 +1198,7 @@ function restoreAutoGrid() {
   if (typedForThisAudio()) rememberManualGrid(null);
   setGrid(state.autoGrid, state.autoNote);
   $('grid-dialog').close('cancel');
-  status('已恢复自动分析的节拍。', true);
+  status('已恢复自动分析的节拍。', true, { brief: true });
 }
 
 /** The play button says what it will do; with a YouTube video it names YouTube, whose player it drives. */
@@ -1318,7 +1348,7 @@ function release(stick) {
   state.selected = index;
   state.fresh = index;
   const event = chart().events[index];
-  status(`已记录 ${describe(event)} · ${formatTime(playbackTime(event.start))}–${formatTime(playbackTime(event.end))}`, true);
+  status(`已记录 ${describe(event)} · ${formatTime(playbackTime(event.start))}–${formatTime(playbackTime(event.end))}`, true, { brief: true });
   changed();
 }
 
@@ -1361,7 +1391,8 @@ function nameCall(pattern, row) {
   // Once: from where the line is sung to, which the lyrics may only estimate; a row runs on to the next line.
   const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
   const position = pattern === 'once' ? (line ? line.end : row.end) : row.start;
-  const result = position < duration() ? N.place(chart(), { member, pattern, position, grid: state.grid, spans: spans() }) : { index: null, reason: 'room' };
+  // The line's start keeps the call on the line asked for (lib/namecall.js afterLine).
+  const result = position < duration() ? N.place(chart(), { member, pattern, position, lineStart: row.start, grid: state.grid, spans: spans() }) : { index: null, reason: 'room' };
   if (result.index === null) {
     status(result.reason === 'long' ? '这位成员的名字太长，放不进一条 Call（上限 60 字）。可以加一条 Call 自己写。'
       : result.reason === 'full' ? '这份应援已经有 2000 条，不能再加了。' : '这里放不下：不在歌曲范围内。', true);
@@ -1374,12 +1405,20 @@ function nameCall(pattern, row) {
   const event = chart().events[result.index];
   const name = chart().members.find(item => item.id === member).name;
   const who = sung ? `按这一句标的演唱成员（${name}）` : `这一句没有标演唱，用了${state.member === member ? '当前成员' : '第一位成员'}（${name}）`;
-  // Sung lines that follow one another without a rest leave no room after the line: the call is put there all the same.
+  // Sung lines that follow one another without a rest leave no room after the line: the call goes over its end.
   const from = playbackTime(event.start), to = playbackTime(event.end);
   const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，先按 ${Math.round(to - from)} 秒放，请调整结束时间。`)
-    : spans().some(span => span.start < to - 1e-6 && span.end > from + 1e-6) ? '下一句紧接着唱，这条和它重叠了，请按实际调整时间。' : '';
+    : result.fit === 'tail' ? '后面没有空档，放在了这一句的结尾，请按实际调整时间。' : '';
   status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true);
   changed();
+}
+
+/** 句后 Call: one second after the line, or over its end when the next line follows at once, so it stays on this line. */
+function afterLineCall(row) {
+  const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
+  const spot = N.afterLine({ lineStart: row.start, lineEnd: line ? line.end : row.end, spans: spans(), length: 1 });
+  if (!spot) { status('这里放不下：不在歌曲范围内。', true); return; }
+  placeAt('call', spot.start, spot.end);
 }
 
 /** What can be put on a lyric line or on a stretch nobody sings, without playing through it. */
@@ -1390,7 +1429,7 @@ function rowActions(row) {
     act('标演唱', () => placeAt('part', start, end)),
     act('标跟唱', () => placeAt('call', start, end, { echo: true })),
     act('句前 Call', () => placeAt('call', Math.max(0, start - 1), start)),
-    act('句后 Call', () => placeAt('call', end, end + 1)),
+    act('句后 Call', () => afterLineCall(row)),
     act('喊名字', () => nameCall('once', row)),
     act('名字 4 連', () => nameCall('four', row)),
     act('加提示', () => placeAt('note', start, start + 1)),
@@ -1593,7 +1632,7 @@ function removeEventAt(index) {
   cancelWordTap(null);
   state.ed.removeEvent(index);
   state.selected = null;
-  status('已删除这一条（可以撤销）。', true);
+  status('已删除这一条（可以撤销）。', true, { brief: true });
   changed();
   // Keyboard users stay on the timeline: the next cheer, else the one before.
   const next = document.querySelector(`.tag[data-event="${index}"]`) || document.querySelector(`.tag[data-event="${index - 1}"]`);
@@ -1758,17 +1797,19 @@ function renderBand(pos) {
   // what comes next and its countdown still show.
   if (pos < 0) { view.current = []; view.singers = []; }
   // Rebuilt only when what it shows changes, not on every frame.
-  const key = JSON.stringify([view, transport.ready, state.display]);
+  const key = JSON.stringify([view, transport.ready, state.display, root.dataset.mode]);
   if (key === bandKey) return;
   bandKey = key;
   clear(band);
+  // Readings above or below the words need a taller row; the height follows the choice, not the cheer.
+  band.dataset.readings = state.display && (state.display.kana || state.display.romaji) ? 'on' : 'off';
   if (view.singers && view.singers.length) {
-    band.append(h('span', { class: 'item singing', style: { '--member': view.singers[0].color } },
+    band.append(h('span', { class: 'item singing', style: { '--member': memberColor([view.singers[0].id]) || view.singers[0].color } },
       h('span', { class: 'kind meta' }, '演唱'), view.singers.map(singer => singer.name).join('・')));
   }
   const show = state.display;
   for (const item of view.current || []) {
-    const color = item.singers && item.singers[0] ? item.singers[0].color : null;
+    const color = item.singers && item.singers[0] ? memberColor([item.singers[0].id]) || item.singers[0].color : null;
     const words = item.words && item.words.length ? item.words : [item.text];
     const columns = words.map((word, i) => V.rubyColumn(word, item.kana?.[i], item.romaji?.[i], show));
     band.append(h('span', { class: 'item', style: color ? { '--member': color } : undefined },
@@ -1784,7 +1825,17 @@ function renderBand(pos) {
     band.append(h('span', { class: 'next' }, '下一条：', view.upcoming.title || view.upcoming.text || ''),
       view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : `${view.countdown} 秒后`) : null);
   }
-  if (!band.childNodes.length) band.append(h('span', { class: 'idle' }, transport.ready ? '这里会显示正在进行的应援和下一条。' : '加载带时间的歌词、填写时长，或选择本地音频，就能播放。'));
+  // Nothing under way and nothing ahead: the band stays, empty and the same height; a standing explanation
+  // there would say nothing. Only the step still missing before anything can play is said.
+  if (!band.childNodes.length && !transport.ready) band.append(h('span', { class: 'idle' }, '加载带时间的歌词、填写时长，或选择本地音频，就能播放。'));
+  fitBand(band);
+}
+
+/** Watching, the band keeps one height: what does not fit is set smaller (down to 1 rem), not cut off. */
+function fitBand(band) {
+  band.style.removeProperty('font-size');
+  if (root.dataset.mode !== 'watch') return;
+  for (let size = 1.5; band.scrollHeight > band.clientHeight + 1 && size >= 1; size -= 0.1) band.style.fontSize = size.toFixed(1) + 'rem';
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1853,7 +1904,7 @@ function renderSelected() {
             const patch = E.removeWordPatch(chart().events[index], i, state.library);
             if (!patch) return;
             update(patch);
-            status(`已删去“${word}”（可以撤销）。`);
+            status(`已删去“${word}”（可以撤销）。`, false, { brief: true });
             // The rebuilt panel has no button for this word any more: focus the next word's, else the text box.
             const next = box.querySelector(`[data-focus="word:${Math.min(i, words.length - 2)}"]`) || box.querySelector('[data-focus="text"]');
             if (next) next.focus();
@@ -1862,7 +1913,7 @@ function renderSelected() {
     const origin = E.libraryOrigin(current, state.library);
     if (origin && origin.edited) {
       wordBox.append(h('p', { class: 'meta word-origin' }, `改自库里的“${origin.entry.name}”。`,
-        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status('已恢复库里的原文（可以撤销）。'); } }, '恢复原文')));
+        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status('已恢复库里的原文（可以撤销）。', false, { brief: true }); } }, '恢复原文')));
     }
   };
   const retyped = e => {
@@ -1925,14 +1976,14 @@ function renderSelected() {
       onclick: () => {
         if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
         if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status('没有改动：已经在歌词空档里，或这里放不下。', true); return; }
-        status(tapped ? '已收回结尾，起点和每个词没动。' : '已对齐到歌词空档。', true);
+        status(tapped ? '已收回结尾，起点和每个词没动。' : '已对齐到歌词空档。', true, { brief: true });
         changed();
       } },
     tapped ? '对齐到歌词空档（只调结尾）' : '对齐到歌词空档'),
     tapped ? h('button', { type: 'button', dataset: { focus: 'fit-start' }, onclick: () => {
       if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
       if (!confirm('这一条是逐词跟拍按出来的。移动起点会覆盖原结果，并重新分配每个词的时间，确定继续？')) return;
-      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status('已移动起点并重新分配每个词（可以撤销）。', true);
+      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status('已移动起点并重新分配每个词（可以撤销）。', true, { brief: true });
       else status('没法移动：这里留给这一条的时间不够。', true);
       changed();
     } }, '也移动起点…') : null,
@@ -1948,7 +1999,7 @@ function renderSelected() {
     h('div', { class: 'row2' },
       h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),
       (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, state.grid ? '逐词对齐到拍子' : '逐词均分') : null,
-      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); } }, '删除'))));
+      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true, { brief: true }); changed(); } }, '删除'))));
   if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus(); }
 }
 
@@ -2050,7 +2101,7 @@ function renameMember(id, typed) {
   cancelWordTap(null);
   state.ed.edit(draft => { const target = draft.members.find(m => m.id === id); if (target) target.name = name; });
   changed();
-  status(`已改名为“${name}”；已生成的喊名字 call 不会跟着改。`, true);
+  status(`已改名为“${name}”；已生成的喊名字 call 不会跟着改。`, true, { brief: true });
   const again = document.querySelector(`#members [aria-label="${CSS.escape(`给${name}改名`)}"]`);
   if (again) again.focus();
   return true;
@@ -2116,7 +2167,7 @@ function applyCallNames() {
   cancelWordTap(null);
   state.ed.edit(draft => { for (const pick of renames) { const target = draft.members.find(m => m.id === pick.id); if (target) target.name = pick.name; } });
   changed();
-  status(`已将 ${renames.length} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。`, true);
+  status(`已将 ${renames.length} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。`, true, { brief: true });
   const offer = $('callnames-offer');
   (offer.hidden ? $('group-add') : $('callnames-open')).focus();
 }
@@ -2169,7 +2220,7 @@ function insertMix(entry) {
   state.selected = result.index;
   state.fresh = result.index;
   const event = chart().events[result.index];
-  status(`已插入 ${entry.name} · ${formatTime(playbackTime(event.start))}${state.grid ? '（对齐到拍子）' : ''}`, true);
+  status(`已插入 ${entry.name} · ${formatTime(playbackTime(event.start))}${state.grid ? '（对齐到拍子）' : ''}`, true, { brief: true });
   changed();
 }
 
@@ -2240,7 +2291,7 @@ function ghostTag({ suggestion }) {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);
       commit(next);
-      status(`已采纳：${names}（可以撤销）`, true);
+      status(`已采纳：${names}（可以撤销）`, true, { brief: true });
     } }, '采纳') : null,
     options.length > 1 ? h('button', { type: 'button', onclick: () => { state.choices.set(suggestion.id, choice + 1); renderTimeline(); } }, '换一个') : null,
     h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, '忽略'));
@@ -2274,7 +2325,13 @@ function syncSongFields() {
     if (document.activeElement !== $(id)) $(id).value = song[key] || '';
   }
   if (document.activeElement !== $('song-duration')) $('song-duration').value = song.duration ? formatClock(song.duration) : '';
-  $('song-summary-text').textContent = [song.title || '未填歌名', song.artist, song.duration ? formatClock(song.duration) : '未填时长'].filter(Boolean).join(' · ');
+  // The title first, the artist after it in a lighter voice (a built-in group by its own name); the
+  // length is beside the progress bar, so it is named here only while it is missing.
+  const artist = G.artistName(song.artist);
+  $('song-summary-text').replaceChildren(h('span', { class: 'song-title' }, song.title || '未填歌名'),
+    // Read out with a pause between them, as the eye sees them apart.
+    artist ? h('span', { class: 'visually-hidden' }, '，') : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
+    song.duration ? '' : h('span', { class: 'visually-hidden' }, '，'), song.duration ? '' : h('span', { class: 'song-missing' }, '未填时长'));
   $('offset').value = String(chart().offset || 0);
   $('compensation').value = String(state.ed.compensation);
 }
@@ -2417,8 +2474,7 @@ async function lookupLyrics() {
 function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) { status(`无法打开${source}：${result.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return false; }
-  if (state.ed && hasWorkToLose() && !confirm('打开这份应援会替换当前草稿（还没有保存到本机）。上一份草稿会留一份备份。继续？')) return false;
-  backUpDraft();
+  if (!confirmReplace(`打开${source}`)) return false;
   return openParsed(result, source, { path, sha256 });
 }
 
@@ -2487,14 +2543,10 @@ const handoffReason = result => (result.reason === 'chart' ? '应援文件有误
  * first) goes to the backup, then any unsaved change at all — cheers or not — is asked about,
  * saying whether the backup could be written.
  */
-function confirmReplace(what) {
-  if (!state.ed) return true;
-  // The backup is made from the editor itself, so it holds the latest edits even when saving the draft failed.
-  const backedUp = backUpDraft();
-  // A tempo tapped or typed on the silent clock is work too, though it does not mark the chart changed.
-  if (!state.dirty && !(handMade(state.grid) && !hasAudio())) return true;
-  return confirm(backedUp ? `当前草稿尚未保存到本机，载入${what}会将其替换。已先为当前草稿留好一份备份，要继续吗？`
-    : `当前草稿尚未保存到本机，载入${what}会将其替换，而且没能另存备份（浏览器存储已满或被禁用）。要继续吗？`);
+/** Every way of replacing the draft asks the same (dom.js confirmReplace). The backup is made from the
+ *  editor itself, so it holds the latest edits even when saving the draft failed. */
+function confirmReplace(action) {
+  return askReplace({ unsaved: hasWorkToLose(), action, ask: text => confirm(text), backUp: backUpDraft });
 }
 
 // Each draft handed over (address or paste) takes a number; a slower decode that finishes after a
@@ -2507,7 +2559,7 @@ async function receiveDraftPayload(payload) {
   const result = await HO.decode(payload);
   if (request !== handoffRequest) return;
   if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return; }
-  if (!confirmReplace('来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return; }
+  if (!confirmReplace('载入来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return; }
   openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
     { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
 }
@@ -2520,7 +2572,7 @@ function receivePastedText(text) {
   if (!bytes || bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
-  if (!confirmReplace('粘贴的草稿')) return '没有载入，当前草稿没有改动。';
+  if (!confirmReplace('载入粘贴的草稿')) return '没有载入，当前草稿没有改动。';
   openParsed(result, '粘贴的草稿');
   return '';
 }
@@ -2805,7 +2857,8 @@ function finishWordTap() {
   }
   state.selected = tap.index;
   state.fresh = tap.index;
-  status(result.summary + '。可以撤销。', true);
+  // Words left off the beat or filled in are worth a look: that summary stays.
+  status(result.summary + '。可以撤销。', true, { brief: !(result.unsnapped > 0 || result.filled > 0) });
   changed();
 }
 
@@ -2892,7 +2945,7 @@ function fitAllMix() {
   cancelWordTap(null);
   const moved = state.ed.fitAllMixToLyricGaps(lyricSpans, state.grid);
   if (!moved) { status('没有改动：全部 MIX 都已经在歌词空档里，或放不下。', true); return; }
-  status('已把全部 MIX 对齐到歌词空档（逐词跟拍过的只调结尾）。可以撤销。', true);
+  status('已把全部 MIX 对齐到歌词空档（逐词跟拍过的只调结尾）。可以撤销。', true, { brief: true });
   changed();
 }
 
@@ -2925,7 +2978,7 @@ function tapTempo() {
     // The taps replace a grid typed in for this recording.
     if (typedForThisAudio()) rememberManualGrid(null);
     setGrid(found, `节拍：${Math.round(found.bpm)} BPM · 跟拍`);
-    status(`已按跟拍对齐：${Math.round(found.bpm)} BPM。`, true);
+    status(`已按跟拍对齐：${Math.round(found.bpm)} BPM。`, true, { brief: true });
     return;
   }
   const first = lyricLines()[0];
@@ -3014,7 +3067,7 @@ window.addEventListener('keydown', event => {
   }
   if (watching) return;
   if ((key === 'Delete' || key === 'Backspace') && state.selected !== null && editorSurface(event.target)) {
-    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status('已删除这一条（可以撤销）。', true); changed(); return;
+    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status('已删除这一条（可以撤销）。', true, { brief: true }); changed(); return;
   }
   if (code === 'KeyT' && !event.repeat) {
     event.preventDefault();
@@ -3066,11 +3119,11 @@ function cycleMember(step) {
   renderMembers();
   const index = chart().members.findIndex(member => member.id === state.member);
   const hint = E.memberHint(index);
-  status(`当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true);
+  status(`当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true, { brief: true });
 }
 
-function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true); changed(); } }
-function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status('已重做。', true); changed(); } }
+function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true, { brief: true }); changed(); } }
+function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status('已重做。', true, { brief: true }); changed(); } }
 
 // ---------------------------------------------------------------------------------------------
 // Rendering everything that depends on the chart.
@@ -3139,12 +3192,12 @@ function wire() {
   $('video-mark-start').addEventListener('click', markStart);
   $('video-mark-earlier').addEventListener('click', () => nudgeStart(-0.1));
   $('video-mark-later').addEventListener('click', () => nudgeStart(0.1));
-  $('video-zero').addEventListener('click', () => { setStart(0); status('歌曲起点已归零：视频 0:00 就是歌曲 0:00。', true); });
+  $('video-zero').addEventListener('click', () => { setStart(0); status('歌曲起点已归零：视频 0:00 就是歌曲 0:00。', true, { brief: true }); });
   $('video-file-start').addEventListener('click', () => {
     const start = fileStartFor(state.video);
     if (start === null) return;
     setStart(start);
-    status(`已恢复文件里的起点：${startWords(start).trim()}。`, true);
+    status(`已恢复文件里的起点：${startWords(start).trim()}。`, true, { brief: true });
   });
   $('video-preview').addEventListener('click', previewStart);
   $('video-mark-at').addEventListener('click', () => editStart(true));
@@ -3159,7 +3212,7 @@ function wire() {
     editStart(false);
     setStart(seconds);
     $('video-mark-at').focus();
-    status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true);
+    status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true, { brief: true });
   });
   $('video-start-edit').addEventListener('blur', () => editStart(false));
   $('video-mark-end').addEventListener('click', markEnd);
@@ -3286,8 +3339,7 @@ function wire() {
   $('word-tap-finish').addEventListener('click', finishWordTap);
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   $('new-chart').addEventListener('click', () => {
-    if (hasWorkToLose() && !confirm('新建空白应援会替换当前草稿（还没有保存到本机）。上一份草稿会留一份备份。继续？')) return;
-    backUpDraft();
+    if (!confirmReplace('新建空白应援')) return;
     state.dirty = false;
     state.sourcePath = null;
     state.sourceSha256 = null;
@@ -3300,7 +3352,7 @@ function wire() {
     renderVideoOffer();
     useChart(newChart({ title: chart().song.title, artist: chart().song.artist, duration: duration() }));
     $('more-dialog').close();
-    status('已新建空白应援。', true);
+    status('已新建空白应援。', true, { brief: true });
   });
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
@@ -3381,8 +3433,8 @@ function wire() {
   });
   $('share-download').addEventListener('click', () => {
     const { prepared, outcome, mode } = renderShare();
-    if (mode === 'file') { download(fileName(prepared.song, ' (分享)'), outcome.text); markExported(); status('已下载分享文件。', true); }
-    else if (mode === 'note') { download(fileName(prepared.song, ' (来源说明)').replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status('已下载来源说明。', true); }
+    if (mode === 'file') { download(fileName(prepared.song, ' (分享)'), outcome.text); markExported(); status('已下载分享文件。', true, { brief: true }); }
+    else if (mode === 'note') { download(fileName(prepared.song, ' (来源说明)').replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status('已下载来源说明。', true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
@@ -3392,7 +3444,8 @@ function wire() {
   $('share-dialog').addEventListener('close', submission.close);
   window.addEventListener('beforeunload', event => {
     if (saveDraft.pending()) saveDraft.flush();
-    if (state.ed && hasWorkToLose()) { event.preventDefault(); event.returnValue = ''; }
+    // The draft (with any typed tempo) stays in this browser; leaving asks only about edits not yet saved to a file.
+    if (state.ed && state.dirty) { event.preventDefault(); event.returnValue = ''; }
   });
 }
 
@@ -3527,7 +3580,15 @@ function wireLayout() {
   for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { for (const menu of document.querySelectorAll('.menu:popover-open')) menu.hidePopover(); }, { passive: true });
 }
 
-function setTimingOpen(open) {
+// The timing bar is each mode's own: making, it is open until closed for the
+// visit; watching, it is folded away so the player can grow, unless the viewer opened it there once
+// (remembered in this browser).
+const TIMING_WATCH_KEY = 'cheerbook.editor.timing-watch.v1';
+let timingEditOpen = true;
+const timingWanted = () => (root.dataset.mode === 'watch' ? storage.get(TIMING_WATCH_KEY) === true : timingEditOpen);
+
+function setTimingOpen(open, { remember = true } = {}) {
+  if (remember) { if (root.dataset.mode === 'watch') storage.set(TIMING_WATCH_KEY, open); else timingEditOpen = open; }
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('timing-toggle').setAttribute('aria-expanded', String(open));
   $('timing-toggle').textContent = open ? '收起对时' : '展开对时';
@@ -3634,7 +3695,7 @@ async function start() {
   state.manualGrid = typed && typeof typed === 'object' && typeof typed.audioName === 'string' && Number.isFinite(typed.duration) && typed.duration > 0 &&
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? { bpm: typed.bpm, anchor: typed.anchor, audioName: typed.audioName, duration: typed.duration } : null;
   if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText) { state.lyricsText = draft.lyricsText; applyLyrics(draft.lyricsText, { restoring: true }); state.dirty = !!draft.dirty; }
-  if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`);
+  if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`, false, { brief: !draft.audioName });
   else status('选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。');
   // A draft from Liveglow (taken out of the address when the page started).
   if (incomingHash) await receiveHash(incomingHash);

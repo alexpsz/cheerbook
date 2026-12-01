@@ -7,9 +7,13 @@
   --ghost: #8944AB; --record: #D70015; --ok: #248A3D;
   --mix: #B35300; --call: #0071E3; --note: #636366; --tap: #8944AB;
   --stage: #16171C; --stage-text: #F5F5F7; --stage-muted: #A6AAB4;
+  /* The band under the lyrics follows the system's appearance: light with dark
+     text in light mode, Liveglow's black stage in dark mode. */
+  --band: var(--surface-2); --band-text: var(--text); --band-muted: var(--muted); --band-past: 0.5;
   display: grid; gap: 12px;
 }
-@media (prefers-color-scheme: dark) { .editor { --ghost: #BF8BFF; --record: #FF453A; --ok: #30D158; --call: #0A6FD6; --note: #5A5A5F; --tap: #9152C4; --stage: #000000; } }
+@media (prefers-color-scheme: dark) { .editor { --ghost: #BF8BFF; --record: #FF453A; --ok: #30D158; --call: #0A6FD6; --note: #5A5A5F; --tap: #9152C4; --stage: #000000;
+  --band: #000000; --band-text: var(--stage-text); --band-muted: var(--stage-muted); --band-past: 0.38; } }
 .editor button, .editor select, .editor input, .editor textarea { font: inherit; color: var(--text); }
 .editor button {
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer; letter-spacing: -0.005em;
@@ -40,7 +44,12 @@
 .ed-toolbar { display: grid; gap: 6px; }
 /* One line: the song (a button that opens its fields), then the few actions used all the time. */
 .ed-topline { display: flex; align-items: center; gap: 8px 12px; min-width: 0; }
-.editor .song-summary { flex: 0 1 auto; max-width: 48%; min-width: 0; text-align: left; border-color: transparent; background: transparent; padding: 6px 10px; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .song-summary { flex: 0 0 auto; max-width: 48%; min-width: 0; text-align: left; border-color: transparent; background: transparent; padding: 6px 10px; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#song-summary-text { display: inline-flex; align-items: baseline; gap: 10px; max-width: 100%; min-width: 0; }
+#song-summary-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song-summary .song-title { font-weight: 700; color: var(--text); flex: 0 1 auto; min-width: 0; }
+.song-summary .song-artist { font-weight: 500; font-size: 0.88em; color: var(--muted); flex: 0 1 auto; min-width: 2em; }
+.song-summary .song-missing { font-weight: 500; font-size: 0.82em; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 999px; padding: 0 8px; flex: none; }
 .editor .song-summary:hover:not(:disabled) { background-color: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; }
 .editor .song-summary[aria-expanded="true"] { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
@@ -158,15 +167,18 @@
 .beat-menu .grid-fix { display: grid; }
 .beat-menu .metronome { padding: 7px 12px; }
 .beat-menu .grid-fix button:not([hidden]) { display: block; }
-/* The band is a dark stage in both themes, as Liveglow's overlay is: member colours arrive lifted for
-   a dark ground (legibleColor). Scoped to the dock so the MIX form's .mf-band preview keeps its look. */
+/* The band follows the appearance (--band above): member colours come lifted for a dark ground only in
+   dark mode (app.js memberColor). Scoped to the dock so the MIX form's .mf-band preview keeps its look.
+   At least one line high, so it does not jump when a cheer comes and goes. */
 .band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 1.15rem; }
-.ed-dock .band { font-size: 1.1rem; min-height: 0; background: var(--stage); color: var(--stage-text); border-radius: var(--radius-sm); padding: 4px 14px; line-height: 1.5; --muted: var(--stage-muted); --text: var(--stage-text); }
+.ed-dock .band { font-size: 1.1rem; min-height: calc(1.5em + 8px); background: var(--band); color: var(--band-text); border-radius: var(--radius-sm); padding: 4px 14px; line-height: 1.5; --muted: var(--band-muted); --text: var(--band-text); }
+/* A white or pale member's dot on the light band: a hairline keeps it in sight. */
+.ed-dock .band .item::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--band-text) 22%, transparent); }
 .band .item { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; row-gap: 2px; max-width: 100%; }
 .band .item::before { content: ""; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--member, var(--accent-fill)); flex: none; margin-right: 2px; }
 .band .item .w { white-space: nowrap; display: inline-grid; justify-items: center; color: var(--text); opacity: 0.7; }
 .band .item .w.on { opacity: 1; }
-.band .item .w.past { opacity: 0.38; }
+.band .item .w.past { opacity: var(--band-past, 0.38); }
 .band .item .w rt, .band .item .w .romaji { font-size: 0.58em; line-height: 1.2; }
 .band .item .w .orig { font-weight: inherit; }
 .band .item .w.on .orig { font-weight: 700; }
@@ -245,7 +257,11 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .editor[data-mode="watch"] .row { grid-template-columns: 6px minmax(0, 1fr); padding: 10px 24px; border-left-color: transparent; }
 .editor[data-mode="watch"] .row .time, .editor[data-mode="watch"] .row .tags, .editor[data-mode="watch"] .row.gap { display: none; }
 .editor[data-mode="watch"] .row .text { font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.3; }
-.editor[data-mode="watch"] .band { font-size: 1.6rem; min-height: 4.2em; }
+/* Watching: one fixed height (words with their readings on one row), so the player and lyrics never
+   jump as cheers come and go; what comes next waits while something is under way. */
+.editor[data-mode="watch"] .band { font-size: 1.6rem; min-height: 0; height: 4.2rem; overflow: hidden; align-content: center; }
+.editor[data-mode="watch"] .band[data-readings="on"] { height: 6.7rem; }
+.editor[data-mode="watch"] .band:has(.item:not(.singing)) :is(.next, .count) { display: none; }
 
 @media (max-width: 900px) {
   .editor .stick { min-width: 84px; }
@@ -443,6 +459,9 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor[data-layout="bench"] .ed-left > .ed-tabs { flex: 1 1 auto; min-height: 202px; contain: size; }
 #editor[data-layout="bench"] .ed-lyrics { height: auto; min-height: 220px; contain: size; }
 #editor .ed-toolbar .ed-status:empty { display: none; }
+#editor .ed-status { transition: opacity 0.4s ease; }
+#editor .ed-status.fading { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { #editor .ed-status { transition: none; } }
 #editor[data-layout="bench"] .ed-splitter { display: block; cursor: col-resize; position: relative; touch-action: none; border-radius: 6px; }
 #editor[data-layout="bench"] .ed-splitter::before { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: 2px; background: var(--line-strong); }
 #editor[data-layout="bench"] .ed-splitter:hover::before, #editor[data-layout="bench"] .ed-splitter:focus-visible::before { background: var(--accent-fill); }

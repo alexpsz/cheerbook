@@ -34,6 +34,16 @@ test('the song\'s artist picks its group, written any of the usual ways', () => 
     assert.equal(G.groupForArtist(artist), id, artist);
   }
   for (const artist of ['LOVE', 'ME', 'JOY', '合成组合', '', null, undefined]) assert.equal(G.groupForArtist(artist), null, String(artist));
+  // The id a community file's folder is named after (and its artist may carry) finds the group too.
+  assert.equal(G.groupForArtist('nearly-equal-joy'), 'nearly-equal-joy');
+});
+
+test('the artist is shown as the group\'s own name when it is a built-in group, else as written', () => {
+  assert.equal(G.artistName('nearly-equal-joy'), '≒JOY');
+  assert.equal(G.artistName('ニアジョイ'), '≒JOY');
+  assert.equal(G.artistName('=love'), '＝LOVE');
+  assert.equal(G.artistName(' 合成组合 '), '合成组合');
+  for (const artist of ['', null, undefined, 3]) assert.equal(G.artistName(artist), '');
 });
 
 test('adding a group skips members already in the chart and is one undo step', () => {

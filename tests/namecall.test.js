@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const cheer = require('../lib/cheer');
 const suggest = require('../lib/suggest');
-const { NAMES, TIMES, BARS, moras, shout, callText, patternOf, singer, remembered, retarget, retargetChange, place } = require('../lib/namecall');
+const { NAMES, TIMES, BARS, LINE_LEAD, moras, shout, callText, patternOf, singer, remembered, retarget, retargetChange, afterLine, place } = require('../lib/namecall');
 
 function chart(events = [], offset = 0) {
   return {
@@ -277,4 +277,64 @@ test('a name call handed to another member keeps its word times only when the wo
   // Without steps nothing is said about them; nothing to change gives null.
   assert.deepEqual(Object.keys(retargetChange(chart([call(1, 'once', 'アユミーン！', 'a')]), 0, 'a', 'b')), ['text', 'readings']);
   assert.equal(retargetChange(source, 0, 'a', 'a'), null);
+});
+
+// Lines sung back to back (0:29.7, 0:35.5, 0:41.5, 0:46.9). "喊名字" on a
+// line must stay on that line: a call starting at the next line's start (or within its 0.3 s lead)
+// is listed under the next line.
+const backToBack = [{ start: 29.7, end: 35.5 }, { start: 35.5, end: 41.5 }, { start: 41.5, end: 46.9 }, { start: 46.9, end: 52 }];
+const onLine = (event, line) => event.start >= line.start - LINE_LEAD && event.start < backToBack[backToBack.indexOf(line) + 1].start - LINE_LEAD;
+
+test('with lines back to back, once goes over the end of the line asked for and ends as the next begins', () => {
+  // No grid: two bars of two seconds, ending at the next line.
+  const plain = inserted(chart([], 0), { ...once, position: 35.5, lineStart: 29.7, spans: backToBack });
+  assert.deepEqual([plain.event.start, plain.event.end], [31.5, 35.5]);
+  assert.ok(onLine(plain.event, backToBack[0]));
+  assert.equal(place(chart(), { ...once, position: 35.5, lineStart: 29.7, spans: backToBack }).fit, 'tail');
+  // With a grid (1.5 s bars): ends on the last beat at or before the next line, starts on a beat, three seconds long.
+  const timed = inserted(chart(), { ...once, position: 41.5, lineStart: 35.5, spans: backToBack, grid });
+  assert.ok(timed.event.end <= 41.5 + 1e-9 && timed.event.end > 41.5 - 0.375, String(timed.event.end));
+  assert.ok(Math.abs(((timed.event.start - 0.25) / 0.375) - Math.round((timed.event.start - 0.25) / 0.375)) < 1e-6, 'on a beat');
+  assert.ok(Math.abs(timed.event.end - timed.event.start - 3) < 1e-9, 'two bars kept');
+  assert.ok(onLine(timed.event, backToBack[1]));
+  // A short line: shortened to the line, never before it.
+  const short = [{ start: 10, end: 11 }, { start: 11, end: 14 }];
+  const clipped = inserted(chart(), { ...once, position: 11, lineStart: 10, spans: short });
+  assert.deepEqual([clipped.event.start, clipped.event.end], [10, 11]);
+});
+
+test('with room after the line, once still goes after it; the last line has room to the song end', () => {
+  const rest = [{ start: 10, end: 13 }, { start: 20, end: 24 }];
+  const after = place(chart(), { ...once, position: 13, lineStart: 10, spans: rest });
+  assert.equal(after.fit, 'after');
+  assert.deepEqual([after.chart.events[0].start, after.chart.events[0].end], [13, 17]);
+  const onBeat = inserted(chart(), { ...once, position: 13, lineStart: 10, spans: rest, grid }).event;
+  assert.deepEqual([onBeat.start, onBeat.end], [13, 16]);
+  const last = place(chart(), { ...once, position: 24, lineStart: 20, spans: rest });
+  assert.equal(last.fit, 'after');
+  assert.deepEqual([last.chart.events[0].start, last.chart.events[0].end], [24, 28]);
+  // A gap shorter than the next line's lead: over the tail instead, so it is not listed under the next line.
+  const near = place(chart(), { ...once, position: 19.8, lineStart: 10, spans: rest });
+  assert.equal(near.fit, 'tail');
+  assert.equal(near.chart.events[0].end, 20);
+});
+
+test('afterLine: nothing that cannot fit, and the old placing without a line start', () => {
+  assert.equal(afterLine({ lineStart: 5, lineEnd: 5, spans: [{ start: 5.01, end: 6 }], length: 1 }), null);
+  assert.equal(afterLine({ lineStart: NaN, lineEnd: 5, spans: [], length: 1 }), null);
+  assert.deepEqual(afterLine({ lineStart: 1, lineEnd: 3, spans: [{ start: 1, end: 3 }, { start: 3, end: 6 }], length: 1 }), { start: 2, end: 3, fit: 'tail' });
+  // Without lineStart (older callers) the call still begins after the position.
+  const old = place(chart(), { ...once, position: 35.5, spans: backToBack });
+  assert.equal(old.chart.events[0].start, 35.5);
+  assert.equal(old.fit, null);
+});
+
+test('four never starts in the line before the one asked for', () => {
+  // Bar lines at 0.25 + 1.5k: the nearest to 9.9 is 9.25, in the line before; the next, 10.75, is taken.
+  const lines = [{ start: 6, end: 9.9 }, { start: 9.9, end: 14 }];
+  const event = inserted(chart(), { ...four, position: 9.9, lineStart: 9.9, spans: lines, grid }).event;
+  assert.ok(event.start >= 9.9, String(event.start));
+  assert.equal(event.start, 10.75);
+  // Without a grid it starts at the line.
+  assert.equal(inserted(chart(), { ...four, position: 9.9, lineStart: 9.9, spans: lines }).event.start, 9.9);
 });

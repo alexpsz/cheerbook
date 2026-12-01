@@ -1991,6 +1991,7 @@ function markCurrentStick() {
 
 function renderMembers() {
   syncGroupPreset();
+  renderCallNameOffer();
   const list = clear($('members'));
   markCurrentStick();
   chart().members.forEach((member, i) => {
@@ -2009,22 +2010,9 @@ function renderMembers() {
         onclick: () => { if (state.ed.moveMember(member.id, -1)) changed(); } }, '↑'),
       h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}后移一位`, title: '后移（数字键跟着位置变）', disabled: i === chart().members.length - 1,
         onclick: () => { if (state.ed.moveMember(member.id, 1)) changed(); } }, '↓'),
-      // The name is what {name} and name calls shout; a built-in group gives the call name, two when
-      // fans differ ("このあ/このたん"), so it can be changed here. Calls already made keep their text.
-      h('button', { type: 'button', class: 'move', 'aria-label': `给${member.name}改名`, title: '改名（喊名字时喊的就是这个名字）', onclick: () => {
-        const typed = prompt('成员名（喊名字时喊的就是这个名字，最多 32 字）：', member.name);
-        if (typed === null) return;
-        const name = cheer.trimmed(typed);
-        if (cheer.isBlank(name) || cheer.length(name) > 32 || cheer.hasNewline(name)) { status('成员名不能为空，最多 32 字。', true); return; }
-        if (name === member.name) return;
-        // Two members with one name would make {name} and the penlights ambiguous.
-        if (chart().members.some(m => m.id !== member.id && m.name === name)) { status(`已有成员叫“${name}”，没有改名。`, true); return; }
-        state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.name = name; });
-        changed();
-        status(`已改名为“${name}”；已生成的喊名字 call 不跟着改。`, true);
-        const again = document.querySelector(`#members [aria-label="${CSS.escape(`给${name}改名`)}"]`);
-        if (again) again.focus();
-      } }, '改名'),
+      // The name is what {name} and name calls shout; a built-in member's call name is offered (both
+      // forms where fans differ, "このあ/このたん"). Calls already made keep their text.
+      h('button', { type: 'button', class: 'move', 'aria-label': `给${member.name}改名`, title: '改名（喊名字时喊的就是这个名字）', 'aria-haspopup': 'dialog', onclick: () => openRename(member.id) }, '改名'),
       h('input', { type: 'color', value: member.color.toLowerCase(), 'aria-label': `${member.name}的应援色`, onchange: e => {
         const color = e.target.value.toUpperCase();
         state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = color; });
@@ -2038,6 +2026,99 @@ function renderMembers() {
         changed();
       } }, '×')));
   });
+}
+
+/** Members still under a full name, or both forms of a call name, that the built-in lists can rename. */
+function renderCallNameOffer() {
+  const updates = G.callNameUpdates(chart());
+  $('callnames-offer').hidden = !updates.length;
+  if (!updates.length) return;
+  $('callnames-offer-text').textContent = `有 ${updates.length} 位成员可换成现场喊法。`;
+}
+
+/** Renames member `id` to `typed`, if it is a usable name: true when renamed. One undo step. */
+function renameMember(id, typed) {
+  const member = chart().members.find(m => m.id === id);
+  if (!member) return false;
+  const name = cheer.trimmed(typed);
+  if (cheer.isBlank(name) || cheer.hasNewline(name)) { $('rename-result').textContent = '名字不能为空。'; return false; }
+  if (cheer.length(name) > 32) { $('rename-result').textContent = '名字不能超过 32 字。'; return false; }
+  // Two members with one name would make {name} and the penlights ambiguous.
+  if (chart().members.some(m => m.id !== id && m.name === name)) { $('rename-result').textContent = `已有成员叫“${name}”，请换一个名字。`; return false; }
+  $('rename-dialog').close('done');
+  if (name === member.name) return false;
+  cancelWordTap(null);
+  state.ed.edit(draft => { const target = draft.members.find(m => m.id === id); if (target) target.name = name; });
+  changed();
+  status(`已改名为“${name}”；已生成的喊名字 call 不会跟着改。`, true);
+  const again = document.querySelector(`#members [aria-label="${CSS.escape(`给${name}改名`)}"]`);
+  if (again) again.focus();
+  return true;
+}
+
+/** 改名: a small dialog; a built-in member's call name (each form) is one press away, any name can be typed. */
+function openRename(id) {
+  const member = chart().members.find(m => m.id === id);
+  if (!member) return;
+  const calls = G.callNamesFor(member.name);
+  const taken = new Set(chart().members.filter(m => m.id !== id).map(m => m.name));
+  const choices = calls ? calls.choices.filter(name => name !== member.name && !taken.has(name)) : [];
+  $('rename-title').textContent = `给“${member.name}”改名`;
+  $('rename-calls').hidden = !choices.length;
+  $('rename-calls-note').textContent = calls && calls.fullName !== member.name ? `${calls.fullName}的现场喊法（点一下直接改名）：` : '现场喊法（点一下直接改名）：';
+  clear($('rename-choices')).append(...choices.map(name => h('button', { type: 'button', onclick: () => renameMember(id, name) }, name)));
+  $('rename-label').textContent = choices.length ? '或自定义名字' : '新名字';
+  $('rename-name').value = member.name;
+  $('rename-result').textContent = '';
+  $('rename-dialog').dataset.member = id;
+  $('rename-dialog').showModal();
+  const first = $('rename-choices').querySelector('button');
+  if (first) first.focus(); else $('rename-name').select();
+}
+
+/** 换成现场喊法…: every member the built-in lists can rename, in one step; two forms wait for the user's pick. */
+function openCallNames() {
+  const updates = G.callNameUpdates(chart());
+  if (!updates.length) return;
+  const list = clear($('callnames-list'));
+  for (const update of updates) {
+    const shown = update.name === update.fullName ? update.name : `${update.name}（${update.fullName}）`;
+    if (update.choices.length === 1) {
+      list.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, dataset: { member: update.id, name: update.choices[0] } }),
+        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, '改为'), update.choices[0])));
+    } else {
+      const group = 'callname-' + update.id;
+      list.append(h('fieldset', { class: 'ed-choice' }, h('legend', {}, shown),
+        ...update.choices.map(name => h('label', {}, h('input', { type: 'radio', name: group, value: name, dataset: { member: update.id, name } }), ' ', name)),
+        h('label', {}, h('input', { type: 'radio', name: group, value: '', checked: true }), ' 保持原样')));
+    }
+  }
+  countCallNames();
+  $('callnames-dialog').showModal();
+  const first = list.querySelector('input');
+  if (first) first.focus();
+}
+
+/** The confirm button says how many will be renamed, and waits while none is picked. */
+function countCallNames() {
+  const count = $('callnames-list').querySelectorAll('input[data-member]:checked').length;
+  $('callnames-apply').textContent = count ? `替换这 ${count} 位` : '替换所选';
+  $('callnames-apply').disabled = !count;
+}
+
+function applyCallNames() {
+  const picks = [...$('callnames-list').querySelectorAll('input[data-member]:checked')].map(input => ({ id: input.dataset.member, name: input.dataset.name }));
+  $('callnames-dialog').close('done');
+  // Checked again against the chart as it is now: a name another member has is left alone.
+  const allowed = new Map(G.callNameUpdates(chart()).map(update => [update.id, update.choices]));
+  const renames = picks.filter(pick => (allowed.get(pick.id) || []).includes(pick.name));
+  if (!renames.length) { status('没有换名字。', true); return; }
+  cancelWordTap(null);
+  state.ed.edit(draft => { for (const pick of renames) { const target = draft.members.find(m => m.id === pick.id); if (target) target.name = pick.name; } });
+  changed();
+  status(`已将 ${renames.length} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。`, true);
+  const offer = $('callnames-offer');
+  (offer.hidden ? $('group-add') : $('callnames-open')).focus();
 }
 
 /** The artist MIX for the song being edited (lib/mixes.js), song-specific ones first; remembered per title and artist. */
@@ -2667,11 +2748,34 @@ function startWordTap() {
   syncTapButton();
   const expectedStart = playbackTime(event.start);
   const lyricSpans = spans();
-  state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart };
+  // Where focus was (the dock's button, "这一条", or the page for T): it goes back there afterwards.
+  const origin = document.activeElement;
+  state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart,
+    origin: origin && origin !== document.body ? origin : null, originFocus: origin && origin.dataset ? origin.dataset.focus || null : null };
   if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid));
   if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
   status('每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
   renderWordTap(true);
+  revealWordTap();
+}
+
+/**
+ * The prompt comes to the maker, as Liveglow's overlay does: focus on "记下这个词", and where the page
+ * scrolls (a narrow or short window) the page moves just enough to show it whole, clear of the player
+ * stuck at the top. Nothing moves when it is already in view.
+ */
+function revealWordTap() {
+  const box = $('word-tap-prompt');
+  if (box.hidden) return;
+  $('word-tap-next').focus({ preventScroll: true });
+  const rect = box.getBoundingClientRect();
+  const video = $('video-panel');
+  const stuck = root.dataset.layout !== 'bench' && !video.hidden ? Math.max(0, video.getBoundingClientRect().bottom) : 0;
+  const margin = 12;
+  let by = 0;
+  if (rect.bottom > window.innerHeight - margin) by = rect.bottom - (window.innerHeight - margin);
+  if (rect.top - by < stuck + margin) by = rect.top - (stuck + margin);
+  if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
 function pressWord() {
@@ -2686,7 +2790,7 @@ function finishWordTap() {
   const tap = state.wordTap;
   if (!tap) return;
   state.wordTap = null;
-  returnFocus();
+  returnFocus(tap);
   renderWordTap(true);
   if (!tap.presses.length) { status('没有按键，已结束逐词跟拍，这一条没有改动。', true); return; }
   // Its kind or words changed meanwhile in "这一条": the presses no longer fit it.
@@ -2707,16 +2811,27 @@ function finishWordTap() {
 
 /** Esc, or anything that takes the event away (undo, a new chart, watching): the event stays as it was. */
 function cancelWordTap(reason = '已取消逐词跟拍，这一条没有改动。') {
-  if (!state.wordTap) return;
+  const tap = state.wordTap;
+  if (!tap) return;
   state.wordTap = null;
-  returnFocus();
+  returnFocus(tap);
   renderWordTap(true);
   if (reason) status(reason, true);
 }
 
-/** Focus inside the prompt, which is about to hide, goes to the dock's button rather than the page. */
-function returnFocus() {
-  if ($('word-tap-prompt').contains(document.activeElement)) $('word-tap').focus();
+/**
+ * Focus inside the prompt, which is about to hide, goes back where it was when tapping began: the same
+ * control (or the one rebuilt in its place in "这一条"), the page itself after T, else the dock's button.
+ */
+function returnFocus(tap) {
+  if (!$('word-tap-prompt').contains(document.activeElement)) return;
+  const rebuilt = tap.originFocus ? document.querySelector(`#selected-panel [data-focus="${CSS.escape(tap.originFocus)}"]`) : null;
+  // A lyric row or cheer tag is rebuilt by the edit that follows and has no key to find it again.
+  const kept = tap.origin && tap.origin.isConnected && !tap.origin.closest('#timeline') ? tap.origin : null;
+  const back = kept || rebuilt;
+  if (back && back.getClientRects().length) back.focus({ preventScroll: true });
+  else if (!tap.origin && !tap.originFocus) document.activeElement.blur();
+  else $('word-tap').focus({ preventScroll: true });
 }
 
 // The prompt over the dock: the whole MIX in large type, the word to press bright, the pressed
@@ -3136,9 +3251,11 @@ function wire() {
   // A manual scroll of the lyric list (wheel, touch, keys, the scroll bar) holds it for a while.
   const box = lyricsBox();
   box.addEventListener('wheel', noteManualScroll, { passive: true });
-  box.addEventListener('touchstart', noteManualScroll, { passive: true });
+  // The word tapping prompt sits in this box: touches and keys on its buttons are not scrolling.
+  const onPrompt = event => !!(event.target.closest && event.target.closest('#word-tap-prompt'));
+  box.addEventListener('touchstart', event => { if (!onPrompt(event)) noteManualScroll(); }, { passive: true });
   box.addEventListener('pointerdown', event => { if (event.target === box) noteManualScroll(); });
-  box.addEventListener('keydown', event => { if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) noteManualScroll(); });
+  box.addEventListener('keydown', event => { if (!onPrompt(event) && ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) noteManualScroll(); });
   // The room above and below the lines (CSS) follows the list's height, set at once and on resize.
   const measureLyrics = () => box.style.setProperty('--lyrics-h', box.clientHeight + 'px');
   measureLyrics();
@@ -3157,6 +3274,10 @@ function wire() {
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });
   $('sort-events').addEventListener('click', () => { cancelWordTap(null); state.ed.sortEvents(); state.selected = null; changed(); });
   $('fit-all-mix').addEventListener('click', fitAllMix);
+  $('callnames-open').addEventListener('click', openCallNames);
+  $('callnames-list').addEventListener('change', countCallNames);
+  $('callnames-form').addEventListener('submit', event => { event.preventDefault(); applyCallNames(); });
+  $('rename-form').addEventListener('submit', event => { event.preventDefault(); renameMember($('rename-dialog').dataset.member, $('rename-name').value); });
   $('word-tap').addEventListener('click', () => { if (state.wordTap) finishWordTap(); else startWordTap(); });
   // A pointer press counts on the way down (no click delay); the click that follows it is skipped,
   // and any other click (Enter, assistive technology) counts once.

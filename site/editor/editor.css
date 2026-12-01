@@ -124,6 +124,14 @@
 .members input[type="color"] { padding: 2px; width: 32px; height: 24px; }
 .members .move { padding: 0 7px; min-height: 0; font-size: 0.8rem; line-height: 1.6; }
 .members .move:disabled { opacity: 0.35; }
+/* Members still under a full name (or both forms of a call name): one way to give them the name fans shout. */
+.callnames-offer { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.callnames { display: grid; gap: 8px; max-height: min(50vh, 420px); overflow-y: auto; }
+.callnames .check { align-items: center; }
+.callnames .arrow { color: var(--muted); }
+.rename-calls p { margin: 0 0 6px; }
+.rename-calls button { font-size: 1.05rem; }
+#rename-result:empty { display: none; }
 /* What P records for: a small dot in the current member's penlight. */
 .stick[data-current="true"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); opacity: 0.9; }
 .add-member, .add-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
@@ -460,13 +468,17 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 }
 
 /* Word-by-word tapping and the timing moves in "这一条" (Liveglow's editor): the button sits after
-   the sticks; while tapping, the whole MIX shows above the band, the word to press bright. */
+   the sticks; while tapping, the whole MIX shows over the foot of the lyrics, the word to press bright. */
 .stick-row { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
 .stick-row .sticks { flex: 1 1 auto; min-width: 0; }
 .editor .word-tap-button { flex: none; --fill: var(--tap); align-content: center; }
 .editor .word-tap-button[aria-disabled="true"] { opacity: 0.4; }
 .editor .word-tap-button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--tap); font-variant-numeric: tabular-nums; }
-/* Word tapping prompt: Liveglow's dark overlay with large type, in both themes. */
+/* Word tapping prompt: Liveglow's dark overlay with large type, in both themes, over the foot of the
+   lyrics (Liveglow lays it over its lyrics and panel, never over the player): stuck to the bottom of
+   the lyric list's box, so the workbench keeps its layout and the player its size while tapping. */
+.ed-lyrics > .word-tap { position: sticky; bottom: 12px; z-index: 3; margin: 0 12px 12px; box-shadow: var(--shadow-sheet); animation: word-tap-in 0.18s ease-out; }
+@keyframes word-tap-in { from { opacity: 0; transform: translateY(8px); } }
 .word-tap { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px; border-radius: var(--radius-lg); background: var(--stage); color: var(--stage-text); --text: var(--stage-text); --muted: var(--stage-muted); --ghost: #CFA6FF; }
 .word-tap button:not(.primary) { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); color: var(--stage-text); }
 .word-tap button:not(.primary):hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); }
@@ -479,7 +491,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .word-tap-words rt, .word-tap-words .romaji { font-size: 0.5em; line-height: 1.2; }
 .word-tap-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 #word-tap-next { touch-action: manipulation; user-select: none; -webkit-user-select: none; min-width: 12em; padding: 10px 16px; }
-@media (prefers-reduced-motion: reduce) { .word-tap-words .w { transition: none; } .word-tap-words .w.on { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ed-lyrics > .word-tap { animation: none; } .word-tap-words .w { transition: none; } .word-tap-words .w.on { transform: none; } }
 .times { display: grid; gap: 6px; }
 .nudge .meta { min-width: 2.2em; }
 .nudge .step { min-width: 2em; padding: 2px 6px; font-variant-numeric: tabular-nums; }

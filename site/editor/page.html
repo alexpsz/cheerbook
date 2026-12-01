@@ -157,6 +157,7 @@
         <div role="tabpanel" id="panel-members" aria-labelledby="tab-members" class="tab-panel" hidden>
           <section class="ed-panel" aria-labelledby="members-title">
       <h2 id="members-title" class="visually-hidden">成员</h2>
+      <p id="callnames-offer" class="callnames-offer" hidden><span id="callnames-offer-text"></span> <button type="button" id="callnames-open">换成现场喊法…</button></p>
       <ul id="members" class="members"></ul>
       <form id="add-member" class="add-member">
         <label class="ed-field"><span>名字</span><input id="member-name" maxlength="32" autocomplete="off" required></label>
@@ -195,20 +196,20 @@
     <p id="watch-note" class="timeline-empty" hidden>应援文件不含歌词。可以在“更多”里点“加载歌词…”查找或导入，也可以直接看下面按时间排列的应援。</p>
     <ol id="timeline" class="timeline" aria-label="歌词与应援，按时间排列"></ol>
     <p id="timeline-empty" class="timeline-empty">还没有歌词。没有歌词也可以打点，应援会按时间列在这里。</p>
+    <div id="word-tap-prompt" class="word-tap" role="group" aria-labelledby="word-tap-title" hidden>
+      <h2 id="word-tap-title" class="visually-hidden">逐词跟拍</h2>
+      <p id="word-tap-line" class="word-tap-line" role="status" aria-live="polite"></p>
+      <p id="word-tap-words" class="word-tap-words" aria-hidden="true"></p>
+      <div class="word-tap-actions">
+        <button type="button" id="word-tap-next" class="primary" aria-keyshortcuts="Space">记下这个词（空格）</button>
+        <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束（T）</button>
+        <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消（Esc）</button>
+      </div>
+    </div>
   </section>
 </div>
 
 <section class="ed-dock" aria-label="播放与打点">
-  <div id="word-tap-prompt" class="word-tap" role="group" aria-labelledby="word-tap-title" hidden>
-    <h2 id="word-tap-title" class="visually-hidden">逐词跟拍</h2>
-    <p id="word-tap-line" class="word-tap-line" role="status" aria-live="polite"></p>
-    <p id="word-tap-words" class="word-tap-words" aria-hidden="true"></p>
-    <div class="word-tap-actions">
-      <button type="button" id="word-tap-next" class="primary" aria-keyshortcuts="Space">记下这个词（空格）</button>
-      <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束（T）</button>
-      <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消（Esc）</button>
-    </div>
-  </div>
   <div id="band" class="band" aria-live="off"></div>
   <div class="transport">
     <button type="button" id="play" class="play" aria-keyshortcuts="Space" disabled>播放</button>
@@ -344,6 +345,35 @@
       <a id="draft-launch" hidden>打开映场</a>
     </div>
   </div>
+</dialog>
+
+<dialog id="rename-dialog" aria-labelledby="rename-title">
+  <form class="dialog-body" id="rename-form" novalidate>
+    <h2 id="rename-title">给成员改名</h2>
+    <div id="rename-calls" class="rename-calls" hidden>
+      <p id="rename-calls-note"></p>
+      <div id="rename-choices" class="dialog-row" role="group" aria-labelledby="rename-calls-note"></div>
+    </div>
+    <label class="ed-field block"><span id="rename-label">名字</span><input id="rename-name" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="rename-hint"></label>
+    <p id="rename-hint" class="meta">用于喊名字 call 和 MIX 里的 {name}，最多 32 字。已生成的喊名字 call 不会跟着改。</p>
+    <p id="rename-result" role="status" aria-live="polite"></p>
+    <div class="dialog-row end">
+      <button type="button" data-close>取消</button>
+      <button type="submit" id="rename-apply" class="primary">改名</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="callnames-dialog" aria-labelledby="callnames-title" aria-describedby="callnames-intro">
+  <form class="dialog-body" id="callnames-form" novalidate>
+    <h2 id="callnames-title">换成现场喊法</h2>
+    <p id="callnames-intro">喊名字 call 和 MIX 里的 {name} 会用这里的名字。有两种喊法的请自己选一种。已生成的喊名字 call 不会跟着改，可以撤销。</p>
+    <div id="callnames-list" class="callnames"></div>
+    <div class="dialog-row end">
+      <button type="button" data-close>取消</button>
+      <button type="submit" id="callnames-apply" class="primary">替换所选</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="paste-dialog" aria-labelledby="paste-title" aria-describedby="paste-intro">

@@ -118,6 +118,7 @@
           </div>
           <div id="video-manual" class="timing-row" hidden>
             <span id="video-manual-hint"></span>
+            <button type="button" id="manual-first-line" hidden title="首句开唱时点按，计时从首句开始">首句起跑</button>
             <button type="button" id="manual-earlier" title="应援早 0.1 秒出现">提前 0.1 秒</button>
             <button type="button" id="manual-later" title="应援晚 0.1 秒出现">推后 0.1 秒</button>
             <button type="button" id="manual-reset" title="在视频上暂停或拖动后，点这里从歌的开头重新对时">从头对齐</button>
@@ -145,12 +146,23 @@
             </div>
             <div class="menu-group" role="group" aria-label="视频">
               <button type="button" id="video-restart" hidden title="Bilibili 的播放器不能从这里拖动：从视频里的另一个时间点重新加载">改起点…</button>
+              <button type="button" id="video-unsync" hidden>切回手动对时</button>
               <a id="video-open" target="_blank" rel="noopener" aria-label="在原网站打开视频" hidden>原站打开</a>
               <button type="button" id="video-close">关闭视频</button>
             </div>
             <div class="menu-group video-help-body" id="video-help" role="group" aria-label="说明">
               <p class="menu-note" data-for="youtube">应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。</p>
               <p class="menu-note" id="video-manual-note" hidden>页面读不到 Bilibili 的进度：在视频上暂停或拖动后，应援不会跟着变，点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。</p>
+              <p class="menu-note" data-for="sync">已自动跟随 Bilibili：进度由本机脚本读取，不离开浏览器。</p>
+              <div id="bili-egg" class="bili-egg" hidden>
+                <button type="button" id="bili-egg-tap" class="bili-egg-tap" data-keep-open aria-label="挥一挥应援棒" aria-expanded="false" aria-controls="bili-egg-body" title="挥一挥"><span aria-hidden="true">✦</span></button>
+                <span id="bili-egg-hint" class="menu-note" role="status" aria-live="polite"></span>
+                <div id="bili-egg-body" class="bili-egg-body" hidden>
+                  <p class="menu-note"><strong>Bilibili 自动跟随</strong>：用本站的用户脚本让应援跟着视频走，需先装 Tampermonkey 或 Violentmonkey。</p>
+                  <p class="menu-note">不靠官方接口，只在本机读进度、不联网；Bilibili 改版时自动退回手动对时。</p>
+                  <p class="bili-egg-links"><a id="bili-egg-install" href="/extras/bilibili-sync.user.js" target="_blank" rel="noopener">安装脚本</a> <a href="https://github.com/alexpsz/cheerbook/blob/main/site/extras/bilibili-sync.user.js" target="_blank" rel="noopener">看源码</a></p>
+                </div>
+              </div>
               <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
             </div>
           </div>

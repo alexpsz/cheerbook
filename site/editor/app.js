@@ -8,6 +8,8 @@ import { setupSubmission } from '/editor/submission.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
+import { watchBilibili } from '/editor/bilibili-bridge.js';
+import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { parseSignedStart, formatSignedStart, startActions } from '/editor/videostart.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
@@ -298,11 +300,15 @@ function guessSong(name) {
 // ---------------------------------------------------------------------------------------------
 // A pasted video. YouTube is followed through its own player API; Bilibili can only be
 // shown, so the cheers run on the silent clock, started by hand when the song starts ("手动对时"),
-// as they do for a video playing anywhere else. Nothing is fetched from either until the visitor
+// as they do for a video playing anywhere else — unless the visitor installed this site's user
+// script, which then reports from inside the player and Bilibili is followed too (`synced`,
+// site/editor/bilibili-bridge.js). Nothing is fetched from either until the visitor
 // has pasted a link and chosen "加载视频"; the link and the start are kept in this browser only.
 
 const VIDEOS_KEY = 'cheerbook.editor.videos.v1';
-const manual = () => (state.video && (state.video.mode === 'bilibili' || state.video.mode === 'external') ? state.video : null);
+const manual = () => (state.video && ((state.video.mode === 'bilibili' && !state.video.synced) || state.video.mode === 'external') ? state.video : null);
+/** Whether the loaded video is the time: YouTube, or Bilibili while the visitor's script reports from it. */
+const follows = video => !!video && !video.loading && (video.mode === 'youtube' || (video.mode === 'bilibili' && video.synced === true));
 const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibili');
 
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
@@ -455,7 +461,7 @@ function renderVideoDialog() {
   if (!bilibili) $('video-start').value = '';
   else if (!$('video-start').value && found.start) $('video-start').value = formatClock(found.start);
   $('video-recognized').textContent = !text ? ''
-    : ok ? (bilibili ? '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。' : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
+    : ok ? (bilibili ? (bilibiliUnlocked() ? '已识别：Bilibili 视频（自动跟随；没连上时用底部播放键对时）。' : '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。') : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
       : found.reason === 'shortLink' ? '这是短链，页面认不出它指向哪个视频。请先在浏览器打开视频，再复制地址栏的完整链接。'
         : '认不出这个链接。目前只支持 YouTube 和 Bilibili 的链接，不支持 b23.tv 这类短链——请先在浏览器打开视频，再复制地址栏的完整链接。其他来源请点下方“改用手动对时”。';
   return ok ? found : null;
@@ -501,12 +507,22 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const src = VD.bilibiliEmbedURL(link, start === null ? {} : { start });
     if (!src) return;
     // The frame may run its player and open Bilibili in a new tab, but can never navigate this page away.
-    clear($('video-frame')).append(h('iframe', {
+    const player = h('iframe', {
       src, title: 'Bilibili 视频', allow: 'fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true,
       sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation',
-    }));
+    });
+    clear($('video-frame')).append(player);
     // `songStart`: where the song's 0 s is in the video, which a file may put before the video begins.
-    state.video = { mode: 'bilibili', link, start, songStart: Number.isFinite(songStart) ? songStart : start ?? 0, phase: 'standby', nudge: 0 };
+    const video = { mode: 'bilibili', link, start, songStart: Number.isFinite(songStart) ? songStart : start ?? 0, phase: 'standby', nudge: 0 };
+    state.video = video;
+    // Hand timing first; the visitor's own script, if any, answers from inside the player.
+    video.bridge = watchBilibili(player, link, {
+      notify: name => transport.notify(name),
+      onSync: source => bilibiliSynced(video, source),
+      onLost: () => bilibiliLost(video, '与 Bilibili 播放器断开，已切回手动对时。'),
+      onBlocked: () => status('浏览器拦截了播放：先在视频画面里点一下播放，之后底部播放键就能用。', true),
+      onStall: () => { const dropped = letGoRecording(); if (dropped) status(`视频没有回应，${dropped}`, true); },
+    });
     restAtStart();
     rememberVideo();
     syncSource();
@@ -577,6 +593,68 @@ function videoFailed(video, kind) {
   frame(true);
 }
 
+/**
+ * The visitor's script answered from inside the Bilibili player (site/editor/bilibili-bridge.js): the
+ * video is the time from here on, at the song start it was loaded with, and every YouTube tool works.
+ */
+function bilibiliSynced(video, source) {
+  if (state.video !== video) { source.destroy(); return; }
+  // What was being recorded on the hand clock would end on the video's: it is let go, and said so.
+  const dropped = letGoRecording();
+  Object.assign(video, { synced: true, player: source, phase: 'standby', nudge: 0, ended: false });
+  // A start remembered for another upload of this length no longer fits: begin at the top.
+  const stale = video.songStart >= source.duration();
+  if (stale) { video.songStart = 0; video.start = null; source.seek(0); }
+  video.marked = video.songStart !== 0;
+  fillLengthFromVideo(source.duration() - video.songStart);
+  transport.useVideo(source, video.songStart);
+  transport.setRate(Number($('rate').value) || 1);
+  rememberVideo();
+  syncSource();
+  renderVideo();
+  frame(true);
+  const first = !bilibiliUnlocked();
+  markBilibiliUnlocked();
+  if (stale) { status(`记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“${markName()}”。${dropped}`, true); return; }
+  status((first ? '已解锁 Bilibili 自动跟随。' : video.marked ? '应援已跟上视频。' : `应援已跟上视频。${firstLine() ? '首句开唱时' : '歌响起时'}点“${markName()}”。`) + dropped, true, { brief: !first && video.marked && !dropped });
+}
+
+/** Back to hand timing (the script stopped answering, or the visitor chose it); the start found so far is kept for it. */
+function bilibiliLost(video, message) {
+  if (state.video !== video || !video.synced) return;
+  // What was being recorded on the video's clock would end on the hand clock: it is let go, and said so.
+  const dropped = letGoRecording();
+  const start = transport.kind === 'video' ? transport.videoOffset : video.songStart;
+  // Hand timing runs at 1× from "开始": when the script still answers (the visitor chose this), the
+  // video is set back to 1× and paused, then let go (the script stops watching the player).
+  const source = video.player;
+  if (source && source.rate !== 1) source.setRate(1);
+  Object.assign(video, { synced: false, player: null, songStart: start, phase: 'standby', nudge: 0 });
+  transport.useSilent(chart().song.duration || 0);
+  // The clock may keep a rate chosen here earlier, whatever the rate button shows now.
+  transport.setRate(1);
+  if (video.bridge) video.bridge.destroy();
+  restAtStart();
+  rememberVideo();
+  syncSource();
+  renderVideo();
+  frame(true);
+  status(message + dropped, true);
+}
+
+/**
+ * The time source is about to change under what is being recorded (a stick held, a word tap, taps
+ * for a tempo): all of it is let go, as nothing would end on the clock it began on. Returns the words
+ * to add to the message that says why, or ''.
+ */
+function letGoRecording() {
+  const held = state.held.size > 0, tapping = !!state.wordTap;
+  dropHeld(null);
+  cancelWordTap(null);
+  if (state.taps) { state.taps = null; syncTapButton(); }
+  return held ? '已取消正在记录的这一下。' : tapping ? '已取消逐词跟拍，这一条没有改动。' : '';
+}
+
 /** Hand sync waits at 0:00 for "开始", whatever the silent clock was doing. */
 function restAtStart() {
   if (transport.kind !== 'silent') return;
@@ -599,7 +677,7 @@ function startExternal() {
 function currentVideoOffer(video) {
   if (!video.link) return null;
   const timing = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked } : video.again;
-  return { ...timing, link: video.link, start: video.start, songStart: video.songStart };
+  return { ...timing, link: video.link, start: video.start, songStart: video.synced ? transport.videoOffset : video.songStart };
 }
 
 function closeVideo({ quiet = false, keepWordTap = false } = {}) {
@@ -610,6 +688,7 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
+  if (video.bridge) video.bridge.destroy();
   clear($('video-frame'));
   state.video = null;
   $('rate').disabled = false;
@@ -626,16 +705,20 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   }
 }
 
-function manualStart() {
+/** "开始" when the song starts; with `line` (synced lyrics' first sung line), "首句起跑" as that line begins. */
+function manualStart(line = null) {
   const hand = manual();
   if (!hand) return;
   if (!transport.ready) { status('还不知道这首歌多长：先点上方的歌名填“时长”，或在“更多 → 加载歌词…”里在线查找。', true); return; }
   // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
   const lead = hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0;
   if (lead >= duration()) { status('这个视频从这首歌结束之后才开始，对不上这份应援。', true); return; }
+  // Pressed a reaction time after the line began, as "对齐首句" takes it (lib/video.js startFromPress).
+  const from = line ? line.start + state.ed.compensation : lead;
+  if (from >= duration()) return;
   hand.phase = 'running';
   hand.nudge = 0;
-  transport.seek(lead);
+  transport.seek(from);
   transport.play();
   syncSource();
   renderVideo();
@@ -772,20 +855,24 @@ function renderVideo() {
   renderFileVideoRow();
   root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
   if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
-  const youtube = video.mode === 'youtube' && !video.loading, failed = video.mode === 'failed', hand = manual();
+  // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
+  const youtube = follows(video), failed = video.mode === 'failed', hand = manual();
   $('video-panel').dataset.platform = video.mode;
+  $('video-panel').dataset.sync = video.mode === 'bilibili' && video.synced ? 'on' : 'off';
   $('video-mark').hidden = !youtube;
   $('video-mark-more').hidden = !youtube;
   $('video-manual').hidden = !hand;
-  $('video-manual-note').hidden = video.mode !== 'bilibili';
-  $('video-restart').hidden = video.mode !== 'bilibili';
+  $('video-manual-note').hidden = !(hand && video.mode === 'bilibili');
+  $('video-restart').hidden = !(hand && video.mode === 'bilibili');
+  $('video-unsync').hidden = !(youtube && video.mode === 'bilibili');
+  $('bili-egg').hidden = video.mode !== 'bilibili';
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
   $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : video.mode === 'failed' ? '返回视频选择' : '关闭视频';
   $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
     : video.loading ? '正在连接 YouTube…'
-      : youtube ? 'YouTube 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。'
+      : youtube ? `${platformName(video.link)} 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。`
         : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点底部播放键' : '歌一响，就点底部播放键'}`
           : transport.paused ? '已暂停' : '正在跟着计时。对不上时用“提前 / 推后 0.1 秒”。';
   // Only what asks for a step (connecting, a failure, "点开始") stays on screen; the rest is still
@@ -814,6 +901,7 @@ function renderVideo() {
   if (hand) {
     const running = hand.phase === 'running';
     for (const id of ['manual-earlier', 'manual-later', 'manual-reset']) $(id).disabled = !running;
+    $('manual-first-line').hidden = running || !firstLine();
     $('manual-nudge').textContent = hand.nudge > 0.049 ? `已提前 ${hand.nudge.toFixed(1)} 秒` : hand.nudge < -0.049 ? `已推后 ${(-hand.nudge).toFixed(1)} 秒` : '';
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
     if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
@@ -863,7 +951,7 @@ function renderFileVideoRow() {
     $('share-video-attach').hidden = attach.disabled;
     $('share-video-skip').textContent = present ? '暂不更新' : '暂不附带';
   }
-  const bilibili = video.mode === 'bilibili' ? ' Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。' : '';
+  const bilibili = video.mode === 'bilibili' && !video.synced ? ' Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。' : '';
   $('video-file-state').textContent = (written ? `已附带到这份应援（${describeStart(start)}），分享/投稿时会随文件公开。`
     : !writable || full ? $('video-local-hint').textContent
       : present ? `当前起点（${describeStart(start)}）与这份应援里记的不同，仅存在本机浏览器里。`
@@ -954,7 +1042,7 @@ function syncSource() {
   }
   const ready = transport.ready;
   const video = state.video;
-  const key = [transport.kind, ready, duration(), state.notice, !!state.lyrics, video && video.mode, video && video.phase].join(':');
+  const key = [transport.kind, ready, duration(), state.notice, !!state.lyrics, video && video.mode, video && video.phase, video && video.synced].join(':');
   if (key === sourceKey) return;
   sourceKey = key;
   for (const id of ['play', 'seek']) $(id).disabled = !ready;
@@ -962,7 +1050,7 @@ function syncSource() {
   $('total-time').textContent = formatClock(duration());
   $('grid-set').hidden = !ready;
   $('source').hidden = !ready;
-  $('source').textContent = hasAudio() ? '本地音频' : transport.kind === 'video' ? 'YouTube'
+  $('source').textContent = hasAudio() ? '本地音频' : transport.kind === 'video' ? platformName(video.link)
     : video && video.mode === 'bilibili' ? 'Bilibili · 手动对时' : video && video.mode === 'external' ? '外部播放 · 手动对时' : '无声计时';
   $('source-silent').hidden = !hasAudio();
   $('song-duration').readOnly = hasAudio();
@@ -1636,7 +1724,7 @@ function dropHeld(reason) {
   for (const node of document.querySelectorAll('.stick.down')) node.classList.remove('down');
   for (const node of document.querySelectorAll('.tag.recording')) node.remove();
   state.held.clear();
-  status(reason, true);
+  if (reason) status(reason, true);
 }
 
 function describe(event) {
@@ -3438,6 +3526,8 @@ function wire() {
   });
   $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
   $('video-close').addEventListener('click', () => closeVideo());
+  $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, '已切回手动对时。'); });
+  setupBilibiliEgg($);
   $('video-change').addEventListener('click', openVideoDialog);
   $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
   $('video-to-external').addEventListener('click', startExternal);
@@ -3474,6 +3564,7 @@ function wire() {
   $('manual-earlier').addEventListener('click', () => manualNudge(0.1));
   $('manual-later').addEventListener('click', () => manualNudge(-0.1));
   $('manual-reset').addEventListener('click', manualReset);
+  $('manual-first-line').addEventListener('click', () => manualStart(firstLine()));
   $('notice-close').addEventListener('click', () => { state.notice = null; syncSource(); });
   $('metronome').addEventListener('change', e => click.enable(e.target.checked));
   for (const node of document.querySelectorAll('[data-start]')) {
@@ -3946,7 +4037,7 @@ function syncTiming() {
   const video = state.video;
   const hasFrame = root.dataset.video === 'frame';
   const watching = root.dataset.mode === 'watch';
-  const open = !hasFrame || (video?.mode === 'bilibili' ? video.timingOpen !== false
+  const open = !hasFrame || (video?.mode === 'bilibili' && !video.synced ? video.timingOpen !== false
     : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('video-timing').hidden = !open;
@@ -3968,7 +4059,7 @@ function wireTiming() {
   const toggle = $('timing-toggle');
   toggle.addEventListener('click', () => {
     const open = $('video-timing').hidden;
-    if (state.video?.mode === 'bilibili') state.video.timingOpen = open;
+    if (state.video?.mode === 'bilibili' && !state.video.synced) state.video.timingOpen = open;
     else if (root.dataset.mode === 'watch') {
       timingWatchOpen = open;
       storage.set(TIMING_WATCH_KEY, open);

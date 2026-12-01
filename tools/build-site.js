@@ -223,7 +223,7 @@ function privacyPage() {
 <li><strong>LRCLIB</strong>（lrclib.net，公开的歌词库）：点“在线查找”时，发送歌名、艺人，以及已知的歌曲时长。免账号投稿时，服务端也会用歌曲信息向它查询，核对文件里没有歌词原文。</li>
 <li><strong>Cloudflare Turnstile</strong>：打开“免账号投稿”时加载，用来确认不是自动程序；投稿接口按来源网络地址限流。</li>
 <li><strong>YouTube</strong>：在制作页贴了 YouTube 链接并点“加载视频”之后，才会加载 YouTube 的播放器。这一功能通过 YouTube API 服务（YouTube IFrame Player API）实现：使用它即表示你同意受 <a href="https://www.youtube.com/t/terms">YouTube 服务条款</a>约束；YouTube 如何处理你的信息，见 <a href="http://www.google.com/policies/privacy">Google 隐私权政策</a>。CheerBook 只从播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 YouTube 账号信息或观看记录，也不会把你的应援内容发给 YouTube。YouTube 的播放器可能在你的设备上存取 Cookie 或类似技术。</li>
-<li><strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。CheerBook 读不到它的任何播放信息，也不向它发送应援内容。</li>
+<li><strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。通常 CheerBook 读不到它的播放信息；如果你自行安装了本站的 Bilibili 自动跟随脚本，页面会通过该脚本在你的浏览器里读取播放器的进度、时长和播放状态，用来让应援跟着视频走，这些数据不离开你的浏览器。CheerBook 不向哔哩哔哩发送应援内容。</li>
 </ul>
 <p>打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。</p>
 <p>网站由 Cloudflare 托管，托管方会像任何网站的服务器一样处理访问请求。</p></section>
@@ -335,6 +335,10 @@ const HEADERS = `/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
 
+/extras/*
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: public, max-age=300
+
 /mix/artists.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
@@ -374,6 +378,8 @@ const HEADERS = `/*
 `;
 
 /** Writes the site into `output`, which must be missing, empty or an earlier build of this tool. */
+const USER_SCRIPT = 'extras/bilibili-sync.user.js';
+
 function buildSite(root, output) {
   if (fs.existsSync(output)) {
     const existing = fs.readdirSync(output);
@@ -417,6 +423,9 @@ function buildSite(root, output) {
   for (const entry of fs.readdirSync(path.join(root, 'site', 'editor'), { withFileTypes: true })) {
     if (!pages.has(entry.name)) write('editor/' + entry.name, read('site/editor/' + entry.name));
   }
+  // The user script a visitor may install for "Bilibili 自动跟随", as it is in the
+  // repository and at a fixed address (no version in it), so script managers can check for updates.
+  write(USER_SCRIPT, read('site/' + USER_SCRIPT));
   write('submit/index.html', submitPage());
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
   write('_headers', HEADERS);
@@ -456,4 +465,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, EDITOR_CSP, EMBED_CSP };
+module.exports = { buildSite, bundleLib, escapeHTML, href, clock, EDITOR_CSP, EMBED_CSP, HEADERS, USER_SCRIPT };

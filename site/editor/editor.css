@@ -432,9 +432,13 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .timing-row:empty, #video-manual-hint:empty { display: none; }
 .editor .timing-row button, #timing-toggle { padding: 0.25rem 0.375rem; font-size: var(--size-small); }
 .timing-row a { font-size: var(--size-small); }
+/* The first sung line under "对齐首句", to compare with what is heard; one line, cut short when long. */
+#editor #video-no-anchor { overflow: visible; white-space: normal; }
+#video-no-anchor button { font-size: inherit; }
+.editor .first-line { order: 1; flex-basis: 100%; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--size-small); color: var(--muted); }
 .editor .start-value { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 4em; }
 .editor .start-edit { width: 7em; font-variant-numeric: tabular-nums; padding: 0.25rem 0.5rem; }
-.editor[data-mode="watch"] #video-mark-more:has(#video-file-start[hidden]),
+.editor[data-mode="watch"] #video-mark-more:has(#video-file-start[hidden]):has(#video-mark-here[hidden]),
 .editor[data-mode="watch"] #video-mark-end, .editor[data-mode="watch"] #video-file-row { display: none; }
 .editor[data-mode="watch"] #video-panel:is([data-platform="youtube"], [data-platform="bilibili"]) #video-close { display: none; }
 /* Less frequent video actions and the explanations wait in "⋯": a menu that opens downward only. */

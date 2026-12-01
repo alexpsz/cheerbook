@@ -538,8 +538,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“设为起点”。`
-        : `已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“设为起点”。`, true, { brief: !!video.marked });
+      : longer ? `已加载 YouTube 视频${longer}：${firstLine() ? '首句开唱时' : '播到歌响起的地方，'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`
+        : `已加载 YouTube 视频。${firstLine() ? '若开头有剧情或空白，在首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -653,15 +653,44 @@ function manualReset() {
   frame(true);
 }
 
-/** YouTube: the song starts where the video is now; from then on the editor's time is the song's. */
-function markStart() {
+/** The rate the video plays at: the reaction time is wall time, and the video ran on at this rate meanwhile. */
+const playRate = () => Number($('rate').value) || 1;
+/** The first sung line of the synced lyrics (lib/video.js firstSungLine), the anchor for "对齐首句"; null without one. */
+const firstLine = () => VD.firstSungLine(state.lyrics);
+/** The main timing action's name, as the status messages refer to it. */
+const markName = () => (firstLine() ? '对齐首句' : '设为起点');
+
+/**
+ * One press of "设为起点" (`line` null: the song's 0 s is where the video is) or "对齐首句" (`line`: the
+ * first sung line begins where the video is). Pressed while it plays, the press comes a little after
+ * the note: the calibrated reaction time comes off, once, inside lib/video.js startFromPress.
+ */
+function pressStart(line) {
   const video = state.video;
   if (!video || transport.kind !== 'video') return;
-  // Pressed while it plays, the press comes a little after the note: the calibrated reaction time comes off.
   const lag = transport.paused ? 0 : state.ed.compensation;
-  // A press is only good to a tenth of a second; a start typed or taken from the file keeps its milliseconds.
-  setStart(Math.round((transport.videoPosition() - lag) * 10) / 10);
-  status(`起点已设为${startWords(transport.videoOffset)}${lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : ''}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true, { brief: true });
+  const start = VD.startFromPress({ videoPosition: transport.videoPosition(), lineStart: line ? line.start : 0, lag, rate: playRate() });
+  if (start === null) { status('此位置算出的起点超出范围，未改动。请定位到首句开唱处再点。', true); return; }
+  setStart(start);
+  const less = lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : '';
+  if (!line) {
+    status(`起点已设为${startWords(transport.videoOffset)}${less}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true, { brief: true });
+    return;
+  }
+  // One bracket at most: a video that begins mid-song and the reaction time share it.
+  const offset = transport.videoOffset, notes = [];
+  if (offset < 0) notes.push(`视频从歌曲 ${formatSignedStart(-offset)} 开始`);
+  if (lag) notes.push(`已扣 ${lag.toFixed(2)} 秒反应时间`);
+  const where = offset < 0 ? `起点 ${formatSignedStart(offset)}` : `起点在视频 ${formatSignedStart(offset)}`;
+  status(`已对齐首句，${where}${notes.length ? `（${notes.join('，')}）` : ''}。播放听首句是否对上，不准可重对或用 −0.1 / +0.1 微调。`, true, { brief: true });
+}
+/** YouTube: the song starts where the video is now; from then on the editor's time is the song's. */
+function markStart() { pressStart(null); }
+/** YouTube with synced lyrics: the first sung line begins where the video is now. */
+function alignFirstLine() {
+  const line = firstLine();
+  if (!line) { status('当前歌词没有可对齐的首句，请先载入带时间的歌词，或改用“设为起点”。', true); return; }
+  pressStart(line);
 }
 /** The song's 0 s in the video (negative: the video begins after it); every change goes through here. */
 function setStart(seconds) {
@@ -767,6 +796,22 @@ function renderVideo() {
     $('video-mark-at').title = `${describeStart(offset)}，点按修改`;
     $('video-zero').disabled = !actions.zero;
     $('video-file-start').hidden = !actions.fileStart;
+    // With synced lyrics the first sung line is the anchor; without, the song's start, and a way to load lyrics.
+    const line = firstLine();
+    $('video-align').hidden = !line;
+    $('video-first-line').hidden = !line;
+    $('video-mark-start').hidden = !!line;
+    $('video-mark-here').hidden = !line;
+    $('video-no-anchor').hidden = !!line;
+    if (line) {
+      $('video-first-line').textContent = `首句 ${formatTime(line.start)} · ${line.text}`;
+      $('video-first-line').title = line.text;
+      $('video-align').title = `首句开唱时点按（播放或暂停定位均可），按首句 ${formatTime(line.start)} 推算起点，不改歌词与应援`;
+    }
+    const someLyrics = !!(state.lyrics && state.lyrics.lines.length);
+    $('video-no-anchor-text').textContent = !someLyrics ? '未载入同步歌词 ·' : lyricLines().length ? '当前歌词找不到首句 ·' : '当前歌词无时间 ·';
+    $('video-align-lyrics').title = someLyrics ? '当前歌词缺少带时间的演唱行，载入带时间的歌词后可按首句对齐起点'
+      : '载入带时间的歌词后，可在首句开唱时点按对齐起点';
   }
   if (hand) {
     const running = hand.phase === 'running';
@@ -1374,7 +1419,7 @@ transport.on('durationchange', () => {
   // The length arrived late and the remembered start lies beyond it: begin at the top.
   if (video && video.player && video.player.duration() > 0 && transport.videoOffset >= video.player.duration()) {
     setStart(0);
-    status('记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“设为起点”。', true);
+    status(`记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“${markName()}”。`, true);
   }
   fillLengthFromVideo(transport.duration());
   syncSource();
@@ -2533,6 +2578,8 @@ function applyLyrics(text, { restoring = false } = {}) {
   state.lyricsDuration = null;
   state.suggestions = null;
   changed();
+  // "对齐首句" comes and goes with synced lyrics.
+  if (state.video) renderVideo();
   const count = state.lyrics ? state.lyrics.lines.length : 0;
   // Without audio or a video, say that the play button now runs the lyrics on the page's own clock.
   const silentNote = lyricLines().length && transport.kind === 'silent' && transport.ready && !manual() ? '点“播放”，歌词和应援就跟着页面计时走（没有声音）。' : '';
@@ -3397,6 +3444,9 @@ function wire() {
   $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
   $('video-to-external').addEventListener('click', startExternal);
   $('video-mark-start').addEventListener('click', markStart);
+  $('video-mark-here').addEventListener('click', () => { $('video-more').hidePopover(); markStart(); });
+  $('video-align').addEventListener('click', alignFirstLine);
+  $('video-align-lyrics').addEventListener('click', openLyrics);
   $('video-mark-earlier').addEventListener('click', () => nudgeStart(-0.1));
   $('video-mark-later').addEventListener('click', () => nudgeStart(0.1));
   $('video-zero').addEventListener('click', () => { setStart(0); status('歌曲起点已归零：视频 0:00 就是歌曲 0:00。', true, { brief: true }); });
@@ -3487,6 +3537,12 @@ function wire() {
   $('lyrics-dialog').addEventListener('close', () => {
     if (state.lyricsLookup) state.lyricsLookup.abort();
     if ($('lyrics-dialog').returnValue === 'apply') applyLyrics($('lyrics-text').value);
+    // Opened from "载入同步歌词…", which synced lyrics hide: focus goes on to "对齐首句" instead of the page.
+    const from = $('video-align-lyrics');
+    setTimeout(() => {
+      const lost = document.activeElement === document.body || document.activeElement === from;
+      if (lost && $('video-no-anchor').hidden && !$('video-align').hidden) $('video-align').focus();
+    }, 0);
   });
   // Import.
   $('open-import').addEventListener('click', () => $('cheer-file').click());

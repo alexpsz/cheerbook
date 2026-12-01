@@ -672,11 +672,7 @@ function pressStart(line) {
   const start = VD.startFromPress({ videoPosition: transport.videoPosition(), lineStart: line ? line.start : 0, lag, rate: playRate() });
   if (start === null) { status('起点超出范围，未改动。', true); return; }
   setStart(start);
-  const less = lag ? `（已扣掉反应时间 ${lag.toFixed(2)} 秒）` : '';
-  if (!line) {
-    status(`起点已设为${startWords(transport.videoOffset)}${less}。可再按重设，或用“−0.1 秒 / +0.1 秒”微调。`, true, { brief: true });
-    return;
-  }
+  if (!line) { status(`起点已设为${startWords(transport.videoOffset)}。`, true, { brief: true }); return; }
   status(`已对齐首句，起点 ${formatSignedStart(transport.videoOffset)}。`, true, { brief: true });
 }
 /** YouTube: the song starts where the video is now; from then on the editor's time is the song's. */

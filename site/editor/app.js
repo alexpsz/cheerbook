@@ -379,7 +379,7 @@ function renderVideoOffer() {
   const offer = !state.video && !collapsed && state.videoOffer;
   $('video-offer-shortcut').hidden = !!state.video || !collapsed || !(state.videoOffer || (state.fileOffer && fileVideos().length));
   $('video-offer').hidden = !offer;
-  if (offer) $('video-offer-text').textContent = `上次用的是一个 ${platformName(offer.link)} 视频。为保护隐私，没有自动加载；点“加载视频”后会连接 ${platformName(offer.link)}。`;
+  if (offer) $('video-offer-text').textContent = `上次用的是 ${platformName(offer.link)} 视频；为保护隐私，点“加载视频”后才会连接 ${platformName(offer.link)}。`;
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
   $('video-offer-file').hidden = !(offer && fileVideos().length) || state.fileOffer;
   renderFileOffer();
@@ -391,12 +391,20 @@ function renderFileOffer() {
   $('file-videos').hidden = !files.length;
   if (!files.length) return;
   $('file-videos-terms').hidden = !files.some(entry => entry.platform === 'youtube');
-  clear($('file-videos-list')).append(...files.map(entry => {
+  // The one used with this cheer last time comes first, loaded by its own button at the file's start;
+  // not while the offer above already holds it (a video just closed), which would be two ways to one video.
+  const key = chartKey();
+  const last = key && !state.videoOffer ? VD.lastFileVideo(videoHistory()[key], files) : -1;
+  const ordered = last > 0 ? [files[last], ...files.filter((_, at) => at !== last)] : files;
+  clear($('file-videos-list')).append(...ordered.map(entry => {
     const link = VD.linkFromFile(entry);
+    const again = entry === files[last], what = describeFileVideo(entry);
+    const open = `去 ${platformName(link)} 打开`, load = again ? '加载上次视频' : '加载视频';
+    // Read aloud apart: each control names its video, starting with the words on it.
     return h('li', {},
-      h('span', {}, describeFileVideo(entry)),
-      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer' }, `去 ${platformName(link)} 打开`),
-      h('button', { type: 'button', onclick: () => loadFileVideo(entry) }, '加载视频'));
+      h('span', {}, what),
+      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${open}：${what}` }, open),
+      h('button', { type: 'button', class: again ? 'primary' : null, 'aria-label': `${load}：${what}`, onclick: () => loadFileVideo(entry) }, load));
   }));
 }
 

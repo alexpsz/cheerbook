@@ -192,6 +192,32 @@ test('a remembered video comes before the file’s only when the listener chose 
   assert.equal(V.matchesFile(youtube, 2.001, file), false);
 });
 
+test('the file’s video used last time is found again, and only that one', () => {
+  const file = [{ platform: 'bilibili', id: BV, start: 0 }, { platform: 'youtube', id: YT, start: 2 }, { platform: 'bilibili', id: BV, page: 2, start: 26.7 }];
+  const youtube = V.parseVideoLink('https://youtu.be/' + YT), second = V.parseVideoLink(`https://www.bilibili.com/video/${BV}/?p=2`);
+  // Loaded as the file has it, as this page records it now and as an older page did (no `custom`).
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 2, marked: true, custom: false, at: 1 }, file), 1);
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 2, marked: true }, file), 1);
+  assert.equal(V.lastFileVideo({ link: second, start: 26, songStart: 26.7, custom: false }, file), 2);
+  // Another part of the same Bilibili video is another video.
+  assert.equal(V.lastFileVideo({ link: { ...second, page: 3 }, songStart: 26.7, custom: false }, file), -1);
+  // The author moved the start since: still that video, loaded at the file's start.
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 1.5, marked: true, custom: false }, [{ platform: 'youtube', id: YT, start: 2.4 }]), 0);
+  // A record from before `custom` was kept is the file's only at the file's start.
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 1.5, marked: true }, [{ platform: 'youtube', id: YT, start: 2.4 }]), -1);
+  // The listener's own choice is offered on its own, not as one of the file's.
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 2.1, marked: true, custom: true }, file), -1);
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 2.1, marked: true }, file), -1);
+  // The file no longer has it, or has none; another cheer's record; nothing remembered or a broken record.
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 2, marked: true, custom: false }, file.filter(video => video.platform !== 'youtube')), -1);
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 2, custom: false }, []), -1);
+  assert.equal(V.lastFileVideo({ link: V.parseVideoLink('https://youtu.be/xx_Fake-Id9'), offset: 2, custom: false }, file), -1);
+  for (const record of [null, undefined, 'x', [], {}, { link: null, custom: false }, { link: { platform: 'youtube' }, custom: false }]) {
+    assert.equal(V.lastFileVideo(record, file), -1, JSON.stringify(record));
+  }
+  assert.equal(V.lastFileVideo({ link: youtube, offset: 2, custom: false }, null), -1);
+});
+
 test('the start shown, remembered and written for a loaded video is the one its time runs on', () => {
   const youtube = V.parseVideoLink('https://youtu.be/' + YT), bilibili = V.parseVideoLink(`https://www.bilibili.com/video/${BV}/`);
   // YouTube: nudged without marking a start, the running start is what counts; marked or not makes no difference.

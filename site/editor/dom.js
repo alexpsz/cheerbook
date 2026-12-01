@@ -88,6 +88,6 @@ export function confirmReplace({ unsaved, action, ask, backUp }) {
 /** True while the keyboard belongs to a text field, a menu or a dialog rather than the editor. */
 export function typingTarget(target) {
   if (!(target instanceof Element)) return false;
-  if (target.closest('dialog[open]')) return true;
+  if (target.closest('dialog[open], .menu:popover-open, #rate')) return true;
   return target.matches('input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]), textarea, select, [contenteditable="true"]');
 }

@@ -16,8 +16,8 @@
         <button type="button" id="mode-edit" role="radio" aria-checked="true">编辑</button>
         <button type="button" id="mode-watch" role="radio" aria-checked="false" tabindex="-1">观看</button>
       </div>
-      <button type="button" id="more-button" popovertarget="more-menu">更多</button>
-      <button type="button" id="open-share" class="primary" data-edit-only>分享 / 投稿…</button>
+      <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span></button>
+      <button type="button" id="open-share" class="primary" aria-label="分享 / 投稿" data-edit-only>分享<span> / 投稿…</span></button>
     </div>
   </div>
   <div class="ed-song" id="song-fields" hidden>
@@ -123,7 +123,7 @@
             <button type="button" id="video-to-external" hidden>改用手动对时</button>
             <button type="button" id="video-more-button" class="video-more-button" popovertarget="video-more" aria-label="更多视频操作与说明" title="更多视频操作与说明">⋯</button>
           </div>
-          <!-- Less frequent: a menu that opens downward, under the bar and away from the player. -->
+          <!-- Less frequent: a menu kept clear of the player and playback controls. -->
           <div id="video-more" class="menu video-menu" popover aria-label="视频操作与说明">
             <div class="menu-group" id="video-mark-more" role="group" aria-label="起点">
               <button type="button" id="video-zero" title="起点回到 0:00（视频开头即歌曲开头）">归零</button>
@@ -150,7 +150,7 @@
       </div>
     </section>
 
-    <div class="ed-vsplitter" id="vsplitter" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="调整视频与面板的高度" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
+    <div class="ed-vsplitter" id="vsplitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="调整视频与面板的高度" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
 
     <section class="ed-tabs card" id="side-tabs" aria-label="编辑面板">
       <div class="tab-list" role="tablist" aria-label="编辑面板">
@@ -201,7 +201,7 @@
     </section>
   </div>
 
-  <div class="ed-splitter" id="splitter" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="调整左右两栏宽度" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
+  <div class="ed-splitter" id="splitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="调整左右两栏宽度" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
 
   <section class="ed-lyrics card" aria-labelledby="timeline-title">
     <h2 id="timeline-title" class="visually-hidden">歌词与应援</h2>
@@ -232,9 +232,16 @@
       <input type="range" id="seek" min="0" max="0" step="0.01" value="0" aria-label="播放位置" disabled>
       <span id="total-time" class="clock">0:00</span>
     </div>
-    <label class="ed-field rate"><span>速度</span>
-      <select id="rate"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select>
-    </label>
+    <div class="ed-field rate"><span aria-hidden="true">速度</span>
+      <button type="button" id="rate" value="1" popovertarget="rate-menu" aria-haspopup="menu" aria-expanded="false" aria-label="播放速度，1×">1×</button>
+    </div>
+    <div id="rate-menu" class="menu rate-menu" popover role="menu" aria-label="播放速度">
+      <div class="menu-group" role="none">
+        <button type="button" role="menuitemradio" aria-checked="false" value="0.5">0.5×</button>
+        <button type="button" role="menuitemradio" aria-checked="false" value="0.75">0.75×</button>
+        <button type="button" role="menuitemradio" aria-checked="true" value="1">1×</button>
+      </div>
+    </div>
     <span id="beat-dot" class="beat-dot" data-on="off" aria-hidden="true"></span>
     <button type="button" id="beat-button" class="beat-button" popovertarget="beat-menu">节拍</button>
     <button type="button" id="sticks-toggle" class="sticks-toggle" aria-expanded="true" aria-controls="stick-row">收起打点</button>
@@ -255,9 +262,12 @@
   </div>
   <div class="stick-row" id="stick-row">
     <button type="button" id="sticks-prev" class="sticks-page" aria-label="向前翻看打点按钮" hidden>‹</button>
-    <div id="sticks" class="sticks" role="toolbar" aria-label="打点：按住记录，松开结束"></div>
+    <div id="sticks" class="sticks" role="toolbar" aria-label="打点：按住记录，松开结束">
+      <div id="member-sticks" class="member-sticks"></div>
+      <div id="kind-sticks" class="kind-sticks"></div>
+      <button type="button" id="word-tap" class="stick word-tap-button" aria-pressed="false" aria-keyshortcuts="T" aria-disabled="true" aria-label="逐词跟拍"><span>逐词跟拍</span><span class="k">T</span></button>
+    </div>
     <button type="button" id="sticks-next" class="sticks-page" aria-label="向后翻看打点按钮" hidden>›</button>
-    <button type="button" id="word-tap" class="stick word-tap-button" aria-pressed="false" aria-keyshortcuts="T" aria-disabled="true" aria-label="逐词跟拍"><span>逐词跟拍</span><span class="k">T</span></button>
   </div>
 </section>
 

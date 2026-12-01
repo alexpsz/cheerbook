@@ -464,6 +464,10 @@ function loadFromDialog() {
  * `start` is where Bilibili's player should open; `offset` and `marked` restore a YouTube start.
  */
 async function loadVideo(link, { start = null, offset = null, marked = false, songStart = null } = {}) {
+  if (root.clientWidth < px($('video-frame'), 'minWidth')) {
+    status('窗口太窄，无法显示播放器。请加宽窗口后再加载。', true);
+    return;
+  }
   closeVideo({ quiet: true });
   state.videoOffer = null;
   state.fileOffer = false;
@@ -567,10 +571,10 @@ function startExternal() {
   status(transport.ready ? '在别处播放这首歌，歌一响就点底部播放键。' : '先在上方填写歌曲时长，才能对时。', true);
 }
 
-function closeVideo({ quiet = false } = {}) {
+function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   const video = state.video;
   if (!video) return;
-  cancelWordTap(null);
+  if (!keepWordTap) cancelWordTap(null);
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
@@ -742,7 +746,7 @@ function renderVideo() {
     for (const id of ['manual-earlier', 'manual-later', 'manual-reset']) $(id).disabled = !running;
     $('manual-nudge').textContent = hand.nudge > 0.049 ? `已提前 ${hand.nudge.toFixed(1)} 秒` : hand.nudge < -0.049 ? `已推后 ${(-hand.nudge).toFixed(1)} 秒` : '';
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
-    if ($('rate').value !== '1') { $('rate').value = '1'; transport.setRate(1); }
+    if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
   $('rate').disabled = !!hand;
   syncTiming();
@@ -894,100 +898,131 @@ function setMode(watching) {
   requestAnimationFrame(() => { sizeVideo(); frame(true); });
 }
 
-// The workbench (editor.css, #editor[data-layout="bench"]): on a wide window that can give the player,
-// its timing bar and a usable panel their room, the page does not scroll and the columns share the
-// height between the toolbar and the bar. Otherwise the page scrolls as on a narrow screen.
-const WIDE = matchMedia('(min-width: 901px)');
-const SPLIT_KEY = 'cheerbook.editor.split.v1';
-const VIDEO_H_KEY = 'cheerbook.editor.video-height.v1';
+// Ratios refer to the space shared by the two panes, excluding the controls between them.
 const STICKS_KEY = 'cheerbook.editor.sticks.v1';
-const PLAYER_MIN = 200;          // YouTube's terms: at least 200 by 200.
-const PANEL_CHROME = 82;         // The panel's tab row, its check line and borders (measured).
-// By default the player takes all the height the panel can spare while keeping about 200 px in view.
-const PANEL_LEAST = 64 + PANEL_CHROME, PANEL_WISH = 206 + PANEL_CHROME;
-const VIDEO_PANEL_GAP = 18;     // Two 10px gaps and the divider (10px with -6px margins).
-/**
- * The height the work area has between what is above it and the bar, in either layout alike (the
- * header, the padding and the bar are the same in both), so the choice never flips by itself.
- */
+const splitPrefs = {
+  x: { key: 'cheerbook.editor.column-ratio.v2', initial: 0.46 },
+  y: { key: 'cheerbook.editor.video-ratio.v2', initial: null },
+};
+function loadSplit(axis, space) {
+  const pref = splitPrefs[axis];
+  if (pref.ratio === undefined) {
+    const saved = storage.get(pref.key);
+    const old = Number(storage.get(axis === 'x' ? 'cheerbook.editor.split.v1' : 'cheerbook.editor.video-height.v1'));
+    const legacy = old / (axis === 'x' ? 100 : space);
+    pref.ratio = saved > 0 && saved <= 1 ? saved
+      : saved == null && old > 0 ? Math.min(1, legacy) : pref.initial;
+    // convert legacy pixels once, while the original usable height is known.
+    if (axis === 'y' && saved == null && old > 0 && space > 0) storage.set(pref.key, pref.ratio);
+  }
+  return pref.ratio;
+}
+const px = (element, property) => parseFloat(getComputedStyle(element)[property]) || 0;
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+function showSplit(axis, space, min, max, autoSize) {
+  const pref = splitPrefs[axis];
+  const ratio = loadSplit(axis, space);
+  const value = clamp(ratio === null ? autoSize : ratio * space, min, max);
+  Object.assign(pref, { space, min, max, value });
+  const handle = $(axis === 'x' ? 'splitter' : 'vsplitter');
+  for (const [name, n] of Object.entries({ min, max, now: value })) handle.setAttribute('aria-value' + name, String(Math.round(n)));
+  handle.setAttribute('aria-valuetext', (axis === 'x' ? '左栏宽 ' : '视频高 ') + Math.round(value) + ' 像素');
+  return value;
+}
+
 function workRoom() {
   let above = $('workarea').previousElementSibling;
   while (above && !above.getClientRects().length) above = above.previousElementSibling;
-  const top = above ? above.getBoundingClientRect().bottom + window.scrollY : 0;
-  return window.innerHeight - top - 12 - document.querySelector('.ed-dock').offsetHeight - 12 - 10;
+  const top = above ? above.getBoundingClientRect().bottom + window.scrollY : root.getBoundingClientRect().top + window.scrollY;
+  return window.innerHeight - top - 2 * px(root, 'rowGap') - document.querySelector('.ed-dock').offsetHeight
+    - px(document.querySelector('main'), 'paddingBottom');
 }
-/**
- * The layout, then the player: a plain 16:9 rectangle as large as fits, never under anything and never
- * below 200 by 200. Making, reserve the panel controls and some editable content. Watching,
- * the left column is as wide as the remaining height allows.
- */
+// A page needs an extra 16px before returning to the bench. A bench yields as soon as it stops fitting.
+function fitsBench(width, height, requiredWidth, requiredHeight, previous) {
+  const margin = previous === 'page' ? 16 : 0;
+  return width >= requiredWidth + margin && height >= requiredHeight + margin;
+}
 function sizeVideo() {
-  const work = $('workarea'), left = $('left-column'), panel = $('video-panel');
-  const frame = !panel.hidden && root.dataset.video === 'frame';
-  const room = workRoom();
+  const work = $('workarea'), left = $('left-column'), panel = $('video-panel'), bar = $('timing-bar');
+  const hasPlayer = !panel.hidden && root.dataset.video === 'frame';
   const watching = root.dataset.mode === 'watch';
-  const minimum = frame ? PLAYER_MIN + (watching ? 0 : VIDEO_PANEL_GAP + PANEL_LEAST) : 220;
-  const bench = WIDE.matches && room >= minimum;
-  root.dataset.layout = bench ? 'bench' : 'page';
-  work.style.removeProperty('--watch-left');
-  if (!frame) { panel.style.removeProperty('--video-w'); return; }
-
-  // Measure the entire row, including its disclosure when folded and any wrapped groups.
-  const timingHeight = () => $('timing-bar').offsetHeight + parseFloat(getComputedStyle(panel).rowGap);
-  if (bench && watching) {
-    let width = Math.floor(work.clientWidth * 0.62);
-    // The narrower column can wrap the row again. Width only decreases until both fit.
-    while (true) {
-      work.style.setProperty('--watch-left', width + 'px');
-      const height = room - timingHeight();
-      if (height < PLAYER_MIN) break;
-      const fit = Math.min(width, Math.floor(height * 16 / 9));
-      if (fit === width) { panel.style.removeProperty('--video-w'); return; }
-      width = fit;
-    }
-  }
-  const available = room - timingHeight() - VIDEO_PANEL_GAP;
-  if (!bench || watching || available < PLAYER_MIN + PANEL_LEAST) {
-    root.dataset.layout = 'page';
-    work.style.removeProperty('--watch-left');
-    // Give the lyrics their own scrolling box between the player and the in-flow dock.
-    // When the window is too short for even a couple of lines, the page can scroll.
-    const gap = parseFloat(getComputedStyle(root).rowGap);
-    const minLyrics = 96;
-    const reserved = watching ? minLyrics + gap + parseFloat(getComputedStyle(panel).paddingBottom) : 0;
-    const height = Math.max(PLAYER_MIN, Math.min(window.innerHeight * 0.35, room - timingHeight() - reserved));
-    panel.style.setProperty('--video-w', Math.floor(height * 16 / 9) + 'px');
-    if (watching) root.style.setProperty('--watch-lyrics-h', Math.max(minLyrics, room - panel.offsetHeight - gap) + 'px');
+  const previous = root.dataset.layout;
+  const rem = px(document.documentElement, 'fontSize');
+  const width = root.clientWidth, room = workRoom();
+  const frame = $('video-frame');
+  // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
+  if (hasPlayer && width > 0 && width < px(frame, 'minWidth')) {
+    const video = state.video;
+    const offer = { ...video.again, link: video.link, start: video.start, songStart: video.songStart };
+    if (transport.kind === 'video') Object.assign(offer, { offset: transport.videoOffset, marked: video.marked });
+    const tapping = !!state.wordTap;
+    const wasPlaying = !transport.paused;
+    if (wasPlaying) transport.pause();
+    closeVideo({ quiet: true, keepWordTap: tapping });
+    state.videoOffer = offer;
+    renderVideoOffer();
+    if (tapping && wasPlaying) transport.play().catch(() => status('跟拍记录已保留，点播放可继续无声计时。', true));
+    status(tapping ? '窗口太窄，视频已收起。跟拍记录已保留，可用无声计时继续。'
+      : '窗口太窄，已收起播放器。加宽窗口后可重新加载视频。', true);
     return;
   }
-  const most = Math.max(PLAYER_MIN, available - PANEL_LEAST);
-  const chosen = Number(storage.get(VIDEO_H_KEY));
-  const column = left.clientWidth;
-  const height = chosen > 0 ? Math.min(most, Math.max(PLAYER_MIN, chosen)) : Math.max(PLAYER_MIN, available - PANEL_WISH);
-  const width = Math.floor(Math.min(column, height * 16 / 9));
-  panel.style.setProperty('--video-w', width + 'px');
-  const shown = Math.max(PLAYER_MIN, Math.round((width * 9) / 16));
+  const minHeight = px(frame, 'minHeight'), cap = px(frame, 'maxWidth');
+  const minPlayer = Math.ceil(minHeight * 16 / 9);
+  const minLeft = Math.max(22 * rem, hasPlayer ? minPlayer : 0), minLyrics = 24 * rem;
+  const gutter = watching ? px(work, 'columnGap') : px($('splitter'), 'width');
+  const space = width - gutter;
+  const wide = fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
+  const hasPanel = !watching || !panel.hidden;
+  let column = width;
+  if (wide && hasPanel) {
+    column = watching ? Math.min(cap, room * 16 / 9, space - minLyrics) : showSplit('x', space, minLeft, space - minLyrics);
+  }
+
+  // Wrap controls before allocating height. In watch mode the controls keep this compact width
+  // even as the video grows, so assigning the rest to lyrics cannot wrap the controls again.
+  bar.style.width = wide && !panel.hidden ? (watching && hasPlayer ? minLeft : column) + 'px' : '';
+  const timing = panel.hidden ? 0 : bar.offsetHeight + (hasPlayer ? px(panel, 'rowGap') : 0);
   const split = $('vsplitter');
-  split.setAttribute('aria-valuemax', String(Math.max(PLAYER_MIN, Math.round(Math.min(most, (column * 9) / 16)))));
-  split.setAttribute('aria-valuenow', String(shown));
-  split.setAttribute('aria-valuetext', `视频高 ${shown} 像素`);
-  // The divider's share, once the width is known: never read out as less than the 380 px column.
-  const share = Number($('splitter').getAttribute('aria-valuenow'));
-  const least = Math.ceil((380 / work.clientWidth) * 100);
-  if (share < least && least <= 60) setSplit(least, { save: false });
-}
-/** The divider between the columns: dragged, or moved with the arrow keys; kept as a share of the width. */
-function setSplit(share, { save = true } = {}) {
-  // The left column is never narrower than 380 px (editor.css), so the share read out never says less.
-  const width = $('workarea').clientWidth;
-  const least = width > 0 ? Math.min(60, Math.max(20, Math.ceil((380 / width) * 100))) : 20;
-  const value = Math.min(60, Math.max(least, Math.round(share)));
-  $('workarea').style.setProperty('--left-share', value + '%');
-  const splitter = $('splitter');
-  splitter.setAttribute('aria-valuenow', String(value));
-  splitter.setAttribute('aria-valuetext', `左栏占 ${value}%`);
-  if (save) storage.set(SPLIT_KEY, value);
-  requestAnimationFrame(sizeVideo);
+  const splitHeight = px(split, 'height') + px(split, 'marginTop') + px(split, 'marginBottom');
+  const between = watching || panel.hidden ? 0 : px(left, 'rowGap') * (hasPlayer ? 2 : 1) + (hasPlayer ? splitHeight : 0);
+  const usable = room - timing - between;
+  const tabs = $('side-tabs');
+  const tabList = document.querySelector('.tab-list');
+  const sideRail = getComputedStyle(tabList).flexDirection === 'column';
+  tabList.setAttribute('aria-orientation', sideRail ? 'vertical' : 'horizontal');
+  const panelBorder = px(tabs, 'borderTopWidth') + px(tabs, 'borderBottomWidth');
+  const controls = tabList.offsetHeight + document.querySelector('.issues-bar > summary').offsetHeight + px($('issues-bar'), 'borderTopWidth');
+  const pages = document.querySelector('.tab-panels');
+  const panelPadding = px(pages, 'paddingTop') + px(pages, 'paddingBottom');
+  const panelSpace = content => panelBorder + (sideRail ? Math.max(controls, content) : controls + content);
+  const minPanel = watching ? 0 : panelSpace(4 * rem);
+  const preferredPanel = panelSpace(panelPadding + 13 * rem);
+  const bench = wide && fitsBench(width, room, minLeft + minLyrics + gutter,
+    Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous);
+  root.dataset.layout = bench ? 'bench' : 'page';
+  if (bench && hasPanel && !(watching && hasPlayer)) work.style.setProperty('--left-w', column + 'px');
+  if (!bench || !watching || !hasPlayer) bar.style.width = '';
+  if (!hasPlayer) { panel.style.removeProperty('--video-w'); return; }
+
+  let videoWidth;
+  if (bench) {
+    const maxHeight = Math.min(column, cap) * 9 / 16;
+    const height = watching ? Math.min(maxHeight, usable) : showSplit('y', usable, minPlayer * 9 / 16, Math.min(maxHeight, usable - minPanel), usable - preferredPanel);
+    videoWidth = Math.min(column, height * 16 / 9);
+    if (watching) work.style.setProperty('--left-w', Math.max(minLeft, videoWidth) + 'px');
+  } else {
+    const gap = px(root, 'rowGap');
+    const minLines = 6 * rem;
+    const atPageWidth = bar.offsetHeight + px(panel, 'rowGap') + px(panel, 'paddingBottom');
+    const available = room - atPageWidth - (watching ? minLines + gap : 0);
+    const height = watching ? available : Math.min(window.innerHeight * 0.35, available);
+    videoWidth = Math.min(width, cap, Math.max(minPlayer, height * 16 / 9));
+    // A short viewport must be able to scroll the entire player away to reach the controls.
+    root.dataset.pinVideo = String(room >= atPageWidth + Math.max(minHeight, videoWidth * 9 / 16) + minLines + gap);
+    if (watching) root.style.setProperty('--watch-lyrics-h', Math.max(minLines,
+      room - atPageWidth - Math.max(minHeight, videoWidth * 9 / 16) - gap) + 'px');
+  }
+  panel.style.setProperty('--video-w', videoWidth + 'px');
 }
 
 // 节拍提示音: a tick on each beat of the grid while the clock runs, so a tempo typed or tapped
@@ -1290,10 +1325,18 @@ transport.on('durationchange', () => {
   renderVideo();
   frame(true);
 });
+function showRate(value) {
+  const choices = [...$('rate-menu').querySelectorAll('button')];
+  if (!choices.some(choice => choice.value === value)) return;
+  const button = $('rate');
+  button.value = value;
+  button.textContent = value + '×';
+  button.setAttribute('aria-label', '播放速度，' + button.textContent);
+  for (const choice of choices) choice.setAttribute('aria-checked', String(choice.value === value));
+}
 transport.on('ratechange', () => {
   if (transport.kind !== 'video') return;
-  const rate = String(state.video.player.rate);
-  if ([...$('rate').options].some(option => option.value === rate)) $('rate').value = rate;
+  showRate(String(state.video.player.rate));
   click.reset();
 });
 transport.on('seeked', () => { click.reset(); frame(true); });
@@ -2242,13 +2285,13 @@ function renderSticks() {
   const key = JSON.stringify(stickKeys().map(stick => [stick.id, stick.label, stick.color]));
   if (key === sticksKey || state.held.size) return;
   sticksKey = key;
-  const box = clear($('sticks'));
+  const members = clear($('member-sticks')), kinds = clear($('kind-sticks'));
   for (const stick of stickKeys()) {
     // A member's penlight is filled with their colour; the ink is whichever of white and near-black
     // contrasts more. The two contrasts multiply to 21, so they cross at √21 ≈ 4.58.
     const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
-      'aria-keyshortcuts': stick.hint, 'aria-label': `${stick.label}，按住记录，快捷键 ${stick.hint}` },
+      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (stick.hint ? '，快捷键 ' + stick.hint : '') },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
     button.addEventListener('pointerdown', event => {
       if (event.button !== 0 || !event.isPrimary) return;
@@ -2260,7 +2303,7 @@ function renderSticks() {
     button.addEventListener('keydown', event => {
       if ((event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') && !event.repeat) { event.preventDefault(); event.stopPropagation(); press(stick, { code: event.code }); }
     });
-    box.append(button);
+    (stick.id.startsWith('member:') ? members : kinds).append(button);
   }
   markCurrentStick();
 }
@@ -2318,6 +2361,7 @@ function renderIssues() {
   const summary = errors ? `还有 ${errors} 个问题要改` : state.issues.length ? `格式检查通过，有 ${state.issues.length} 条提醒` : '格式检查通过';
   if (summary !== issuesSummary) { issuesSummary = summary; $('issues-summary').textContent = summary; }
   $('issues-line').textContent = summary;
+  $('issues-line').title = summary;
   $('issues-bar').dataset.state = errors ? 'error' : state.issues.length ? 'warning' : 'ok';
   if (!state.issues.length) { list.append(h('li', { class: 'ok' }, '格式检查通过。')); return; }
   for (const found of state.issues) {
@@ -3167,7 +3211,14 @@ function wire() {
   $('audio-file').addEventListener('change', e => { loadAudio(e.target.files[0]); e.target.value = ''; });
   $('play').addEventListener('click', togglePlay);
   $('seek').addEventListener('input', e => seek(Number(e.target.value)));
-  $('rate').addEventListener('change', e => { transport.setRate(Number(e.target.value) || 1); click.reset(); });
+  $('rate-menu').addEventListener('click', event => {
+    const choice = event.target.closest('button');
+    if (!choice) return;
+    showRate(choice.value);
+    transport.setRate(Number(choice.value));
+    click.reset();
+    $('rate').focus();
+  });
   $('undo').addEventListener('click', undo);
   $('redo').addEventListener('click', redo);
   $('suggest').addEventListener('click', computeSuggestions);
@@ -3340,7 +3391,6 @@ function wire() {
   // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
   // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
   for (const node of [root, $('workarea'), $('left-column'), $('timing-bar'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
-  WIDE.addEventListener('change', () => sizeVideo());
   window.addEventListener('resize', () => sizeVideo());
   wireLayout();
   $('tap-tempo').addEventListener('click', tapTempo);
@@ -3469,31 +3519,88 @@ function wire() {
   });
 }
 
-// A modal pauses the player. If the layout changes underneath an open menu, dismiss it
-// before the next paint when its old position is no longer clear of the frame.
+function overlaps(a, b) {
+  return b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+}
+// A modal pauses the player. Dismiss a menu if a layout change puts it over a protected control.
 function syncModal() {
   const dialog = !!document.querySelector('dialog[open]');
   const frame = $('video-frame').getBoundingClientRect();
   for (const menu of document.querySelectorAll('.menu:popover-open')) {
     const box = menu.getBoundingClientRect();
-    if (frame.width && box.left < frame.right && box.right > frame.left && box.top < frame.bottom && box.bottom > frame.top) menu.hidePopover();
+    if (overlaps(box, frame) || (menu.id === 'video-more' && overlaps(box, $('play').getBoundingClientRect()))) menu.hidePopover();
   }
   root.dataset.modal = dialog ? 'open' : 'none';
   if (dialog && transport.kind === 'video' && !transport.paused) transport.pause();
   if (dialog) cancelWordTap();
 }
 
+// Try below or above the anchor, then the free space beside the frame.
+function videoMenuPosition(anchor, frame, dock, viewport, width, height) {
+  const gap = 8, left = clamp(anchor.right - width, gap, viewport.width - width - gap);
+  const nearSide = Math.min(anchor.right + gap, viewport.width - width - gap);
+  const farSide = Math.max(nearSide, frame.width ? frame.right + gap : 0);
+  const choices = [];
+  for (const [x, placement] of [[left, 'below'], [left, 'above'], [nearSide, 'beside'], [farSide, 'beside']]) {
+    if (x + width > viewport.width - gap) continue;
+    let strips = [[gap, viewport.height - gap]];
+    for (const box of [frame, dock]) {
+      if (!box.width || x >= box.right + gap || x + width <= box.left - gap) continue;
+      strips = strips.flatMap(([lo, hi]) => [
+        [lo, Math.min(hi, box.top - gap)], [Math.max(lo, box.bottom + gap), hi],
+      ]).filter(([lo, hi]) => hi > lo);
+    }
+    if (placement === 'above') strips.reverse();
+    for (let [lo, hi] of strips) {
+      if (placement === 'below') lo = Math.max(lo, anchor.bottom + gap);
+      if (placement === 'above') hi = Math.min(hi, anchor.top - gap);
+      const available = hi - lo;
+      if (available <= 0) continue;
+      const top = placement === 'above' ? Math.max(lo, hi - height)
+        : placement === 'beside' ? clamp(anchor.top, lo, Math.max(lo, hi - height)) : lo;
+      const choice = { left: x, top, height: hi - top };
+      if (choice.height >= height) return choice;
+      choices.push(choice);
+    }
+  }
+  return choices.sort((a, b) => b.height - a.height)[0];
+}
 /**
  * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
- * several times in a row), by Esc, a scroll or a resize. The video's "⋯" opens downward under the timing
- * bar. Constrain its scrolling box to space outside the player, even on a single-column page.
+ * several times in a row), by Esc, a scroll or a resize. Keep all menus clear of the player, including on a single-column page.
  */
 function wireMenu(menu, button, { up = false } = {}) {
+  button.setAttribute('aria-expanded', 'false');
+  button.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+    event.stopPropagation();
+    menu.showPopover();
+  });
   menu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
     const at = button.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
     const menuWidth = parseFloat(getComputedStyle(menu).width);
+    if (menu.id === 'video-more') {
+      // A closed popover has no rendered height. Measure its actual visible items before the first paint.
+      menu.style.visibility = 'hidden';
+      menu.style.display = 'block';
+      menu.style.maxHeight = 'none';
+      const wanted = menu.offsetHeight;
+      menu.style.display = ''; menu.style.visibility = '';
+      const frame = $('video-frame').getBoundingClientRect();
+      const viewport = { width, height: window.innerHeight };
+      const dock = document.querySelector('.ed-dock').getBoundingClientRect();
+      let fit = videoMenuPosition(at, frame, dock, viewport, menuWidth, wanted);
+      const chrome = px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth');
+      if (!fit || fit.height <= chrome + px(document.documentElement, 'fontSize')) {
+        fit = videoMenuPosition(at, frame, $('play').getBoundingClientRect(), viewport, menuWidth, wanted);
+      }
+      if (!fit || fit.height <= chrome) { event.preventDefault(); return; }
+      Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: fit.height + 'px' });
+      return;
+    }
     const left = Math.max(8, Math.min(width - menuWidth - 8, at.right - menuWidth));
     menu.style.left = left + 'px';
     const frame = $('video-frame').getBoundingClientRect();
@@ -3501,8 +3608,12 @@ function wireMenu(menu, button, { up = false } = {}) {
     let ceiling = 8, floor = window.innerHeight - 8;
     if (alongside) {
       const above = frame.top - 8, below = frame.bottom + 8;
-      if (menu.id !== 'video-more' && above - ceiling > floor - below) floor = Math.min(floor, above);
+      if (above - ceiling > floor - below) floor = Math.min(floor, above);
       else ceiling = Math.max(ceiling, below);
+    }
+    if (floor - ceiling <= px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth')) {
+      event.preventDefault();
+      return;
     }
     // Prefer the anchor's edge. Near a viewport edge use the remaining safe strip.
     const minimum = Math.min(120, Math.max(0, floor - ceiling));
@@ -3518,12 +3629,30 @@ function wireMenu(menu, button, { up = false } = {}) {
       menu.style.maxHeight = Math.max(0, floor - top) + 'px';
     }
   });
-  menu.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+  const items = () => [...menu.querySelectorAll('button, a[href], input')].filter(node => !node.disabled && node.checkVisibility());
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      menu.hidePopover();
+      button.focus();
+      return;
+    }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    const choices = items();
+    if (!choices.length) return;
+    const index = choices.indexOf(document.activeElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1
+      : (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
+    event.preventDefault();
+    event.stopPropagation();
+    choices[next].focus();
+  });
   menu.addEventListener('toggle', event => {
     const open = event.newState === 'open';
     button.setAttribute('aria-expanded', String(open));
     if (open) {
-      const first = [...menu.querySelectorAll(':is(button, a, input):not([hidden]):not(:disabled)')].find(node => node.checkVisibility());
+      const first = items().find(choice => choice.getAttribute('aria-checked') === 'true') || items()[0];
       if (first) first.focus();
     }
     syncModal();
@@ -3559,44 +3688,25 @@ function wireLayout() {
   wireMenu($('more-menu'), $('more-button'));
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
+  wireMenu($('rate-menu'), $('rate'), { up: true });
   wireSticksRow();
-  wireVideoSplit();
+  wireDivider('x');
+  wireDivider('y');
 
   for (const name of TABS) $(`tab-${name}`).addEventListener('click', () => showTab(name));
   document.querySelector('.tab-list').addEventListener('keydown', event => {
     const at = TABS.findIndex(name => $(`tab-${name}`) === document.activeElement);
     if (at < 0) return;
-    const to = event.key === 'ArrowRight' ? (at + 1) % TABS.length : event.key === 'ArrowLeft' ? (at + TABS.length - 1) % TABS.length
+    const vertical = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
+    const next = event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown');
+    const prev = event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp');
+    const to = next ? (at + 1) % TABS.length : prev ? (at + TABS.length - 1) % TABS.length
       : event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : null;
     if (to === null) return;
     // Handled here: the editor's own arrow keys (seek) must not also run.
     event.preventDefault();
     event.stopPropagation();
     showTab(TABS[to], { focus: true });
-  });
-
-  const splitter = $('splitter'), work = $('workarea');
-  const saved = Number(storage.get(SPLIT_KEY));
-  setSplit(Number.isFinite(saved) && saved > 0 ? saved : 34, { save: false });
-  splitter.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    splitter.setPointerCapture(event.pointerId);
-    const move = e => { const box = work.getBoundingClientRect(); setSplit(((e.clientX - box.left) / box.width) * 100, { save: false }); };
-    const end = () => {
-      splitter.removeEventListener('pointermove', move);
-      setSplit(Number(splitter.getAttribute('aria-valuenow')));
-    };
-    splitter.addEventListener('pointermove', move);
-    splitter.addEventListener('lostpointercapture', end, { once: true });
-  });
-  splitter.addEventListener('keydown', event => {
-    const now = Number(splitter.getAttribute('aria-valuenow'));
-    const to = event.key === 'ArrowLeft' ? now - 2 : event.key === 'ArrowRight' ? now + 2 : event.key === 'Home' ? 0 : event.key === 'End' ? 60 : null;
-    if (to === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    setSplit(to);
   });
 
   wireTiming();
@@ -3668,48 +3778,70 @@ function wireModeSwitch() {
   }
 }
 
-// The scroll padding reserves the pinned keys and their gap. Hide a member's whole key
-// when it crosses that boundary, including its shortcut badge. A Tab stop reveals it first.
+// Keep the Tab stops even for clipped keys. A focused key reveals itself synchronously.
 function syncStickEdge(box, focused) {
-  const reserved = parseFloat(getComputedStyle(box).scrollPaddingInlineEnd) || 0;
-  const edge = box.getBoundingClientRect().right - reserved;
-  if (reserved && focused) {
-    const overlap = focused.getBoundingClientRect().right - edge;
-    if (overlap > 1) box.scrollBy({ left: Math.ceil(overlap), behavior: 'instant' });
+  const bounds = box.getBoundingClientRect();
+  if (focused) {
+    const rect = focused.getBoundingClientRect();
+    if (rect.left < bounds.left || rect.right > bounds.right) box.scrollBy({ left: rect.left - bounds.left, behavior: 'instant' });
   }
-  for (const member of box.querySelectorAll('[data-stick^="member:"]')) {
-    member.classList.toggle('clipped', reserved > 0 && member.getBoundingClientRect().right > edge + 1);
+  for (const key of box.querySelectorAll('.stick')) {
+    const rect = key.getBoundingClientRect();
+    key.classList.toggle('clipped', rect.left < bounds.left - 0.5 || rect.right > bounds.right + 0.5);
   }
 }
-
-/**
- * The penlights: one row that scrolls sideways (MIX, Call and 提示 stay at its right end, editor.css), with
- * ‹ › to page through it — a press on a penlight records, so a swipe there must not also scroll it — and
- * "收起打点", which leaves the bar to the band and the playing controls (the keys still record).
- */
+function pageSticks(box, forward) {
+  const keys = [...box.querySelectorAll('.stick')];
+  const { left, right } = box.getBoundingClientRect();
+  // Start the next page at the first unseen key; end the previous one immediately before this page.
+  const rects = keys.map(key => key.getBoundingClientRect());
+  const previous = rects.findLast(rect => rect.left < left - 0.5);
+  const target = forward ? rects.find(rect => rect.right > right + 0.5)
+    : previous && rects.find(rect => rect.left >= previous.right - (right - left) - 0.5);
+  if (target) box.scrollBy({ left: target.left - left, behavior: 'instant' });
+}
+// Measure against the space the row would have with both arrows folded. Otherwise the
+// arrows' own width can keep them visible after the last key already fits.
+function needsStickPages(portWidth, contentWidth, arrowSpace) {
+  return contentWidth > portWidth + arrowSpace + 1;
+}
 function wireSticksRow() {
-  const box = $('sticks'), prev = $('sticks-prev'), next = $('sticks-next'), toggle = $('sticks-toggle');
+  const row = $('stick-row'), all = $('sticks'), members = $('member-sticks'), prev = $('sticks-prev'), next = $('sticks-next'), toggle = $('sticks-toggle');
+  // CSS pins the three kind keys in their own column where there is room. On a phone all keys scroll together.
+  const scroller = () => getComputedStyle(members).display === 'contents' ? all : members;
   const sync = () => {
-    const over = box.scrollWidth > box.clientWidth + 1;
+    const box = scroller();
+    if (!box.clientWidth) {
+      prev.hidden = true; next.hidden = true;
+      if (box === members) for (const key of all.querySelectorAll('.clipped')) key.classList.remove('clipped');
+      return;
+    }
+    const beside = !prev.hidden && getComputedStyle(row).display === 'flex';
+    const recovered = beside ? prev.offsetWidth + next.offsetWidth + 2 * px(row, 'columnGap') : 0;
+    const over = needsStickPages(box.clientWidth, box.scrollWidth, recovered);
     prev.hidden = !over; next.hidden = !over;
-    prev.disabled = box.scrollLeft <= 0;
+    prev.disabled = box.scrollLeft <= 0.5;
     next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+    if (box === members) {
+      for (const key of $('kind-sticks').children) key.classList.remove('clipped');
+      $('word-tap').classList.remove('clipped');
+    }
     syncStickEdge(box);
   };
-  // A step of what shows beside the pinned MIX / Call / 提示 (when they are pinned), so no member is skipped.
-  const page = direction => {
-    const covered = parseFloat(getComputedStyle(box).scrollPaddingInlineEnd) || 0;
-    const step = Math.max(80, (box.clientWidth - covered) * 0.85);
-    box.scrollBy({ left: direction * step, behavior: reducedMotion() ? 'auto' : 'smooth' });
-  };
-  prev.addEventListener('click', () => page(-1));
-  next.addEventListener('click', () => page(1));
-  box.addEventListener('scroll', sync, { passive: true });
-  box.addEventListener('focusin', event => {
-    if (event.target.matches('[data-stick^="member:"]')) syncStickEdge(box, event.target);
+  prev.addEventListener('click', () => pageSticks(scroller(), false));
+  next.addEventListener('click', () => pageSticks(scroller(), true));
+  for (const box of [all, members]) box.addEventListener('scroll', sync, { passive: true });
+  all.addEventListener('focusin', event => {
+    const box = scroller();
+    if (box.contains(event.target)) syncStickEdge(box, event.target);
   });
-  new ResizeObserver(sync).observe(box);
-  new MutationObserver(sync).observe(box, { childList: true });
+  const observer = new ResizeObserver(() => {
+    sync();
+    const box = scroller();
+    if (box.contains(document.activeElement)) syncStickEdge(box, document.activeElement);
+  });
+  for (const box of [all, members, row]) observer.observe(box);
+  new MutationObserver(sync).observe(all, { childList: true, subtree: true });
   const show = (open, save = true) => {
     root.dataset.sticks = open ? 'open' : 'collapsed';
     toggle.setAttribute('aria-expanded', String(open));
@@ -3721,26 +3853,48 @@ function wireSticksRow() {
   toggle.addEventListener('click', () => show(root.dataset.sticks === 'collapsed'));
 }
 
-/** The divider between the player and the panel: dragged, or moved with the arrow keys; kept in this browser. */
-function wireVideoSplit() {
-  const split = $('vsplitter');
-  const set = height => { storage.set(VIDEO_H_KEY, Math.round(height)); sizeVideo(); };
+/** A resize only changes the displayed value. Commit a preference at the end of a user gesture. */
+function wireDivider(axis) {
+  const horizontal = axis === 'x', pref = splitPrefs[axis];
+  const split = $(horizontal ? 'splitter' : 'vsplitter');
+  let dirty = false, drag = null;
+  const adjust = value => {
+    if (!(pref.space > 0)) return;
+    pref.ratio = clamp(value, pref.min, pref.max) / pref.space;
+    dirty = true;
+    sizeVideo();
+  };
+  const finish = () => {
+    if (dirty) storage.set(pref.key, pref.ratio ?? 'auto');
+    dirty = false;
+  };
+  const reset = () => { pref.ratio = pref.initial; dirty = true; sizeVideo(); };
+  const coord = event => horizontal ? event.clientX : event.clientY;
   split.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !event.isPrimary) return;
     event.preventDefault();
+    split.focus();
+    drag = { start: coord(event), value: pref.value, ratio: pref.ratio };
     split.setPointerCapture(event.pointerId);
-    const move = e => set(e.clientY - $('video-frame').getBoundingClientRect().top - 8);
-    split.addEventListener('pointermove', move);
-    split.addEventListener('lostpointercapture', () => split.removeEventListener('pointermove', move), { once: true });
   });
+  split.addEventListener('pointermove', event => { if (drag && event.isPrimary) adjust(drag.value + coord(event) - drag.start); });
+  split.addEventListener('pointercancel', () => {
+    if (drag) { pref.ratio = drag.ratio; dirty = false; drag = null; sizeVideo(); }
+  });
+  split.addEventListener('lostpointercapture', () => { drag = null; finish(); });
+  split.addEventListener('dblclick', () => { reset(); finish(); });
+  const before = horizontal ? 'ArrowLeft' : 'ArrowUp', after = horizontal ? 'ArrowRight' : 'ArrowDown';
+  const keys = [before, after, 'Home', 'End', 'Enter'];
   split.addEventListener('keydown', event => {
-    const now = Number(split.getAttribute('aria-valuenow')), most = Number(split.getAttribute('aria-valuemax'));
-    const to = event.key === 'ArrowUp' ? now - 16 : event.key === 'ArrowDown' ? now + 16 : event.key === 'Home' ? PLAYER_MIN : event.key === 'End' ? most : null;
-    if (to === null) return;
+    if (!keys.includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
-    set(Math.min(most, Math.max(PLAYER_MIN, to)));
+    if (event.key === 'Enter') { if (!event.repeat) reset(); return; }
+    const step = px(document.documentElement, 'fontSize');
+    adjust(event.key === 'Home' ? pref.min : event.key === 'End' ? pref.max : pref.value + (event.key === before ? -step : step));
   });
+  split.addEventListener('keyup', event => { if (keys.includes(event.key)) finish(); });
+  split.addEventListener('blur', finish);
 }
 
 /** The draft from this browser, if it has the shape of a chart; null otherwise (never throws). */

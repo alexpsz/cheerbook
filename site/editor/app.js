@@ -431,7 +431,7 @@ function renderVideoDialog() {
   if (!bilibili) $('video-start').value = '';
   else if (!$('video-start').value && found.start) $('video-start').value = formatClock(found.start);
   $('video-recognized').textContent = !text ? ''
-    : ok ? (bilibili ? '已识别：Bilibili 视频（页面读不到播放进度，加载后用“开始 / 微调”手动对时）。' : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
+    : ok ? (bilibili ? '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。' : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
       : found.reason === 'shortLink' ? '这是短链，页面认不出它指向哪个视频。请先在浏览器打开视频，再复制地址栏的完整链接。'
         : '认不出这个链接。目前只支持 YouTube 和 Bilibili 的链接，不支持 b23.tv 这类短链——请先在浏览器打开视频，再复制地址栏的完整链接。其他来源请点下方“改用手动对时”。';
   return ok ? found : null;
@@ -484,7 +484,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     syncSource();
     renderVideo();
     const lead = formatTime(-state.video.songStart);
-    const midSong = state.video.songStart < 0 ? `视频从歌曲 ${lead} 开始：开播时直接点“开始”，时间轴会从 ${lead} 起算。` : '在视频里播放，歌一响就点“开始”。';
+    const midSong = state.video.songStart < 0 ? `视频从歌曲 ${lead} 开始：开播时直接点底部播放键，时间轴会从 ${lead} 起算。` : '在视频里播放，歌一响就点底部播放键。';
     status(transport.ready ? `已加载 Bilibili 视频。${midSong}` : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true);
     return;
   }
@@ -521,8 +521,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点${root.dataset.timing === 'collapsed' ? '“展开对时”里的' : ''}“设为起点”。`
-        : `已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点${root.dataset.timing === 'collapsed' ? '“展开对时”里的' : ''}“设为起点”。`, true, { brief: !!video.marked });
+      : longer ? `已加载 YouTube 视频${longer}：播到歌响起的地方，点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“设为起点”。`
+        : `已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“设为起点”。`, true, { brief: !!video.marked });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -564,7 +564,7 @@ function startExternal() {
   restAtStart();
   syncSource();
   renderVideo();
-  status(transport.ready ? '在别处播放这首歌，歌一响就点“开始”。' : '先在上方填写歌曲时长，才能对时。', true);
+  status(transport.ready ? '在别处播放这首歌，歌一响就点底部播放键。' : '先在上方填写歌曲时长，才能对时。', true);
 }
 
 function closeVideo({ quiet = false } = {}) {
@@ -724,7 +724,7 @@ function renderVideo() {
   $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
     : video.loading ? '正在连接 YouTube…'
       : youtube ? 'YouTube 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。'
-        : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点“开始”' : '歌一响，就点“开始”'}`
+        : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点底部播放键' : '歌一响，就点底部播放键'}`
           : transport.paused ? '已暂停' : '正在跟着计时。对不上时用“提前 / 推后 0.1 秒”。';
   // Only what asks for a step (connecting, a failure, "点开始") stays on screen; the rest is still
   // read out (the element keeps aria-live) but no longer sits beside the player.
@@ -745,10 +745,7 @@ function renderVideo() {
     if ($('rate').value !== '1') { $('rate').value = '1'; transport.setRate(1); }
   }
   $('rate').disabled = !!hand;
-  $('timing-toggle').hidden = root.dataset.video !== 'frame';
-  // Without a player (a failure, manual timing) the bar is all there is: never left collapsed.
-  if (root.dataset.video !== 'frame' && root.dataset.timing === 'collapsed') setTimingOpen(true, { remember: false });
-  else if (root.dataset.video === 'frame' && (root.dataset.timing === 'collapsed') !== !timingWanted()) setTimingOpen(timingWanted(), { remember: false });
+  syncTiming();
   syncPlayLabel();
   requestAnimationFrame(sizeVideo);
 }
@@ -859,6 +856,7 @@ function syncSource() {
   sourceKey = key;
   for (const id of ['play', 'seek']) $(id).disabled = !ready;
   $('seek').max = String(duration());
+  $('total-time').textContent = formatClock(duration());
   $('grid-set').hidden = !ready;
   $('source').hidden = !ready;
   $('source').textContent = hasAudio() ? '本地音频' : transport.kind === 'video' ? 'YouTube'
@@ -880,9 +878,13 @@ function setMode(watching) {
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
   // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
-  setTimingOpen(root.dataset.video !== 'frame' || timingWanted(), { remember: false });
-  $('toggle-mode').setAttribute('aria-pressed', String(watching));
-  $('toggle-mode').textContent = watching ? '回到编辑' : '观看模式';
+  syncTiming();
+  for (const mode of ['edit', 'watch']) {
+    const selected = mode === root.dataset.mode;
+    const button = $('mode-' + mode);
+    button.setAttribute('aria-checked', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  }
   state.adding = null;
   if (watching && state.selected !== null) { state.selected = null; renderSelected(); }
   // Its switch is not shown while watching, so it does not keep ticking there.
@@ -902,8 +904,8 @@ const STICKS_KEY = 'cheerbook.editor.sticks.v1';
 const PLAYER_MIN = 200;          // YouTube's terms: at least 200 by 200.
 const PANEL_CHROME = 82;         // The panel's tab row, its check line and borders (measured).
 // By default the player takes all the height the panel can spare while keeping about 200 px in view.
-const PANEL_LEAST = 160 + PANEL_CHROME, PANEL_WISH = 206 + PANEL_CHROME;
-const TIMING_ROW = 44;           // The timing bar, one line, with its gap.
+const PANEL_LEAST = 64 + PANEL_CHROME, PANEL_WISH = 206 + PANEL_CHROME;
+const VIDEO_PANEL_GAP = 18;     // Two 10px gaps and the divider (10px with -6px margins).
 /**
  * The height the work area has between what is above it and the bar, in either layout alike (the
  * header, the padding and the bar are the same in both), so the choice never flips by itself.
@@ -916,49 +918,54 @@ function workRoom() {
 }
 /**
  * The layout, then the player: a plain 16:9 rectangle as large as fits, never under anything and never
- * below 200 by 200. Making, the panel under it keeps at least about 160 px in view (220 where the
- * window allows); watching, the left box is as wide as the player the height allows.
+ * below 200 by 200. Making, reserve the panel controls and some editable content. Watching,
+ * the left column is as wide as the remaining height allows.
  */
 function sizeVideo() {
-  const work = $('workarea'), left = $('left-column');
-  const frame = !$('video-panel').hidden && root.dataset.video === 'frame';
-  const timing = frame && root.dataset.timing !== 'collapsed' ? TIMING_ROW : 0;
+  const work = $('workarea'), left = $('left-column'), panel = $('video-panel');
+  const frame = !panel.hidden && root.dataset.video === 'frame';
   const room = workRoom();
   const watching = root.dataset.mode === 'watch';
-  const need = watching ? Math.max(frame ? PLAYER_MIN + timing + 8 : 0, 220) : (frame ? PLAYER_MIN + timing + 10 : 0) + PANEL_LEAST;
-  const layout = WIDE.matches && room >= need ? 'bench' : 'page';
-  if (root.dataset.layout !== layout) root.dataset.layout = layout;
-  if (!frame || layout !== 'bench') {
-    work.style.removeProperty('--watch-left');
-    left.style.removeProperty('--video-w');
-    return;
-  }
-  if (watching) {
-    // The bar as it is now (it may wrap beside a narrower player), as when making.
-    const bar = timing ? Math.max(TIMING_ROW, $('video-timing').offsetHeight + 8) : 0;
-    let width = Math.max(356, Math.min(work.clientWidth * 0.62, (room - bar) * 16 / 9));
-    work.style.setProperty('--watch-left', Math.floor(width) + 'px');
-    left.style.removeProperty('--video-w');
-    // Whatever the estimate missed (the playing controls cut off at the window's
-    // foot): the page must not scroll while watching, so the player gives up the overflow.
-    const over = document.documentElement.scrollHeight - window.innerHeight;
-    if (over > 0 && width > 356) {
-      width = Math.max(356, width - Math.ceil(over * 16 / 9) - 2);
-      work.style.setProperty('--watch-left', Math.floor(width) + 'px');
-    }
-    return;
-  }
+  const minimum = frame ? PLAYER_MIN + (watching ? 0 : VIDEO_PANEL_GAP + PANEL_LEAST) : 220;
+  const bench = WIDE.matches && room >= minimum;
+  root.dataset.layout = bench ? 'bench' : 'page';
   work.style.removeProperty('--watch-left');
-  // The player takes what the panel's wish leaves, between 200 high and the column's width; or the
-  // height chosen with the divider under it, as long as the panel keeps 120 px. The bar as it is now (it
-  // may wrap in a narrow column); the choice of layout above keeps the fixed estimate.
-  const bar = timing ? Math.max(TIMING_ROW, $('video-timing').offsetHeight + 8) : 0;
-  const most = Math.max(PLAYER_MIN, room - bar - 10 - 8 - (120 + PANEL_CHROME));
+  if (!frame) { panel.style.removeProperty('--video-w'); return; }
+
+  // Measure the entire row, including its disclosure when folded and any wrapped groups.
+  const timingHeight = () => $('timing-bar').offsetHeight + parseFloat(getComputedStyle(panel).rowGap);
+  if (bench && watching) {
+    let width = Math.floor(work.clientWidth * 0.62);
+    // The narrower column can wrap the row again. Width only decreases until both fit.
+    while (true) {
+      work.style.setProperty('--watch-left', width + 'px');
+      const height = room - timingHeight();
+      if (height < PLAYER_MIN) break;
+      const fit = Math.min(width, Math.floor(height * 16 / 9));
+      if (fit === width) { panel.style.removeProperty('--video-w'); return; }
+      width = fit;
+    }
+  }
+  const available = room - timingHeight() - VIDEO_PANEL_GAP;
+  if (!bench || watching || available < PLAYER_MIN + PANEL_LEAST) {
+    root.dataset.layout = 'page';
+    work.style.removeProperty('--watch-left');
+    // Give the lyrics their own scrolling box between the player and the in-flow dock.
+    // When the window is too short for even a couple of lines, the page can scroll.
+    const gap = parseFloat(getComputedStyle(root).rowGap);
+    const minLyrics = 96;
+    const reserved = watching ? minLyrics + gap + parseFloat(getComputedStyle(panel).paddingBottom) : 0;
+    const height = Math.max(PLAYER_MIN, Math.min(window.innerHeight * 0.35, room - timingHeight() - reserved));
+    panel.style.setProperty('--video-w', Math.floor(height * 16 / 9) + 'px');
+    if (watching) root.style.setProperty('--watch-lyrics-h', Math.max(minLyrics, room - panel.offsetHeight - gap) + 'px');
+    return;
+  }
+  const most = Math.max(PLAYER_MIN, available - PANEL_LEAST);
   const chosen = Number(storage.get(VIDEO_H_KEY));
   const column = left.clientWidth;
-  const height = chosen > 0 ? Math.min(most, Math.max(PLAYER_MIN, chosen)) : Math.max(PLAYER_MIN, room - bar - 10 - PANEL_WISH);
-  const width = Math.floor(Math.min(column, Math.max(Math.min(column, 356), height * 16 / 9)));
-  left.style.setProperty('--video-w', width + 'px');
+  const height = chosen > 0 ? Math.min(most, Math.max(PLAYER_MIN, chosen)) : Math.max(PLAYER_MIN, available - PANEL_WISH);
+  const width = Math.floor(Math.min(column, height * 16 / 9));
+  panel.style.setProperty('--video-w', width + 'px');
   const shown = Math.max(PLAYER_MIN, Math.round((width * 9) / 16));
   const split = $('vsplitter');
   split.setAttribute('aria-valuemax', String(Math.max(PLAYER_MIN, Math.round(Math.min(most, (column * 9) / 16)))));
@@ -1201,12 +1208,13 @@ function restoreAutoGrid() {
   status('已恢复自动分析的节拍。', true, { brief: true });
 }
 
-/** The play button says what it will do; with a YouTube video it names YouTube, whose player it drives. */
+/** The source has its own label. Keep the manual clock's start/resume distinction. */
 function syncPlayLabel() {
   const hand = manual();
-  const youtube = transport.kind === 'video';
-  $('play').textContent = !transport.paused ? (youtube ? '暂停 YouTube' : '暂停')
-    : hand ? (hand.phase === 'standby' ? '开始' : '继续') : youtube ? '播放 YouTube' : '播放';
+  const label = !transport.paused ? '暂停' : hand ? (hand.phase === 'standby' ? '开始' : '继续') : '播放';
+  $('play').setAttribute('aria-label', label);
+  $('play').title = label;
+  $('play-icon').textContent = transport.paused ? '▶' : 'Ⅱ';
 }
 
 function togglePlay() {
@@ -1236,7 +1244,7 @@ function startLoop() { if (!rafId && !transport.paused) rafId = requestAnimation
 
 function frame(force = false, { reposition = true } = {}) {
   const pos = position();
-  $('clock').textContent = `${formatTime(pos)} / ${formatClock(duration())}`;
+  $('clock').textContent = formatTime(pos);
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
   // Before the song starts in a video its time is negative: cheers at 0 s wait, the countdown runs.
   renderBand(transport.kind === 'video' ? transport.songTime() : pos);
@@ -1835,7 +1843,10 @@ function renderBand(pos) {
 function fitBand(band) {
   band.style.removeProperty('font-size');
   if (root.dataset.mode !== 'watch') return;
-  for (let size = 1.5; band.scrollHeight > band.clientHeight + 1 && size >= 1; size -= 0.1) band.style.fontSize = size.toFixed(1) + 'rem';
+  for (const size of ['--size-lyric', '--size-title', '--size-body']) {
+    if (band.scrollHeight <= band.clientHeight + 1) break;
+    band.style.fontSize = `var(${size})`;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2792,7 +2803,7 @@ function startWordTap() {
   if (!transport.ready) { status('先加载带时间的歌词、填写时长或选择本地音频，才能逐词跟拍。', true); return; }
   // Hand sync follows a player elsewhere: the clock cannot be moved back for the run-up.
   const hand = manual();
-  if (hand && hand.phase !== 'running') { status('先开始播放、点“开始”对上时间，再逐词跟拍。', true); return; }
+  if (hand && hand.phase !== 'running') { status('先开始播放、点底部播放键对上时间，再逐词跟拍。', true); return; }
   dropHeld('已取消正在记录的这一下。');
   pointerPressed = false;
   // Tempo taps left unfinished are dropped, so a later T does not finish them by surprise.
@@ -2894,6 +2905,7 @@ function renderWordTap(force = false) {
   const box = $('word-tap-prompt');
   const tap = state.wordTap;
   const button = $('word-tap');
+  $('open-share').classList.toggle('primary', !tap);
   if (!tap) {
     box.hidden = true;
     wordTapKey = '';
@@ -3167,7 +3179,7 @@ function wire() {
   $('grid-auto').addEventListener('click', restoreAutoGrid);
   $('grid-dialog').addEventListener('close', () => { if ($('grid-dialog').returnValue === 'apply') applyGridDialog(); });
   $('save-local').addEventListener('click', saveLocal);
-  $('toggle-mode').addEventListener('click', () => setMode(root.dataset.mode !== 'watch'));
+  wireModeSwitch();
   $('source-silent').addEventListener('click', () => dropAudio());
   $('notice-audio').addEventListener('click', pickAudio);
   $('notice-video').addEventListener('click', openVideoDialog);
@@ -3202,7 +3214,7 @@ function wire() {
   $('video-preview').addEventListener('click', previewStart);
   $('video-mark-at').addEventListener('click', () => editStart(true));
   $('video-start-edit').addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); editStart(false); $('video-mark-at').focus(); return; }
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); editStart(false); $('video-mark-at').focus(); return; }
     if (event.key !== 'Enter') return;
     event.preventDefault();
     const seconds = parseSignedStart(event.target.value);
@@ -3310,16 +3322,24 @@ function wire() {
   box.addEventListener('pointerdown', event => { if (event.target === box) noteManualScroll(); });
   box.addEventListener('keydown', event => { if (!onPrompt(event) && ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) noteManualScroll(); });
   // The room above and below the lines (CSS) follows the list's height, set at once and on resize.
-  const measureLyrics = () => box.style.setProperty('--lyrics-h', box.clientHeight + 'px');
+  const measureLyrics = () => {
+    const height = box.clientHeight + 'px';
+    if (box.style.getPropertyValue('--lyrics-h') === height) return;
+    box.style.setProperty('--lyrics-h', height);
+    if (root.dataset.layout === 'page' && root.dataset.mode === 'watch' && state.ed) syncFocus(position(), { force: true });
+  };
   measureLyrics();
   new ResizeObserver(measureLyrics).observe(box);
   window.addEventListener('resize', measureLyrics);
   // Anything above the stage (the toolbar wrapping, a notice) changes the editor's own size too.
   // The player's size follows the work area, the left column and the timing bar.
-  const sizing = new ResizeObserver(() => sizeVideo());
+  const sizing = new ResizeObserver(() => {
+    sizeVideo();
+    if (document.querySelector('.menu:popover-open')) syncModal();
+  });
   // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
   // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
-  for (const node of [root, $('workarea'), $('left-column'), $('video-timing'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
+  for (const node of [root, $('workarea'), $('left-column'), $('timing-bar'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
   WIDE.addEventListener('change', () => sizeVideo());
   window.addEventListener('resize', () => sizeVideo());
   wireLayout();
@@ -3449,49 +3469,54 @@ function wire() {
   });
 }
 
-// A dialog is open, or the "更多" menu lies over the player (a narrow window): the video pauses and
-// its frame is hidden, so nothing covers a player.
+// A modal pauses the player. If the layout changes underneath an open menu, dismiss it
+// before the next paint when its old position is no longer clear of the frame.
 function syncModal() {
-  const dialog = [...document.querySelectorAll('dialog')].some(node => node.open);
-  const frame = $('video-frame');
-  let covers = false;
-  if (!$('video-panel').hidden && frame.firstChild) {
-    const b = frame.getBoundingClientRect();
-    covers = [...document.querySelectorAll('.menu:popover-open')].some(menu => {
-      const a = menu.getBoundingClientRect();
-      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-    });
+  const dialog = !!document.querySelector('dialog[open]');
+  const frame = $('video-frame').getBoundingClientRect();
+  for (const menu of document.querySelectorAll('.menu:popover-open')) {
+    const box = menu.getBoundingClientRect();
+    if (frame.width && box.left < frame.right && box.right > frame.left && box.top < frame.bottom && box.bottom > frame.top) menu.hidePopover();
   }
-  const open = dialog || covers;
-  root.dataset.modal = open ? 'open' : 'none';
-  if (open && transport.kind === 'video' && !transport.paused) transport.pause();
+  root.dataset.modal = dialog ? 'open' : 'none';
+  if (dialog && transport.kind === 'video' && !transport.paused) transport.pause();
   if (dialog) cancelWordTap();
 }
 
 /**
  * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
  * several times in a row), by Esc, a scroll or a resize. The video's "⋯" opens downward under the timing
- * bar, so it never reaches up over the player; where the window ends first it scrolls inside. Should a
- * menu still land on the player, the player is paused and hidden as under a dialog (syncModal).
+ * bar. Constrain its scrolling box to space outside the player, even on a single-column page.
  */
-function wireMenu(menu, button, { up = () => false } = {}) {
-  // Placed before it is shown, so it never appears for a moment somewhere else. `up()`: the bar's menu in
-  // the workbench opens upward from the foot of the page, over the lyrics at the right and away from the
-  // player at the top left; in the scrolling layout (the player stuck at the top) it opens downward too.
+function wireMenu(menu, button, { up = false } = {}) {
   menu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
     const at = button.getBoundingClientRect();
-    menu.style.right = Math.round(Math.max(8, document.documentElement.clientWidth - at.right)) + 'px';
-    if (up() && at.top > 160) {
-      menu.style.top = 'auto';
-      menu.style.bottom = Math.round(window.innerHeight - at.top + 6) + 'px';
-      menu.style.maxHeight = Math.round(at.top - 14) + 'px';
-      return;
+    const width = document.documentElement.clientWidth;
+    const menuWidth = parseFloat(getComputedStyle(menu).width);
+    const left = Math.max(8, Math.min(width - menuWidth - 8, at.right - menuWidth));
+    menu.style.left = left + 'px';
+    const frame = $('video-frame').getBoundingClientRect();
+    const alongside = frame.width > 0 && left < frame.right && left + menuWidth > frame.left;
+    let ceiling = 8, floor = window.innerHeight - 8;
+    if (alongside) {
+      const above = frame.top - 8, below = frame.bottom + 8;
+      if (menu.id !== 'video-more' && above - ceiling > floor - below) floor = Math.min(floor, above);
+      else ceiling = Math.max(ceiling, below);
     }
-    const top = Math.round(at.bottom + 6);
-    menu.style.bottom = 'auto';
-    menu.style.top = top + 'px';
-    menu.style.maxHeight = Math.max(120, window.innerHeight - top - 8) + 'px';
+    // Prefer the anchor's edge. Near a viewport edge use the remaining safe strip.
+    const minimum = Math.min(120, Math.max(0, floor - ceiling));
+    if (up) {
+      const bottom = Math.min(floor, Math.max(ceiling + minimum, at.top - 6));
+      menu.style.top = 'auto';
+      menu.style.bottom = (window.innerHeight - bottom) + 'px';
+      menu.style.maxHeight = Math.max(0, bottom - ceiling) + 'px';
+    } else {
+      const top = Math.max(ceiling, Math.min(floor - minimum, at.bottom + 6));
+      menu.style.bottom = 'auto';
+      menu.style.top = top + 'px';
+      menu.style.maxHeight = Math.max(0, floor - top) + 'px';
+    }
   });
   menu.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
   menu.addEventListener('toggle', event => {
@@ -3533,7 +3558,7 @@ function wireLayout() {
 
   wireMenu($('more-menu'), $('more-button'));
   wireMenu($('video-more'), $('video-more-button'));
-  wireMenu($('beat-menu'), $('beat-button'), { up: () => root.dataset.layout === 'bench' });
+  wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireSticksRow();
   wireVideoSplit();
 
@@ -3574,8 +3599,7 @@ function wireLayout() {
     setSplit(to);
   });
 
-  // "收起对时": the player takes the timing bar's row; a plain switch, no animation.
-  $('timing-toggle').addEventListener('click', () => setTimingOpen(root.dataset.timing === 'collapsed'));
+  wireTiming();
   // The menu was placed for the window as it was; a resize closes it rather than leave it anywhere (over the player).
   for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { for (const menu of document.querySelectorAll('.menu:popover-open')) menu.hidePopover(); }, { passive: true });
 }
@@ -3585,14 +3609,77 @@ function wireLayout() {
 // (remembered in this browser).
 const TIMING_WATCH_KEY = 'cheerbook.editor.timing-watch.v1';
 let timingEditOpen = true;
-const timingWanted = () => (root.dataset.mode === 'watch' ? storage.get(TIMING_WATCH_KEY) === true : timingEditOpen);
+let timingWatchOpen = storage.get(TIMING_WATCH_KEY) === true;
 
-function setTimingOpen(open, { remember = true } = {}) {
-  if (remember) { if (root.dataset.mode === 'watch') storage.set(TIMING_WATCH_KEY, open); else timingEditOpen = open; }
+function syncTiming() {
+  const video = state.video;
+  const hasFrame = root.dataset.video === 'frame';
+  const watching = root.dataset.mode === 'watch';
+  const open = !hasFrame || (video?.mode === 'bilibili' ? video.timingOpen !== false
+    : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
-  $('timing-toggle').setAttribute('aria-expanded', String(open));
-  $('timing-toggle').textContent = open ? '收起对时' : '展开对时';
-  sizeVideo();
+  $('video-timing').hidden = !open;
+  const toggle = $('timing-toggle');
+  toggle.hidden = !hasFrame;
+  toggle.setAttribute('aria-expanded', String(open));
+  const start = songStartOf(video);
+  const value = start === null ? '' : formatSignedStart(start);
+  $('timing-caption').textContent = open && !watching ? '收起' : value ? '对时 ' + value : '对时';
+  toggle.title = open ? '收起对时' : '展开对时';
+  toggle.setAttribute('aria-label', '对时' + (value ? '，起点 ' + value : '') + (open ? '，已展开' : '，已收起'));
+}
+
+function wireTiming() {
+  const toggle = $('timing-toggle');
+  toggle.addEventListener('click', () => {
+    const open = $('video-timing').hidden;
+    if (state.video?.mode === 'bilibili') state.video.timingOpen = open;
+    else if (root.dataset.mode === 'watch') {
+      timingWatchOpen = open;
+      storage.set(TIMING_WATCH_KEY, open);
+    } else timingEditOpen = open;
+    syncTiming();
+    sizeVideo();
+  });
+  $('timing-bar').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || toggle.hidden || $('video-timing').hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggle.click();
+    toggle.focus();
+  });
+}
+
+function wireModeSwitch() {
+  for (const mode of ['edit', 'watch']) {
+    const button = $('mode-' + mode);
+    button.addEventListener('click', () => {
+      if (root.dataset.mode !== mode) setMode(mode === 'watch');
+    });
+    button.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation(); // The same arrows seek from the editor surface.
+      const next = event.key === 'Home' ? 'edit' : event.key === 'End' ? 'watch' : mode === 'edit' ? 'watch' : 'edit';
+      const target = $('mode-' + next);
+      target.focus();
+      target.click();
+    });
+  }
+}
+
+// The scroll padding reserves the pinned keys and their gap. Hide a member's whole key
+// when it crosses that boundary, including its shortcut badge. A Tab stop reveals it first.
+function syncStickEdge(box, focused) {
+  const reserved = parseFloat(getComputedStyle(box).scrollPaddingInlineEnd) || 0;
+  const edge = box.getBoundingClientRect().right - reserved;
+  if (reserved && focused) {
+    const overlap = focused.getBoundingClientRect().right - edge;
+    if (overlap > 1) box.scrollBy({ left: Math.ceil(overlap), behavior: 'instant' });
+  }
+  for (const member of box.querySelectorAll('[data-stick^="member:"]')) {
+    member.classList.toggle('clipped', reserved > 0 && member.getBoundingClientRect().right > edge + 1);
+  }
 }
 
 /**
@@ -3607,17 +3694,20 @@ function wireSticksRow() {
     prev.hidden = !over; next.hidden = !over;
     prev.disabled = box.scrollLeft <= 0;
     next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+    syncStickEdge(box);
   };
   // A step of what shows beside the pinned MIX / Call / 提示 (when they are pinned), so no member is skipped.
   const page = direction => {
-    const pinned = [...box.querySelectorAll('.stick')].filter(node => getComputedStyle(node).position === 'sticky');
-    const covered = pinned.reduce((sum, node) => sum + node.offsetWidth + 8, 0);
+    const covered = parseFloat(getComputedStyle(box).scrollPaddingInlineEnd) || 0;
     const step = Math.max(80, (box.clientWidth - covered) * 0.85);
     box.scrollBy({ left: direction * step, behavior: reducedMotion() ? 'auto' : 'smooth' });
   };
   prev.addEventListener('click', () => page(-1));
   next.addEventListener('click', () => page(1));
   box.addEventListener('scroll', sync, { passive: true });
+  box.addEventListener('focusin', event => {
+    if (event.target.matches('[data-stick^="member:"]')) syncStickEdge(box, event.target);
+  });
   new ResizeObserver(sync).observe(box);
   new MutationObserver(sync).observe(box, { childList: true });
   const show = (open, save = true) => {

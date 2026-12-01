@@ -6,132 +6,146 @@
 .editor {
   --ghost: #8944AB; --record: #D70015; --ok: #248A3D;
   --mix: #B35300; --call: #0071E3; --note: #636366; --tap: #8944AB;
-  --stage: #16171C; --stage-text: #F5F5F7; --stage-muted: #A6AAB4;
+  --stage-text: #F5F5F7; --stage-muted: #A6AAB4;
   /* The band under the lyrics follows the system's appearance: light with dark
      text in light mode, Liveglow's black stage in dark mode. */
   --band: var(--surface-2); --band-text: var(--text); --band-muted: var(--muted); --band-past: 0.5;
   display: grid; gap: 12px;
 }
-@media (prefers-color-scheme: dark) { .editor { --ghost: #BF8BFF; --record: #FF453A; --ok: #30D158; --call: #0A6FD6; --note: #5A5A5F; --tap: #9152C4; --stage: #000000;
+@media (prefers-color-scheme: dark) { .editor { --ghost: #BF8BFF; --record: #FF453A; --ok: #30D158; --call: #0A6FD6; --note: #5A5A5F; --tap: #9152C4;
   --band: #000000; --band-text: var(--stage-text); --band-muted: var(--stage-muted); --band-past: 0.38; } }
+#editor {
+  --radius-lg: 18px; --radius: 12px; --radius-sm: 8px; --pill-radius: 999px;
+  --field-radius: var(--radius); --swatch-radius: var(--radius-sm);
+  --size-caption: 0.75rem; --size-small: 0.875rem; --size-body: 1rem;
+  --size-title: 1.125rem; --size-lyric: 1.375rem; --size-display: clamp(1.5rem, 2.6vw, 2.2rem);
+  --button-bg: var(--surface-2); --button-border: transparent;
+  --selected-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+#editor[data-layout="bench"][data-video="frame"] { --size-display: clamp(1.375rem, 1.7vw, 1.625rem); }
+#editor .meta { font-size: var(--size-small); }
+.ed-welcome h2 { font-size: var(--size-lyric); }
+#editor h3 { font-size: var(--size-title); }
 .editor button, .editor select, .editor input, .editor textarea { font: inherit; color: var(--text); }
 .editor button {
-  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer; letter-spacing: -0.005em;
+  background: var(--button-bg, var(--surface)); border: 1px solid var(--button-border, var(--line-strong)); border-radius: var(--radius-sm); padding: 6px 12px; cursor: pointer; letter-spacing: -0.005em;
   transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s var(--ease);
 }
 /* background-color, not the shorthand, so the penlights keep their gradient under the pointer. */
 .editor button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--text) 28%, transparent); background-color: color-mix(in srgb, var(--surface) 88%, var(--bg)); }
-.editor button:active:not(:disabled) { transform: scale(0.97); }
+.mixform button:active:not(:disabled) { transform: scale(0.97); }
 .editor button:disabled { opacity: 0.38; cursor: default; }
 .editor button.primary { background: var(--accent-fill); border-color: transparent; color: var(--on-accent); font-weight: 600; box-shadow: 0 8px 22px rgba(234, 108, 129, 0.22); }
 .editor button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-fill) 88%, black); border-color: transparent; }
 .editor button.danger { color: var(--record); }
 .editor button:focus-visible, .editor select:focus-visible, .editor input:focus-visible, .editor textarea:focus-visible, .editor [tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.editor input, .editor select, .editor textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.editor input, .editor select, .editor textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--field-radius, 10px); padding: 6px 10px; }
 .editor input[type="checkbox"], .editor input[type="radio"] { accent-color: var(--accent-fill); }
-.ed-field { display: inline-flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
-.ed-field > span { color: var(--muted); font-size: 0.8rem; }
+.ed-field { display: inline-flex; flex-direction: column; gap: 2px; font-size: var(--size-small, 0.9rem); }
+.ed-field > span { color: var(--muted); font-size: var(--size-small, 0.8rem); }
 .ed-field.block { display: flex; }
-.ed-field.block textarea { width: 100%; font-family: var(--mono); font-size: 0.88rem; }
+.ed-field.block textarea { width: 100%; font-family: var(--mono); font-size: var(--size-small, 0.88rem); }
 .ed-field.color input { padding: 3px; width: 44px; height: 32px; }
 /* The swatch fills the field; without these the browser's own inset frame shows an empty box. */
 .editor input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-.editor input[type="color"]::-webkit-color-swatch { border: none; border-radius: 7px; }
-.editor input[type="color"]::-moz-color-swatch { border: none; border-radius: 7px; }
+.editor input[type="color"]::-webkit-color-swatch { border: none; border-radius: var(--swatch-radius, 7px); }
+.editor input[type="color"]::-moz-color-swatch { border: none; border-radius: var(--swatch-radius, 7px); }
 .ed-field.hex input { width: 6.5em; font-variant-numeric: tabular-nums; text-transform: uppercase; }
 .ed-field.hex input[aria-invalid="true"] { border-color: var(--record); }
 
 .ed-toolbar { display: grid; gap: 6px; }
 /* One line: the song (a button that opens its fields), then the few actions used all the time. */
 .ed-topline { display: flex; align-items: center; gap: 8px 12px; min-width: 0; }
-.editor .song-summary { flex: 0 0 auto; max-width: 48%; min-width: 0; text-align: left; border-color: transparent; background: transparent; padding: 6px 10px; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor .song-summary { flex: 0 0 auto; max-width: 48%; min-width: 0; text-align: left; border-color: transparent; background: transparent; padding: 6px 10px; font-weight: 600; font-size: var(--size-title); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #song-summary-text { display: inline-flex; align-items: baseline; gap: 10px; max-width: 100%; min-width: 0; }
 #song-summary-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .song-summary .song-title { font-weight: 700; color: var(--text); flex: 0 1 auto; min-width: 0; }
-.song-summary .song-artist { font-weight: 500; font-size: 0.88em; color: var(--muted); flex: 0 1 auto; min-width: 2em; }
-.song-summary .song-missing { font-weight: 500; font-size: 0.82em; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 999px; padding: 0 8px; flex: none; }
+.song-summary .song-artist { font-weight: 500; font-size: var(--size-small); color: var(--muted); flex: 0 1 auto; min-width: 2em; }
+.song-summary .song-missing { font-weight: 500; font-size: var(--size-small); color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--pill-radius); padding: 0 8px; flex: none; }
 .editor .song-summary:hover:not(:disabled) { background-color: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; }
 .editor .song-summary[aria-expanded="true"] { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .ed-song[hidden] { display: none; }
 .ed-song input { min-width: 14em; }
-.ed-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex: none; margin-left: auto; }
+.history-actions, .mode-switch { display: inline-flex; align-items: center; gap: 2px; }
+.mode-switch { padding: 4px; border-radius: var(--radius); background: var(--surface-2); }
+.ed-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; max-width: 100%; margin-left: auto; }
 /* Messages share the toolbar's line, cut short when long (the whole text on hover, and read out). */
 .ed-topline .ed-status { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; }
-.editor button.icon { width: 36px; padding: 6px 0; font-size: 1.1rem; line-height: 1.2; }
+.editor button.icon { width: 36px; padding: 6px 0; font-size: var(--size-title); line-height: 1.2; }
 /* "更多": a menu under its button (a popover in the top layer; app.js places it). */
-.menu { margin: 0; inset: auto; position: fixed; min-width: 13em; max-height: calc(100vh - 80px); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); box-shadow: var(--shadow-sheet); }
+.menu { margin: 0; inset: auto; position: fixed; width: min(18rem, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); box-shadow: var(--shadow-sheet); }
 .menu-group { display: grid; padding: 4px 0; }
 .menu-group + .menu-group { border-top: 1px solid var(--line); }
-.menu button, .menu a { font: inherit; text-align: left; padding: 7px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; text-decoration: none; }
+.menu button, .menu a { font: inherit; text-align: left; padding: 7px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); cursor: pointer; text-decoration: none; }
 .menu button:hover, .menu a:hover, .menu button:focus-visible, .menu a:focus-visible { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .menu button:focus-visible, .menu a:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-.menu-links a { color: var(--muted); font-size: 0.88rem; }
+.menu-links a { color: var(--muted); font-size: var(--size-small); }
 .editor[data-mode="watch"] .menu [data-edit-only] { display: none; }
 @media (max-width: 600px) {
   .ed-topline { flex-wrap: wrap; }
   .editor .song-summary { flex-basis: 100%; }
-  .ed-actions { justify-content: flex-start; }
+  .ed-actions { justify-content: flex-start; gap: 4px 8px; margin-left: 0; }
 }
-.ed-status { margin: 0; min-height: 1.5em; color: var(--muted); font-size: 0.85rem; }
+.ed-status { margin: 0; min-height: 1.5em; color: var(--muted); font-size: var(--size-small, 0.85rem); }
 .ed-status.flash { color: var(--text); }
 .ed-welcome .steps li { margin: 6px 0; }
 .editor[data-ready="true"] .ed-welcome { display: none; }
 
-.ed-lyrics { position: relative; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: 0.42; }
+.ed-lyrics { position: relative; isolation: isolate; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: 0.42; }
 /* Room above and below so the first and last lines can reach the focus position (30%). */
 .ed-lyrics .timeline { padding: calc(var(--lyrics-h, 50vh) * 0.3) 0 calc(var(--lyrics-h, 50vh) * 0.7); }
-.ed-panel h2 { font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 10px; }
+.ed-panel h2 { font-size: var(--size-title); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 10px; }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline-empty { color: var(--muted); padding: 16px 20px; margin: 0; }
 .row { display: grid; grid-template-columns: 4.2em 6px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 7px 14px; margin: 0 8px; border-radius: var(--radius-sm); cursor: pointer; }
 .row:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-.row .time { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; padding-top: 6px; }
+.row .time { color: var(--muted); font-size: var(--size-caption); font-variant-numeric: tabular-nums; padding-top: 6px; }
 .row .singers { display: flex; gap: 2px; height: 100%; min-height: 1.6em; }
-.row .singers i { flex: 1; border-radius: 999px; background: var(--member, var(--line)); box-shadow: inset 0 0 0 1px var(--line); }
+.row .singers i { flex: 1; border-radius: var(--pill-radius); background: var(--member, var(--line)); box-shadow: inset 0 0 0 1px var(--line); }
 .row .body { min-width: 0; overflow-wrap: anywhere; }
 /* Every lyric is one dim ink; the focus line's characters fill to full ink (--b, 0–1). */
-.row .text { font-size: 1.35rem; line-height: 1.38; letter-spacing: -0.01em; font-weight: 700; color: var(--text); transform: scale(0.98); transform-origin: left center; transition: transform 0.25s ease-out; }
+.row .text { font-size: var(--size-lyric); line-height: 1.38; letter-spacing: -0.01em; font-weight: 700; color: var(--text); transform: scale(0.98); transform-origin: left center; transition: transform 0.25s ease-out; }
 .row .text .ink, .row .text .ch { opacity: calc(var(--dim-ink) + (1 - var(--dim-ink)) * var(--b, 0)); }
 .row .text.settling .ch { transition: opacity 0.45s ease-out; }
 .row:hover .text .ink, .row:hover .text .ch { opacity: 1; }
 .row.focus { background: var(--accent-soft); }
 .editor[data-mode="watch"] .row.focus { background: none; }
 .row.focus .text, .timeline.browsing .row .text { transform: none; }
-.row.gap .text { font-style: italic; font-size: 0.9rem; font-weight: 400; color: var(--muted); transform: none; }
+.row.gap .text { font-style: italic; font-size: var(--size-small); font-weight: 400; color: var(--muted); transform: none; }
 .row .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 /* Capsules outlined in the cheer's colour, as on Liveglow's lyric rows: a member's colour for a part,
    the kind's colour otherwise. */
-.editor .tag { --tint: var(--member, var(--accent-fill)); display: inline-flex; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb, var(--tint) 65%, transparent); border-radius: 999px; padding: 2px 11px; background: color-mix(in srgb, var(--tint) 7%, var(--surface)); font-size: 0.88rem; font-weight: 500; max-width: 100%; }
+.editor .tag { --tint: var(--member, var(--accent-fill)); display: inline-flex; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb, var(--tint) 65%, transparent); border-radius: var(--pill-radius); padding: 2px 11px; background: color-mix(in srgb, var(--tint) 7%, var(--surface)); font-size: var(--size-small); font-weight: 500; max-width: 100%; }
 .editor .tag[data-kind="mix"] { --tint: var(--mix); }
 .editor .tag[data-kind="call"] { --tint: var(--call); }
 .editor .tag[data-kind="note"] { --tint: var(--note); }
 .editor .tag:hover:not(:disabled) { background-color: color-mix(in srgb, var(--tint) 14%, var(--surface)); border-color: var(--tint); }
 /* Darker than --muted: the capsule's tint (up to a navy member colour) would take grey below 4.5:1. */
-.editor .tag .kind { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; color: color-mix(in srgb, var(--text) 80%, var(--surface)); }
-.editor .tag .when { font-size: 0.75rem; color: color-mix(in srgb, var(--text) 80%, var(--surface)); font-variant-numeric: tabular-nums; }
+.editor .tag .kind { font-size: var(--size-caption); font-weight: 700; letter-spacing: 0.04em; color: color-mix(in srgb, var(--text) 80%, var(--surface)); }
+.editor .tag .when { font-size: var(--size-caption); color: color-mix(in srgb, var(--text) 80%, var(--surface)); font-variant-numeric: tabular-nums; }
 .editor .tag[aria-pressed="true"] { border: 2px solid var(--tint); padding: 1px 10px; }
 .editor .tag.recording { border-style: dashed; border-color: var(--record); color: var(--record); }
 .editor .tag.ghost { border-style: dashed; border-color: var(--ghost); color: var(--ghost); background: transparent; }
 .editor .tag.ghost { flex-wrap: wrap; }
-.editor .tag.ghost button { padding: 1px 9px; min-height: 0; font-size: 0.82rem; border-radius: 999px; white-space: nowrap; }
+.editor .tag.ghost button { padding: 1px 9px; min-height: 0; font-size: var(--size-small); border-radius: var(--pill-radius); white-space: nowrap; }
 .editor .tag.fresh { animation: fresh 0.9s ease-out; }
 @keyframes fresh { from { background: var(--accent-soft); } }
 
-.issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.9rem; }
-.issues li { position: relative; padding: 7px 10px 7px 26px; border-radius: 10px; background: var(--surface-2); --dot: var(--muted); }
+.issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--size-small, 0.9rem); }
+.issues li { position: relative; padding: 7px 10px 7px 26px; border-radius: var(--radius); background: var(--surface-2); --dot: var(--muted); }
 .issues li::before { content: ""; position: absolute; left: 10px; top: 0.95em; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
 .issues li.error { --dot: var(--record); }
 .issues li.ok { --dot: var(--ok); }
-.issues li button { margin-left: 6px; font-size: 0.8rem; padding: 0 8px; min-height: 0; }
+.issues li button { margin-left: 6px; font-size: var(--size-small); padding: 0 8px; min-height: 0; }
 .members, .mix-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .members li { display: flex; align-items: center; gap: 8px; }
 .members .swatch { width: 14px; height: 14px; border-radius: 50%; background: var(--member); border: 1px solid var(--line); flex: none; }
 .members .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.members .key { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.members .key { font-size: var(--size-small); color: var(--muted); font-variant-numeric: tabular-nums; }
 .members li[aria-current="true"] .name { font-weight: 700; }
 .members input[type="color"] { padding: 2px; width: 32px; height: 24px; }
-.members .move { padding: 0 7px; min-height: 0; font-size: 0.8rem; line-height: 1.6; }
+.members .move { padding: 0 7px; min-height: 0; font-size: var(--size-small); line-height: 1.6; }
 .members .move:disabled { opacity: 0.35; }
 /* Members still under a full name (or both forms of a call name): one way to give them the name fans shout. */
 .callnames-offer { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -139,15 +153,15 @@
 .callnames .check { align-items: center; }
 .callnames .arrow { color: var(--muted); }
 .rename-calls p { margin: 0 0 6px; }
-.rename-calls button { font-size: 1.05rem; }
+.rename-calls button { font-size: var(--size-title); }
 #rename-result:empty { display: none; }
-/* What P records for: a small dot in the current member's penlight. */
-.stick[data-current="true"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); opacity: 0.9; }
+/* P records for the underlined member. The perimeter ring remains available while recording. */
+.stick[data-current="true"]::before { content: ""; position: absolute; inset: auto 10px 6px; border-bottom: 4px solid currentColor; pointer-events: none; }
 .add-member, .add-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }
 .mix-list button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 8px 12px; }
 .mix-list .mix-name { font-weight: 600; }
-.mix-list .mix-meta { color: var(--muted); font-size: 0.8rem; }
-.mix-list .mix-group { color: var(--muted); font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
+.mix-list .mix-meta { color: var(--muted); font-size: var(--size-small); }
+.mix-list .mix-group { color: var(--muted); font-size: var(--size-small); font-weight: 600; margin-top: 4px; }
 .selected-grid { display: grid; gap: 8px; }
 .selected-grid .row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
 .selected-grid textarea { width: 100%; }
@@ -155,23 +169,22 @@
 .nudge button { padding: 2px 9px; min-height: 0; }
 .member-picks { display: flex; flex-wrap: wrap; gap: 6px; }
 .quick-notes { display: flex; flex-wrap: wrap; gap: 6px; }
-.quick-notes button { padding: 2px 11px; min-height: 0; font-size: 0.88rem; border-radius: 999px; }
-.member-picks label { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 11px; }
+.quick-notes button { padding: 2px 11px; min-height: 0; font-size: var(--size-small); border-radius: var(--pill-radius); }
+.member-picks label { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); border-radius: var(--pill-radius); padding: 3px 11px; }
 
 /* The playing and tapping bar: one layer of material over the lyrics (Liveglow's glassEffect), solid
    where the material cannot be drawn or transparency is reduced. */
 /* In the page's flow (the last row of the workbench), never floating over the player; kept low: the
    band and the controls one line each, the penlights one row (or folded away). */
 .ed-dock { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-panel); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 6px; }
-.beat-menu { min-width: 15em; }
 .beat-menu .grid-fix { display: grid; }
 .beat-menu .metronome { padding: 7px 12px; }
 .beat-menu .grid-fix button:not([hidden]) { display: block; }
 /* The band follows the appearance (--band above): member colours come lifted for a dark ground only in
    dark mode (app.js memberColor). Scoped to the dock so the MIX form's .mf-band preview keeps its look.
    At least one line high, so it does not jump when a cheer comes and goes. */
-.band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 1.15rem; }
-.ed-dock .band { font-size: 1.1rem; min-height: calc(1.5em + 8px); background: var(--band); color: var(--band-text); border-radius: var(--radius-sm); padding: 4px 14px; line-height: 1.5; --muted: var(--band-muted); --text: var(--band-text); }
+.band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: var(--size-title, 1.15rem); }
+.ed-dock .band { font-size: var(--size-title, 1.1rem); min-height: calc(1.5em + 8px); background: var(--band); color: var(--band-text); border-radius: var(--radius-sm); padding: 4px 14px; line-height: 1.5; --muted: var(--band-muted); --text: var(--band-text); }
 /* A white or pale member's dot on the light band: a hairline keeps it in sight. */
 .ed-dock .band .item::before { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--band-text) 22%, transparent); }
 .band .item { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; row-gap: 2px; max-width: 100%; }
@@ -179,30 +192,46 @@
 .band .item .w { white-space: nowrap; display: inline-grid; justify-items: center; color: var(--text); opacity: 0.7; }
 .band .item .w.on { opacity: 1; }
 .band .item .w.past { opacity: var(--band-past, 0.38); }
-.band .item .w rt, .band .item .w .romaji { font-size: 0.58em; line-height: 1.2; }
+.band .item .w rt, .band .item .w .romaji { font-size: var(--size-caption, 0.58em); line-height: 1.2; }
 .band .item .w .orig { font-weight: inherit; }
 .band .item .w.on .orig { font-weight: 700; }
-.band .next { color: var(--muted); font-size: 0.95rem; }
+.band .next { color: var(--muted); font-size: var(--size-body, 0.95rem); }
 .band .count { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-fill); }
-.band .idle { color: var(--muted); font-size: 0.95rem; }
+.band .idle { color: var(--muted); font-size: var(--size-body, 0.95rem); }
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .editor .transport button { padding: 3px 12px; line-height: 1.5; }
-.editor .transport select { padding: 3px 8px; }
-.transport .clock { font-size: 0.9rem; font-variant-numeric: tabular-nums; min-width: 8.5em; }
-.transport input[type="range"] { flex: 1 1 240px; accent-color: var(--accent-fill); }
-.transport .play { min-width: 5.5em; }
+#rate {
+  appearance: none; field-sizing: content; width: auto; min-width: 0; border-color: transparent;
+  border-radius: var(--pill-radius); padding: 3px 1.35em 3px 0.65em; font-variant-numeric: tabular-nums;
+}
+@supports not (field-sizing: content) {
+  #rate { box-sizing: content-box; width: 2ch; }
+  #rate:has(option[value="0.5"]:checked) { width: 4ch; }
+  #rate:has(option[value="0.75"]:checked) { width: 5ch; }
+}
+.transport .rate { position: relative; }
+.transport .rate::after {
+  content: ""; position: absolute; right: 0.55em; top: 50%; width: 0.36em; height: 0.36em;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+.play-progress { flex: 1 1 14em; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.transport .clock { font-size: var(--size-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.transport input[type="range"] { flex: 1; width: 0; min-width: 0; accent-color: var(--accent-fill); }
+.transport .play { min-width: 2.5em; }
 .transport .ed-field.rate { flex-direction: row; align-items: center; gap: 6px; }
-/* Penlights, as Liveglow draws them: the whole button filled with the member's colour (or the kind's),
-   bold name, the key in the corner. The ink (white or near-black) comes from the colour's contrast
-   (data-ink, set when rendering); the gradient is opaque so the lyrics never show through. */
+/* The recording keys (hold to record, or tap each word) keep their full colours.
+   They are exempt from the ordinary button hierarchy and its one solid primary action per view. */
 /* One row that scrolls sideways; MIX, Call and 提示 stay at its right end (below), ‹ › page through it. */
 .sticks { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .sticks::-webkit-scrollbar { display: none; }
+.sticks > .stick[data-stick^="member:"] + .stick[data-stick="mix"] { margin-inline-start: 12px; }
 .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]) { min-width: 84px; max-width: 84px; padding-right: 24px; padding-left: 12px; }
 /* Pinned only where the row has room for members beside them (a phone's row would be all pinned). A
    member scrolled into view (by Tab) stops clear of them. */
 @media (min-width: 701px) {
-  .sticks { scroll-padding-inline-end: 280px; }
+  .sticks { scroll-padding-inline-end: 288px; }
+  /* Keep the layout and Tab stop so a whole key can scroll back into view on focus. */
+  .sticks .stick.clipped { opacity: 0; pointer-events: none; }
   .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]) { position: sticky; z-index: 1; }
   .editor .sticks > .stick[data-stick="note"] { right: 0; }
   .editor .sticks > .stick[data-stick="call"] { right: 92px; }
@@ -211,28 +240,28 @@
      scrolling under the group never shows through; MIX's reaches further left and ends the scrolling row
      with a clean edge. Recording keeps its rings, drawn inside that one. */
   .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]) { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 0 4px var(--surface); }
-  .editor .sticks > .stick[data-stick="mix"] { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 0 4px var(--surface), -12px 0 0 4px var(--surface); }
+  .editor .sticks > .stick[data-stick="mix"] { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 0 4px var(--surface), -16px 0 0 4px var(--surface); }
   .editor .sticks > .stick:is([data-stick="mix"], [data-stick="call"], [data-stick="note"]).down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--record), 0 0 0 6px var(--surface); }
-  .editor .sticks > .stick[data-stick="mix"].down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--record), 0 0 0 6px var(--surface), -12px 0 0 6px var(--surface); }
+  .editor .sticks > .stick[data-stick="mix"].down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--record), 0 0 0 6px var(--surface), -16px 0 0 6px var(--surface); }
 }
-.editor .sticks-page { flex: none; width: 28px; padding: 0; font-size: 1.2rem; font-weight: 700; }
+.editor .sticks-page { flex: none; width: 28px; padding: 0; font-size: var(--size-title); font-weight: 700; }
 #editor[data-sticks="collapsed"] .stick-row { display: none; }
 .editor .stick {
   --fill: var(--member, var(--accent-fill)); --ink: #FFFFFF;
   position: relative; touch-action: none; user-select: none; -webkit-user-select: none;
-  flex: 0 0 auto; min-width: 96px; max-width: 160px; min-height: 48px; padding: 6px 28px 6px 14px; border: 0; border-radius: 16px;
-  display: inline-grid; align-content: center; justify-items: start; color: var(--ink); font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em;
+  flex: 0 0 auto; min-width: 96px; max-width: 160px; min-height: 48px; padding: 6px 28px 6px 14px; border: 1px solid var(--stick-edge, transparent); border-radius: var(--radius);
+  display: inline-grid; align-content: center; justify-items: start; color: var(--ink); font-size: var(--size-title); font-weight: 700; letter-spacing: -0.01em;
   background-color: var(--fill);
   background-image: linear-gradient(180deg, transparent, color-mix(in srgb, var(--fill) 80%, #000));
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 .editor .stick > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor .stick[data-ink="dark"] { --ink: #111114; background-image: linear-gradient(180deg, color-mix(in srgb, var(--fill) 82%, #fff), transparent); }
+.editor .stick[data-ink="dark"] { --ink: #111114; --stick-edge: rgb(17 17 20 / 48%); background-image: linear-gradient(180deg, color-mix(in srgb, var(--fill) 82%, #fff), transparent); }
 .editor .stick[data-stick="mix"] { --fill: var(--mix); }
 .editor .stick[data-stick="call"] { --fill: var(--call); }
 .editor .stick[data-stick="note"] { --fill: var(--note); }
-.editor .stick:hover:not(:disabled) { background-color: var(--fill); border: 0; filter: brightness(1.06); }
-.stick .k { position: absolute; top: 6px; right: 7px; font-size: 0.7rem; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 6px; color: var(--ink); background: rgba(0, 0, 0, 0.22); font-variant-numeric: tabular-nums; }
+.editor .stick:hover:not(:disabled) { background-color: var(--fill); border-color: var(--stick-edge, transparent); filter: brightness(1.06); }
+.stick .k { position: absolute; top: 6px; right: 7px; font-size: var(--size-caption); font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: var(--radius-sm); color: var(--ink); background: rgba(0, 0, 0, 0.22); font-variant-numeric: tabular-nums; }
 .stick[data-ink="dark"] .k { background: rgba(255, 255, 255, 0.55); }
 .stick .k:empty { display: none; }
 /* Recording: a white ring inside (Liveglow's) and a record-red ring outside, so it shows on either bar. */
@@ -244,22 +273,22 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius-lg); padding
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .dialog-body { padding: 20px 22px; display: grid; gap: 12px; }
-.dialog-body h2 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+.dialog-body h2 { margin: 0; font-size: var(--size-lyric); font-weight: 700; letter-spacing: -0.01em; }
 .dialog-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dialog-row.end { justify-content: flex-end; }
 .ed-choice { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.ed-choice legend { color: var(--muted); font-size: 0.85rem; padding: 0 4px; }
-.share-outcome { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.ed-choice legend { color: var(--muted); font-size: var(--size-small); padding: 0 4px; }
+.share-outcome { margin: 0; padding: 8px 12px; border-radius: var(--radius); background: var(--surface-2); }
 .share-outcome:empty { display: none; }
 .check { display: flex; gap: 8px; align-items: flex-start; }
 
-.editor[data-mode="watch"] .ed-tabs, .editor[data-mode="watch"] .ed-splitter, .editor[data-mode="watch"] .stick-row, .editor[data-mode="watch"] .word-tap, .editor[data-mode="watch"] .grid-fix, .editor[data-mode="watch"] .metronome, .editor[data-mode="watch"] :is(#beat-button, #sticks-toggle), .editor[data-mode="watch"] .ed-actions > :is(#undo, #redo, #suggest, #open-share), .editor[data-mode="watch"] .tag-remove { display: none; }
+.editor[data-mode="watch"] .ed-tabs, .editor[data-mode="watch"] .ed-splitter, .editor[data-mode="watch"] .stick-row, .editor[data-mode="watch"] .word-tap, .editor[data-mode="watch"] .grid-fix, .editor[data-mode="watch"] .metronome, .editor[data-mode="watch"] :is(#beat-button, #sticks-toggle), .editor[data-mode="watch"] .ed-actions [data-edit-only], .editor[data-mode="watch"] .tag-remove { display: none; }
 .editor[data-mode="watch"] .row { grid-template-columns: 6px minmax(0, 1fr); padding: 10px 24px; border-left-color: transparent; }
 .editor[data-mode="watch"] .row .time, .editor[data-mode="watch"] .row .tags, .editor[data-mode="watch"] .row.gap { display: none; }
-.editor[data-mode="watch"] .row .text { font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.3; }
+.editor[data-mode="watch"] .row .text { font-size: var(--size-display); line-height: 1.3; }
 /* Watching: one fixed height (words with their readings on one row), so the player and lyrics never
    jump as cheers come and go; what comes next waits while something is under way. */
-.editor[data-mode="watch"] .band { font-size: 1.6rem; min-height: 0; height: 4.2rem; overflow: hidden; align-content: center; }
+.editor[data-mode="watch"] .band { font-size: var(--size-display, 1.6rem); min-height: 0; height: 4.2rem; overflow: hidden; align-content: center; }
 .editor[data-mode="watch"] .band[data-readings="on"] { height: 6.7rem; }
 .editor[data-mode="watch"] .band:has(.item:not(.singing)) :is(.next, .count) { display: none; }
 
@@ -278,8 +307,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
   .band .item .w.past { opacity: 0.55; }
   .row .singers i { outline: 1px solid var(--text); }
   .editor .tag { border-width: 1.5px; border-color: var(--tint); }
-  .editor .stick { box-shadow: inset 0 0 0 1.5px var(--text); }
-  .editor .stick[data-ink="dark"] { --ink: #000000; }
+  .editor .stick { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .editor .stick[data-ink="dark"] { --ink: #000; }
   .editor .stick.down { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 3px var(--record); }
   .ed-lyrics { --dim-ink: 0.65; }
   .row .text { transform: none; }
@@ -302,18 +331,18 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .beat-dot[data-on="beat"] { background: var(--muted); }
 .beat-dot[data-on="bar"] { background: var(--accent-fill); }
 .grid-fix { display: inline-flex; gap: 4px; }
-.grid-fix button { padding: 2px 10px; font-size: 0.85rem; }
-.band .item.singing { font-size: 0.95rem; color: var(--muted); }
+.grid-fix button { padding: 2px 10px; font-size: var(--size-small); }
+.band .item.singing { font-size: var(--size-body, 0.95rem); color: var(--muted); }
 @media (max-width: 600px) {
   .ed-dock { padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); gap: 6px; border-radius: var(--radius); }
-  .band { font-size: 1rem; min-height: 2.4em; }
+  .band { font-size: var(--size-body, 1rem); min-height: 2.4em; }
   .transport { gap: 6px 8px; }
-  .transport .clock { min-width: 0; font-size: 0.8rem; }
-  .transport input[type="range"] { flex-basis: 100%; order: 5; }
-  .transport .ed-field.rate > span { display: none; }
-  #grid-status { font-size: 0.78rem; flex: 1 1 10em; }
+  .transport .clock { min-width: 0; font-size: var(--size-small); }
+  .play-progress { flex-basis: 100%; order: 1; }
+  .transport .ed-field.rate > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #grid-status { font-size: var(--size-caption); flex: 1 1 10em; }
   .sticks { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
-  .editor .stick { min-width: 72px; min-height: 48px; padding: 6px 24px 6px 11px; font-size: 0.95rem; flex: none; }
+  .editor .stick { min-width: 72px; min-height: 48px; padding: 6px 24px 6px 11px; font-size: var(--size-body); flex: none; }
   .ed-dock .band { padding: 8px 12px; }
   .ed-actions button:not(.icon) { padding: 5px 9px; }
 }
@@ -331,55 +360,56 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .file-videos { list-style: none; margin: 0; padding: 0; flex: 1 1 100%; display: grid; gap: 6px; }
 .file-videos li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .file-videos li > span:first-child { flex: 1 1 14em; }
-.transport .source { font-size: 0.8rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
-.transport .source-switch { padding: 2px 8px; font-size: 0.85rem; }
-.transport .metronome { align-items: center; font-size: 0.9rem; }
+.transport .source { font-size: var(--size-small); color: var(--muted); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--pill-radius); padding: 1px 10px; white-space: nowrap; }
+.transport .source-switch { padding: 2px 8px; font-size: var(--size-small); }
+.transport .metronome { align-items: center; font-size: var(--size-small); }
 .candidates { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 14em; overflow: auto; }
 .candidates button { width: 100%; text-align: left; }
 .row { grid-template-columns: 4.2em 6px minmax(0, 1fr) auto; }
 /* Dimmed rather than hidden, so the button stays in the Tab order. */
-.row-add { opacity: 0; min-height: 0; padding: 0 8px; font-size: 1rem; line-height: 1.5; align-self: start; }
+.row-add { opacity: 0; min-height: 0; padding: 0 8px; font-size: var(--size-body); line-height: 1.5; align-self: start; }
 .row:hover .row-add, .row:focus-within .row-add, .row-add:focus, .row-add[aria-expanded="true"] { opacity: 1; }
 @media (hover: none) { .row-add { opacity: 1; } }
 .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.row-actions button { padding: 2px 11px; min-height: 0; font-size: 0.88rem; }
+.row-actions button { padding: 2px 11px; min-height: 0; font-size: var(--size-small); }
 .editor[data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: 4.2em 6px minmax(0, 1fr); }
 .editor[data-mode="watch"][data-lyrics="none"] .row .time, .editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: revert; }
 .editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: flex; margin-top: 0; }
-.editor[data-mode="watch"][data-lyrics="none"] .tag { font-size: 1.15rem; padding: 4px 14px; }
+.editor[data-mode="watch"][data-lyrics="none"] .tag { font-size: var(--size-title); padding: 4px 14px; }
 
 /* A pasted video. YouTube's terms: the player is at least 200 by 200, nothing is drawn over
    any part of it (no menu, frame or rounded corner clipping it), and it stays in view while it plays.
    So the player is a plain rectangle exactly its own size; the rounded surfaces are the panels beside it. */
 .ed-video { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ed-video .video-frame { width: var(--video-w, 100%); max-width: 100%; aspect-ratio: 16 / 9; min-width: 200px; min-height: 200px; background: #000; align-self: center; }
+.ed-video .video-frame { border-radius: 0; width: var(--video-w, 100%); max-width: 100%; aspect-ratio: 16 / 9; min-width: 200px; min-height: 200px; background: #000; align-self: center; }
 .ed-video .video-frame:empty { display: none; }
 .ed-video .video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .ed-video .video-frame > div { width: 100%; height: 100%; }
-/* A dialog is open, or a menu would lie over the player: it steps aside (the video is paused then). */
-.editor[data-modal="open"] .ed-video .video-frame { visibility: hidden; }
-/* The timing bar: its own rows under the player, outside it. "收起对时" gives its room to the player. */
-.video-timing { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-.ed-video { container-type: inline-size; }
-/* Its groups flow as one list, so a narrow column wraps them as tightly as it can. */
+/* Keep adjacent panel and popover shadows off the player, too. */
+.ed-video { position: relative; z-index: 2; }
+#editor[data-video="frame"] .menu { box-shadow: none; }
+/* The native modal and backdrop cover no player. Its iframe stays mounted. */
+#editor:has(dialog[open]) .video-frame { display: none; }
+/* The disclosure remains in flow at the right edge, including when its controls are folded. */
+.timing-bar { display: flex; align-items: flex-start; gap: 4px; }
+#timing-toggle { order: 1; margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+#timing-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.video-timing { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .video-timing > .timing-row { display: contents; }
 .video-timing > .video-status, #video-file-state, #manual-nudge:not(:empty) { flex-basis: 100%; }
-.editor[data-timing="collapsed"] .video-timing { display: none; }
-.ed-video .video-status { margin: 0; font-size: 0.9rem; }
-.timing-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ed-video .video-status { margin: 0; font-size: var(--size-small); }
+.timing-actions, .start-stepper { display: inline-flex; align-items: center; gap: 2px; }
+.start-stepper { background: var(--surface-2); border-radius: var(--radius); padding: 4px; }
 .timing-row:empty, #video-manual-hint:empty { display: none; }
-.editor .timing-row button { padding: 4px 8px; font-size: 0.84rem; }
-.timing-row a { font-size: 0.86rem; }
-.start-label { font-size: 0.82rem; color: var(--muted); }
-/* In a column under about 460 px the label goes (still read out with the value) so the bar stays one line. */
-@container (max-width: 460px) { .video-timing .start-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
-.editor .start-value { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 4.8em; }
+.editor .timing-row button, #timing-toggle { padding: 4px 6px; font-size: var(--size-small); }
+.timing-row a { font-size: var(--size-small); }
+.editor .start-value { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 4em; }
 .editor .start-edit { width: 7em; font-variant-numeric: tabular-nums; padding: 4px 8px; }
 .editor[data-mode="watch"] #video-mark-end, .editor[data-mode="watch"] #video-file-row { display: none; }
 /* Less frequent video actions and the explanations wait in "⋯": a menu that opens downward only. */
 .editor .video-more-button { width: 34px; padding: 4px 0; font-weight: 700; letter-spacing: 0.05em; }
 .video-menu { max-width: min(24em, calc(100vw - 16px)); }
-.menu-note { margin: 0; padding: 4px 12px; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+.menu-note { margin: 0; padding: 4px 12px; font-size: var(--size-small); line-height: 1.5; color: var(--muted); }
 .video-help-body [data-for] { display: none; }
 #video-panel[data-platform="youtube"] .video-help-body [data-for="youtube"] { display: block; }
 
@@ -394,21 +424,21 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 /* The panel: "这一条", "成员", "MIX" as tabs, the live check as one line at its foot. */
 .ed-tabs { display: flex; flex-direction: column; padding: 0; min-height: 0; overflow: hidden; }
 .tab-list { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); flex: none; }
-.editor .tab-list [role="tab"] { border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); padding: 6px 14px; font-weight: 600; position: relative; }
+.editor .tab-list [role="tab"] { border: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: transparent; color: var(--muted); padding: 6px 14px; font-weight: 600; position: relative; }
 .editor .tab-list [role="tab"]:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 5%, transparent); }
 .editor .tab-list [role="tab"][aria-selected="true"] { color: var(--text); }
-.tab-list [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent-fill); }
+.tab-list [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: var(--radius-sm); background: var(--accent-fill); }
 .tab-panels { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; }
 .tab-empty { color: var(--muted); margin: 0; }
 #selected-panel:not([hidden]) + .tab-empty { display: none; }
 .issues-bar { flex: none; border-top: 1px solid var(--line); }
-.issues-bar > summary { cursor: pointer; padding: 6px 16px; font-size: 0.85rem; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+.issues-bar > summary { cursor: pointer; padding: 6px 16px; font-size: var(--size-small); color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
 .issues-bar > summary::-webkit-details-marker { display: none; }
 .issues-bar > summary::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
 .issues-bar[data-state="warning"] > summary::before { background: var(--muted); }
 .issues-bar[data-state="error"] > summary::before { background: var(--record); }
 .issues-bar[data-state="error"] > summary { color: var(--text); font-weight: 600; }
-.issues-bar > summary::after { content: "▸"; margin-left: auto; font-size: 0.8rem; }
+.issues-bar > summary::after { content: "▸"; margin-left: auto; font-size: var(--size-small); }
 .issues-bar[open] > summary::after { content: "▾"; }
 .issues-bar > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .issues-bar .issues { padding: 0 12px 12px; max-height: 40vh; overflow: auto; }
@@ -418,7 +448,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .issues-bar[open] .issues { max-height: none; }
 /* Delete a cheer where it stands: a small cross on hover or focus, always on touch screens. */
 .tag-wrap { position: relative; display: inline-flex; max-width: 100%; }
-.editor .tag-remove { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 0.8rem; line-height: 1; display: grid; place-items: center; opacity: 0; background: var(--surface); border: 1px solid var(--line-strong); color: var(--muted); z-index: 1; }
+.editor .tag-remove { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: var(--size-small); line-height: 1; display: grid; place-items: center; opacity: 0; background: var(--surface); border: 1px solid var(--line-strong); color: var(--muted); z-index: 1; }
 .tag-wrap:hover .tag-remove, .tag-wrap:focus-within .tag-remove { opacity: 1; }
 .editor .tag-remove:hover:not(:disabled) { color: var(--record); border-color: var(--record); background-color: var(--surface); }
 @media (hover: none) { .editor .tag-remove { opacity: 1; } }
@@ -429,9 +459,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
    area's parts join the editor's own column, so the stuck player stays up to the page's end. */
 #editor:not([data-layout="bench"]) :is(.ed-work, .ed-left) { display: contents; }
 #editor:not([data-layout="bench"]) .ed-video { order: 1; position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
-#editor:not([data-layout="bench"]) .ed-video .video-frame { width: min(100%, max(356px, calc(35vh * 16 / 9))); }
+#editor:not([data-layout="bench"]) .ed-video .video-frame { width: min(100%, var(--video-w, max(356px, calc(35vh * 16 / 9)))); }
 #editor:not([data-layout="bench"]) .ed-lyrics { order: 2; }
 #editor:not([data-layout="bench"]) .ed-dock { order: 3; }
+#editor[data-layout="page"][data-mode="watch"][data-video="frame"] .ed-lyrics { height: var(--watch-lyrics-h, 60vh); min-height: 0; }
 #editor:not([data-layout="bench"]) .ed-tabs { order: 4; }
 #editor:not([data-layout="bench"]) .ed-tabs .tab-panels { overflow: visible; }
 /* Wide screens: the site's header and the page's padding give the editor what height they can. */
@@ -456,20 +487,20 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
    instead of anything being covered. */
 #editor[data-layout="bench"] > .ed-work { flex: 1 1 auto; min-height: auto; grid-template-columns: minmax(380px, var(--left-share, 34%)) 14px minmax(0, 1fr); grid-template-rows: minmax(auto, 1fr); gap: 0; }
 /* The two scrolling boxes ask only for their minimum (contain: size), not for their whole content. */
-#editor[data-layout="bench"] .ed-left > .ed-tabs { flex: 1 1 auto; min-height: 202px; contain: size; }
+#editor[data-layout="bench"] .ed-left > .ed-tabs { flex: 1 1 auto; min-height: 146px; contain: size; }
 #editor[data-layout="bench"] .ed-lyrics { height: auto; min-height: 220px; contain: size; }
 #editor .ed-toolbar .ed-status:empty { display: none; }
 #editor .ed-status { transition: opacity 0.4s ease; }
 #editor .ed-status.fading { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #editor .ed-status { transition: none; } }
-#editor[data-layout="bench"] .ed-splitter { display: block; cursor: col-resize; position: relative; touch-action: none; border-radius: 6px; }
-#editor[data-layout="bench"] .ed-splitter::before { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: 2px; background: var(--line-strong); }
+#editor[data-layout="bench"] .ed-splitter { display: block; cursor: col-resize; position: relative; touch-action: none; border-radius: var(--radius-sm); }
+#editor[data-layout="bench"] .ed-splitter::before { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; transform: translate(-50%, -50%); border-radius: var(--radius-sm); background: var(--line-strong); }
 #editor[data-layout="bench"] .ed-splitter:hover::before, #editor[data-layout="bench"] .ed-splitter:focus-visible::before { background: var(--accent-fill); }
 #editor[data-layout="bench"] .ed-splitter:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 /* Between the player and the panel, making with a video: the height they share, chosen by the maker. */
 .ed-vsplitter { display: none; }
-#editor[data-layout="bench"][data-mode="edit"][data-video="frame"] .ed-vsplitter { display: block; flex: none; height: 10px; margin: -6px 0; cursor: row-resize; position: relative; touch-action: none; border-radius: 6px; }
-#editor[data-layout="bench"] .ed-vsplitter::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; transform: translate(-50%, -50%); border-radius: 2px; background: var(--line-strong); }
+#editor[data-layout="bench"][data-mode="edit"][data-video="frame"] .ed-vsplitter { display: block; flex: none; height: 10px; margin: -6px 0; cursor: row-resize; position: relative; touch-action: none; border-radius: var(--radius-sm); }
+#editor[data-layout="bench"] .ed-vsplitter::before { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; transform: translate(-50%, -50%); border-radius: var(--radius-sm); background: var(--line-strong); }
 #editor[data-layout="bench"] .ed-vsplitter:hover::before, #editor[data-layout="bench"] .ed-vsplitter:focus-visible::before { background: var(--accent-fill); }
 #editor[data-layout="bench"] .ed-vsplitter:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 /* Watching: two large boxes, the player as wide as the height allows (app.js sizeVideo), no panel. */
@@ -478,7 +509,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor[data-layout="bench"][data-mode="watch"] .ed-splitter { display: none; }
 /* Beside a video the lyrics column is narrower: a size that keeps most lines on one line. */
 #editor[data-layout="bench"][data-mode="watch"][data-video="frame"] .row { padding: 8px 16px; }
-#editor[data-layout="bench"][data-mode="watch"][data-video="frame"] .row .text { font-size: clamp(1.2rem, 1.7vw, 1.6rem); }
+#editor[data-layout="bench"][data-mode="watch"][data-video="frame"] .row .text { font-size: var(--size-display); }
 #editor[data-layout="bench"][data-mode="watch"] .ed-work:not(:has(#video-panel:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
 #editor[data-layout="bench"][data-mode="watch"] .ed-left:not(:has(#video-panel:not([hidden]))) { display: none; }
 @media (forced-colors: active) {
@@ -493,39 +524,64 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .editor .word-tap-button { flex: none; --fill: var(--tap); align-content: center; }
 .editor .word-tap-button[aria-disabled="true"] { opacity: 0.4; }
 .editor .word-tap-button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #FFFFFF, 0 0 0 2.5px var(--tap); font-variant-numeric: tabular-nums; }
-/* Word tapping prompt: Liveglow's dark overlay with large type, in both themes, over the foot of the
-   lyrics (Liveglow lays it over its lyrics and panel, never over the player): stuck to the bottom of
-   the lyric list's box, so the workbench keeps its layout and the player its size while tapping. */
+/* The recording prompt stays inside the lyrics pane in either appearance. */
 .ed-lyrics > .word-tap { position: sticky; bottom: 12px; z-index: 3; margin: 0 12px 12px; box-shadow: var(--shadow-sheet); animation: word-tap-in 0.18s ease-out; }
 @keyframes word-tap-in { from { opacity: 0; transform: translateY(8px); } }
-.word-tap { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px; border-radius: var(--radius-lg); background: var(--stage); color: var(--stage-text); --text: var(--stage-text); --muted: var(--stage-muted); --ghost: #CFA6FF; }
-.word-tap button:not(.primary) { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); color: var(--stage-text); }
-.word-tap button:not(.primary):hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); }
-.word-tap-line { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
-.word-tap-line.count { color: var(--accent-fill); font-size: 1.6rem; font-weight: 800; }
-.word-tap-words { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px 0.5em; font-size: 1.8rem; line-height: 1.25; }
-.word-tap-words .w { display: inline-grid; justify-items: center; opacity: 0.6; transition: transform 0.15s ease-out, opacity 0.15s ease-out; }
-.word-tap-words .w.on { opacity: 1; font-weight: 800; transform: scale(1.15); color: var(--ghost); }
-.word-tap-words .w.past { opacity: 0.3; }
-.word-tap-words rt, .word-tap-words .romaji { font-size: 0.5em; line-height: 1.2; }
+.word-tap { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px; border-radius: var(--radius-lg); border: 1px solid var(--ghost); border-top-width: 3px; background: var(--surface); color: var(--text); }
+.word-tap-line { margin: 0; font-weight: 600; color: var(--ghost); font-variant-numeric: tabular-nums; }
+.word-tap-line::before { content: ""; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.5em; border-radius: 50%; background: var(--record); }
+.word-tap-line.count { font-size: var(--size-display); font-weight: 800; }
+.word-tap-words { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 4px 0.5em; font-size: var(--size-display); line-height: 1.25; }
+.word-tap-words .w { display: inline-grid; justify-items: center; }
+.word-tap-words .w.on { font-weight: 800; color: var(--ghost); border-bottom: 2px solid currentColor; }
+.word-tap-words .w.past { color: var(--muted); }
+.word-tap-words rt, .word-tap-words .romaji { font-size: var(--size-caption); line-height: 1.2; }
 .word-tap-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 #word-tap-next { touch-action: manipulation; user-select: none; -webkit-user-select: none; min-width: 12em; padding: 10px 16px; }
-@media (prefers-reduced-motion: reduce) { .ed-lyrics > .word-tap { animation: none; } .word-tap-words .w { transition: none; } .word-tap-words .w.on { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ed-lyrics > .word-tap { animation: none; } }
 .times { display: grid; gap: 6px; }
 .nudge .meta { min-width: 2.2em; }
 .nudge .step { min-width: 2em; padding: 2px 6px; font-variant-numeric: tabular-nums; }
 .nudge .time-input { width: 6.5em; }
 .timing { display: grid; gap: 6px; justify-items: start; padding-top: 8px; border-top: 1px solid var(--line); }
-.timing .meta { margin: 0; font-size: 0.82rem; }
+.timing .meta { margin: 0; font-size: var(--size-small); }
 @media (max-width: 720px) {
-  .word-tap-words { font-size: 1.4rem; }
+  .word-tap-words { font-size: var(--size-lyric); }
   .editor .word-tap-button { min-width: 84px; }
 }
-.times .legend { margin: 0; font-size: 0.8rem; }
+.times .legend { margin: 0; font-size: var(--size-small); }
 
 /* Editing a MIX or call word by word in "这一条". */
 .word-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.word-chip { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px 2px 8px; }
+.word-chip { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 2px 4px 2px 8px; }
 .editor .word-chip button { min-width: 24px; min-height: 24px; padding: 0 4px; border: 0; background: transparent; color: inherit; line-height: 1; }
 .editor .word-chip button:hover:not(:disabled) { background: transparent; color: var(--record); }
 .word-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
+
+/* Chart-editor controls only. MIX submissions share the stylesheet and keep their own form controls. */
+#editor :where(.ed-actions button:not(.primary), .song-summary, .menu button, .video-more-button,
+            #beat-button, #sticks-toggle, .sticks-page) { background: transparent; border-color: transparent; }
+#editor .history-actions button:disabled { opacity: 1; color: var(--muted); background: var(--surface-2); }
+#editor :where(button:not(.stick), #rate):hover:not(:disabled) { background-color: color-mix(in srgb, var(--text) 9%, var(--surface)); border-color: transparent; }
+#editor button:not(.stick):active:not(:disabled) { background-color: color-mix(in srgb, var(--text) 17%, var(--surface)); }
+#editor :is(button[aria-pressed="true"], button[aria-expanded="true"], [role="radio"][aria-checked="true"]):where(:not(.stick)) {
+  background-color: var(--selected-bg); color: var(--accent); font-weight: 700;
+}
+#editor .song-summary[aria-expanded="true"] .song-title { color: inherit; }
+#editor .mode-switch button { padding: 3px 10px; }
+#editor .primary { box-shadow: none; }
+#editor .primary:not([aria-expanded="true"]) { background: var(--accent-fill); color: var(--on-accent); }
+#editor .primary:not([aria-expanded="true"]):hover:not(:disabled), #editor .primary:not([aria-expanded="true"]):active:not(:disabled) { background: color-mix(in srgb, var(--accent-fill) 88%, var(--text)); }
+#editor button:where(:not(.stick)):is([aria-expanded="true"], [aria-pressed="true"], [aria-checked="true"]):hover {
+  background-color: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+#editor button:where(:not(.stick)):is([aria-expanded="true"], [aria-pressed="true"], [aria-checked="true"]):active { filter: brightness(0.92); }
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  #editor :is(button, #rate) { border: 1px solid currentColor; }
+  #editor :is([aria-checked="true"], button[aria-expanded="true"], button[aria-pressed="true"]) { text-decoration: underline; }
+}
+@media (forced-colors: active) {
+  #editor .mode-switch [aria-checked="true"], #editor .word-tap-words .w.on { outline: 2px solid Highlight; outline-offset: -2px; }
+  #editor .word-tap-line::before { background: CanvasText; }
+}

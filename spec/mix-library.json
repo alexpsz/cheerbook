@@ -551,15 +551,15 @@
       "id": "ainu-japanese-kahen",
       "name": "アイヌ日可変",
       "kind": "mix",
-      "text": "ウィスペケスィ！チャペチャペチャペ！チャペアペカラキナカラアペチャペ！除去！飛！除去！虎！虎！虎！虎火人造繊維海女振動化繊！（飛！除去！）",
-      "romaji": "Wisupekesi! Chapechapechape! Chapeapekarakinakaraapechape! Jokyo! Tobi! Jokyo! Tora! Tora! Tora! Torahi jinzō sen'i ama shindō kasen! (Tobi! Jokyo!)",
+      "text": "ウィスペケスィ！チャペチャペチャペ！チャペアペカラキナカラアペチャペ！除去！飛！除去！虎！虎！虎！虎火人造繊維海女振動化繊！",
+      "romaji": "Wisupekesi! Chapechapechape! Chapeapekarakinakaraapechape! Jokyo! Tobi! Jokyo! Tora! Tora! Tora! Torahi jinzō sen'i ama shindō kasen!",
       "bars": [8, 10],
       "positions": ["interlude"],
       "sources": ["C", "AD", "AE"],
-      "note": "アイヌ語MIX 与ジャパニーズMIX 拼成的可変 MIX，8 小节；“虎火人造…化繊”一串用倍速；尺有余时加“飛！除去！”到 9–10 小节",
+      "note": "アイヌ語MIX 与ジャパニーズMIX 拼成的可変 MIX，8 小节；“虎火人造…化繊”一串用倍速；尺有余时可再喊“飛！除去！”，到 9–10 小节",
       "readings": {
-        "kana": ["うぃすぺけすぃ", "ちゃぺちゃぺちゃぺ", "ちゃぺあぺからきなからあぺちゃぺ", "じょきょ", "とび", "じょきょ", "とら", "とら", "とら", "とらひじんぞうせんいあましんどうかせん", "とび", "じょきょ"],
-        "romaji": ["Wisupekesi", "Chapechapechape", "Chapeapekarakinakaraapechape", "Jokyo", "Tobi", "Jokyo", "Tora", "Tora", "Tora", "Torahi jinzō sen'i ama shindō kasen", "Tobi", "Jokyo"]
+        "kana": ["うぃすぺけすぃ", "ちゃぺちゃぺちゃぺ", "ちゃぺあぺからきなからあぺちゃぺ", "じょきょ", "とび", "じょきょ", "とら", "とら", "とら", "とらひじんぞうせんいあましんどうかせん"],
+        "romaji": ["Wisupekesi", "Chapechapechape", "Chapeapekarakinakaraapechape", "Jokyo", "Tobi", "Jokyo", "Tora", "Tora", "Tora", "Torahi jinzō sen'i ama shindō kasen"]
       },
       "readingNote": "开头的“ウィスペ”发音近似“ウィースペ”",
       "retrieved": "2026-12-01"
@@ -585,14 +585,14 @@
       "name": "イタリア語MIX",
       "kind": "mix",
       "text": "アンディアモ！ティーグレ！フオーコ！レプリカンテ！フィーブラ！バロンバーロ！ヴィヴラメント！テクノボラーレ！アスティラッツィオーネ！",
-      "romaji": "Andiamo! Tīgure! Fuōko! Repurikante! Fībura! Baronbāro! Viburamento! Tekunoborāre! Asutirattsiōne!",
+      "romaji": "Andiamo! Tīgure! Fuōko! Repurikante! Fībura! Baronbāro! Vivuramento! Tekunoborāre! Asutirattsiōne!",
       "bars": [6, 10],
       "positions": [],
       "sources": ["C", "AF"],
       "note": "スタンダードMIX 的意大利语版，“アンディアモ！”是发动（有时先喊“ア！ア！”）；多用在较长的尾奏；不参与自动推荐",
       "readings": {
         "kana": ["あんでぃあも", "てぃーぐれ", "ふおーこ", "れぷりかんて", "ふぃーぶら", "ばろんばーろ", "ゔぃゔらめんと", "てくのぼらーれ", "あすてぃらっつぃおーね"],
-        "romaji": ["Andiamo", "Tīgure", "Fuōko", "Repurikante", "Fībura", "Baronbāro", "Viburamento", "Tekunoborāre", "Asutirattsiōne"]
+        "romaji": ["Andiamo", "Tīgure", "Fuōko", "Repurikante", "Fībura", "Baronbāro", "Vivuramento", "Tekunoborāre", "Asutirattsiōne"]
       },
       "retrieved": "2026-12-01"
     },

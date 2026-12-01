@@ -150,7 +150,8 @@ test('entries added on 2026-11-30 are only later choices, and a 2-bar interlude 
 });
 
 test('entries added on 2026-12-01 are only later choices, and the ones with no places are never offered', () => {
-  // The second batch sits at the end of RUNS too: every gap's first choice is what it was.
+  // The second batch sits at the end of RUNS too: every gap's first choice is what it was (they may
+  // still rank second to fifth by fit).
   assert.deepEqual(ids(suggest.candidates(4, 'intro', true, library)[0]), ['standard']);
   assert.deepEqual(ids(suggest.candidates(4, 'interlude', true, library)[0]), ['ainu']);
   assert.deepEqual(ids(suggest.candidates(4, 'chorusLead', true, library)[0]), ['standard']);
@@ -162,6 +163,8 @@ test('entries added on 2026-12-01 are only later choices, and the ones with no p
   // The 8-bar 可変 MIXes are later choices for an 8-bar interlude, after 朧月MIX.
   assert.deepEqual(ids(suggest.candidates(8, 'interlude', true, library)[0]), ['oborozuki']);
   assert.ok(suggest.candidates(8, 'interlude', true, library).some(run => ids(run).join() === 'ainu-japanese-kahen'));
+  // Without members (no name-slot chants), ジャパ3倍可変 makes the list too.
+  assert.ok(suggest.candidates(8, 'interlude', false, library).some(run => ids(run).join() === 'japa-sanbai-kahen'));
   // The German and Italian MIX have no places: with 尾奏 they would come first in a 9–10 or 21+ bar
   // outro (their upper bar count is longer), so they wait for a decision.
   assert.deepEqual(ids(suggest.candidates(10, 'outro', true, library)[0]), ['chaos']);

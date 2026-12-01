@@ -1829,7 +1829,10 @@ function syncFocus(pos, { force = false, reposition = true } = {}) {
   list.classList.remove('browsing');
   const box = lyricsBox();
   if (!box) return;
-  const target = node ? V.anchorScroll(node.offsetTop, box.clientHeight) : 0;
+  // A hidden row has no place of its own (its offsetTop reads 0, which sent the list to its top
+  // at every interlude that holds a cheer while watching): the list is placed by the row before it.
+  const placed = V.anchorRow(focus, i => { const row = list.children[i]; return !!row && row.offsetParent !== null; });
+  const target = placed >= 0 ? V.anchorScroll(list.children[placed].offsetTop, box.clientHeight) : 0;
   // A rebuild or a long jump re-anchors at once; a line change while playing moves on the spring.
   const animated = !force && !reducedMotion() && !transport.paused && Math.abs(target - box.scrollTop) < box.clientHeight * 2;
   moveList(box, target, focus, animated);

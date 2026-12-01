@@ -66,6 +66,15 @@ test('the focus line sits at 30% of the list; a manual scroll holds for 4 s', ()
   assert.equal(V.resumesFollowing(10, 14.1), true);
 });
 
+test('a row that is not drawn is placed by the drawn row before it', () => {
+  // Watching hides the rows of stretches nobody sings: rows 0 and 3 here.
+  const shown = i => ![0, 3].includes(i);
+  assert.equal(V.anchorRow(2, shown), 2);
+  assert.equal(V.anchorRow(3, shown), 2);
+  assert.equal(V.anchorRow(0, shown), -1);
+  assert.equal(V.anchorRow(-1, shown), -1);
+});
+
 test('the spring is critically damped: it rises without overshoot and settles in about 0.6 s', () => {
   const { easing, duration } = V.springEasing();
   assert.match(easing, /^linear\(0, [0-9., ]+, 1\)$/);

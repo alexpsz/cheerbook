@@ -70,6 +70,8 @@ const state = {
   worker: null,
   dirty: false,
   storageWarned: false,
+  // Whether the last write of the draft to this browser went through; null before the first.
+  draftKept: null,
   calibrating: false,
   lyricsLookup: null,
   // The length that came with lyrics picked from an online search, until those lyrics are applied.
@@ -173,6 +175,7 @@ const saveDraft = debounce(() => {
   // Remembering the video is a convenience; whatever is wrong with its store, the draft is still saved.
   try { rememberVideo(); } catch { /* the draft matters more */ }
   const ok = storage.set(DRAFT_KEY, draftRecord());
+  state.draftKept = !!ok;
   if (!ok && !state.storageWarned) {
     state.storageWarned = true;
     status('草稿没能保存在这个浏览器里（存储已满或被禁用）。请记得“保存到本机”。', true);
@@ -3731,8 +3734,9 @@ function wire() {
   });
   window.addEventListener('beforeunload', event => {
     if (saveDraft.pending()) saveDraft.flush();
-    // The draft (with any typed tempo) stays in this browser; leaving asks only about edits not yet saved to a file.
-    if (state.ed && state.dirty) { event.preventDefault(); event.returnValue = ''; }
+    // The draft (with any typed tempo) stays in this browser and comes back next time: leaving asks only
+    // when that copy could not be written. Replacing the draft with another cheer still asks on its own.
+    if (state.ed && E.asksBeforeLeaving({ dirty: state.dirty, draftKept: state.draftKept })) { event.preventDefault(); event.returnValue = ''; }
   });
 }
 

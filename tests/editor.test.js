@@ -1043,3 +1043,12 @@ test('penlight colours can be typed as a code', () => {
   assert.equal(normalizedColor('fff'), '#FFFFFF');
   for (const bad of ['', '#', '#12345', '#1234567', 'red', 'rgb(1,2,3)', '#GGGGGG', '＃E4007F', null]) assert.equal(normalizedColor(bad), null, String(bad));
 });
+
+test('leaving asks only when unsaved work could not be kept in this browser', () => {
+  const { asksBeforeLeaving } = editorModule;
+  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: true }), false);
+  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: false }), true);
+  assert.equal(asksBeforeLeaving({ dirty: false, draftKept: false }), false);
+  // Nothing written yet (a change still waiting to be flushed is written before this is asked).
+  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: null }), false);
+});

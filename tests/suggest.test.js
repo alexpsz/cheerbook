@@ -133,10 +133,11 @@ test('entries added on 2026-11-30 are only later choices, and a 2-bar interlude 
   assert.ok(suggest.candidates(8, 'interlude', true, library).some(run => ids(run).join() === 'cheruga'));
   // 銀河口上 has no places, so a 12-bar gap still gets スタンダードMIX + ジャパニーズMIX first.
   assert.deepEqual(ids(suggest.candidates(12, 'interlude', true, library)[0]), ['standard', 'japanese']);
-  // A 2-bar gap had nothing before; now it is offered the double-time ジャパニーズMIX — as the
-  // place it suits in an interlude, and as the only run that fits elsewhere.
+  // A 2-bar gap had nothing before; now it is offered the double-time ジャパニーズMIX first — as the
+  // place it suits in an interlude, and as the first run that fits elsewhere. The double-time
+  // スタンダードMIX (2026-12-01) comes after it.
   for (const kind of ['interlude', 'intro', 'chorusLead', 'outro']) {
-    for (const bars of [2, 3]) assert.deepEqual(suggest.candidates(bars, kind, true, library).map(ids), [['japanese-double']], `${kind} ${bars}`);
+    for (const bars of [2, 3]) assert.deepEqual(suggest.candidates(bars, kind, true, library).map(ids), [['japanese-double'], ['standard-double']], `${kind} ${bars}`);
   }
   assert.deepEqual(suggest.candidates(1, 'interlude', true, library), []);
   // The traditional opening, the filler, 銀河口上 and the calls are never offered on their own.
@@ -146,6 +147,31 @@ test('entries added on 2026-11-30 are only later choices, and a 2-bar interlude 
     'uryaoi', 'yettaiga', 'fuwafuwa', 'chozetsu-kawaii', 'oremo', 'haiseno-oi'];
   assert.deepEqual(suggest.libraryEntries(library).map(mix => mix.id).filter(id => added.includes(id)).sort(), [...added].sort());   // All of them load.
   for (const id of ['standard-yossha', 'faibo-waipa', 'oing', 'name-call', 'ginga', 'uryaoi', 'yettaiga', 'fuwafuwa', 'chozetsu-kawaii', 'oremo', 'haiseno-oi']) assert.ok(!offered.has(id), id);
+});
+
+test('entries added on 2026-12-01 are only later choices, and the ones with no places are never offered', () => {
+  // The second batch sits at the end of RUNS too: every gap's first choice is what it was.
+  assert.deepEqual(ids(suggest.candidates(4, 'intro', true, library)[0]), ['standard']);
+  assert.deepEqual(ids(suggest.candidates(4, 'interlude', true, library)[0]), ['ainu']);
+  assert.deepEqual(ids(suggest.candidates(4, 'chorusLead', true, library)[0]), ['standard']);
+  assert.deepEqual(ids(suggest.candidates(8, 'intro', true, library)[0]), ['standard', 'japanese']);
+  assert.deepEqual(ids(suggest.candidates(2, 'interlude', true, library)[0]), ['japanese-double']);
+  // タイガーファイヤー発動 and 虎火発動 are later choices where スタンダードMIX and ジャパニーズMIX go.
+  assert.ok(suggest.candidates(4, 'intro', true, library).some(run => ids(run).join() === 'tigerfire'));
+  assert.ok(suggest.candidates(6, 'interlude', true, library).some(run => ids(run).join() === 'torahi'));
+  // The 8-bar 可変 MIXes are later choices for an 8-bar interlude, after 朧月MIX.
+  assert.deepEqual(ids(suggest.candidates(8, 'interlude', true, library)[0]), ['oborozuki']);
+  assert.ok(suggest.candidates(8, 'interlude', true, library).some(run => ids(run).join() === 'ainu-japanese-kahen'));
+  // The German and Italian MIX have no places: with 尾奏 they would come first in a 9–10 or 21+ bar
+  // outro (their upper bar count is longer), so they wait for a decision.
+  assert.deepEqual(ids(suggest.candidates(10, 'outro', true, library)[0]), ['chaos']);
+  assert.deepEqual(ids(suggest.candidates(24, 'outro', true, library)[0]), ['ainu-wisupe']);
+  const added = ['tigerfire', 'torahi', 'standard-double', 'haiseno-hai', 'jaja-hatsudo', 'kurofuku', 'german', 'italian',
+    'ainu-japanese-kahen', 'japa-sanbai-kahen'];
+  assert.deepEqual(suggest.libraryEntries(library).map(mix => mix.id).filter(id => added.includes(id)).sort(), [...added].sort());   // All of them load.
+  const offered = new Set(['intro', 'interlude', 'chorusLead', 'outro'].flatMap(kind =>
+    [1, 2, 4, 6, 8, 9, 10, 12, 16, 24].flatMap(bars => suggest.candidates(bars, kind, true, library).flatMap(ids))));
+  for (const id of ['haiseno-hai', 'jaja-hatsudo', 'kurofuku', 'german', 'italian']) assert.ok(!offered.has(id), id);
 });
 
 test('suggestions skip filled gaps and know when they cannot count bars', () => {

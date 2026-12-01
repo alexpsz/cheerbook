@@ -33,7 +33,15 @@
     "Y": "https://omoiyally.com/song/call/2",
     "Z": "https://koizumiglasses.hatenablog.com/entry/2022/10/06/001040",
     "AA": "https://oshilivenavi.com/glossary/ietora/",
-    "AB": "https://omoiyally.com/song/call/18"
+    "AB": "https://omoiyally.com/song/call/18",
+    "AC": "https://xn--nzwp98desh.com/post/2023/05/17/9911/",
+    "AD": "https://xn--nzwp98desh.com/post/2018/08/23/1316/",
+    "AE": "https://note.com/0nlybeat/n/n5d1c5a4764b7",
+    "AF": "https://note.com/0nlybeat/n/nb6f6221c7ef7",
+    "AG": "https://mixandcall.pages.dev/mixes/%E5%BE%B7%E8%AF%ADmix-%E3%83%89%E3%82%A4%E3%83%84%E8%AA%9Emix/",
+    "AH": "https://shikaku-kenkyujyo.com/maneki-kecak/mix/",
+    "AI": "https://choconono.com/call-practice-japa-sanbai-kahen/",
+    "AJ": "https://note.com/emma_mix/n/nad05dbdd10c7"
   },
   "entries": [
     {
@@ -442,6 +450,168 @@
         "romaji": ["Iettaigā"]
       },
       "retrieved": "2026-11-30"
+    },
+    {
+      "id": "haiseno-hai",
+      "name": "はいせーの（はーいはい）",
+      "kind": "call",
+      "text": "はいせーの！はーい！はい！はい！はい！はい！はい！",
+      "romaji": "Hai sēno! Hāi! Hai! Hai! Hai! Hai! Hai!",
+      "bars": [2, 2],
+      "positions": ["verse"],
+      "sources": ["M", "A"],
+      "note": "多在副歌：喊“はいせーの！”后接“はーい！”和 5 声“はい！”；常接在“おー！ふっふー！ふわふわ！”之后；小节为估计",
+      "readings": {
+        "kana": ["はいせーの", "はーい", "はい", "はい", "はい", "はい", "はい"],
+        "romaji": ["Hai sēno", "Hāi", "Hai", "Hai", "Hai", "Hai", "Hai"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "jaja-hatsudo",
+      "name": "ジャージャー発動",
+      "kind": "call",
+      "text": "あー！（👏👏）ジャージャー！",
+      "romaji": "Ā! (👏👏) Jājā!",
+      "bars": [2, 2],
+      "positions": [],
+      "sources": ["M", "D", "G"],
+      "note": "代替“しゃー！いくぞー！”发动 MIX，喊完接 MIX 本体；“あー！”后拍手 2 下；发动一般占 MIX 前的 2 小节；不参与自动推荐",
+      "readings": {
+        "kana": ["あー", "じゃーじゃー"],
+        "romaji": ["Ā", "Jājā"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "kurofuku",
+      "name": "黒服MIX",
+      "kind": "mix",
+      "text": "ジャージャー！ファイボ！ワイパー！ジャンパー！ピンガー！ダンスファーマー！",
+      "romaji": "Jājā! Faibo! Waipā! Janpā! Pingā! Dansu fāmā!",
+      "bars": [4, 4],
+      "positions": [],
+      "sources": ["P", "AC"],
+      "note": "以“ジャージャー！ファイボ！”起头的 MIX 变化形，名字来自 MIX 的创始人之一；有的写法在“ピンガー”前多一个“フィンガー”；小节为估计；不参与自动推荐",
+      "readings": {
+        "kana": ["じゃーじゃー", "ふぁいぼ", "わいぱー", "じゃんぱー", "ぴんがー", "だんすふぁーまー"],
+        "romaji": ["Jājā", "Faibo", "Waipā", "Janpā", "Pingā", "Dansu fāmā"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "standard-double",
+      "name": "スタンダードMIX（倍速）",
+      "kind": "mix",
+      "text": "タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！",
+      "romaji": "Taigā! Faiyā! Saibā! Faibā! Daibā! Baibā! Jājā!",
+      "bars": [2, 2],
+      "positions": ["interlude"],
+      "sources": ["M", "X", "A", "D"],
+      "note": "只有 2 小节的短间奏里不隔拍、7 个词连着喊的倍速版；来源多写成一串不断开",
+      "readings": {
+        "kana": ["たいがー", "ふぁいやー", "さいばー", "ふぁいばー", "だいばー", "ばいばー", "じゃーじゃー"],
+        "romaji": ["Taigā", "Faiyā", "Saibā", "Faibā", "Daibā", "Baibā", "Jājā"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "tigerfire",
+      "name": "タイガーファイヤー発動",
+      "kind": "mix",
+      "text": "タイガーファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！ファイボー！ワイパー！",
+      "romaji": "Taigā faiyā! Saibā! Faibā! Daibā! Baibā! Jājā! Faibō! Waipā!",
+      "bars": [4, 6],
+      "positions": ["intro", "chorusLead", "interlude"],
+      "sources": ["A", "D", "M"],
+      "note": "スタンダードMIX 的派生：不喊“しゃー！いくぞー！”，以“タイガーファイヤー！”发动，接着喊到“ファイボー！ワイパー！”；发动前常先喊“あー！”",
+      "readings": {
+        "kana": ["たいがーふぁいやー", "さいばー", "ふぁいばー", "だいばー", "ばいばー", "じゃーじゃー", "ふぁいぼー", "わいぱー"],
+        "romaji": ["Taigā faiyā", "Saibā", "Faibā", "Daibā", "Baibā", "Jājā", "Faibō", "Waipā"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "torahi",
+      "name": "虎火発動",
+      "kind": "mix",
+      "text": "虎火！人造！繊維！海女！振動！化繊！飛！除去！",
+      "romaji": "Torahi! Jinzō! Sen'i! Ama! Shindō! Kasen! Tobi! Jokyo!",
+      "bars": [4, 6],
+      "positions": ["afterMix", "interlude"],
+      "sources": ["A", "D", "K", "M"],
+      "note": "ジャパニーズMIX 的派生：以“虎火！”发动后接“人造！繊維！…”；发动前常把“虎！”越喊越大声连喊几次；有的现场后面再接“跳！海鵜！舞！農場！”",
+      "readings": {
+        "kana": ["とらひ", "じんぞう", "せんい", "あま", "しんどう", "かせん", "とび", "じょきょ"],
+        "romaji": ["Torahi", "Jinzō", "Sen'i", "Ama", "Shindō", "Kasen", "Tobi", "Jokyo"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "ainu-japanese-kahen",
+      "name": "アイヌ日可変",
+      "kind": "mix",
+      "text": "ウィスペケスィ！チャペチャペチャペ！チャペアペカラキナカラアペチャペ！除去！飛！除去！虎！虎！虎！虎火人造繊維海女振動化繊！（飛！除去！）",
+      "romaji": "Wisupekesi! Chapechapechape! Chapeapekarakinakaraapechape! Jokyo! Tobi! Jokyo! Tora! Tora! Tora! Torahi jinzō sen'i ama shindō kasen! (Tobi! Jokyo!)",
+      "bars": [8, 10],
+      "positions": ["interlude"],
+      "sources": ["C", "AD", "AE"],
+      "note": "アイヌ語MIX 与ジャパニーズMIX 拼成的可変 MIX，8 小节；“虎火人造…化繊”一串用倍速；尺有余时加“飛！除去！”到 9–10 小节",
+      "readings": {
+        "kana": ["うぃすぺけすぃ", "ちゃぺちゃぺちゃぺ", "ちゃぺあぺからきなからあぺちゃぺ", "じょきょ", "とび", "じょきょ", "とら", "とら", "とら", "とらひじんぞうせんいあましんどうかせん", "とび", "じょきょ"],
+        "romaji": ["Wisupekesi", "Chapechapechape", "Chapeapekarakinakaraapechape", "Jokyo", "Tobi", "Jokyo", "Tora", "Tora", "Tora", "Torahi jinzō sen'i ama shindō kasen", "Tobi", "Jokyo"]
+      },
+      "readingNote": "开头的“ウィスペ”发音近似“ウィースペ”",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "german",
+      "name": "ドイツ語MIX",
+      "kind": "mix",
+      "text": "ゲーエンヴィアー！ティーガァ！フォイエル！クゥンスト！フィーバー！タゥツァー！シュビングング！ヒェーミーファーザー！フィリーゲン！カールハインツシュナイダー！",
+      "romaji": "Gēen viā! Tīgā! Foieru! Kunsuto! Fībā! Tautsā! Shubingungu! Hyēmīfāzā! Firīgen! Kāruhaintsu Shunaidā!",
+      "bars": [8, 10],
+      "positions": [],
+      "sources": ["J", "AF", "AG", "AH", "D"],
+      "note": "スタンダードMIX 的德语版，“ゲーエンヴィアー！”是发动；多用在尾奏。写法有出入：有的写“クゥンス”“シュピングング”“フェーミーファーザー”，最后两词有时省略；不参与自动推荐",
+      "readings": {
+        "kana": ["げーえんゔぃあー", "てぃーがぁ", "ふぉいえる", "くぅんすと", "ふぃーばー", "たぅつぁー", "しゅびんぐんぐ", "ひぇーみーふぁーざー", "ふぃりーげん", "かーるはいんつしゅないだー"],
+        "romaji": ["Gēen viā", "Tīgā", "Foieru", "Kunsuto", "Fībā", "Tautsā", "Shubingungu", "Hyēmīfāzā", "Firīgen", "Kāruhaintsu Shunaidā"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "italian",
+      "name": "イタリア語MIX",
+      "kind": "mix",
+      "text": "アンディアモ！ティーグレ！フオーコ！レプリカンテ！フィーブラ！バロンバーロ！ヴィヴラメント！テクノボラーレ！アスティラッツィオーネ！",
+      "romaji": "Andiamo! Tīgure! Fuōko! Repurikante! Fībura! Baronbāro! Viburamento! Tekunoborāre! Asutirattsiōne!",
+      "bars": [6, 10],
+      "positions": [],
+      "sources": ["C", "AF"],
+      "note": "スタンダードMIX 的意大利语版，“アンディアモ！”是发动（有时先喊“ア！ア！”）；多用在较长的尾奏；不参与自动推荐",
+      "readings": {
+        "kana": ["あんでぃあも", "てぃーぐれ", "ふおーこ", "れぷりかんて", "ふぃーぶら", "ばろんばーろ", "ゔぃゔらめんと", "てくのぼらーれ", "あすてぃらっつぃおーね"],
+        "romaji": ["Andiamo", "Tīgure", "Fuōko", "Repurikante", "Fībura", "Baronbāro", "Viburamento", "Tekunoborāre", "Asutirattsiōne"]
+      },
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "japa-sanbai-kahen",
+      "name": "ジャパ3倍可変",
+      "kind": "mix",
+      "text": "海女虎人造！海女虎化繊！除去虎人造！海女繊維虎！海女繊維除去飛！振動繊維化繊飛！除去虎振動！海女虎火！",
+      "romaji": "Amatora jinzō! Amatora kasen! Jokyotora jinzō! Amasen tora! Amasen jokyo tobi! Shinsen kase tobi! Jokyotora shindō! Amatorahi!",
+      "bars": [8, 8],
+      "positions": ["interlude"],
+      "sources": ["AI", "AJ"],
+      "note": "把ジャパニーズMIX 的词重新组合、压得很紧的可変 MIX，一句一小节共 8 小节；也写作“ジャパ三倍可変”",
+      "readings": {
+        "kana": ["あまとらじんぞう", "あまとらかせん", "じょきょとらじんぞう", "あませんとら", "あませんじょきょとび", "しんせんかせとび", "じょきょとらしんどう", "あまとらひ"],
+        "romaji": ["Amatora jinzō", "Amatora kasen", "Jokyotora jinzō", "Amasen tora", "Amasen jokyo tobi", "Shinsen kase tobi", "Jokyotora shindō", "Amatorahi"]
+      },
+      "readingNote": "按来源的读法：海女繊維读“あません”，振動繊維化繊飛读“しんせんかせとび”",
+      "retrieved": "2026-12-01"
     }
   ]
 }

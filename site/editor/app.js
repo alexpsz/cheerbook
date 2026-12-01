@@ -2533,7 +2533,7 @@ function applyLyrics(text, { restoring = false } = {}) {
   const count = state.lyrics ? state.lyrics.lines.length : 0;
   // Without audio or a video, say that the play button now runs the lyrics on the page's own clock.
   const silentNote = lyricLines().length && transport.kind === 'silent' && transport.ready && !manual() ? '点“播放”，歌词和应援就跟着页面计时走（没有声音）。' : '';
-  status(count ? (lyricLines().length ? `已加载 ${count} 行歌词。${lengthNote}${silentNote}` : `已加载 ${count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。`) : '已清除歌词。', true);
+  status(count ? (lyricLines().length ? `已加载 ${count} 行歌词。${lengthNote}${silentNote}` : `已加载 ${count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。`) : '已清除歌词。', true, { brief: !count || (lyricLines().length > 0 && !lengthNote && !silentNote) });
 }
 
 /** The records an online search found when the song's length is not known yet; picking one fills the box. */
@@ -2554,6 +2554,35 @@ function renderCandidates(list) {
         ? `已填入带时间的歌词（${length}），确认后点“使用这些歌词”。`
         : `已填入纯文本歌词（不含时间，${length}），不能用来按句对时间；确认后点“使用这些歌词”。`;
     } }, parts.join(' · '))));
+  }
+}
+
+// Use the same cancellation slot as online lookup so the latest selection wins.
+async function importLyricsFile(input, karaoke) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  state.lyricsLookup?.abort();
+  const request = new AbortController();
+  state.lyricsLookup = request;
+  const field = $('lyrics-text'), before = field.value;
+  const current = () => !request.signal.aborted && field.value === before && $('lyrics-dialog').open;
+  renderCandidates(null);
+  try {
+    if (karaoke && file.size > lib.karaoke.MAX_ASS_BYTES) throw new Error('请选择不超过 2 MB 的字幕文件。');
+    const text = karaoke ? lib.karaoke.decodeASS(new Uint8Array(await file.arrayBuffer())) : await file.text();
+    if (!current()) return;
+    const result = karaoke ? lib.karaoke.convertASS(text, before) : null;
+    field.value = result ? result.text : text;
+    state.lyricsDuration = null;
+    const shift = result?.offset;
+    const alignment = shift ? `，已按当前歌词${shift < 0 ? '提前' : '推后'} ${Math.abs(shift).toFixed(2)} 秒` : '，使用字幕原时间';
+    $('lyrics-result').textContent = result ? `已读取 ${result.lines} 行逐字歌词${alignment}。` : '';
+  } catch (error) {
+    if (current()) $('lyrics-result').textContent = error instanceof TypeError
+      ? '无法读取字幕编码，请将文件另存为 UTF-8 后重试。' : (error.message || '文件读取失败。');
+  } finally {
+    if (state.lyricsLookup === request) state.lyricsLookup = null;
   }
 }
 
@@ -2757,7 +2786,7 @@ function saveLocal() {
   download(fileName(chart().song), saved.text);
   markExported();
   if (saved.errors.length) { status(`已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：${saved.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return; }
-  status('本地已保存', true);
+  status('本地已保存', true, { brief: true });
 }
 
 // CheerEditor replaces its immutable chart on edits. A completed copy is usable only while
@@ -3448,7 +3477,9 @@ function wire() {
   // Lyrics.
   $('open-lyrics').addEventListener('click', openLyrics);
   $('lyrics-file-button').addEventListener('click', () => $('lyrics-file').click());
-  $('lyrics-file').addEventListener('change', async e => { const file = e.target.files[0]; if (file) $('lyrics-text').value = await file.text(); e.target.value = ''; });
+  $('lyrics-file').addEventListener('change', e => importLyricsFile(e.target, false));
+  $('karaoke-file-button').addEventListener('click', () => $('karaoke-file').click());
+  $('karaoke-file').addEventListener('change', e => importLyricsFile(e.target, true));
   $('lyrics-online').addEventListener('click', lookupLyrics);
   $('lyrics-dialog').addEventListener('close', () => {
     if (state.lyricsLookup) state.lyricsLookup.abort();

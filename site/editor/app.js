@@ -90,6 +90,7 @@ const state = {
   videoOffer: null,
   // The videos the cheer file carries are offered (listed, never loaded by themselves).
   fileOffer: false,
+  offersCollapsed: false,
   // Whether this cheer has been edited against a video that the page follows (YouTube).
   watched: false,
   // 逐词跟拍 in progress: `{ index, words, presses, grid, spans, expectedStart }` (playback times), or null.
@@ -355,6 +356,7 @@ function videoHistory() {
 
 /** After a cheer is opened: the video used with it last time is offered, never loaded by itself. */
 function offerVideo() {
+  state.offersCollapsed = false;
   const key = chartKey();
   const saved = key ? videoHistory()[key] || null : null;
   // What was stored is checked again as if it had just been pasted.
@@ -373,7 +375,9 @@ function offerVideo() {
 }
 
 function renderVideoOffer() {
-  const offer = state.videoOffer;
+  const collapsed = state.offersCollapsed;
+  const offer = !state.video && !collapsed && state.videoOffer;
+  $('video-offer-shortcut').hidden = !!state.video || !collapsed || !(state.videoOffer || (state.fileOffer && fileVideos().length));
   $('video-offer').hidden = !offer;
   if (offer) $('video-offer-text').textContent = `上次用的是一个 ${platformName(offer.link)} 视频。为保护隐私，没有自动加载；点“加载视频”后会连接 ${platformName(offer.link)}。`;
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
@@ -383,7 +387,7 @@ function renderVideoOffer() {
 
 /** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
 function renderFileOffer() {
-  const files = state.fileOffer && !state.video ? fileVideos() : [];
+  const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
   $('file-videos').hidden = !files.length;
   if (!files.length) return;
   $('file-videos-terms').hidden = !files.some(entry => entry.platform === 'youtube');
@@ -394,6 +398,13 @@ function renderFileOffer() {
       h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer' }, `去 ${platformName(link)} 打开`),
       h('button', { type: 'button', onclick: () => loadFileVideo(entry) }, '加载视频'));
   }));
+}
+
+function collapseVideoOffers(collapsed) {
+  state.offersCollapsed = collapsed;
+  renderVideoOffer();
+  const target = collapsed ? $('video-show-options') : state.videoOffer ? $('video-offer-load') : $('file-videos-list').querySelector('button');
+  target?.focus();
 }
 
 function openVideoDialog() {
@@ -567,15 +578,23 @@ function startExternal() {
   closeVideo({ quiet: true });
   if (hasAudio()) dropAudio({ quiet: true });
   state.video = { mode: 'external', link: null, phase: 'standby', nudge: 0 };
+  renderVideoOffer();
   restAtStart();
   syncSource();
   renderVideo();
   status(transport.ready ? '在别处播放这首歌，歌一响就点底部播放键。' : '先在上方填写歌曲时长，才能对时。', true);
 }
 
+function currentVideoOffer(video) {
+  if (!video.link) return null;
+  const timing = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked } : video.again;
+  return { ...timing, link: video.link, start: video.start, songStart: video.songStart };
+}
+
 function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   const video = state.video;
   if (!video) return;
+  const offer = quiet ? null : currentVideoOffer(video);
   if (!keepWordTap) cancelWordTap(null);
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
@@ -586,7 +605,14 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   syncSource();
   renderVideo();
   frame(true);
-  if (!quiet) status('已关闭。现在是无声计时：页面自己计时，没有声音。', true, { brief: true });
+  if (!quiet) {
+    state.videoOffer = offer;
+    state.fileOffer = (!offer || video.mode === 'failed') && fileVideos().length > 0;
+    state.offersCollapsed = false;
+    renderVideoOffer();
+    status(offer ? '已关闭视频，当前使用无声计时。' : '已结束手动对时。', true, { brief: true });
+    ($('video-offer').hidden ? $('more-button') : $('video-offer-load')).focus();
+  }
 }
 
 function manualStart() {
@@ -725,8 +751,7 @@ function renderVideo() {
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
-  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : '关闭';
-  $('video-close').setAttribute('aria-label', video.mode === 'external' ? '结束手动对时' : '关闭视频');
+  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : video.mode === 'failed' ? '返回视频选择' : '关闭视频';
   $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
     : video.loading ? '正在连接 YouTube…'
       : youtube ? 'YouTube 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。'
@@ -984,13 +1009,13 @@ function sizeVideo() {
   // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
   if (hasPlayer && width > 0 && width < px(frame, 'minWidth')) {
     const video = state.video;
-    const offer = { ...video.again, link: video.link, start: video.start, songStart: video.songStart };
-    if (transport.kind === 'video') Object.assign(offer, { offset: transport.videoOffset, marked: video.marked });
+    const offer = currentVideoOffer(video);
     const tapping = !!state.wordTap;
     const wasPlaying = !transport.paused;
     if (wasPlaying) transport.pause();
     closeVideo({ quiet: true, keepWordTap: tapping });
     state.videoOffer = offer;
+    state.offersCollapsed = false;
     renderVideoOffer();
     if (tapping && wasPlaying) transport.play().catch(() => status('跟拍记录已保留，点播放可继续无声计时。', true));
     status(tapping ? '窗口太窄，视频已收起。跟拍记录已保留，可用无声计时继续。'
@@ -3306,10 +3331,11 @@ function wire() {
   $('video-load').addEventListener('click', loadFromDialog);
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
   $('video-offer-load').addEventListener('click', () => { const offer = state.videoOffer; if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart }); });
-  $('video-offer-skip').addEventListener('click', () => { state.videoOffer = null; renderVideoOffer(); });
+  $('video-offer-skip').addEventListener('click', () => collapseVideoOffers(true));
+  $('video-show-options').addEventListener('click', () => collapseVideoOffers(false));
   // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
   $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
-  $('file-videos-skip').addEventListener('click', () => { state.fileOffer = false; renderVideoOffer(); });
+  $('file-videos-skip').addEventListener('click', () => collapseVideoOffers(true));
   $('video-write').addEventListener('click', writeVideo);
   $('share-video-attach').addEventListener('click', () => {
     writeVideo();

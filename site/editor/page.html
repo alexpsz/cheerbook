@@ -85,6 +85,8 @@
   <button type="button" id="file-videos-skip">暂不加载</button>
 </section>
 
+<div id="video-offer-shortcut" hidden><button type="button" id="video-show-options">查看可用视频</button></div>
+
 <div class="ed-work" id="workarea">
   <div class="ed-left" id="left-column">
     <section class="ed-video" id="video-panel" aria-labelledby="video-title" hidden>
@@ -139,7 +141,8 @@
             <div class="menu-group" role="group" aria-label="视频">
               <button type="button" id="video-restart" hidden title="Bilibili 的播放器不能从这里拖动：从视频里的另一个时间点重新加载">改起点…</button>
               <a id="video-open" target="_blank" rel="noopener" aria-label="在原网站打开视频" hidden>原站打开</a>
-              <button type="button" id="video-close">关闭</button>
+              <button type="button" id="video-close">关闭视频</button>
+              <button type="button" id="video-menu-dismiss" popovertarget="video-more" popovertargetaction="hide">收起菜单</button>
             </div>
             <div class="menu-group video-help-body" id="video-help" role="group" aria-label="说明">
               <p class="menu-note" data-for="youtube">应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。</p>

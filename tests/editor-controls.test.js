@@ -390,6 +390,29 @@ test('a legacy video height survives a refresh in a shorter window', () => {
   assert.equal(fresh.get('vsplitter').getAttribute('aria-valuenow'), '250');
 });
 
+test('a closed video retains the same link and alignment, including after dismissing the offer', () => {
+  const { get, run, video, transport } = editor();
+  video('youtube');
+  run(`state.ed = { chart: { song: { duration: 120 } } };
+    state.video.marked = true;
+    clear = () => {}; renderVideo = frame = syncSource = status = () => {};`);
+  transport.kind = 'video';
+  transport.useSilent = () => { transport.kind = 'silent'; };
+  run('closeVideo({ keepWordTap: true })');
+  assert.equal(run('state.video'), null);
+  assert.equal(run('state.videoOffer.link.platform'), 'youtube');
+  assert.equal(run('state.videoOffer.offset'), 2);
+  assert.equal(run('state.videoOffer.marked'), true);
+  assert.equal(get('video-offer').hidden, false);
+  run('collapseVideoOffers(true)');
+  assert.equal(get('video-offer-shortcut').hidden, false);
+  assert.equal(get('video-offer').hidden, true);
+  run('collapseVideoOffers(false)');
+  assert.equal(get('video-offer').hidden, false);
+  assert.equal(get('video-offer-shortcut').hidden, true);
+  assert.equal(transport.kind, 'silent');
+});
+
 test('closing an undersized player keeps word taps and resumes the running silent clock', () => {
   for (const playing of [true, false]) {
     const { run, video, root, transport } = editor();

@@ -2947,54 +2947,55 @@ async function importLyricsFile(input, karaoke) {
   }
 }
 
+/** Waits `ms`, or less when `signal` fires; never rejects (lib/lyrics.js checks the signal after). */
+function pauseFor(ms, signal) {
+  return new Promise(resolve => {
+    if (signal?.aborted) { resolve(); return; }
+    const stop = () => { clearTimeout(timer); resolve(); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
+    signal?.addEventListener('abort', stop, { once: true });
+  });
+}
+
 async function lookupLyrics() {
   const song = chart().song;
   if (!song.title || !song.artist) { $('lyrics-result').textContent = '请先在页面上方填写歌名和艺人。'; return; }
-  // As Liveglow does: no album in the exact lookup (catalogues name albums differently), then a
-  // search by title with the same matching rule as cheer files (spec §8).
+  // As Liveglow does: no album in the exact lookup (catalogues name albums differently). Then
+  // searches with the same matching rule as cheer files (spec §8), widened to other spellings of
+  // the title and artist (lib/lyrics.js lookupLRCLIB), a few requests one after another.
   const query = { title: song.title, artist: song.artist, duration: duration() || song.duration };
   $('lyrics-result').textContent = '正在查找…';
   if (state.lyricsLookup) state.lyricsLookup.abort();
   const lookup = new AbortController();
   state.lyricsLookup = lookup;
   const before = $('lyrics-text').value;
-  const options = { referrerPolicy: 'no-referrer', signal: lookup.signal, credentials: 'omit' };
+  const options = { referrerPolicy: 'no-referrer', credentials: 'omit' };
   renderCandidates(null);
+  const exits = '可以粘贴，或导入 LRC / 卡拉 OK 字幕。';
   try {
-    // Without a length there is nothing to match a recording by, so the maker picks from what the
-    // search finds; the pick brings its length along.
-    if (!(query.duration > 0)) {
-      const searchURL = L.lrclibSearchURL({ title: song.title, artist: song.artist });
-      const search = searchURL ? await fetch(searchURL, options) : null;
-      const list = search && search.ok ? L.lrclibCandidates(await search.json()) : [];
-      if (lookup.signal.aborted) return;
-      renderCandidates(list);
-      $('lyrics-result').textContent = !list.length ? '没有找到这首歌的歌词。可以粘贴或导入 LRC，或手填歌曲时长后用无声计时打点。'
-        : list.some(found => found.synced) ? '' : '没有找到带时间的歌词。可以粘贴或导入 LRC，或手填歌曲时长后用无声计时打点。';
+    const result = await L.lookupLRCLIB(query, { fetch: (url, init) => fetch(url, init), sleep: pauseFor, signal: lookup.signal, options });
+    if (lookup.signal.aborted || result.outcome === 'aborted') return;
+    const say = text => { $('lyrics-result').textContent = text; };
+    if (result.outcome === 'candidates') {
+      renderCandidates(result.candidates);
+      // Without a length the maker picks one and its length comes along; with one, nothing matched for sure.
+      if (!(query.duration > 0)) say(result.candidates.some(found => found.synced) ? '' : `没有找到带时间的歌词。${exits}`);
+      else say('没有完全对上的。上面是同名、时长相近的，核对后选一条。');
       return;
     }
-    let record = null;
-    const exactURL = L.lrclibGetURL(query);
-    if (exactURL) {
-      const exact = await fetch(exactURL, options);
-      if (exact.ok) record = await exact.json();
-    }
-    if (!record || (!record.syncedLyrics && !record.plainLyrics)) {
-      const searchURL = L.lrclibSearchURL({ title: song.title, artist: song.artist });
-      const search = searchURL ? await fetch(searchURL, options) : null;
-      if (search && search.ok) record = L.pickLRCLIB(await search.json(), query);
-    }
-    if (lookup.signal.aborted) return;
-    const found = record ? L.fromLRCLIB(record) : null;
+    if (result.outcome === 'busy') { say(`LRCLIB 这会儿太忙，请稍后再试。${exits}`); return; }
+    if (result.outcome === 'offline') { say(`连不上 LRCLIB，请稍后再试。${exits}`); return; }
+    if (result.outcome === 'instrumental') { say('LRCLIB 标注这首是纯音乐。'); return; }
+    const found = result.outcome === 'found' ? L.fromLRCLIB(result.record) : null;
     if (!found || (!found.synced && !found.plain)) {
-      $('lyrics-result').textContent = found && found.instrumental ? 'LRCLIB 标注这首是纯音乐。' : '没有找到这首歌的歌词，可以粘贴或导入 LRC。';
+      say(!(query.duration > 0) ? `没有找到这首歌的歌词。${exits}或手填歌曲时长后用无声计时打点。` : `没有找到这首歌的歌词。${exits}`);
       return;
     }
-    if ($('lyrics-text').value !== before) { $('lyrics-result').textContent = '查到了歌词，但你已经改过文本框，没有覆盖。'; return; }
+    if ($('lyrics-text').value !== before) { say('查到了歌词，但你已经改过文本框，没有覆盖。'); return; }
     $('lyrics-text').value = found.synced || found.plain;
-    $('lyrics-result').textContent = found.synced ? '找到了带时间的歌词，确认后点“使用这些歌词”。' : '只找到不带时间的歌词：不会显示在时间轴上，也不能用来对时间和推荐。';
+    say(found.synced ? '找到了带时间的歌词，确认后点“使用这些歌词”。' : '只找到不带时间的歌词：不会显示在时间轴上，也不能用来对时间和推荐。');
   } catch {
-    if (!lookup.signal.aborted) $('lyrics-result').textContent = '连不上 LRCLIB，请稍后再试，或粘贴 / 导入 LRC。';
+    if (!lookup.signal.aborted) $('lyrics-result').textContent = `连不上 LRCLIB，请稍后再试。${exits}`;
   } finally {
     if (state.lyricsLookup === lookup) state.lyricsLookup = null;
   }

@@ -3,6 +3,7 @@
 
 <section class="ed-toolbar" aria-label="工具栏">
   <div class="ed-topline">
+    <a id="phone-back" class="phone-back" href="/" aria-label="返回浏览应援"><span aria-hidden="true">‹</span></a>
     <button type="button" id="song-summary" class="song-summary" aria-expanded="false" aria-controls="song-fields" aria-describedby="song-summary-hint"><span id="song-summary-text">未填歌名</span></button>
     <span id="song-summary-hint" class="visually-hidden">点按编辑歌名、艺人和时长</span>
     <p id="status" class="ed-status" role="status" aria-live="polite"></p>
@@ -16,6 +17,7 @@
         <button type="button" id="mode-edit" role="radio" aria-checked="true">编辑</button>
         <button type="button" id="mode-watch" role="radio" aria-checked="false" tabindex="-1">观看</button>
       </div>
+      <button type="button" id="phone-edit" class="phone-edit">制作</button>
       <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span></button>
       <button type="button" id="open-share" class="primary" aria-label="分享 / 投稿" data-edit-only>分享<span> / 投稿…</span></button>
     </div>
@@ -41,6 +43,27 @@
     <div class="menu-group" role="group" aria-label="设置" data-edit-only>
       <button type="button" id="open-more">设置与工具…</button>
     </div>
+    <div class="menu-group phone-menu-timing" id="phone-menu-timing" role="group" aria-label="对时" hidden>
+      <button type="button" id="phone-timing" aria-controls="video-timing">对时</button>
+    </div>
+    <div class="menu-group menu-display" role="group" aria-label="显示">
+      <div class="menu-choice" role="group" aria-labelledby="cue-display-title">
+        <span class="menu-choice-title" id="cue-display-title">观看时</span>
+        <label><input type="checkbox" id="show-band"> 应援栏</label>
+        <label><input type="checkbox" id="show-below"> 歌词下方</label>
+      </div>
+      <div class="menu-choice" role="group" aria-labelledby="mix-display-title">
+        <span class="menu-choice-title" id="mix-display-title">MIX</span>
+        <label><input type="checkbox" id="show-original"> 原文</label>
+        <label><input type="checkbox" id="show-kana"> 平假名</label>
+        <label><input type="checkbox" id="show-romaji"> 罗马音</label>
+      </div>
+    </div>
+    <nav class="menu-group phone-nav" id="phone-nav" aria-label="网站">
+      <a href="/">浏览应援</a>
+      <a href="/mix/">MIX</a>
+      <a href="https://github.com/alexpsz/cheerbook/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">投稿</a>
+    </nav>
     <div class="menu-group menu-links" role="group" aria-label="关于本站">
       <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
       <a href="https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md" target="_blank" rel="noopener">下架请求</a>
@@ -65,7 +88,7 @@
 </section>
 
 <section class="ed-notice card" id="notice" aria-label="没有歌曲声音" hidden>
-  <p>当前没有歌曲声音，点“播放”按时间看应援。想听着看：</p>
+  <p><span class="notice-full">当前没有歌曲声音，点“播放”按时间看应援。想听着看：</span><span class="notice-short">没有声音</span></p>
   <button type="button" id="notice-audio">选择本地音频</button>
   <button type="button" id="notice-video">贴视频链接…</button>
   <button type="button" id="notice-external">外部播放手动对时</button>
@@ -83,6 +106,23 @@
   <p><strong id="file-videos-title">这份应援附带了对好时的视频</strong> <span class="meta">视频由投稿者提供，未经核对。为保护隐私，没有自动加载；点“加载视频”后才会连接视频网站。</span><span id="file-videos-terms" hidden> YouTube 视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>与本站的<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</span></p>
   <ul id="file-videos-list" class="file-videos"></ul>
   <button type="button" id="file-videos-skip">暂不加载</button>
+</section>
+
+<section class="ed-notice card phone-empty" id="phone-empty" aria-labelledby="phone-empty-title" hidden>
+  <h2 id="phone-empty-title">还没有应援</h2>
+  <a class="button primary" href="/">去社区找一份</a>
+  <button type="button" id="phone-empty-make">开始制作</button>
+</section>
+
+<section class="ed-notice card video-pending" id="video-pending" aria-label="视频" hidden>
+  <p id="video-pending-what" class="video-pending-what"></p>
+  <div class="video-pending-actions">
+    <button type="button" id="video-pending-load" class="primary">加载视频</button>
+    <a id="video-pending-open" target="_blank" rel="noopener noreferrer">原站打开</a>
+    <button type="button" id="video-pending-more" hidden>其他视频</button>
+    <button type="button" id="video-pending-skip">暂不加载</button>
+  </div>
+  <p id="video-pending-terms" class="video-pending-terms" hidden>加载即同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>，另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a></p>
 </section>
 
 <div id="video-offer-shortcut" hidden><button type="button" id="video-show-options">查看可用视频</button></div>
@@ -241,10 +281,15 @@
   </section>
 </div>
 
+<p id="phone-toast" class="phone-toast" aria-hidden="true" hidden></p>
+
 <section class="ed-dock" aria-label="播放与打点">
   <div id="band" class="band" aria-live="off"></div>
   <div class="transport">
+    <button type="button" id="line-prev" class="line-step" aria-label="上一句" title="上一句"><span aria-hidden="true">⏮</span></button>
     <button type="button" id="play" class="play" aria-keyshortcuts="Space" aria-describedby="source" aria-label="播放" title="播放" disabled><span id="play-icon" aria-hidden="true">▶</span></button>
+    <button type="button" id="line-next" class="line-step" aria-label="下一句" title="下一句"><span aria-hidden="true">⏭</span></button>
+    <button type="button" id="line-loop" class="line-step" aria-label="重复这一段" title="重复这一段" aria-pressed="false"><span aria-hidden="true">↻</span></button>
     <span id="source" class="source" hidden></span>
     <button type="button" id="source-silent" class="source-switch" hidden title="不用这个音频，改由页面自己计时（没有声音）">切回无声</button>
     <div class="play-progress">
@@ -339,12 +384,6 @@
     <div class="dialog-row"><button type="button" id="calibrate">校准反应时间…</button><span id="calibrate-result" class="meta"></span></div>
     <label class="ed-field"><span>整体偏移（秒，−10–10，正值让应援提前）</span><input id="offset" type="number" min="-10" max="10" step="0.05" aria-describedby="offset-note"></label>
     <p class="meta" id="offset-note">整体偏移会移动整份应援。要让拍子对上歌曲（第一拍不在 0:00），请用下面的“BPM 与起拍偏移”。</p>
-    <fieldset class="ed-choice">
-      <legend>MIX 显示（至少一种）</legend>
-      <label><input type="checkbox" id="show-original"> 原文</label>
-      <label><input type="checkbox" id="show-kana"> 平假名注音</label>
-      <label><input type="checkbox" id="show-romaji"> 罗马音</label>
-    </fieldset>
     <div class="dialog-row">
       <button type="button" id="grid-open">BPM 与起拍偏移…</button>
       <button type="button" id="sort-events">按时间排序</button>

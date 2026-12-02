@@ -10,8 +10,8 @@ const VD = require('../lib/video.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../site/editor/videostart.js'), 'utf8');
 const context = {};
-vm.runInNewContext(source.replace(/export function /g, 'function ') + '\nthis.api = { parseSignedStart, formatSignedStart, startActions };', context);
-const { parseSignedStart, formatSignedStart, startActions } = context.api;
+vm.runInNewContext(source.replace(/export function /g, 'function ') + '\nthis.api = { parseSignedStart, formatSignedStart, startActions, typedStart };', context);
+const { parseSignedStart, formatSignedStart, startActions, typedStart } = context.api;
 // The page's songStartOf is exactly this, with the start the editor's time runs on (app.js).
 const songStartOf = (video, offset) => VD.loadedSongStart(video, offset);
 
@@ -109,4 +109,17 @@ test('"归零" only when the start is not 0; "恢复文件起点" only when the 
   assert.deepEqual(plain(startActions(12.345, 12.345)), { zero: true, fileStart: false });
   // A file start of 0 is what "归零" already does.
   assert.deepEqual(plain(startActions(3, 0)), { zero: true, fileStart: false });
+});
+
+test('Enter on the start field as it opened keeps a start to the millisecond; an edit is read as typed', () => {
+  for (const start of [2.125, -12.345, 0.049, 83.999]) {
+    const shown = formatSignedStart(start);
+    assert.equal(typedStart(shown, shown, start), start);
+    assert.equal(typedStart(`  ${shown} `, shown, start), start);
+  }
+  assert.equal(typedStart('0:02.2', '0:02.1', 2.125), 2.2);
+  assert.equal(typedStart('2.125', '0:02.1', 2.125), 2.125);
+  assert.equal(typedStart('junk', '0:02.1', 2.125), null);
+  // Without what it opened with, the text is all there is.
+  assert.equal(typedStart('0:02.1', undefined, 2.125), 2.1);
 });

@@ -10,7 +10,7 @@ import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
-import { parseSignedStart, formatSignedStart, startActions } from '/editor/videostart.js';
+import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -906,10 +906,13 @@ function previewStart() {
   video.player.seek(length > 0 ? Math.min(to, Math.max(0, length - 1)) : to);
   if (transport.paused) transport.play();
 }
+// What the start field opened with, so Enter on it unchanged keeps the start to the millisecond.
+let startEdit = null;
 function editStart(open) {
   const input = $('video-start-edit'), value = $('video-mark-at');
   if (open) {
-    input.value = formatSignedStart(transport.videoOffset);
+    startEdit = { shown: formatSignedStart(transport.videoOffset), start: transport.videoOffset };
+    input.value = startEdit.shown;
     value.hidden = true; input.hidden = false; input.focus(); input.select();
     return;
   }
@@ -1650,12 +1653,13 @@ function frame(force = false, { reposition = true } = {}) {
     seek(state.loop.start);
     return;
   }
-  const pos = position();
-  $('clock').textContent = formatTime(pos);
+  // What is drawn never steps back a little while a video plays (timesource.js); what is recorded reads position().
+  const pos = transport.shownPosition();
+  $('clock').textContent = formatTime(V.clockTime(pos, duration()));
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
   seekFill();
   // Before the song starts in a video its time is negative: cheers at 0 s wait, the countdown runs.
-  renderBand(transport.kind === 'video' ? transport.songTime() : pos);
+  renderBand(transport.kind === 'video' ? transport.shownSongTime() : pos);
   renderBeatDot(pos);
   click.tick(pos);
   syncFocus(pos, { force, reposition });
@@ -3796,7 +3800,9 @@ function wire() {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); editStart(false); $('video-mark-at').focus(); return; }
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    const seconds = parseSignedStart(event.target.value);
+    // The exact start only while it is still the one in use (a late video length can reset it meanwhile).
+    const kept = startEdit && startEdit.start === transport.videoOffset ? startEdit : null;
+    const seconds = kept ? typedStart(event.target.value, kept.shown, kept.start) : parseSignedStart(event.target.value);
     if (seconds === null) { status('请按“分:秒”或秒数填写，如 1:23.4 或 -0.5（负数表示视频从歌曲中途开始）。', true); return; }
     const length = state.video && state.video.player ? state.video.player.duration() : 0;
     if (length > 0 && seconds >= length) { status(`起点要在视频之内（这个视频长 ${formatTime(length)}）。`, true); return; }

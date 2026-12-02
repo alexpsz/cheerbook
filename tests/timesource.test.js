@@ -239,3 +239,64 @@ test('before the song starts in a video its time is negative, and a negative sta
   transport.useSilent(100);
   assert.equal(transport.songTime(), transport.position());
 });
+
+test('while a video plays the time drawn never runs back a little; what is recorded is the player\'s own; a jump, a seek or a pause lets it go', () => {
+  const { transport } = setup();
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const video = {
+    time: 0, paused: true, length: 300, rate: 1,
+    position() { return this.time; }, duration() { return this.length; },
+    play() { this.paused = false; }, pause() { this.paused = true; }, seek(to) { this.time = to; }, setRate(rate) { this.rate = rate; },
+  };
+  transport.useVideo(video, 2);
+  video.paused = false;
+  // A line starts at 11.5 s: the player's estimate passes it, then its next report lands behind it.
+  video.time = 13.6;
+  assert.ok(near(transport.shownPosition(), 11.6));
+  for (const late of [13.45, 13.5, 13.58]) {
+    video.time = late;
+    assert.ok(near(transport.shownPosition(), 11.6));
+    assert.ok(near(transport.shownSongTime(), 11.6));
+    // A tap or a press is timed by the player as it is.
+    assert.ok(near(transport.position(), late - 2));
+    assert.ok(near(transport.songTime(), late - 2));
+  }
+  video.time = 13.7;
+  assert.ok(near(transport.shownPosition(), 11.7));
+  // A step back as large as a jump is not held.
+  video.time = 13.2;
+  assert.ok(near(transport.shownPosition(), 11.2));
+  const heldThenReleased = (release, after) => {
+    video.paused = false;
+    video.time = 50;
+    transport.shownPosition();
+    release();
+    video.time = 49.9;
+    assert.ok(near(transport.shownPosition(), after()), String(release));
+  };
+  // The player reports a jump (YouTube's own progress bar), a pause or the end.
+  heldThenReleased(() => transport.notify('seeked'), () => 49.9 - transport.videoOffset);
+  heldThenReleased(() => transport.notify('pause'), () => 49.9 - transport.videoOffset);
+  heldThenReleased(() => transport.notify('ended'), () => 49.9 - transport.videoOffset);
+  // A new start.
+  heldThenReleased(() => transport.setVideoOffset(3), () => 46.9);
+  // The page's own seek back.
+  transport.seek(10);
+  assert.equal(transport.shownPosition(), 10);
+  // Paused, the player's own position is the time.
+  video.paused = false;
+  video.time = 20;
+  transport.shownPosition();
+  video.paused = true;
+  video.time = 19.9;
+  assert.ok(near(transport.shownPosition(), 16.9));
+  // Another video starts with nothing held.
+  video.paused = false;
+  video.time = 30;
+  transport.shownPosition();
+  transport.useVideo({ ...video, time: 29.9, position() { return this.time; } }, 3);
+  assert.ok(near(transport.shownPosition(), 26.9));
+  // The silent clock and audio are drawn as they are.
+  transport.useSilent(100);
+  assert.equal(transport.shownPosition(), transport.position());
+});

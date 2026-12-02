@@ -99,3 +99,11 @@ test('the band keeps the written word when a selected reading is empty', () => {
   assert.deepEqual(column('そら', 'sora', { kana: true, romaji: true }), { segments: [{ base: 'そら', ruby: null }], romaji: 'sora' });
   assert.deepEqual(column('そら', 'sora', { romaji: true }), { segments: [{ base: 'sora', ruby: null }], romaji: null });
 });
+
+test('the clock never shows past the song: a video runs on after it', () => {
+  assert.equal(V.clockTime(286.7, 282.748), 282.748);
+  assert.equal(V.clockTime(100, 282.748), 100);
+  assert.equal(V.clockTime(286.7, 0), 286.7);
+  assert.equal(V.clockTime(286.7, Number.NaN), 286.7);
+  assert.equal(V.clockTime(Number.NaN, 200), 0);
+});

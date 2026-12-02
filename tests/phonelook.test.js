@@ -116,6 +116,18 @@ test('selecting during playback or a hold keeps the making panel and timeline in
 });
 
 const makingCSS = css.split('/* Phone making */')[1];
+test('recording gestures, context menu suppression and quiet recording feedback are phone-scoped', () => {
+  assert.match(app, /if \(root\.dataset\.phone\) \{[^}]*?setPointerCapture\(event\.pointerId\)/s);
+  assert.match(app, /addEventListener\('contextmenu', event => \{\s*if \(root\.dataset\.phone && event\.target\.closest\('\.stick'\)\) event\.preventDefault\(\)/);
+  assert.match(app, /status\(`正在记录[^\n]+brief: !!root\.dataset\.phone/);
+  const rules = makingRule('#editor[data-phone][data-mode="edit"] #sticks');
+  assert.doesNotMatch(rules, /touch-action/);
+  assert.match(makingRule('#editor[data-phone][data-mode="edit"] #sticks .stick'), /touch-action: none/);
+  for (const property of ['-webkit-touch-callout', '-webkit-user-select', 'user-select']) {
+    assert.ok(rules.includes(property + ': none;'), property);
+  }
+});
+
 function makingRule(selector) {
   const start = makingCSS.indexOf(selector + ' {');
   assert.notEqual(start, -1, selector);

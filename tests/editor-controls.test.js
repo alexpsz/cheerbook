@@ -59,7 +59,7 @@ function editor({ width = 1280, height = 720, rem = 16 } = {}) {
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff') },
+    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff') },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash: '' },
     matchMedia: () => ({ matches: false }),
@@ -124,6 +124,256 @@ function recordingKeys(width, keyWidths = Array(12).fill(96)) {
   };
   return { ...fixture, box, shown };
 }
+
+// Dispatch the page's real recording handlers with independent pointer IDs and a controlled clock.
+// EventTarget has no native hit testing or capture. Record the requested capture on each button.
+function gestureEditor(phone = true) {
+  const { run, root, document, transport, get } = editor();
+  if (phone) root.dataset.phone = 'tall';
+  const buttons = new Map();
+  get('status').classList = { remove() {}, toggle() {} };
+  let time = 0;
+  Object.assign(transport, { ready: true, paused: false, position: () => time });
+  run(`
+    const CSS = { escape: value => value }, formatTime = String, typingTarget = () => false;
+    const clearTimeout = () => {}, setTimeout = () => 1;
+    let stickRenders = 0;
+    renderSticks = () => { stickRenders++; };
+    renderMembers = markCurrentStick;
+    changed = renderHeldTags = () => {};
+    state.ed = new E.CheerEditor(E.newChart({ title: 'Fixture', duration: 100 }, ''), { compensation: 0.25 });
+    state.ed.addMember('Alpha', '#ABCDEF');
+    state.ed.addMember('Beta', '#FEDCBA');
+    state.ed.addMember('Gamma', '#ABC123');
+    state.ed.edit(chart => { chart.offset = 1; });
+    state.member = state.ed.currentMember;
+  `);
+  for (const stick of run('stickKeys()')) {
+    const classes = new Set();
+    const button = Object.assign(new EventTarget(), {
+      dataset: { stick: stick.id },
+      classList: {
+        add: name => classes.add(name), remove: (...names) => names.forEach(name => classes.delete(name)),
+        contains: name => classes.has(name), toggle: (name, on) => on ? classes.add(name) : classes.delete(name),
+      },
+      captures: [], setPointerCapture(id) { this.captures.push(id); },
+      getBoundingClientRect: () => ({ left: 0, right: 80, top: 0, bottom: 48 }),
+    });
+    buttons.set(stick.id, button);
+    run('wireStickPointer')(button, stick);
+  }
+  document.querySelector = selector => buttons.get(selector.match(/data-stick="([^"]+)"/)?.[1]);
+  document.querySelectorAll = selector => {
+    if (selector === '.stick.down') return [...buttons.values()].filter(b => b.classList.contains('down'));
+    if (selector === '.stick[data-stick^="member:"]') return [...buttons.values()].filter(b => b.dataset.stick.startsWith('member:'));
+    return [];
+  };
+  const pointer = (stick, type, id, at, x = 40) => {
+    time = at;
+    buttons.get(stick).dispatchEvent(Object.assign(new Event(type, { cancelable: true }), {
+      pointerId: id, button: 0, isPrimary: id === 1, clientX: x, clientY: 24,
+    }));
+  };
+  const key = (type, code, at) => {
+    time = at;
+    run('window').dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, key: code }));
+  };
+  return { run, root, get, buttons, pointer, key, transport, ed: run('state.ed') };
+}
+
+test('the replay plan rolls back both member selections only for the finger that owns them', () => {
+  const { resumeSticks } = require('../lib/lyricsview');
+  const initial = { member: null, currentMember: 'm2', id: null };
+  const a = { member: 'm1', currentMember: 'm1', id: Symbol() };
+  const c = { member: 'm3', currentMember: 'm3', id: Symbol() };
+  const fingerA = { previousSelection: initial, selectionId: a.id };
+  const fingerC = { previousSelection: a, selectionId: c.id };
+  const mix = { stick: { key: 'mix' }, start: 2 };
+  const pending = { pendingPlace: true };
+  assert.deepEqual(resumeSticks([mix, pending], fingerA, a), {
+    recordings: [mix], selection: initial, successor: undefined,
+  });
+  assert.deepEqual(resumeSticks([mix, fingerC], fingerA, c), {
+    recordings: [mix, fingerC], selection: c, successor: fingerC,
+  });
+  assert.deepEqual(resumeSticks([fingerA], mix, a), {
+    recordings: [fingerA], selection: a, successor: undefined,
+  });
+});
+
+test('cancelling one of three fingers preserves the other events and ignores stale capture loss', () => {
+  const a = 'member:m1', b = 'member:m2';
+  function record(cancelB) {
+    const { pointer, buttons, ed, run } = gestureEditor();
+    if (cancelB) pointer(b, 'pointerdown', 1, 1);
+    pointer(a, 'pointerdown', 2, 2);
+    pointer('mix', 'pointerdown', 3, 3);
+    if (cancelB) {
+      pointer(a, 'pointerdown', 4, 4);
+      pointer(a, 'pointerup', 4, 4);
+      assert.deepEqual(buttons.get(a).captures, [2]);
+      assert.deepEqual(buttons.get('mix').captures, [3]);
+      pointer(b, 'pointercancel', 1, 4);
+      pointer(b, 'lostpointercapture', 1, 4);
+      assert.equal(ed.recordings.size, 2);
+      assert.equal(ed.chart.events.length, 0);
+      assert.equal(ed.currentMember, 'm1');
+      assert.equal(run('state.member'), 'm1');
+    }
+    pointer(a, 'pointerup', 2, 6);
+    pointer('mix', 'pointerup', 3, 7);
+    return ed.chart.events;
+  }
+  const events = record(true);
+  assert.deepEqual(events, record(false));
+  assert.deepEqual(events, [
+    { kind: 'part', members: ['m1'], start: 2.75, end: 6.75 },
+    { kind: 'mix', members: ['m1'], start: 3.75, end: 7.75 },
+  ]);
+});
+
+test('sliding off the current member preserves the P hold and the member used at MIX release', () => {
+  const { pointer, key, buttons, ed, run } = gestureEditor();
+  key('keydown', 'KeyP', 1);
+  pointer('member:m2', 'pointerdown', 1, 2);
+  pointer('mix', 'pointerdown', 2, 3);
+  const beta = buttons.get('member:m2');
+  pointer('member:m2', 'pointermove', 1, 4, 104);
+  assert.ok(beta.classList.contains('cancelling'));
+  pointer('member:m2', 'pointermove', 1, 4, 79);
+  assert.ok(!beta.classList.contains('cancelling'));
+  pointer('member:m2', 'pointermove', 1, 4, -25);
+  pointer('member:m2', 'pointerup', 1, 5, -2);
+  assert.ok(!beta.classList.contains('down') && !beta.classList.contains('cancelling'));
+  assert.equal(ed.currentMember, 'm1');
+  assert.equal(run('state.member'), 'm1');
+  assert.equal(run("state.held.get('member:m1').code"), 'KeyP');
+  key('keyup', 'KeyP', 6);
+  pointer('mix', 'pointerup', 2, 7);
+  assert.deepEqual(ed.chart.events, [
+    { kind: 'part', members: ['m1'], start: 1.75, end: 6.75 },
+    { kind: 'mix', members: ['m1'], start: 3.75, end: 7.75 },
+  ]);
+  ed.undo();
+  ed.undo();
+  assert.equal(ed.chart.events.length, 0);
+  assert.equal(ed.chart.members.length, 3);
+});
+
+test('B → MIX → A: cancelling A restores B for the dot, draft, P and MIX', () => {
+  const { pointer, ed, buttons, run } = gestureEditor();
+  pointer('member:m2', 'pointerdown', 1, 1);
+  pointer('mix', 'pointerdown', 2, 2);
+  pointer('member:m1', 'pointerdown', 3, 3);
+  pointer('member:m1', 'pointermove', 3, 4, -25);
+  pointer('member:m1', 'pointerup', 3, 4, -25);
+  assert.equal(ed.currentMember, 'm2');
+  assert.equal(run('state.member'), 'm2');
+  assert.equal(run('currentStick().id'), 'member:m2');
+  assert.equal(run('storage.get(DRAFT_KEY).member'), 'm2');
+  assert.equal(buttons.get('member:m2').dataset.current, 'true');
+  assert.equal(buttons.get('member:m1').dataset.current, undefined);
+  pointer('member:m2', 'pointerup', 1, 5);
+  pointer('mix', 'pointerup', 2, 6);
+  assert.deepEqual(ed.chart.events, [
+    { kind: 'part', members: ['m2'], start: 1.75, end: 5.75 },
+    { kind: 'mix', members: ['m2'], start: 2.75, end: 6.75 },
+  ]);
+});
+
+test('a later C selection survives cancelling A, and cancelling both skips A altogether', () => {
+  const { pointer, ed, run } = gestureEditor();
+  run("state.ed.selectMember('m2'); state.member = null"); // A draft can have no dot while MIX still has a member.
+  pointer('member:m1', 'pointerdown', 1, 1);
+  pointer('member:m3', 'pointerdown', 2, 2);
+  pointer('member:m1', 'pointercancel', 1, 3);
+  assert.equal(ed.currentMember, 'm3');
+  assert.equal(run('state.member'), 'm3');
+  pointer('member:m3', 'pointercancel', 2, 4);
+  assert.equal(ed.currentMember, 'm2');
+  assert.equal(run('state.member'), null);
+});
+
+test('a member chosen again using the bracket keys survives cancelling the original press', () => {
+  const { pointer, key, ed, run } = gestureEditor();
+  pointer('member:m2', 'pointerdown', 1, 1);
+  key('keydown', 'BracketRight', 2);
+  key('keydown', 'BracketLeft', 3);
+  pointer('member:m2', 'pointercancel', 1, 4);
+  assert.equal(ed.currentMember, 'm2');
+  assert.equal(run('state.member'), 'm2');
+});
+
+test('paused phone placements wait for lift and survive another finger cancelling a running span', () => {
+  const { pointer, transport, ed, buttons, key, run, get } = gestureEditor();
+  pointer('mix', 'pointerdown', 1, 1);
+  transport.paused = true;
+  pointer('call', 'pointerdown', 2, 2);
+  assert.ok(buttons.get('call').classList.contains('down'));
+  assert.equal(ed.chart.events.length, 0);
+  pointer('mix', 'lostpointercapture', 1, 3);
+  assert.equal(ed.recordings.size, 0);
+  assert.equal(run('stickRenders'), 0);
+  transport.paused = false;
+  pointer('call', 'pointerup', 2, 3, 104);
+  assert.equal(ed.chart.events[0].start, 3); // Down at 2, plus chart offset, even though the clock started.
+  transport.paused = true;
+  for (const [type, x] of [['pointerup', -25], ['pointercancel', 0], ['lostpointercapture', 0]]) {
+    pointer('note', 'pointerdown', 3, 4);
+    pointer('note', type, 3, 5, x);
+    pointer('note', 'lostpointercapture', 3, 5);
+    assert.ok(!buttons.get('note').classList.contains('down'));
+  }
+  assert.equal(get('status').textContent, '已取消这一下');
+  assert.equal(get('phone-toast').hidden, true);
+  assert.equal(run('stickRenders'), 3);
+  pointer('note', 'pointerdown', 3, 6);
+  key('keydown', 'Escape', 6);
+  pointer('note', 'pointerup', 3, 7);
+  assert.equal(ed.chart.events.length, 1);
+});
+
+test('a captured finger keeps its move and release rules across the phone breakpoint', () => {
+  const { pointer, root, buttons, ed } = gestureEditor();
+  pointer('call', 'pointerdown', 2, 1);
+  pointer('note', 'pointerdown', 3, 2);
+  delete root.dataset.phone;
+  pointer('call', 'pointermove', 2, 3, -26);
+  assert.ok(buttons.get('call').classList.contains('cancelling'));
+  pointer('call', 'pointerup', 2, 3, -2);
+  pointer('note', 'pointerup', 3, 4);
+  assert.deepEqual(ed.chart.events, [{ kind: 'note', start: 2.75, end: 4.75 }]);
+});
+
+test('rotation drops holds before moving controls, while an unchanged layout keeps them', () => {
+  const { pointer, root, run, ed } = gestureEditor();
+  root.dataset.phSeg = 'sticks';
+  pointer('mix', 'pointerdown', 1, 1);
+  run('syncPhoneMaking()');
+  assert.equal(ed.recordings.size, 1);
+  root.dataset.phone = 'wide';
+  let atMove;
+  run('phoneHomes').set({}, { replaceWith() { atMove = run('state.held.size'); } });
+  run('syncPhoneMaking()');
+  assert.equal(atMove, 0);
+  assert.equal(ed.recordings.size, 0);
+  pointer('mix', 'lostpointercapture', 1, 2);
+  assert.equal(ed.chart.events.length, 0);
+});
+
+test('desktop sticks still place on primary down and finish a recording on capture loss', () => {
+  const { pointer, transport, ed } = gestureEditor(false);
+  transport.paused = true;
+  pointer('call', 'pointerdown', 2, 1);
+  assert.equal(ed.chart.events.length, 0);
+  pointer('call', 'pointerdown', 1, 2);
+  assert.equal(ed.chart.events.length, 1);
+  transport.paused = false;
+  pointer('mix', 'pointerdown', 1, 3);
+  pointer('mix', 'pointermove', 1, 4, -100);
+  pointer('mix', 'lostpointercapture', 1, 5);
+  assert.equal(ed.chart.events.length, 2);
+});
 test('key edges, focus and pages use complete rectangles including an exact-fit seventh badge', () => {
   const { run, shown, box } = recordingKeys(720);
   assert.deepEqual(shown(), [1, 2, 3, 4, 5, 6, 7]);

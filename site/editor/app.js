@@ -217,6 +217,8 @@ function newChart(song = {}) {
 }
 
 function useChart(next, { compensation, quiet } = {}) {
+  // A pending lift belongs to the chart where the finger went down, even across a resize.
+  if (root.dataset.phone || [...state.held.values()].some(held => held.pointerId !== undefined)) dropHeld(null);
   cancelWordTap(null);
   setLoop(null);
   const keep = state.ed ? state.ed.compensation : E.DEFAULT_COMPENSATION;
@@ -1767,25 +1769,35 @@ function stickKeys() {
   return keys;
 }
 
-function press(stick, via = { pointer: true }) {
+// Two gestures can select the same member. Only the one that still owns the selection can undo it.
+let memberSelectionId = null;
+function press(stick, via = {}) {
   if (root.dataset.mode === 'watch' || state.held.has(stick.id)) return;
   if (!transport.ready) { status('先填写歌曲时长或选择本地音频，再打点。', true); return; }
-  const pos = position();
-  // Pressing a member makes them current, as in Liveglow: P and a MIX's name follow.
-  if (stick.key && stick.key.member && state.member !== stick.key.member) {
-    state.member = stick.key.member;
-    state.ed.selectMember(state.member);
-    saveDraft();
-    renderMembers();
+  const pos = via.placementPosition ?? position();
+  const held = { stick, start: pos, code: via.code || null, pointerId: via.pointerId };
+  const member = stick.key.member;
+  if (member) {
+    if (via.pointerId !== undefined) {
+      held.previousSelection = { member: state.member, currentMember: state.ed.currentMember, id: memberSelectionId };
+      held.selectionId = Symbol();
+    }
+    memberSelectionId = held.selectionId ?? null;
+    if (state.member !== member) {
+      state.member = member;
+      state.ed.selectMember(member);
+      saveDraft();
+      renderMembers();
+    }
   }
   // The clock is not running (no audio, or paused): nothing to hold against, so the cheer goes
   // down at this very position with its default length, and no reaction time is taken off.
-  if (transport.paused) { placeAt(stick.key === 'mix' || stick.key === 'call' || stick.key === 'note' ? stick.key : 'part', pos, NaN, { member: stick.key.member }); return; }
+  if (transport.paused || via.placementPosition !== undefined) { placeAt(stick.key === 'mix' || stick.key === 'call' || stick.key === 'note' ? stick.key : 'part', pos, NaN, { member: stick.key.member }); return; }
   state.ed.press(stick.key, pos);
-  state.held.set(stick.id, { stick, start: pos, code: via.code || null });
+  state.held.set(stick.id, held);
   const button = document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
   if (button) button.classList.add('down');
-  status(`正在记录 · ${stick.label}`, true);
+  status(`正在记录 · ${stick.label}`, true, { brief: !!root.dataset.phone });
   renderHeldTags(pos);
 }
 
@@ -1935,7 +1947,7 @@ function rowActions(row) {
 function dropHeld(reason) {
   if (!state.held.size) return;
   state.ed.cancelRecordings();
-  for (const node of document.querySelectorAll('.stick.down')) node.classList.remove('down');
+  for (const node of document.querySelectorAll('.stick.down')) node.classList.remove('down', 'cancelling');
   for (const node of document.querySelectorAll('.tag.recording')) node.remove();
   state.held.clear();
   if (reason) status(reason, true);
@@ -2149,7 +2161,8 @@ function removeEventAt(index) {
 function renderHeldTags(pos) {
   for (const node of document.querySelectorAll('.tag.recording')) node.remove();
   const row = $('timeline').querySelector(`[data-row="${rowAt(pos)}"] .tags`) || $('timeline');
-  for (const { stick, start } of state.held.values()) {
+  for (const { stick, start, pendingPlace } of state.held.values()) {
+    if (pendingPlace) continue;
     row.append(h('span', { class: 'tag recording', style: stick.color ? { '--member': stick.color } : undefined },
       h('span', { class: 'kind' }, '正在记录'), stick.label, h('span', { class: 'when' }, `${formatTime(start)}–${formatTime(pos)}`)));
   }
@@ -2577,6 +2590,7 @@ function renderMembers() {
       h('button', { type: 'button', class: 'name', 'aria-pressed': state.member === member.id ? 'true' : 'false',
         title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）',
         onclick: () => {
+          memberSelectionId = null;
           state.member = state.member === member.id ? null : member.id;
           if (state.member) state.ed.selectMember(state.member);
           saveDraft();
@@ -2599,7 +2613,7 @@ function renderMembers() {
         if (!confirm(`删除成员“${member.name}”？她的演唱段落也会一起删除。`)) return;
         cancelWordTap(null);
         state.ed.removeMember(member.id);
-        if (state.member === member.id) state.member = null;
+        if (state.member === member.id) { state.member = null; memberSelectionId = null; }
         changed();
       } }, '×')));
   });
@@ -2765,13 +2779,7 @@ function renderSticks() {
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
       title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (stick.hint ? '，快捷键 ' + stick.hint : '') },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
-    button.addEventListener('pointerdown', event => {
-      if (event.button !== 0 || !event.isPrimary) return;
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      press(stick);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, event => { if (event.isPrimary) releaseIfPointer(stick); });
+    wireStickPointer(button, stick);
     button.addEventListener('keydown', event => {
       if ((event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') && !event.repeat) { event.preventDefault(); event.stopPropagation(); press(stick, { code: event.code }); }
     });
@@ -2780,9 +2788,74 @@ function renderSticks() {
   markCurrentStick();
 }
 
-function releaseIfPointer(stick) {
-  const held = state.held.get(stick.id);
-  if (held && !held.code) release(stick);
+function wireStickPointer(button, stick) {
+  button.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    if (root.dataset.phone) {
+      if (root.dataset.mode === 'watch' || state.held.has(stick.id)) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      if (transport.paused) {
+        state.held.set(stick.id, { stick, pointerId: event.pointerId, pendingPlace: true, start: position() });
+        button.classList.add('down');
+      } else press(stick, { pointerId: event.pointerId });
+    } else if (event.isPrimary) {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      press(stick);
+    }
+  });
+
+  const willCancel = (event, held) => V.stickWillCancel(button.getBoundingClientRect(),
+    event.clientX, event.clientY, held.pendingPlace, button.classList.contains('cancelling'));
+  button.addEventListener('pointermove', event => {
+    const held = state.held.get(stick.id);
+    if (!held || held.pendingPlace || held.pointerId !== event.pointerId) return;
+    button.classList.toggle('cancelling', willCancel(event, held));
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, event => {
+    const held = state.held.get(stick.id);
+    if (!held) return;
+    if (held.pointerId === undefined) {
+      if (event.isPrimary && !held.code) release(stick);
+      return;
+    }
+    if (held.pointerId !== event.pointerId) return;
+    if (type !== 'pointerup' || willCancel(event, held)) {
+      cancelHeld(held, button);
+      return;
+    }
+    if (held.pendingPlace) {
+      state.held.delete(stick.id);
+      button.classList.remove('down');
+      press(stick, { placementPosition: held.start });
+    } else {
+      button.classList.remove('cancelling');
+      release(stick);
+    }
+  });
+}
+
+function cancelHeld(held, button) {
+  state.held.delete(held.stick.id); // A later lostpointercapture belongs to the finished gesture.
+  button.classList.remove('down', 'cancelling');
+  if (!held.pendingPlace) {
+    const selection = { member: state.member, currentMember: state.ed.currentMember, id: memberSelectionId };
+    const plan = V.resumeSticks(state.held.values(), held, selection);
+    if (plan.successor) plan.successor.previousSelection = held.previousSelection;
+    state.ed.cancelRecordings();
+    for (const { stick, start } of plan.recordings) state.ed.press(stick.key, start);
+    if (!state.ed.selectMember(plan.selection.currentMember)) state.ed.selectMember(chart().members[0]?.id);
+    if (plan.selection !== selection) {
+      memberSelectionId = plan.selection.id;
+      state.member = chart().members.some(member => member.id === plan.selection.member) ? plan.selection.member : null;
+      saveDraft();
+      renderMembers();
+    }
+    renderHeldTags(position());
+  }
+  if (!state.held.size) { renderSticks(); markCurrentStick(); }
+  status('已取消这一下', true, { brief: true });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3696,6 +3769,7 @@ function currentStick() {
 /** Makes the next or previous member current and says who, with the key that records for them. */
 function cycleMember(step) {
   if (!chart().members.length) { status('先在“成员”里添加成员。', true); return; }
+  memberSelectionId = null;
   if (state.member) state.ed.selectMember(state.member);
   state.member = state.ed.cycleMember(step);
   saveDraft();
@@ -3730,6 +3804,9 @@ function renderAll({ panel = true } = {}) {
 // Wiring.
 
 function wire() {
+  $('sticks').addEventListener('contextmenu', event => {
+    if (root.dataset.phone && event.target.closest('.stick')) event.preventDefault();
+  });
   // YouTube's terms: nothing is drawn over its player. While any dialog is open the video is paused
   // and its frame is hidden, so the dialog and its backdrop cover no player.
   const watcher = new MutationObserver(syncModal);
@@ -4356,6 +4433,7 @@ const phoneHomes = new Map();
 function syncPhoneMaking() {
   const making = root.dataset.phone === 'tall' && root.dataset.mode === 'edit' && !root.dataset.empty;
   if (making === !!root.dataset.phSeg) return;
+  if (state.held.size) dropHeld('已取消正在记录的这一下。');
   if (!making) {
     for (const [node, slot] of phoneHomes) slot.replaceWith(node);
     phoneHomes.clear();

@@ -1407,3 +1407,11 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-ph-seg] .stick[data-current="true"]::before {
   inset: .25rem .25rem auto auto; width: 6px; height: 6px; border: 0; border-radius: 50%; background: currentColor;
 }
+#editor[data-phone][data-mode="edit"] #sticks {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+#editor[data-phone][data-mode="edit"] #sticks .stick { touch-action: none; }
+#editor[data-phone][data-mode="edit"] #sticks .stick.cancelling { opacity: .55; }
+#editor[data-phone][data-mode="edit"] #sticks .stick.cancelling::after {
+  content: "×"; inset: 2px auto auto 5px; border: 0; font-size: .8125rem; line-height: 1;
+}

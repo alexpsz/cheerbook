@@ -1151,6 +1151,16 @@ html:has(#editor[data-phone][data-mode="watch"]), body:has(#editor[data-phone][d
 }
 #editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .ed-lyrics.card { grid-area: list; }
 #editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .transport { grid-area: bar; }
+/* A loaded player spans the first three rows. Measure the timing bar at its natural height on the lyrics side. */
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:has(#video-panel:not([hidden])) {
+  grid-template-rows: 3rem var(--ph-timing-h, 0px) max(0px, calc(var(--ph-video-w) * 9 / 16 - 3rem - var(--ph-timing-h, 0px))) minmax(3.5rem, 1fr) auto;
+  grid-template-areas: "video top" "video timing" "video list" "band list" "bar list";
+}
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-panel:not([hidden]) { display: contents; }
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-frame {
+  grid-area: video; align-self: start; box-shadow: calc(-1 * env(safe-area-inset-left)) 0 0 0 #000;
+}
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #timing-bar { grid-area: timing; align-self: start; }
 #editor[data-phone="wide"][data-mode="watch"] .transport {
   grid-template-columns: auto auto auto auto minmax(0, 1fr) auto; grid-template-areas: "loop prev play next time rate"; gap: 0 0.125rem;
   padding: 0.25rem 0 max(0.25rem, env(safe-area-inset-bottom)); border-top: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;

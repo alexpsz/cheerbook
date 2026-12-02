@@ -3969,10 +3969,17 @@ function wire() {
   // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
   // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
   for (const node of [root, $('workarea'), $('left-column'), $('timing-bar'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
+  const timingBar = $('timing-bar');
+  const syncTimingHeight = () => {
+    if (root.dataset.phone) root.style.setProperty('--ph-timing-h', timingBar.getBoundingClientRect().height + 'px');
+    else root.style.removeProperty('--ph-timing-h');
+  };
+  new ResizeObserver(syncTimingHeight).observe(timingBar, { box: 'border-box' });
   const phoneChanged = () => {
     if (!syncPhone()) return;
     if (!root.dataset.phone) setLoop(null);
     syncTiming();
+    syncTimingHeight(); // A hidden bar can stay at zero across the phone breakpoint.
     renderTimeline();
     requestAnimationFrame(() => { sizeVideo(); frame(true); });
   };

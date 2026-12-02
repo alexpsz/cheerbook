@@ -8,6 +8,7 @@ const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '../site/editor/page.html'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '../site/editor/editor.css'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, '../site/editor/app.js'), 'utf8');
 const button = id => (html.match(new RegExp(`<button[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</button>`)) || [''])[0];
 
 test('the bar\'s keys carry drawn icons, not characters iOS shows as emoji', () => {
@@ -55,4 +56,25 @@ test('the band on a phone grows with what it holds, up to three lines, rather th
   assert.match(band[1], /height: auto/);
   assert.match(band[1], /max-height: calc\(3 \* var\(--ph-band-line\)/);
   assert.doesNotMatch(css, /height: var\(--ph-band\)/);
+});
+
+test('landscape watching reserves the measured timing row beside a loaded player', () => {
+  const grid = css.match(/#editor\[data-phone="wide"\]\[data-mode="watch"\]\[data-video="frame"\]:has\(#video-panel:not\(\[hidden\]\)\) \{([^}]*)\}/);
+  assert.ok(grid);
+  assert.match(grid[1], /grid-template-rows:[^;]*var\(--ph-timing-h/);
+  assert.match(grid[1], /grid-template-areas: "video top" "video timing" "video list" "band list" "bar list"/);
+});
+
+test('only the landscape watch player paints a shadow into the left safe area', () => {
+  const shadows = [...css.matchAll(/([^{}]+)\{[^{}]*?box-shadow:\s*[^;}]*safe-area-inset-left[^;}]*[;}]/g)];
+  assert.ok(shadows.length);
+  for (const [, selectors] of shadows) {
+    for (const selector of selectors.split(',')) {
+      assert.match(selector, /#editor\[data-phone="wide"\]\[data-mode="watch"\]\[data-video="frame"\] #video-frame\s*$/);
+    }
+  }
+});
+
+test('the timing bar height is written only on phones and cleared on leaving', () => {
+  assert.match(app, /if \(root\.dataset\.phone\)\s*root\.style\.setProperty\('--ph-timing-h'[^;]*;\s*else root\.style\.removeProperty\('--ph-timing-h'\)/);
 });

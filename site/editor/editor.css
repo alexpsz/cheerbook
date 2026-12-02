@@ -108,6 +108,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   .editor .song-summary { max-width: 85%; }
 
 }
+@container toolbar (max-width: 38rem) {
+  #toolbar-video-options span { display: none; }
+}
 @container toolbar (max-width: 31rem) {
   .ed-actions { gap: .25rem; }
   #editor .ed-actions button { padding-inline: .375rem; }
@@ -270,7 +273,8 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .kind-sticks { flex: none; }
 .editor .member-sticks > .stick { flex: none; width: max-content; grid-template-columns: minmax(0, 1fr); min-width: 5.5rem; max-width: 10rem; }
 .editor .kind-sticks > .stick { flex: 0 0 5.25rem; min-width: 5.25rem; padding-inline: .75rem 1.5rem; }
-#editor:not([data-phone])[data-mode="edit"] #sticks .stick.clipped { opacity: 1; }
+/* A computer shows a key half past the edge as it is, and it records like any other. */
+#editor:not([data-phone])[data-mode="edit"] #sticks .stick.clipped { opacity: 1; pointer-events: auto; }
 @container dock (width > 45rem) {
   #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="wrap"] { flex-wrap: wrap; overflow: visible; }
   #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="wrap"] > .stick {
@@ -669,7 +673,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor button:where(:not(.stick)):is([aria-expanded="true"]:where([data-phone] *, [data-mode="watch"] *), [aria-pressed="true"], [aria-checked="true"]):active { filter: brightness(0.92); }
 
 #editor:not([data-phone])[data-mode="edit"] .history-actions button:disabled { background: transparent; }
-#editor:not([data-phone])[data-mode="edit"] button[popovertarget][aria-expanded="true"]:where(:not([aria-pressed="true"], [aria-checked="true"])) {
+#editor:not([data-phone])[data-mode="edit"] :is(button[popovertarget], .primary)[aria-expanded="true"]:where(:not([aria-pressed="true"], [aria-checked="true"], :active)) {
   background-color: color-mix(in srgb, var(--text) 9%, var(--surface));
 }
 
@@ -684,6 +688,8 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
   #editor :is(.tag, .word-tap-button)[aria-pressed="true"], .word-tap { border-color: currentColor; }
   #editor :is([aria-checked="true"], button[aria-expanded="true"]:where([data-phone] *, [data-mode="watch"] *), button[aria-pressed="true"]) { text-decoration: underline; }
 }
+/* Forced colours drop the quiet wash: an open control keeps its underline there. */
+@media (forced-colors: active) { #editor button[aria-expanded="true"] { text-decoration: underline; } }
 @media (forced-colors: active) {
   #editor :is(.mode-switch [aria-checked="true"], .tag[aria-pressed="true"], .word-tap-button[aria-pressed="true"], .word-tap, .word-tap-words .w.on) { border-color: Highlight; }
   #editor .word-tap-line::before { background: CanvasText; }

@@ -2,6 +2,10 @@
    页面读取语义角色；成员应援色、播放位置、手势位移等运行时数据仍由相应组件提供。 */
 :root {
   color-scheme: light dark;
+  /* 自定义成员色要能配纯黑或白字；视频宿主需要稳定的黑色底幕。 */
+  --cb-ink-black: #000000;
+  --cb-ink-white: #FFFFFF;
+  --cb-lyric-rest-opacity: .5;
   --cb-canvas: #F5F5F7;
   --cb-paper: #FFFFFF;
   --cb-material: rgba(255, 255, 255, 0.78);
@@ -17,7 +21,7 @@
   /* 开关须同时分得清白钮、轨道和周围的纸面；浅色的品牌轨道稍深于主按钮。 */
   --cb-switch-off: #838791;
   --cb-switch-on: color-mix(in srgb, var(--cb-accent-fill) 80%, var(--cb-accent));
-  --cb-switch-thumb: #FFFFFF;
+  --cb-switch-thumb: var(--cb-ink-white);
   --cb-shadow-thumb: 0 1px 2px rgb(0 0 0 / 14%);
   /* 封面用成对的纸色与墨色，歌名首字和唱片纹路在两套外观里保有同一层次。 */
   --cb-cover-rose: #ECDCE0;
@@ -40,6 +44,7 @@
   --cb-focus-offset: 2px;
   --cb-border-width: 1px;
 
+  --cb-radius-square: 0;
   --cb-radius-control: 12px;
   --cb-radius-group: 16px;
   --cb-radius-panel: 22px;
@@ -81,52 +86,9 @@
   --cb-layer-sticky: 5;
   --cb-layer-floating: 20;
   --cb-layer-toast: 30;
+  --cb-layer-player: calc(var(--cb-layer-toast) + 1);
 }
 
-/* 旧消费者的别名保留迁移前的实际值和单位。它们只在迁移期间供既有页面使用。 */
-:root {
-  --legacy-inset: #EFEFF4;
-  /* 手机编辑器的旧选中外观，在迁移选择组件前保留原主题配方。 */
-  --legacy-selected-wash: color-mix(in srgb, var(--cb-accent-fill) 10%, var(--cb-paper));
-  --legacy-selected-line: color-mix(in srgb, var(--cb-accent-fill) 60%, var(--cb-line-strong));
-  --legacy-accent-soft: rgba(234, 108, 129, 0.14);
-  --legacy-material-strong: rgba(255, 255, 255, 0.92);
-  /* 旧编辑器的圆角随根字号缩放，不能把等大的 px 代回。 */
-  --legacy-editor-radius-control: .5rem;
-  --legacy-editor-radius-group: .75rem;
-  --legacy-editor-radius-panel: 1.125rem;
-  --legacy-editor-title: 1.125rem;
-  --legacy-lyric-dim: 0.42;
-  --legacy-watch-lyric-dim: 0.34;
-  --legacy-key-light-ink: #FFFFFF;
-  --legacy-key-dark-ink: #111114;
-  --legacy-key-black-ink: #000;
-  --legacy-embed-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  --legacy-embed-muted: var(--cb-muted);
-
-  --bg: var(--cb-canvas);
-  --surface: var(--cb-paper);
-  --surface-2: var(--legacy-inset);
-  --text: var(--cb-text);
-  --muted: var(--cb-muted);
-  --line: var(--cb-line);
-  --line-strong: var(--cb-line-strong);
-  --accent: var(--cb-accent);
-  --accent-soft: var(--legacy-accent-soft);
-  --accent-fill: var(--cb-accent-fill);
-  --on-accent: var(--cb-on-accent);
-  --focus: var(--cb-focus);
-  --material: var(--cb-material);
-  --material-strong: var(--legacy-material-strong);
-  --shadow-panel: var(--cb-shadow-panel);
-  --shadow-sheet: var(--cb-shadow-sheet);
-  --radius-sm: var(--cb-radius-control);
-  --radius: var(--cb-radius-group);
-  --radius-lg: var(--cb-radius-panel);
-  --ease: var(--cb-ease);
-  --font: var(--cb-font);
-  --mono: var(--cb-mono);
-}
 @media (prefers-color-scheme: dark) {
   :root {
     --cb-canvas: #101114;
@@ -154,26 +116,16 @@
     --cb-suggestion: #BF8BFF;
     --cb-shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.34);
     --cb-shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.4), 0 24px 80px rgba(0, 0, 0, 0.55);
-    --legacy-inset: #24272D;
-    --legacy-selected-wash: color-mix(in srgb, var(--cb-accent-fill) 20%, var(--cb-paper));
-    --legacy-watch-lyric-dim: 0.4;
-    --legacy-accent-soft: rgba(234, 108, 129, 0.20);
-    --legacy-material-strong: rgba(28, 30, 36, 0.94);
   }
 }
 @media (prefers-contrast: more) {
   :root {
     --cb-muted: #424247;
+    --cb-lyric-rest-opacity: .75;
     --cb-switch-on: var(--cb-accent);
     --cb-switch-off: #60646E;
     --cb-line: rgba(29, 29, 31, 0.38);
     --cb-line-strong: rgba(29, 29, 31, 0.6);
-    --legacy-selected-line: currentColor;
-    --legacy-lyric-dim: 0.65;
-    --legacy-watch-lyric-dim: var(--legacy-lyric-dim);
-    --legacy-key-dark-ink: var(--legacy-key-black-ink);
-    /* 原生映场内嵌页的独立提示此前只随深浅色切换。 */
-    --legacy-embed-muted: #6E6E73;
   }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
@@ -184,63 +136,15 @@
     --cb-switch-off: #737985;
     --cb-line: rgba(255, 255, 255, 0.38);
     --cb-line-strong: rgba(255, 255, 255, 0.6);
-    --legacy-embed-muted: #A6AAB4;
   }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  :root { --cb-material: var(--cb-paper); --legacy-material-strong: var(--cb-paper); --cb-blur: none; }
+  :root { --cb-material: var(--cb-paper); --cb-blur: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --cb-motion-press: 0ms; --cb-motion-fast: 0ms; --cb-motion-enter: 0ms; }
 }
 
-/* 在实际消费的祖先上解析旧别名。--field-radius 和 --focus-outline 等复合值如果在
-   :root 提前解析，就不能再跟随编辑器/手机自己的圆角与强制颜色。MIX 表单也有 .editor。 */
-.editor {
-  --ghost: var(--cb-suggestion); --record: var(--cb-error); --ok: var(--cb-success);
-  --mix: var(--cb-kind-mix); --call: var(--cb-kind-call); --note: var(--cb-kind-note); --tap: var(--cb-kind-tap);
-  --band: var(--surface-2); --band-text: var(--text); --band-muted: var(--muted); --band-past: .5;
-  --radius-sm: var(--legacy-editor-radius-control); --radius: var(--legacy-editor-radius-group); --radius-lg: var(--legacy-editor-radius-panel);
-  --pill-radius: var(--cb-radius-pill); --field-radius: var(--radius); --swatch-radius: var(--radius-sm);
-  --size-caption: var(--cb-type-caption); --size-small: .875rem; --size-body: var(--cb-type-input);
-  --size-title: var(--legacy-editor-title); --size-lyric: 1.375rem; --size-display: 1.5rem;
-  --focus-outline: var(--cb-focus-width) solid var(--focus);
-  --button-bg: var(--surface-2); --button-border: transparent;
-  --selected-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
-}
-@media (prefers-color-scheme: light) and (prefers-contrast: no-preference) {
-  .editor { --muted: #65656B; }
-}
-@media (prefers-color-scheme: dark) {
-  .editor { --band: #000; --band-past: .38; }
-}
 @media (forced-colors: active) {
-  .editor { --focus: Highlight; }
+  :root { --cb-focus: Highlight; }
 }
-:where(.editor) .ed-dock .band { --muted: var(--band-muted); --text: var(--band-text); }
-
-/* 在键上混合：--tap 和次文色取自它实际继承的主题，局部成员色仍由琴键接线。 */
-:where(.editor) #word-tap[aria-disabled="true"] { --legacy-disabled-tap-fill: color-mix(in srgb, var(--tap) 12%, var(--surface-2)); }
-@media (prefers-color-scheme: dark) {
-  :where(.editor) #word-tap[aria-disabled="true"] { --legacy-disabled-tap-fill: color-mix(in srgb, var(--tap) 16%, var(--muted)); }
-}
-
-#editor[data-phone] {
-  --ph-well: var(--bg); --ph-surface: var(--surface);
-  --ph-text: var(--text); --ph-muted: var(--muted); --ph-accent: var(--accent);
-  --ph-line: var(--line); --ph-line-strong: var(--line-strong);
-  --ph-selected: var(--legacy-selected-wash); --ph-selected-line: var(--legacy-selected-line);
-  --ph-radius-control: var(--cb-radius-control); --ph-radius-group: var(--cb-radius-group); --ph-radius-panel: var(--cb-radius-panel);
-  --radius-sm: var(--ph-radius-control); --radius: var(--ph-radius-group); --radius-lg: var(--ph-radius-panel);
-  --field-radius: var(--ph-radius-control); --band: var(--ph-surface);
-  --button-bg: var(--ph-surface); --button-border: var(--ph-line-strong); --selected-bg: var(--ph-selected);
-  --ph-unit: var(--cb-space-1); --ph-gap: var(--cb-space-2); --ph-inset: var(--cb-space-3); --ph-gutter: var(--cb-space-4);
-  --ph-hit: var(--cb-hit); --ph-caption: var(--cb-type-caption); --ph-label: var(--cb-type-label);
-  --ph-body: var(--cb-type-body); --ph-title: var(--legacy-editor-title); --ph-weight-label: var(--cb-weight-emphasis);
-  --ph-fast: var(--cb-motion-fast); --ph-down: var(--cb-motion-press); --ph-enter: var(--cb-motion-enter); --ph-ease: var(--ease);
-  --ph-press: color-mix(in srgb, var(--text) 9%, transparent);
-  --ph-chip: var(--ph-surface); --ph-bar-bg: var(--material); --ph-blur: var(--cb-blur);
-  --ph-tint-line: var(--ph-selected-line); --ph-wash: var(--ph-selected);
-}
-#editor[data-phone="wide"][data-mode="watch"] { --ph-gutter: 12px; }
-#editor[data-phone] #add-member #member-color { --swatch-radius: var(--cb-radius-circle); }

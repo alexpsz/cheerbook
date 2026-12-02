@@ -42,7 +42,7 @@ test('an empty library builds a home page that invites the first contribution', 
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   assert.match(home, /还没有投稿/);
   assert.doesNotMatch(home, /id="filter"/);
-  for (const file of ['mix/index.html', '404.html', '_headers', 'index.json', 'spec/cheer.schema.json', 'spec/mix-library.json', 'style.css', 'app.js', 'favicon.svg']) {
+  for (const file of ['mix/index.html', '404.html', '_headers', 'index.json', 'spec/cheer.schema.json', 'spec/mix-library.json', 'components.css', 'app.js', 'favicon.svg']) {
     assert.ok(fs.existsSync(path.join(out, file)), file);
   }
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).count, 0);
@@ -405,16 +405,19 @@ test('every page and script asks for the scripts and styles of its own build, by
   const versions = new Set();
   let named = 0;
   const dedicated = {
-    'index.html': ['/components.css', '/home.css'],
-    'editor/index.html': ['/style.css', '/editor/editor.css'],
-    'editor/mix/index.html': ['/style.css', '/editor/editor.css', '/editor/mix.css'],
-    'submit/index.html': ['/submit/embed.css'],
+    'index.html': '/home.css',
+    'mix/index.html': '/mix-library.css',
+    '404.html': '/information.css',
+    'privacy/index.html': '/information.css',
+    'editor/index.html': '/editor/editor.css',
+    'editor/mix/index.html': '/editor/mix.css',
+    'submit/index.html': '/submit/embed.css',
   };
   for (const [file, text] of texts) {
     if (file.endsWith('.html')) {
       const sheets = pageLinks(text, 'https://example.com/' + file)
         .filter(link => link.rel.includes('stylesheet')).map(link => link.url);
-      assert.deepEqual(sheets.map(sheet => sheet.pathname), ['/tokens.css', ...(dedicated[file] || ['/style.css'])], file);
+      assert.deepEqual(sheets.map(sheet => sheet.pathname), ['/tokens.css', '/components.css', dedicated[file]], file);
       for (const sheet of sheets) {
         assert.ok(fs.existsSync(path.join(out, sheet.pathname)), sheet.pathname);
         versions.add(sheet.search);
@@ -423,7 +426,7 @@ test('every page and script asks for the scripts and styles of its own build, by
       }
     }
     // The generated scripts can refer to other versioned resources as well.
-    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|style|app|browse|browse-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
+    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|components|home|information|mix-library|app|browse|browse-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
       assert.ok(version, `${file} names ${address} without a version`);
       versions.add(version);
       named++;
@@ -450,7 +453,7 @@ test('every page and script asks for the scripts and styles of its own build, by
   const readVersions = () => texts.filter(([file]) => file.endsWith('.html')).flatMap(([file]) =>
     pageLinks(fs.readFileSync(path.join(changed, file), 'utf8'), 'https://example.com/' + file)
       .filter(link => link.rel.includes('stylesheet')).map(link => link.url.searchParams.get('v')));
-  for (const stylesheet of ['tokens.css', 'components.css', 'home.css']) {
+  for (const stylesheet of ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'editor/mix.css', 'submit/embed.css']) {
     const previousVersions = new Set(readVersions());
     fs.appendFileSync(path.join(root, 'site', stylesheet), '\n/* changed */\n');
     buildSite(root, changed);

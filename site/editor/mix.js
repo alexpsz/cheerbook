@@ -266,7 +266,7 @@ function renderEditing() {
 }
 
 function listInput(list, i, value, props) {
-  return h('input', { value, spellcheck: 'false', dataset: { list, index: String(i), ...props.dataset }, ...props.attributes });
+  return h('input', { class: 'field', value, spellcheck: 'false', dataset: { list, index: String(i), ...props.dataset }, ...props.attributes });
 }
 
 function renderSongs(focus = null) {
@@ -274,7 +274,7 @@ function renderSongs(focus = null) {
   state.songs.forEach((song, i) => {
     list.append(h('li', { class: 'mf-line' },
       listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': `歌名 ${i + 1}` } }),
-      h('button', { type: 'button', 'aria-label': `删除歌名 ${i + 1}`, onclick: () => removeRow('songs', i) }, '删除')));
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除歌名 ${i + 1}`, onclick: () => removeRow('songs', i) }, '删除')));
   });
   $('mf-add-song').disabled = state.songs.length >= X.SONG_LIMIT;
   focusRow('mf-songs', focus, 'mf-add-song');
@@ -285,7 +285,7 @@ function renderSources(focus = null) {
   state.sources.forEach((url, i) => {
     list.append(h('li', { class: 'mf-line' },
       listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': `核对网页 ${i + 1}` } }),
-      h('button', { type: 'button', 'aria-label': `删除核对网页 ${i + 1}`, disabled: state.sources.length <= 2, onclick: () => removeRow('sources', i) }, '删除')));
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除核对网页 ${i + 1}`, disabled: state.sources.length <= 2, onclick: () => removeRow('sources', i) }, '删除')));
   });
   $('mf-add-source').disabled = state.sources.length >= X.SOURCE_LIMIT;
   focusRow('mf-sources', focus, 'mf-add-source');
@@ -297,7 +297,7 @@ function renderReferences(focus = null) {
     list.append(h('li', { class: 'mf-line mf-author' },
       listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': `参考链接 ${i + 1}` } }),
       listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: '标题（选填）', 'aria-label': `参考资料 ${i + 1} 的标题` } }),
-      h('button', { type: 'button', 'aria-label': `删除参考资料 ${i + 1}`, onclick: () => removeRow('creditReferences', i) }, '删除')));
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除参考资料 ${i + 1}`, onclick: () => removeRow('creditReferences', i) }, '删除')));
   });
   $('mf-add-reference').disabled = state.creditReferences.length >= X.SOURCE_LIMIT;
   focusRow('mf-references', focus, 'mf-add-reference');
@@ -309,7 +309,7 @@ function renderAuthors(focus = null) {
     list.append(h('li', { class: 'mf-line mf-author' },
       listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': `作者 ${i + 1} 的名字`, placeholder: '名字', autocomplete: 'nickname' } }),
       listInput('authors', i, author.url, { dataset: { part: 'url', hint: 'mf-authors-hint' }, attributes: { type: 'url', inputmode: 'url', 'aria-label': `作者 ${i + 1} 的链接（可选）`, placeholder: 'https://（可选）' } }),
-      h('button', { type: 'button', 'aria-label': `删除作者 ${i + 1}`, disabled: state.authors.length <= 1, onclick: () => removeRow('authors', i) }, '删除')));
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除作者 ${i + 1}`, disabled: state.authors.length <= 1, onclick: () => removeRow('authors', i) }, '删除')));
   });
   $('mf-add-author').disabled = state.authors.length >= P.AUTHOR_LIMIT;
   focusRow('mf-authors', focus, 'mf-add-author');
@@ -397,7 +397,7 @@ function renderReadings() {
   const titles = { kana: '平假名', romaji: '罗马音' };
   state.words.forEach((word, i) => {
     const cell = column => (on[column] ? h('td', {}, h('input', {
-      value: state.readings[column][i] ?? '', lang: column === 'kana' ? 'ja' : 'ja-Latn', spellcheck: 'false',
+      class: 'field', value: state.readings[column][i] ?? '', lang: column === 'kana' ? 'ja' : 'ja-Latn', spellcheck: 'false',
       'aria-label': `第 ${i + 1} 个词“${word}”的${titles[column]}`, dataset: { row: String(i), column, hint: 'mf-readings-hint' },
     })) : null);
     body.append(h('tr', {}, h('th', { scope: 'row', lang: 'ja' }, h('span', { class: 'mf-word' }, word)), cell('kana'), cell('romaji')));
@@ -559,7 +559,7 @@ function renderSummary(problems) {
     box.append(h('p', { class: 'mf-summary-title' }, `还有 ${problems.length} 个问题`),
       h('ul', {}, problems.map(problem => {
         const group = groupOf(problem.field);
-        return h('li', {}, problem.message, group ? h('button', { type: 'button', class: 'mf-jump', 'aria-label': `转到“${GROUP_TITLES[group]}”`, onclick: () => focusGroup(group) }, '转到') : null);
+        return h('li', {}, problem.message, group ? h('button', { type: 'button', class: 'button quiet mf-jump', 'aria-label': `转到“${GROUP_TITLES[group]}”`, onclick: () => focusGroup(group) }, '转到') : null);
       })));
   }
   if (notice) box.append(h('p', { class: 'mf-hint' }, notice));
@@ -864,7 +864,7 @@ async function submitFile() {
 function wire() {
   const positions = $('mf-positions');
   for (const position of X.POSITIONS) {
-    positions.append(h('label', {}, h('input', { type: 'checkbox', name: 'mf-positions', value: position, dataset: { hint: 'mf-positions-hint' } }), ' ' + X.POSITION_TITLES[position]));
+    positions.append(h('label', {}, h('input', { class: 'choice', type: 'checkbox', name: 'mf-positions', value: position, dataset: { hint: 'mf-positions-hint' } }), ' ' + X.POSITION_TITLES[position]));
   }
   // The hints a control is always described by; problems are added to them while there are any.
   for (const control of form.querySelectorAll('[aria-describedby]')) control.dataset.hint = control.getAttribute('aria-describedby');

@@ -1,5 +1,5 @@
 <div class="editor" id="editor" data-mode="edit" data-ready="false">
-<noscript><p class="card">网页编辑器需要开启 JavaScript。</p></noscript>
+<noscript><p class="group">网页编辑器需要开启 JavaScript。</p></noscript>
 
 <section class="ed-toolbar" aria-label="工具栏">
   <div class="ed-topline">
@@ -21,13 +21,13 @@
       <button type="button" id="phone-watch" class="phone-watch">观看</button>
       <button type="button" id="toolbar-video-options" aria-label="查看可用视频" hidden><span>查看可用</span>视频</button>
       <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
-      <button type="button" id="open-share" class="primary" aria-label="分享 / 投稿" data-edit-only>分享<span> / 投稿…</span></button>
+      <button type="button" id="open-share" class="button primary" aria-label="分享 / 投稿" data-edit-only>分享<span> / 投稿…</span></button>
     </div>
   </div>
   <div class="ed-song" id="song-fields" hidden>
-    <label class="ed-field"><span>歌名</span><input id="song-title" autocomplete="off" maxlength="200" placeholder="选择音频时自动填入，也可以自己填"></label>
-    <label class="ed-field"><span>艺人</span><input id="song-artist" autocomplete="off" maxlength="200"></label>
-    <label class="ed-field duration"><span>时长</span><input id="song-duration" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 3:45" aria-describedby="song-duration-note"></label>
+    <label class="ed-field"><span>歌名</span><input id="song-title" autocomplete="off" maxlength="200" placeholder="选择音频时自动填入，也可以自己填" class="field"></label>
+    <label class="ed-field"><span>艺人</span><input id="song-artist" autocomplete="off" maxlength="200" class="field"></label>
+    <label class="ed-field duration"><span>时长</span><input id="song-duration" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 3:45" aria-describedby="song-duration-note" class="field"></label>
     <span id="song-duration-note" class="visually-hidden">歌曲时长，按 分:秒 填写。选择了本地音频时不能在这里改。</span>
     <button type="button" id="song-done">完成</button>
   </div>
@@ -49,7 +49,7 @@
       <button type="button" id="open-more">设置与工具…</button>
     </div>
     <div class="menu-group phone-menu-timing" id="phone-menu-timing" role="group" aria-label="对时" hidden>
-      <button type="button" id="phone-timing" aria-controls="video-timing">对时</button>
+      <button type="button" id="phone-timing" aria-expanded="false" aria-controls="video-timing">对时</button>
     </div>
     <div class="menu-group menu-display" role="group" aria-label="显示">
       <div class="menu-choice" role="group" aria-labelledby="cue-display-title">
@@ -81,7 +81,7 @@
   <p id="suggest-hint" class="visually-hidden">按歌词空位和节拍推荐 MIX，点一下才会采纳。</p>
 </section>
 
-<section class="ed-welcome card" id="welcome" aria-labelledby="welcome-title">
+<section class="ed-welcome group" id="welcome" aria-labelledby="welcome-title">
   <h2 id="welcome-title">开始制作应援</h2>
   <ul class="steps">
     <li><button type="button" data-start="audio">选择本地音频</button>：边听边打点，浏览器本地分析节拍，音频不会上传。</li>
@@ -93,7 +93,7 @@
   <p class="meta">草稿自动保存在这个浏览器里。做好后可“保存到本机”，或“分享 / 投稿”到 CheerBook。</p>
 </section>
 
-<section class="ed-notice card" id="notice" aria-label="没有歌曲声音" hidden>
+<section class="ed-notice group" id="notice" aria-label="没有歌曲声音" hidden>
   <p><span class="notice-full">当前没有歌曲声音，点“播放”按时间看应援。想听着看：</span><span class="notice-short">没有声音</span></p>
   <button type="button" id="notice-audio">选择本地音频</button>
   <button type="button" id="notice-video">贴视频链接…</button>
@@ -101,29 +101,29 @@
   <button type="button" id="notice-close" aria-label="关闭这条提示">×</button>
 </section>
 
-<section class="ed-notice card" id="video-offer" aria-label="上次用的视频" hidden>
+<section class="ed-notice group" id="video-offer" aria-label="上次用的视频" hidden>
   <p><span id="video-offer-text"></span><span id="video-offer-terms" hidden> 视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>与本站的<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</span></p>
   <button type="button" id="video-offer-load">加载视频</button>
   <button type="button" id="video-offer-skip">暂不加载</button>
   <button type="button" id="video-offer-file" hidden>查看应援附带的视频</button>
 </section>
 
-<section class="ed-notice card" id="file-videos" aria-labelledby="file-videos-title" hidden>
+<section class="ed-notice group" id="file-videos" aria-labelledby="file-videos-title" hidden>
   <p><strong id="file-videos-title">这份应援附带了对好时的视频</strong> <span class="meta">视频由投稿者提供，未经核对。为保护隐私，没有自动加载；点“加载视频”后才会连接视频网站。</span><span id="file-videos-terms" hidden> YouTube 视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>与本站的<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</span></p>
   <ul id="file-videos-list" class="file-videos ph-list"></ul>
   <button type="button" id="file-videos-skip">暂不加载</button>
 </section>
 
-<section class="ed-notice card phone-empty" id="phone-empty" aria-labelledby="phone-empty-title" hidden>
+<section class="ed-notice group phone-empty" id="phone-empty" aria-labelledby="phone-empty-title" hidden>
   <h2 id="phone-empty-title">还没有应援</h2>
   <a class="button primary" href="/">去社区找一份</a>
   <button type="button" id="phone-empty-make">开始制作</button>
 </section>
 
-<section class="ed-notice card video-pending" id="video-pending" aria-label="视频" hidden>
+<section class="ed-notice group video-pending" id="video-pending" aria-label="视频" hidden>
   <p id="video-pending-what" class="video-pending-what"></p>
   <div class="video-pending-actions">
-    <button type="button" id="video-pending-load" class="primary">加载视频</button>
+    <button type="button" id="video-pending-load" class="button primary">加载视频</button>
     <a id="video-pending-open" target="_blank" rel="noopener noreferrer">原站打开</a>
     <button type="button" id="video-pending-more" hidden>其他视频</button>
     <button type="button" id="video-pending-skip">暂不加载</button>
@@ -149,7 +149,7 @@
               <button type="button" id="video-mark-earlier" aria-label="起点提前 0.1 秒" title="起点提前 0.1 秒，应援早 0.1 秒出现">−0.1</button>
               <button type="button" id="video-mark-at" class="start-value" aria-describedby="video-start-value-hint" title="点按直接输入起点"></button>
               <span id="video-start-value-hint" class="visually-hidden">歌曲起点，点按修改</span>
-              <input id="video-start-edit" class="start-edit" autocomplete="off" inputmode="decimal" maxlength="12" aria-label="歌曲起点，按分:秒或秒数填写，如 1:23.4，负数表示视频从歌曲中途开始" hidden>
+              <input id="video-start-edit" class="field start-edit" autocomplete="off" inputmode="decimal" maxlength="12" aria-label="歌曲起点，按分:秒或秒数填写，如 1:23.4，负数表示视频从歌曲中途开始" hidden>
               <button type="button" id="video-mark-later" aria-label="起点推后 0.1 秒" title="起点推后 0.1 秒，应援晚 0.1 秒出现">+0.1</button>
             </div>
             <div class="timing-actions" role="group" aria-label="标记与试听">
@@ -218,7 +218,7 @@
 
     <div class="ed-vsplitter" id="vsplitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="调整视频与面板的高度" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
 
-    <section class="ed-tabs card" id="side-tabs" aria-label="编辑面板">
+    <section class="ed-tabs group" id="side-tabs" aria-label="编辑面板">
       <div class="tab-list" role="tablist" aria-label="编辑面板">
         <button type="button" role="tab" id="tab-selected" aria-controls="panel-selected" aria-selected="false" tabindex="-1">这一条</button>
         <button type="button" role="tab" id="tab-members" aria-controls="panel-members" aria-selected="false" tabindex="-1">成员</button>
@@ -239,13 +239,13 @@
       <p id="callnames-offer" class="callnames-offer" hidden><span id="callnames-offer-text"></span> <button type="button" id="callnames-open">换成现场喊法…</button></p>
       <ul id="members" class="members ph-list"></ul>
       <form id="add-member" class="add-member">
-        <label class="ed-field"><span>名字</span><input id="member-name" maxlength="32" autocomplete="off" required></label>
+        <label class="ed-field"><span>名字</span><input id="member-name" maxlength="32" autocomplete="off" required class="field"></label>
         <label class="ed-field color"><span>应援色</span><input id="member-color" type="color" value="#e4007f"></label>
-        <label class="ed-field hex"><span>色号</span><input id="member-hex" maxlength="7" placeholder="#E4007F" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+        <label class="ed-field hex"><span>色号</span><input id="member-hex" maxlength="7" placeholder="#E4007F" autocomplete="off" spellcheck="false" autocapitalize="characters" class="field"></label>
         <button type="submit">添加</button>
       </form>
       <div class="add-group">
-        <label class="ed-field"><span>整个团体</span><select id="group-preset"></select></label>
+        <label class="ed-field"><span>整个团体</span><select id="group-preset" class="field"></select></label>
         <button type="button" id="group-add">添加全员</button>
       </div>
       <p class="meta">团体全员的应援色取自 MyPick，未与官方核对，可以在列表里改。</p>
@@ -271,7 +271,7 @@
 
   <div class="ed-splitter" id="splitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="调整左右两栏宽度" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
 
-  <section class="ed-lyrics card" aria-labelledby="timeline-title">
+  <section class="ed-lyrics group" aria-labelledby="timeline-title">
     <h2 id="timeline-title" class="visually-hidden">歌词与应援</h2>
     <p id="watch-note" class="timeline-empty" hidden>应援文件不含歌词。可以在“更多”里点“加载歌词…”查找或导入，也可以直接看下面按时间排列的应援。</p>
     <p id="phone-lyrics" class="phone-lyrics"><span>没有歌词</span><button type="button" id="phone-lyrics-load">加载歌词…</button></p>
@@ -282,7 +282,7 @@
       <p id="word-tap-line" class="word-tap-line" role="status" aria-live="polite"></p>
       <p id="word-tap-words" class="word-tap-words" aria-hidden="true"></p>
       <div class="word-tap-actions">
-        <button type="button" id="word-tap-next" class="primary" aria-keyshortcuts="Space">记下这个词<span class="kbd-hint">（空格）</span></button>
+        <button type="button" id="word-tap-next" class="button primary" aria-keyshortcuts="Space">记下这个词<span class="kbd-hint">（空格）</span></button>
         <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束<span class="kbd-hint">（T）</span></button>
         <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消<span class="kbd-hint">（Esc）</span></button>
       </div>
@@ -354,31 +354,31 @@
   </div>
 </section>
 
-<dialog id="video-dialog" aria-labelledby="video-dialog-title">
+<dialog class="dialog" id="video-dialog" aria-labelledby="video-dialog-title">
   <div class="dialog-body">
     <h2 id="video-dialog-title">贴视频链接</h2>
     <div class="dialog-scroll">
-      <label class="ed-field block"><span>视频链接</span><input id="video-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="粘贴 YouTube 或 Bilibili 的完整网页链接"></label>
+      <label class="ed-field block"><span>视频链接</span><input id="video-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="粘贴 YouTube 或 Bilibili 的完整网页链接" class="field"></label>
       <p id="video-recognized" role="status" aria-live="polite"></p>
-      <label class="ed-field" id="video-start-row" hidden><span>视频里歌曲起点（选填）</span><input id="video-start" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 1:23" aria-describedby="video-start-note"></label>
+      <label class="ed-field" id="video-start-row" hidden><span>视频里歌曲起点（选填）</span><input id="video-start" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 1:23" aria-describedby="video-start-note" class="field"></label>
       <p class="meta" id="video-start-note" hidden>播放器会停在这里加载，不会自动播放。</p>
       <p class="meta" id="video-consent-youtube" hidden>点“加载视频”后会连接 YouTube，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；YouTube 如何处理你的信息见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>，本站的做法见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
       <p class="meta" id="video-consent-bilibili" hidden>点“加载视频”后会连接 Bilibili，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。详见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
-      <button type="button" id="video-load" class="primary" disabled>加载视频</button>
+      <button type="button" id="video-load" class="button primary" disabled>加载视频</button>
     </div>
     <p class="meta dialog-alternative"><button type="button" id="video-external">视频在别的网站或设备上播放？改用手动对时</button></p>
   </div>
 </dialog>
 
-<dialog id="lyrics-dialog" aria-labelledby="lyrics-title">
+<dialog class="dialog" id="lyrics-dialog" aria-labelledby="lyrics-title">
   <form method="dialog" class="dialog-body">
     <h2 id="lyrics-title">歌词</h2>
     <div class="dialog-scroll">
       <p class="meta">歌词只用来对时间和显示，不会写进应援文件，也不会上传。</p>
-      <label class="ed-field block"><span>粘贴 LRC 或纯文本</span><textarea id="lyrics-text" rows="10" spellcheck="false"></textarea></label>
+      <label class="ed-field block"><span>粘贴 LRC 或纯文本</span><textarea id="lyrics-text" rows="10" spellcheck="false" class="field"></textarea></label>
       <div class="dialog-row">
         <button type="button" id="lyrics-file-button">导入 .lrc 文件…</button>
         <input type="file" id="lyrics-file" accept=".lrc,.txt,text/plain" class="visually-hidden" tabindex="-1">
@@ -393,19 +393,19 @@
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
-      <button value="apply" id="lyrics-apply" class="primary">使用这些歌词</button>
+      <button value="apply" id="lyrics-apply" class="button primary">使用这些歌词</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="more-dialog" aria-labelledby="more-title">
+<dialog class="dialog" id="more-dialog" aria-labelledby="more-title">
   <form method="dialog" class="dialog-body">
     <h2 id="more-title">设置与工具</h2>
     <div class="dialog-scroll">
-      <label class="ed-field"><span>反应补偿（秒，0–0.5）</span><input id="compensation" type="number" min="0" max="0.5" step="0.01"></label>
+      <label class="ed-field"><span>反应补偿（秒，0–0.5）</span><input id="compensation" type="number" min="0" max="0.5" step="0.01" class="field"></label>
       <p class="meta">按键总会比听到的晚一点，记录时自动往前移这么多。可以用下面的“校准”测一测。</p>
       <div class="dialog-row"><button type="button" id="calibrate">校准反应时间…</button><span id="calibrate-result" class="meta"></span></div>
-      <label class="ed-field"><span>整体偏移（秒，−10–10，正值让应援提前）</span><input id="offset" type="number" min="-10" max="10" step="0.05" aria-describedby="offset-note"></label>
+      <label class="ed-field"><span>整体偏移（秒，−10–10，正值让应援提前）</span><input id="offset" type="number" min="-10" max="10" step="0.05" aria-describedby="offset-note" class="field"></label>
       <p class="meta" id="offset-note">整体偏移会移动整份应援。要让拍子对上歌曲（第一拍不在 0:00），请用下面的“BPM 与起拍偏移”。</p>
       <div class="dialog-row">
         <button type="button" id="grid-open">BPM 与起拍偏移…</button>
@@ -414,25 +414,25 @@
       </div>
       <details>
         <summary>歌曲信息</summary>
-        <label class="ed-field"><span>专辑</span><input id="song-album" maxlength="200"></label>
-        <label class="ed-field"><span>ISRC</span><input id="song-isrc" maxlength="20" autocomplete="off"></label>
-        <label class="ed-field"><span>Apple Music 编号</span><input id="song-amid" maxlength="20" inputmode="numeric" autocomplete="off"></label>
+        <label class="ed-field"><span>专辑</span><input id="song-album" maxlength="200" class="field"></label>
+        <label class="ed-field"><span>ISRC</span><input id="song-isrc" maxlength="20" autocomplete="off" class="field"></label>
+        <label class="ed-field"><span>Apple Music 编号</span><input id="song-amid" maxlength="20" inputmode="numeric" autocomplete="off" class="field"></label>
       </details>
       <div class="dialog-row">
         <button type="button" id="new-chart" class="danger">新建空白应援…</button>
       </div>
     </div>
-    <div class="dialog-row end"><button value="close" class="primary">完成</button></div>
+    <div class="dialog-row end"><button value="close" class="button primary">完成</button></div>
   </form>
 </dialog>
 
-<dialog id="grid-dialog" aria-labelledby="grid-title" aria-describedby="grid-intro">
+<dialog class="dialog" id="grid-dialog" aria-labelledby="grid-title" aria-describedby="grid-intro">
   <form method="dialog" class="dialog-body">
     <h2 id="grid-title">BPM 与起拍偏移</h2>
     <div class="dialog-scroll">
       <p class="meta" id="grid-intro">自动分析或跟拍不准时，直接填写节拍速度和第一小节的位置。拍子按 4/4 拍，只用来对齐 MIX、逐词对齐和推荐，不会写进应援文件。</p>
-      <label class="ed-field"><span>节拍速度（BPM，40–320）</span><input id="grid-bpm" type="number" min="40" max="320" step="any" inputmode="decimal" required></label>
-      <label class="ed-field"><span>起拍偏移（秒）：第一小节第一拍在歌曲里的位置</span><input id="grid-anchor" type="number" min="0" step="0.001" inputmode="decimal" required aria-describedby="grid-anchor-note"></label>
+      <label class="ed-field"><span>节拍速度（BPM，40–320）</span><input id="grid-bpm" type="number" min="40" max="320" step="any" inputmode="decimal" required class="field"></label>
+      <label class="ed-field"><span>起拍偏移（秒）：第一小节第一拍在歌曲里的位置</span><input id="grid-anchor" type="number" min="0" step="0.001" inputmode="decimal" required aria-describedby="grid-anchor-note" class="field"></label>
       <p class="meta" id="grid-anchor-note">歌曲开头有静音或没有固定节拍的前奏、第一拍不在 0:00 时填这里，例如 0.469。可以先把播放停在第一拍上，再点“设为当前播放位置”。</p>
       <div class="dialog-row">
         <button type="button" id="grid-here">设为当前播放位置</button>
@@ -441,12 +441,12 @@
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
-      <button value="apply" class="primary">应用</button>
+      <button value="apply" class="button primary">应用</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="draft-dialog" aria-labelledby="draft-title">
+<dialog class="dialog" id="draft-dialog" aria-labelledby="draft-title">
   <div class="dialog-body">
     <h2 id="draft-title">在映场中打开草稿</h2>
     <div class="dialog-scroll">
@@ -455,40 +455,40 @@
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>关闭</button>
-      <button type="button" id="draft-copy" class="primary">复制草稿并打开映场</button>
+      <button type="button" id="draft-copy" class="button primary">复制草稿并打开映场</button>
       <a id="draft-launch" hidden>打开映场</a>
     </div>
   </div>
 </dialog>
 
-<dialog id="shout-dialog" aria-labelledby="shout-title">
+<dialog class="dialog" id="shout-dialog" aria-labelledby="shout-title">
   <form class="dialog-body" id="shout-form">
     <h2 id="shout-title">喊名字</h2>
     <div class="dialog-scroll">
-      <label class="ed-field block"><span>现场喊名</span><input id="shout-name" required autocomplete="off" spellcheck="false"></label>
+      <label class="ed-field block"><span>现场喊名</span><input id="shout-name" required autocomplete="off" spellcheck="false" class="field"></label>
       <output id="shout-preview" for="shout-name" aria-live="polite"></output>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
-      <button type="submit" class="primary">加入这一句</button>
+      <button type="submit" class="button primary">加入这一句</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="member-order-dialog" aria-labelledby="member-order-title">
+<dialog class="dialog" id="member-order-dialog" aria-labelledby="member-order-title">
   <form class="dialog-body" id="member-order-form">
     <h2 id="member-order-title">移动成员</h2>
     <div class="dialog-scroll">
-      <label class="ed-field block">移到第几位<select id="member-order-position"></select></label>
+      <label class="ed-field block">移到第几位<select id="member-order-position" class="field"></select></label>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
-      <button type="submit" class="primary">移动</button>
+      <button type="submit" class="button primary">移动</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="rename-dialog" aria-labelledby="rename-title">
+<dialog class="dialog" id="rename-dialog" aria-labelledby="rename-title">
   <form class="dialog-body" id="rename-form" novalidate>
     <h2 id="rename-title">给成员改名</h2>
     <div class="dialog-scroll">
@@ -496,19 +496,19 @@
         <p id="rename-calls-note"></p>
         <div id="rename-choices" class="dialog-row" role="group" aria-labelledby="rename-calls-note"></div>
       </div>
-      <label class="ed-field block"><span id="rename-label">名字</span><input id="rename-name" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="rename-hint"></label>
+      <label class="ed-field block"><span id="rename-label">名字</span><input id="rename-name" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="rename-hint" class="field"></label>
       <p id="rename-hint" class="meta">用于喊名字 call 和 MIX 里的 {name}，最多 32 字。已生成的喊名字 call 不会跟着改。</p>
       <p id="rename-result" role="status" aria-live="polite"></p>
       <button type="button" class="danger" id="member-remove" hidden>删除这位成员</button>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
-      <button type="submit" id="rename-apply" class="primary">改名</button>
+      <button type="submit" id="rename-apply" class="button primary">改名</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="callnames-dialog" aria-labelledby="callnames-title" aria-describedby="callnames-intro">
+<dialog class="dialog" id="callnames-dialog" aria-labelledby="callnames-title" aria-describedby="callnames-intro">
   <form class="dialog-body" id="callnames-form" novalidate>
     <h2 id="callnames-title">换成现场喊法</h2>
     <div class="dialog-scroll">
@@ -517,27 +517,27 @@
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>
-      <button type="submit" id="callnames-apply" class="primary">替换所选</button>
+      <button type="submit" id="callnames-apply" class="button primary">替换所选</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="paste-dialog" aria-labelledby="paste-title" aria-describedby="paste-intro">
+<dialog class="dialog" id="paste-dialog" aria-labelledby="paste-title" aria-describedby="paste-intro">
   <div class="dialog-body">
     <h2 id="paste-title">载入来自映场的草稿</h2>
     <div class="dialog-scroll">
       <p id="paste-intro">映场已将应援文件复制到剪贴板。在下方按 ⌘V 粘贴即可载入，网页不会主动读取剪贴板。</p>
-      <label class="ed-field block"><span>应援文件内容</span><textarea id="paste-text" rows="4" spellcheck="false" autocomplete="off"></textarea></label>
+      <label class="ed-field block"><span>应援文件内容</span><textarea id="paste-text" rows="4" spellcheck="false" autocomplete="off" class="field"></textarea></label>
       <p id="paste-result" role="status" aria-live="polite"></p>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>关闭</button>
-      <button type="button" id="paste-load" class="primary">载入</button>
+      <button type="button" id="paste-load" class="button primary">载入</button>
     </div>
   </div>
 </dialog>
 
-<dialog id="share-dialog" aria-labelledby="share-title">
+<dialog class="dialog" id="share-dialog" aria-labelledby="share-title">
   <div class="dialog-body">
     <h2 id="share-title">分享 / 投稿</h2>
     <div class="dialog-scroll">
@@ -550,11 +550,11 @@
         </div>
       </section>
       <p id="share-video-result" class="meta" role="status"></p>
-      <label class="ed-field"><span>作者名（可以用昵称）</span><input id="share-author" maxlength="64" autocomplete="nickname"></label>
-      <label class="ed-field block" id="share-citations-row"><span>参考链接（选填，每行一个）</span><textarea id="share-citations" rows="2"></textarea></label>
+      <label class="ed-field"><span>作者名（可以用昵称）</span><input id="share-author" maxlength="64" autocomplete="nickname" class="field"></label>
+      <label class="ed-field block" id="share-citations-row"><span>参考链接（选填，每行一个）</span><textarea id="share-citations" rows="2" class="field"></textarea></label>
       <label class="check"><input id="share-repost" type="checkbox"> 转载他人的整份应援谱</label>
       <div id="share-referenced" hidden>
-        <label class="ed-field block"><span>原谱链接</span><input id="share-link" type="url" placeholder="https://"></label>
+        <label class="ed-field block"><span>原谱链接</span><input id="share-link" type="url" placeholder="https://" class="field"></label>
         <fieldset class="ed-choice">
           <legend>原作者同意转载吗？</legend>
           <label><input type="radio" name="consent" value="yes"> 是</label>
@@ -572,19 +572,19 @@
         <ul id="share-videos-list" class="file-videos ph-list"></ul>
       </div>
       <p id="share-unheard" class="meta" hidden><span id="share-unheard-text">这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。</span> <button type="button" id="share-note-fill">填入制作说明</button></p>
-      <label class="ed-field block"><span>制作说明（选填，最多 200 字）</span><textarea id="share-note" rows="2" maxlength="200"></textarea></label>
+      <label class="ed-field block"><span>制作说明（选填，最多 200 字）</span><textarea id="share-note" rows="2" maxlength="200" class="field"></textarea></label>
       <label class="check" id="share-confirm-row" hidden><input type="checkbox" id="share-confirm"> 没有歌词可核对；我确认文件里没有歌词原文</label>
       <p id="share-outcome" class="share-outcome" role="status" aria-live="polite"></p>
       <div class="dialog-row end">
         <button type="button" data-close>取消</button>
         <button type="button" id="share-download">下载分享文件</button>
         <button type="button" id="share-github">自行在 GitHub 提交</button>
-        <button type="button" id="share-submit" aria-expanded="false" aria-controls="submission-panel" class="primary">免账号投稿…</button>
+        <button type="button" id="share-submit" aria-expanded="false" aria-controls="submission-panel" class="button primary">免账号投稿…</button>
       </div>
       <section id="submission-panel" aria-labelledby="submission-title" hidden>
         <h3 id="submission-title" tabindex="-1">免账号投稿</h3>
-        <label class="ed-field"><span>投稿昵称（必填）</span><input id="submission-name" maxlength="64" autocomplete="off" required></label>
-        <label class="ed-field block"><span>公开联系方式（选填）</span><input id="submission-contact" maxlength="300" autocomplete="off" placeholder="@X用户名 或 https:// 公开主页"></label>
+        <label class="ed-field"><span>投稿昵称（必填）</span><input id="submission-name" maxlength="64" autocomplete="off" required class="field"></label>
+        <label class="ed-field block"><span>公开联系方式（选填）</span><input id="submission-contact" maxlength="300" autocomplete="off" placeholder="@X用户名 或 https:// 公开主页" class="field"></label>
         <p class="meta">昵称和你填写的联系方式会写进公开的应援文件和 GitHub 投稿记录，可长期查看。请只填写愿意公开的主页。以后修改可从收录页重新投稿。</p>
         <p class="meta">投稿时会把歌名、艺人、时长等歌曲信息发给 LRCLIB 核对歌词。音频和在编辑器加载的歌词留在浏览器。无法核对的文字可能需要人工审核。</p>
         <label class="check"><input type="checkbox" id="submission-rights"> 我有权按上述授权投稿，已核对署名，确认不含歌词原文，并同意公开填写的信息。</label>
@@ -593,8 +593,8 @@
         <p><a id="submission-receipt" target="_blank" rel="noopener noreferrer" hidden>查看已创建的投稿（GitHub）</a></p>
         <div class="dialog-row end">
           <button type="button" id="submission-retry" hidden>重新加载人机验证</button>
-          <button type="button" id="submission-send" class="primary" disabled>确认投稿</button>
-          <button type="button" id="submission-done" class="primary" data-close hidden>完成</button>
+          <button type="button" id="submission-send" class="button primary" disabled>确认投稿</button>
+          <button type="button" id="submission-done" class="button primary" data-close hidden>完成</button>
         </div>
       </section>
     </div>

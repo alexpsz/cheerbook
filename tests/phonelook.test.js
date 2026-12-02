@@ -65,14 +65,15 @@ test('landscape watching reserves the measured timing row beside a loaded player
   assert.match(grid[1], /grid-template-areas: "video top" "video timing" "video list" "band list" "bar list"/);
 });
 
-test('only the landscape players paint a shadow into the left safe area', () => {
-  const shadows = [...css.matchAll(/([^{}]+)\{[^{}]*?box-shadow:\s*[^;}]*safe-area-inset-left[^;}]*[;}]/g)];
-  assert.ok(shadows.length);
-  for (const [, selectors] of shadows) {
-    for (const selector of selectors.split(',')) {
-      assert.match(selector, /#editor\[data-phone="wide"\]\[data-mode="(?:watch|edit)"\]\[data-video="frame"\] #video-frame\s*$/);
-    }
-  }
+test('only a landscape player paints the safe strip outside its hit area', () => {
+  const strips = [...css.matchAll(/([^{}]+)\{([^{}]*?width:\s*env\(safe-area-inset-left\);[^{}]*)\}/g)];
+  assert.equal(strips.length, 1);
+  const [, selector, style] = strips[0];
+  assert.equal(selector.split('*/').at(-1).trim(), '#editor[data-phone="wide"][data-video="frame"] #video-frame::before');
+  assert.match(style, /right: 100%/);
+  assert.match(style, /pointer-events: none/);
+  assert.match(style, /background-color: var\(--cb-ink-black\)/);
+  assert.doesNotMatch(css, /box-shadow:[^;}]*safe-area-inset-left/);
 });
 
 test('the timing bar height is written only on phones and cleared on leaving', () => {
@@ -137,14 +138,14 @@ function makingRule(selector) {
 test('a loaded portrait player reserves all twelve member and four recording keys', () => {
   const phone = '#editor[data-phone][data-ph-seg][data-video="frame"]';
   const memberRule = makingRule('#editor[data-phone="tall"][data-ph-seg][data-video="frame"]');
-  assert.match(memberRule, /--ph-key-h: var\(--ph-hit\)/);
+  assert.match(memberRule, /--ph-key-h: var\(--cb-hit\)/);
   assert.match(memberRule, /--ph-member-width: clamp/);
   const grid = makingRule('#editor[data-phone][data-ph-seg] #sticks');
   const gap = Number(grid.match(/gap: (\d+)px/)[1]);
   assert.match(css, /grid-template-areas: "time time time time time" "loop prev play next rate"/);
   assert.doesNotMatch(makingCSS, /#editor\[data-phone="tall"\][^{]*\.transport \{[^}]*"loop prev play next time rate"/);
   assert.match(makingRule('#editor[data-phone][data-ph-seg="sticks"][data-video="frame"] #stick-row:not(:has(#member-sticks > :nth-child(13)))'), /flex: none/);
-  assert.match(makingRule(phone + ' .ed-lyrics.card'), /min-height: 2.5rem/);
+  assert.match(makingRule(phone + ' .ed-lyrics.group'), /min-height: 2.5rem/);
   assert.match(makingRule(phone + ' #video-timing'), /flex-wrap: nowrap/);
   assert.doesNotMatch(makingCSS, /#video-status\.visually-hidden\s*\{/);
   assert.match(makingRule('#editor[data-phone][data-ph-seg] [data-platform="failed"] #video-status'), /white-space: normal/);
@@ -181,10 +182,10 @@ test('making uses a drawn timing disclosure, matching MIX tools and a single-lin
   assert.match(button('timing-toggle'), /<span class="chevron"[^>]*>▾<\/span><svg class="ph-icon ph-stroke"/);
   assert.match(makingRule(phone + ' #timing-toggle > span'), /display: none/);
   assert.match(makingRule(phone + ' :is(#ph-fold, #timing-toggle)'), /width: 2.75rem; height: 2.75rem;.*background: transparent/);
-  assert.match(makingRule(phone + ' #phone-mix-tools button'), /min-height: var\(--ph-hit\);[^}]+border-radius: var\(--ph-radius-control\);[^}]+background: var\(--ph-surface\)/);
-  assert.match(makingRule(phone + ' #members li'), /var\(--ph-hit\) var\(--ph-hit\) minmax\(0, 1fr\) var\(--ph-hit\)/);
+  assert.match(makingRule(phone + ' #phone-mix-tools button'), /min-height: var\(--cb-hit\);[^}]+border-radius: var\(--cb-radius-control\);[^}]+background: var\(--cb-paper\)/);
+  assert.match(makingRule(phone + ' #members li'), /var\(--cb-hit\) var\(--cb-hit\) minmax\(0, 1fr\) var\(--cb-hit\)/);
   assert.match(makingRule(phone + ' #members .name span'), /white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
-  assert.match(makingRule(phone + ' #members button'), /min-height: var\(--ph-hit\)/);
+  assert.match(makingRule(phone + ' #members button'), /min-height: var\(--cb-hit\)/);
 });
 
 test('the short watch grid moves the bar below the list only beside a loaded landscape player', () => {
@@ -206,7 +207,7 @@ test('landscape making reserves two member rows and the four kinds before alloca
 
 test('portrait panels take the timeline space only while expanded beside a loaded video', () => {
   const open = '#editor[data-phone="tall"][data-video="frame"][data-ph-seg]:not([data-ph-seg="sticks"], [data-sticks="collapsed"])';
-  assert.match(makingRule(open + ' .ed-lyrics.card'), /flex: 0 0 0; min-height: 0/);
+  assert.match(makingRule(open + ' .ed-lyrics.group'), /flex: 0 0 0; min-height: 0/);
   assert.match(makingRule(open + ' #side-tabs'), /flex: 1 1 0/);
 });
 
@@ -214,8 +215,8 @@ test('opening a landscape panel shares the tab row with the list and leaves the 
   const wide = '#editor[data-phone="wide"][data-ph-seg]';
   const open = wide + ':not([data-ph-seg="sticks"], [data-sticks="collapsed"])';
   assert.match(makingRule(open), /"stage tabs tools"/);
-  assert.match(makingRule(open.replace('[data-ph-seg]', '[data-video="frame"][data-ph-seg]') + ' :is(#timing-bar, .ed-lyrics.card)'), /display: none/);
-  assert.match(makingRule(wide + ' #issues-bar > summary'), /min-height: var\(--ph-hit\)/);
+  assert.match(makingRule(open.replace('[data-ph-seg]', '[data-video="frame"][data-ph-seg]') + ' :is(#timing-bar, .ed-lyrics.group)'), /display: none/);
+  assert.match(makingRule(wide + ' #issues-bar > summary'), /min-height: var\(--cb-hit\)/);
   assert.match(makingRule(wide.replace('[data-ph-seg]', '[data-ph-seg="mix"]') + ' #mix-library'), /grid-row: 2/);
 });
 

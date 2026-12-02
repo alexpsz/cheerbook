@@ -34,16 +34,12 @@ const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 
 // `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
-// the editor, whose phone watching layout fills the screen. `page`: a class on <body> for styles that belong to one
-// page only (site/style.css), so restyling it cannot move the home page or the editor.
-function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '' }) {
+// the editor, whose phone watching layout fills the screen.
+function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '' }) {
   const nav = [['/', '浏览应援', 'home'], ['/editor/', '制作应援', 'editor'], ['/mix/', 'MIX', 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', '投稿', ''], [REPO, 'GitHub', '']];
-  // Only the baseline page opts into the new components. Loading both foundations
-  // would let broad legacy selectors (such as body, h2 and a:focus-visible) style it as well.
-  const home = current === 'home';
-  const sheets = home ? ['/components.css', '/home.css'] : ['/style.css', ...styles];
+  const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
   const footerLinks = [['/privacy/', '隐私说明'], [REPO + '/blob/main/docs/takedown.md', '下架请求'], [REPO, '源代码'], [LIVEGLOW, '映场 Liveglow']]
-    .map(([url, label]) => `<a href="${escapeHTML(url)}">${label}</a>`).join(home ? '<span aria-hidden="true"> · </span>' : ' · ');
+    .map(([url, label]) => `<a href="${escapeHTML(url)}">${label}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="zh-Hans">
 <head>
@@ -67,9 +63,10 @@ ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML
 ${body}
 </div></main>
 <footer class="site"><div class="wrap">
+${footerNote}
 <p>CheerBook 是社区维护的应援时间轴库，不隶属于任何偶像组合、事务所或音乐平台；文件不含歌词。</p>
-<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。${home ? '' : footerLinks}</p>
-${home ? `<nav class="actions" aria-label="站点信息">${footerLinks}</nav>` : ''}
+<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。</p>
+<nav class="actions" aria-label="站点信息">${footerLinks}</nav>
 </div></footer>
 </body>
 </html>
@@ -91,7 +88,14 @@ function licenseLabel(entry) {
   return '按原作者同意的条件（见投稿说明）';
 }
 
-function referenceLinks(items) {
+// Native disclosures expose their expanded state and keyboard behaviour without page script.
+function mixSources(label, links, date = '') {
+  if (!links.length) return '';
+  const items = links.map(link => `<li>${link}</li>`).join('');
+  return `<details class="sources"><summary>${label}</summary><ul>${items}</ul>${date ? `<p>（${escapeHTML(date)} 读取）</p>` : ''}</details>`;
+}
+
+function referenceLinks(items, collapsible = false) {
   if (!Array.isArray(items)) return '';
   const links = [];
   for (const reference of items) {
@@ -100,6 +104,7 @@ function referenceLinks(items) {
       links.push(`<a href="${escapeHTML(reference.url)}" rel="noreferrer">${userText(label)}</a>`);
     } else if (reference.title) links.push(userText(reference.title));
   }
+  if (collapsible) return mixSources('参考资料', links);
   return links.length ? `<span class="meta">参考资料：${links.join('、')}</span>` : '';
 }
 
@@ -153,7 +158,6 @@ ${withVideos ? `<button type="button" class="switch" id="covers" role="switch" a
 <ul class="tiles">
 ${listed.map(tileHTML).join('\n')}
 </ul>
-${withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : ''}
 ${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
 <h2 id="covers-dialog-title">显示视频封面？</h2>
 <p id="covers-dialog-text">封面将从 YouTube 加载，YouTube 能看到你的网络地址。</p>
@@ -165,14 +169,14 @@ ${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="cover
 </div>
 <p class="cta"><a class="button primary" href="/editor/">在网页上制作应援</a><span class="meta">选一首本地歌曲边听边点，没有音频也能按歌词做；音频不会上传。</span></p>
 </div>
-<section class="catalog" aria-labelledby="browse"><h2 id="browse">浏览应援</h2>
-${browse}
+<section class="catalog" aria-labelledby="browse"><div class="catalog-heading"><h2 id="browse">浏览应援</h2>
 <ul class="stats" aria-label="收录情况">
 <li><strong>${entries.length}</strong><span>份应援</span></li>
 <li><strong>${songCount}</strong><span>首歌</span></li>
 <li><strong>${library.entries.length}</strong><span>条通用 MIX</span></li>
 <li><strong>${mixRecords.length}</strong><span>条艺人专属 MIX</span></li>
-</ul>
+</ul></div>
+${browse}
 </section>
 <section aria-labelledby="use"><h2 id="use">怎样使用</h2>
 <div class="guide group">
@@ -183,13 +187,14 @@ ${browse}
 <div class="group-row"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
 </div>
 </section>`;
-  return layout({ title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body,
+  return layout({ title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body, page: 'home-page',
+    footerNote: withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : '',
     scripts: [{ src: '/app.js' }, { src: '/browse.js', module: true }] });
 }
 
 function artistMixSection(mixRecords) {
   if (!mixRecords.length) {
-    return `<div class="card empty"><p>还没有艺人专属 MIX。某个组合自己的口号、某首歌固定的 call，都可以投稿。</p></div>`;
+    return `<div class="group empty"><p>还没有艺人专属 MIX。某个组合自己的口号、某首歌固定的 call，都可以投稿。</p></div>`;
   }
   // Grouped by folder, which already folds case and spacing, as on the home page.
   const artists = new Map();
@@ -199,15 +204,15 @@ function artistMixSection(mixRecords) {
     artist.items.push(record);
     artists.set(folder, artist);
   }
-  return `<div class="filter" hidden><label for="filter">搜索</label><input id="filter" type="search" placeholder="艺人、歌名、名称或作者" autocomplete="off" data-unit="条 MIX"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${userText(artist.name)}</h3><ul class="songs mix-grid">
+  return `<div class="filter" hidden><label for="filter">搜索</label><input class="field" id="filter" type="search" placeholder="艺人、歌名、名称或作者" autocomplete="off" data-unit="条 MIX"><span id="filter-status" role="status" aria-live="polite"></span></div>
+${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${userText(artist.name)}</h3><ul class="mix-grid">
 ${artist.items.map(record => {
     const search = plainUserText([record.artist, record.name, record.text, ...(record.songs || []), ...record.authors].join(' '));
     const file = record.path.split('/').map(encodeURIComponent).join('/');
-    return `<li class="song mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${userText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
+    return `<li class="group mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${userText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
 <p class="chant">${userText(record.text)}</p>
 <p class="meta">${record.songs ? `只用于：${record.songs.map(userText).join('、')}` : '用于这位艺人的所有歌'} · ${userText(record.authors.join('、'))} · ${escapeHTML(PERMISSIONS[record.permission] || record.permission)} · ${escapeHTML(licenseLabel(record))}</p>
-${referenceLinks(record.references)}
+${referenceLinks(record.references, true)}
 <p class="actions"><a href="/editor/mix/?mix=${encodeURIComponent(href(record.path))}">在网页中编辑</a><a href="${href(record.path)}" download>下载</a><a href="${REPO}/blob/main/${file}">GitHub</a></p></li>`;
   }).join('\n')}
 </ul></div>`).join('\n')}`;
@@ -217,7 +222,7 @@ function mixPage(library, mixRecords) {
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
   // Entry ids get a prefix so they can never clash with the page's own ids.
   // Name, kind and length on one line; the chant and its romaji; then the quieter facts.
-  const items = library.entries.map(entry => `<article class="mix-card" id="mix-${escapeHTML(entry.id)}">
+  const items = library.entries.map(entry => `<article class="group mix-card" id="mix-${escapeHTML(entry.id)}">
 <header class="mix-head"><h3 lang="ja">${escapeHTML(entry.name)}</h3><span class="badge">${entry.kind === 'call' ? 'CALL' : 'MIX'}</span><span class="bars">约 ${entry.bars[0] === entry.bars[1] ? entry.bars[0] : `${entry.bars[0]}–${entry.bars[1]}`} 小节</span></header>
 <p class="chant" lang="ja">${escapeHTML(entry.text)}</p>
 <p class="romaji" lang="ja-Latn">${escapeHTML(entry.romaji)}</p>
@@ -225,8 +230,8 @@ function mixPage(library, mixRecords) {
 ${entry.positions.length ? `<dt>常见位置</dt><dd>${entry.positions.map(position => escapeHTML(POSITIONS[position] || position)).join('、')}</dd>` : ''}
 ${entry.note ? `<dt>说明</dt><dd>${escapeHTML(entry.note)}</dd>` : ''}
 ${entry.readingNote ? `<dt>读音</dt><dd>${escapeHTML(entry.readingNote)}</dd>` : ''}
-<dt>核对来源</dt><dd>${entry.sources.map(code => `<a href="${escapeHTML(library.sources[code])}">${escapeHTML(host(library.sources[code]))}</a>`).join('、')}（${escapeHTML(entry.retrieved || library.retrieved)} 读取）</dd>
 </dl>
+${mixSources('核对来源', entry.sources.map(code => `<a href="${escapeHTML(library.sources[code])}">${escapeHTML(host(library.sources[code]))}</a>`), entry.retrieved || library.retrieved)}
 </article>`).join('\n');
   // Each kind keeps its own way in beside its own heading, so the page has no row of equal buttons.
   const body = `<div class="hero">
@@ -236,22 +241,22 @@ ${entry.readingNote ? `<dt>读音</dt><dd>${escapeHTML(entry.readingNote)}</dd>`
 </div>
 <section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">通用 MIX</h2>
 <p class="meta">在多个相互独立的公开来源中核对为通用的口号，按“${escapeHTML(library.credit)}”署名，以 CC0 公开，映场内置同一份库。提议一律人工审核。机器可读：<a href="/spec/mix-library.json">mix-library.json</a></p></div>
-<a class="button quiet" href="/editor/mix/?type=proposal">提议通用 MIX</a></div>
+<a class="button" href="/editor/mix/?type=proposal">提议通用 MIX</a></div>
 <div class="mix-grid">
 ${items}
 </div>
 </section>
 <section aria-labelledby="artists"><div class="section-head"><div><h2 id="artists">艺人专属 MIX</h2>
 <p class="meta">用于某个组合或某首歌，制作这位艺人的歌时编辑器会提供并推荐。可以投稿自己整理的版本，新增的通过检查后自动收录。机器可读：<a href="/mix/artists.json">artists.json</a></p></div>
-<a class="button quiet" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a></div>
+<a class="button" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a></div>
 ${artistMixSection(mixRecords)}
 </section>`;
-  return layout({ title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix' });
+  return layout({ title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
 }
 
 function notFoundPage() {
-  const body = `<div class="hero"><h1>没有这个页面</h1><p>链接可能已经失效，或者文件已被下架。</p><p class="cta"><a class="button" href="/">回到首页</a><a class="button quiet" href="/mix/">看看 MIX</a></p></div>`;
-  return layout({ title: '没有这个页面 · CheerBook 应援本', description: '没有这个页面。', current: '', body, page: 'p-404' });
+  const body = `<div class="hero"><h1>没有这个页面</h1><p>链接可能已经失效，或者文件已被下架。</p><p class="actions"><a class="button primary" href="/">回到首页</a><a class="button" href="/mix/">看看 MIX</a></p></div>`;
+  return layout({ title: '没有这个页面 · CheerBook 应援本', description: '没有这个页面。', current: '', body, page: 'p-404', styles: ['/information.css'] });
 }
 
 // What the site keeps, and which other services it reaches and when. Loading a YouTube video
@@ -282,7 +287,7 @@ function privacyPage() {
 <p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
 <p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
-  return layout({ page: 'p-doc', title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
+  return layout({ page: 'p-doc', styles: ['/information.css'], title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
 }
 
 function editorPage(markup) {
@@ -299,12 +304,12 @@ function mixFormPage(markup) {
   return layout({
     title: '制作 MIX · CheerBook 应援本', current: 'mix', body: markup, page: 'p-mixform',
     description: '提议一条通用 MIX，或投稿某位艺人的专属 MIX：填写口号、读音与小节数，即时检查，一键打开 GitHub 投稿。',
-    scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/editor.css', '/editor/mix.css'],
+    scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/mix.css'],
   });
 }
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|components|home|style|app|browse|browse-lib)\.(?:js|css))\1/g;
+const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|components|home|information|mix-library|app|browse|browse-lib)\.(?:js|css))\1/g;
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
@@ -352,12 +357,13 @@ function submitPage() {
 <meta name="robots" content="noindex">
 <title>投稿验证 · CheerBook 应援本</title>
 <link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/components.css">
 <link rel="stylesheet" href="/submit/embed.css">
 <script src="/submit/embed.js" defer></script>
 </head>
 <body>
 <div id="challenge"></div>
-<p id="standalone" hidden>这个页面供映场（Liveglow）里的投稿面板使用。在浏览器里请到<a href="/editor/">制作页</a>投稿。</p>
+<p id="standalone" class="group" hidden>这个页面供映场（Liveglow）里的投稿面板使用。在浏览器里请到<a href="/editor/">制作页</a>投稿。</p>
 </body>
 </html>
 `;
@@ -475,7 +481,7 @@ function buildSite(root, output) {
   // The home page's script gets only the two modules it uses, not the editor's whole bundle.
   const browseBundle = bundleLib(read, ['browse.js', 'video.js']);
   hash.update('\0browse-lib.js\0').update(browseBundle);
-  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'style.css', 'app.js', 'browse.js'];
+  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js'];
   for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
   const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');

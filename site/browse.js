@@ -82,6 +82,19 @@ window.addEventListener('storage', event => { if (event.key === null || event.ke
 const toggle = document.getElementById('covers');
 const dialog = document.getElementById('covers-dialog');
 
+// Use the grid's actual slot as the fallback for browsers without auto sizes.
+// A filtered-out card receives its correct width when it becomes visible again.
+function sizeCover(cover, img) {
+  const width = Math.ceil(cover.getBoundingClientRect().width);
+  if (width) img.sizes = 'auto, ' + width + 'px';
+}
+const coverSizes = new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    const img = target.querySelector('img.thumb');
+    if (img) sizeCover(target, img);
+  }
+});
+
 function showCovers(on) {
   toggle.setAttribute('aria-checked', String(on));
   for (const tile of tiles) {
@@ -89,6 +102,7 @@ function showCovers(on) {
     const old = cover.querySelector('img.thumb');
     if (!on) {
       // Removed rather than hidden: no image of another site stays in the page.
+      coverSizes.unobserve(cover);
       old?.remove();
       cover.classList.remove('has-thumb');
       continue;
@@ -104,19 +118,42 @@ function showCovers(on) {
     img.width = 320;
     img.height = 180;
     img.referrerPolicy = 'no-referrer';
-    // The lazy image uses the rendered 16:9 cover width, even after resizing or rotating.
-    // Older browsers get an estimate for the one-, two- and multi-column layouts.
-    img.sizes = 'auto, (max-width: 540px) 100vw, (max-width: 900px) 50vw, 33vw';
-    // A video without a cover gets YouTube's small grey stand-in (120 px wide): keep the placeholder instead.
-    img.addEventListener('load', () => {
-      if (!img.isConnected) return; // A request can finish after the visitor switches covers off.
-      if (img.naturalWidth < 160) img.remove();
-      else cover.classList.add('has-thumb');
-    });
-    img.addEventListener('error', () => {
+    sizeCover(cover, img);
+    coverSizes.observe(cover);
+    let remaining = image.candidates;
+    function unavailable() {
       if (!img.isConnected) return;
-      img.remove();
       cover.classList.remove('has-thumb');
+      const index = remaining.findIndex(candidate => candidate.src === img.currentSrc);
+      // Some engines clear currentSrc on a network error. Always drop at least one tier.
+      remaining = remaining.slice(0, index < 0 ? -1 : index);
+      if (remaining.length) {
+        img.removeAttribute('srcset');
+        img.src = remaining.at(-1).src;
+      } else {
+        coverSizes.unobserve(cover);
+        img.remove();
+      }
+    }
+    img.addEventListener('error', unavailable);
+    img.addEventListener('load', () => {
+      if (!img.isConnected) return;
+      const src = img.currentSrc;
+      const ready = () => cover.classList.add('has-thumb');
+      if (!img.srcset) {
+        if (img.naturalWidth <= 120) unavailable(); else ready();
+        return;
+      }
+      // naturalWidth from a width-descriptor list is density-corrected. Only suspect
+      // responses need their intrinsic width checked against YouTube's 120px stand-in.
+      if (img.naturalWidth > 120 && img.naturalWidth >= img.clientWidth * .6) { ready(); return; }
+      const raw = new Image();
+      raw.referrerPolicy = 'no-referrer';
+      raw.onload = raw.onerror = () => {
+        if (!img.isConnected || img.currentSrc !== src) return;
+        if (raw.naturalWidth <= 120) unavailable(); else ready();
+      };
+      raw.src = src;
     });
     img.srcset = image.srcset;
     img.src = image.src;

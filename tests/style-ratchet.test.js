@@ -10,12 +10,12 @@ function audit(css, definitions = '', file = 'site/sample.css') {
 
 test('counts raw values in all six dimensions, including functions, shorthands and nested branches', () => {
   const result = audit(`@media (orientation: portrait) { @supports (display: grid) {
-    a { border-radius: calc(var(--r) + 2px); font: 500 11px/1.5 system-ui;
-      border-inline: 1px solid tomato; background: linear-gradient(var(--c), oklch(.6 .2 20));
-      box-shadow: var(--s), 0 1px 3px currentColor; filter: drop-shadow(0 2px 3px currentColor);
-      z-index: calc(var(--z) + 4); transition: opacity var(--t), transform 140ms;
+    a { border-radius: calc(var(--cb-r) + 2px); font: 500 11px/1.5 system-ui;
+      border-inline: 1px solid tomato; background: linear-gradient(var(--cb-c), oklch(.6 .2 20));
+      box-shadow: var(--cb-s), 0 1px 3px currentColor; filter: drop-shadow(0 2px 3px currentColor);
+      z-index: calc(var(--cb-z) + 4); transition: opacity var(--cb-t), transform 140ms;
       animation: glow 1s ease-out; }
-  } }`, ':root { --r: 1rem; --c: red; --s: 0 2px 2px black; --z: 1; --t: .2s; }');
+  } }`, ':root { --cb-r: 1rem; --cb-c: red; --cb-s: 0 2px 2px black; --cb-z: 1; --cb-t: .2s; }');
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.entries.map(row => row[0]), ['color','color','duration','duration','font-size','radius','shadow','shadow','z-index']);
   assert.equal(new Set(result.entries.map(row => row[2])).size, 1);
@@ -23,41 +23,41 @@ test('counts raw values in all six dimensions, including functions, shorthands a
 });
 
 test('delegation, system paint, reset values, font weight/leading and non-design dimensions add no debt', () => {
-  const result = audit(`section { --local: var(--c); background: var(--local); border: 1px solid currentColor;
-    outline: 2px solid CanvasText; padding: 12px; border-radius: var(--r); z-index: auto;
-    font: 700 var(--f)/1.55 system-ui; font-size: inherit;
-    transition: opacity var(--t); animation-duration: var(--t);
-    text-shadow: none; box-shadow: var(--s); }
+  const result = audit(`section { --local: var(--cb-c); background: var(--local); border: 1px solid currentColor;
+    outline: 2px solid CanvasText; padding: 12px; border-radius: var(--cb-r); z-index: auto;
+    font: 700 var(--cb-f)/1.55 system-ui; font-size: inherit;
+    transition: opacity var(--cb-t); animation-duration: var(--cb-t);
+    text-shadow: none; box-shadow: var(--cb-s); }
     article { content: "red; { --typo: 1; var(--typo) }"; background-image: url("data:image/svg+xml;#fff"); }
     /* fake { color: red; z-index: 1; } */`,
-    ':root { --c: tomato; --r: 12px; --z: 2; --f: 1rem; --t: 140ms; --s: 0 2px 3px #000; }');
+    ':root { --cb-c: tomato; --cb-r: 12px; --cb-z: 2; --cb-f: 1rem; --cb-t: 140ms; --cb-s: 0 2px 3px #000; }');
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.entries, []);
 });
 
 test('a local alias and a var fallback cannot conceal a new hardcoded value', () => {
   const { errors, entries } = audit(`.box { --first: 17px; --second: var(--first); font-size: var(--second);
-    background: var(--paint, rgb(2 3 4)); border-radius: var(--rounding, 50%); }`,
-    ':root { --paint: black; --rounding: 12px; }');
+    background: var(--cb-paint, rgb(2 3 4)); border-radius: var(--cb-rounding, 50%); }`,
+    ':root { --cb-paint: black; --cb-rounding: 12px; }');
   assert.deepEqual(errors, []);
   assert.deepEqual(entries.map(e => e[0]), ['color', 'font-size', 'radius']);
   assert.equal(entries.find(e => e[0] === 'font-size')[5], '17px');
 });
 
 test('validates references in the token sheet, nested fallbacks, dark, contrast and phone branches', () => {
-  const { errors } = audit(`article { color:var(--dark); outline-color:var(--unknown, var(--root));
-      background:var(--root, var(--missing)); }
-    #editor:not([data-phone]) a {color:var(--phone);}
-    #editor[data-phone] a {color:var(--phone);}
+  const { errors } = audit(`article { color:var(--cb-dark); outline-color:var(--unknown, var(--cb-root));
+      background:var(--cb-root, var(--missing)); }
+    #editor:not([data-phone]) a {color:var(--cb-phone);}
+    #editor[data-phone] a {color:var(--cb-phone);}
     @media (prefers-color-scheme: dark) {
-      article {color:var(--dark); border-color:var(--contrast);}
-      @media (prefers-contrast: more) { article {border-color:var(--contrast);} }
+      article {color:var(--cb-dark); border-color:var(--cb-contrast);}
+      @media (prefers-contrast: more) { article {border-color:var(--cb-contrast);} }
     }
-    section { color: var(--optional, var(--root)); }`,
-    `:root {--root: black; --broken: var(--typo);}
-    .choice { --optional: red; } #editor[data-phone] {--phone:var(--root);}
-    @media (prefers-color-scheme: dark) { :root {--dark:white;}
-      @media (prefers-contrast: more) { :root {--contrast:yellow;} } }`);
+    section { --optional: red; color: var(--optional, var(--cb-root)); }`,
+    `:root {--cb-root: black; --cb-broken: var(--typo);}
+    #editor[data-phone] {--cb-phone:var(--cb-root);}
+    @media (prefers-color-scheme: dark) { :root {--cb-dark:white;}
+      @media (prefers-contrast: more) { :root {--cb-contrast:yellow;} } }`);
   assert.equal(errors.length, 6);
   assert.ok(errors.some(e => e.file === tokens));
   assert.equal(errors.filter(e => e.property === 'color' && e.selector.includes('data-phone')).length, 1);
@@ -65,8 +65,8 @@ test('validates references in the token sheet, nested fallbacks, dark, contrast 
 
 test('a declaration in another document, a more selective state or reversed ancestry cannot supply a value', () => {
   const result = scan({
-    [tokens]: ':root:not(.night){--bright:black;}',
-    'site/editor/editor.css': '.unit .item {--inside:green;} .item .unit {color:var(--inside);} :root {color:var(--bright);}',
+    [tokens]: ':root:not(.night){--cb-bright:black;}',
+    'site/editor/editor.css': '.unit .item {--inside:green;} .item .unit {color:var(--inside);} :root {color:var(--cb-bright);}',
     'site/submit/embed.css': 'p {color:var(--inside);}',
   });
   assert.equal(result.errors.length, 3);
@@ -82,7 +82,7 @@ test('registered CSSOM inputs need a write in the client of the consuming styles
 });
 
 test('component-level token redefinitions and a new global design variable are rejected', () => {
-  const result = audit('.unit {--established: var(--other);} :root {--new: red;}', ':root {--established:red; --other:green;}');
+  const result = audit('.unit {--cb-established: var(--cb-other);} :root {--new: red;}', ':root {--cb-established:red; --cb-other:green;}');
   assert.equal(result.errors.length, 2);
 });
 
@@ -96,20 +96,20 @@ test('ratchet compares identities and multiplicities; retirement on one surface 
 });
 
 test('a sibling cannot transmit a variable, and only confirmed editor descendants inherit editor aliases', () => {
-  const result = scan({ [tokens]: '.editor {--paper: white;}',
+  const result = scan({ [tokens]: '.editor {--cb-paper: white;}',
     'site/editor/editor.css': `.handle {--local:red;}
-      .handle + .outside {color:var(--local);} .inside {background:var(--paper);}
-      body {color:var(--paper);} header {color:var(--paper);} footer .shared {color:var(--paper);}
-      #editor + .sibling {color:var(--paper);} #editor .inside {color:var(--paper);} ` },
+      .handle + .outside {color:var(--local);} .inside {background:var(--cb-paper);}
+      body {color:var(--cb-paper);} header {color:var(--cb-paper);} footer .shared {color:var(--cb-paper);}
+      #editor + .sibling {color:var(--cb-paper);} #editor .inside {color:var(--cb-paper);} ` },
     {}, { 'site/editor/page.html': '<div class="editor" id="editor"><b class="inside shared"></b></div>', shell: '<footer><a class="shared"></a></footer>' });
   assert.equal(result.errors.length, 5);
   assert.equal(result.errors.filter(e => e.selector.includes('.inside')).length, 0);
 });
 
 test('effective root values reject self and mutual cycles, including one introduced only by dark mode', () => {
-  const result = audit('p {color:var(--a);}', `:root {--a:var(--b);--b:white;}
-    @media (prefers-color-scheme: dark){ :root {--b:var(--a);} }
-    @media (prefers-contrast: more){ :root {--fixed:var(--fixed, black);} }`);
+  const result = audit('p {color:var(--cb-a);}', `:root {--cb-a:var(--cb-b);--cb-b:white;}
+    @media (prefers-color-scheme: dark){ :root {--cb-b:var(--cb-a);} }
+    @media (prefers-contrast: more){ :root {--cb-fixed:var(--cb-fixed, black);} }`);
   assert.equal(result.errors.length, 2);
   assert.ok(result.errors.every(e => e.reason.includes('循环')));
 });
@@ -117,12 +117,12 @@ test('effective root values reject self and mutual cycles, including one introdu
 test('image and paint shorthands include named and functional stops in vendor masks, markers and border images', () => {
   const { errors, entries } = audit(`i {
     -webkit-mask-image: linear-gradient(black, transparent);
-    mask: linear-gradient(var(--shade), #abc 50%);
+    mask: linear-gradient(var(--cb-shade), #abc 50%);
     border-image: conic-gradient(azure, orange) 1;
-    list-style: inside linear-gradient(var(--shade), rgb(2 3 4));
+    list-style: inside linear-gradient(var(--cb-shade), rgb(2 3 4));
     -webkit-text-stroke: 1px red;
-    mask-border-source: radial-gradient(currentColor, var(--shade)); }
-    i::before { content: "orange"; }`, ':root {--shade:gray;}');
+    mask-border-source: radial-gradient(currentColor, var(--cb-shade)); }
+    i::before { content: "orange"; }`, ':root {--cb-shade:gray;}');
   assert.deepEqual(errors, []);
   assert.equal(entries.length, 5);
   assert.ok(entries.every(row => row[0] === 'color'));
@@ -136,22 +136,16 @@ test('public roles require coverage on the reading branch even when optional com
   assert.equal(result.errors[0].value, 'var(--cb-night, currentColor)');
 });
 
-test('migrated sheets use public design roles and can still inherit component layout data', () => {
+test('all pages share public design roles; a local layout variable stays with its component', () => {
   const sheets = {
-    [tokens]: ':root {--cb-paper:white; --bg:var(--cb-paper); --legacy-paint:var(--cb-paper);}',
-    'site/style.css': 'section {background:var(--bg); color:var(--legacy-paint);}',
+    [tokens]: ':root {--cb-paper:white;}',
     'site/components.css': '.group {--row-gap:.5rem; color:var(--cb-paper); gap:var(--row-gap);}',
     'site/home.css': '.group article {gap:var(--row-gap); background:var(--cb-paper);}',
   };
-  const valid = scan(sheets);
-  assert.deepEqual(valid.errors, []);
-  assert.deepEqual(valid.entries, []);
-  for (const file of ['site/components.css', 'site/home.css']) {
-    const extra = '@media (prefers-color-scheme: dark) {article {--local:var(--legacy-paint); color:var(--local); background:var(--cb-paper, var(--bg));}}';
-    const invalid = scan({ ...sheets, [file]: sheets[file] + extra });
-    assert.deepEqual(invalid.errors.map(e => [e.file, e.property]), [[file, '--local'], [file, 'background']]);
-    assert.deepEqual(invalid.entries, []);
-  }
+  assert.deepEqual(scan(sheets), { entries: [], errors: [] });
+  const invalid = scan({ ...sheets, [tokens]: sheets[tokens] + ':root {--old-paper:var(--cb-paper);}' });
+  assert.equal(invalid.errors.length, 1);
+  assert.equal(invalid.errors[0].property, '--old-paper');
 });
 
 test('rewriting the inventory together with the CSS cannot grow a historical allowance', () => {
@@ -172,7 +166,7 @@ test('rewriting the inventory together with the CSS cannot grow a historical all
 });
 
 test('ordinary property names are case-insensitive and custom-property names are case-sensitive', () => {
-  const result = audit('p {FONT-SIZE:17px; CoLoR:var(--brand);}', ':root {--Brand:red;}');
+  const result = audit('p {FONT-SIZE:17px; CoLoR:var(--brand);}', ':root {--cb-Brand:red;}');
   assert.deepEqual(result.entries.map(e => [e[0], e[4]]), [['font-size', 'font-size']]);
   assert.equal(result.errors.length, 1);
 });

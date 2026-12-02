@@ -1182,7 +1182,7 @@ function renderShareVideos() {
   renderFileVideoRow();
   $('share-videos').hidden = !files.length;
   clear($('share-videos-list')).append(...files.map(entry => {
-    const kind = h('select', { 'aria-label': '视频类型' },
+    const kind = h('select', { class: 'field', 'aria-label': '视频类型' },
       h('option', { value: '' }, '不标明类型'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
     kind.value = entry.kind || '';
     kind.addEventListener('change', () => {
@@ -2447,7 +2447,7 @@ function fitBand(band) {
   band.style.removeProperty('font-size');
   if (root.dataset.mode !== 'watch') return;
   // A phone's band starts smaller and has less room beside a player in landscape: it only steps down.
-  for (const size of root.dataset.phone ? ['--size-body', '--size-small'] : ['--size-lyric', '--size-title', '--size-body']) {
+  for (const size of root.dataset.phone ? ['--cb-type-input', '--cb-type-body'] : ['--cb-type-title', '--cb-type-input', '--cb-type-body']) {
     if (band.scrollHeight <= band.clientHeight + 1) break;
     band.style.fontSize = `var(${size})`;
   }
@@ -2519,7 +2519,7 @@ function renderSelected() {
     oncompositionend: e => update({ [field]: transform(e.target.value) }, { coalescing: `${field}:${index}`, keepPanel: true }),
   });
   const kinds = [['mix', 'MIX'], ['call', 'Call'], ['note', '提示'], ['part', '演唱段落']];
-  const kindSelect = h('select', { id: 'sel-kind', dataset: { focus: 'kind' }, onchange: e => {
+  const kindSelect = h('select', { class: 'field', id: 'sel-kind', dataset: { focus: 'kind' }, onchange: e => {
     const kind = e.target.value;
     const patch = { kind };
     if (kind === 'part') { patch.text = undefined; patch.echo = undefined; patch.mixRef = undefined; patch.name = undefined; patch.steps = undefined; patch.readings = undefined; if (!(event.members || []).length && chart().members[0]) patch.members = [chart().members[0].id]; }
@@ -2563,12 +2563,12 @@ function renderSelected() {
     renderWords();
   };
   const textField = event.kind === 'part' ? null : h('label', { class: 'ed-field block' }, h('span', {}, event.kind === 'mix' ? '口号（{name} 代表成员名字）' : '文字'),
-    h('textarea', { rows: '2', dataset: { focus: 'text' }, disabled: event.kind === 'call' && event.echo,
+    h('textarea', { class: 'field', rows: '2', dataset: { focus: 'text' }, disabled: event.kind === 'call' && event.echo,
       ...(wordy ? { oninput: e => { if (!e.isComposing) retyped(e); }, oncompositionend: retyped } : typed('text')) }, event.text || ''));
   const echo = event.kind === 'call' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', dataset: { focus: 'echo' }, checked: !!event.echo,
     onchange: e => update(e.target.checked ? { echo: true, text: undefined, steps: undefined, readings: undefined } : { echo: undefined, text: '' }) }), '跟唱这一句（不写文字，播放时显示歌词）') : null;
   const name = event.kind === 'mix' || event.kind === 'call' ? h('label', { class: 'ed-field' }, h('span', {}, '名称（可选，显示在“下一条”）'),
-    nameInput = h('input', { maxlength: '32', dataset: { focus: 'name' }, value: event.name || '', ...typed('name', value => value || undefined) })) : null;
+    nameInput = h('input', { class: 'field', maxlength: '32', dataset: { focus: 'name' }, value: event.name || '', ...typed('name', value => value || undefined) })) : null;
   renderWords();
   const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': '成员' }, chart().members.map(member => h('label', { class: 'ph-pill' },
     h('input', { type: 'checkbox', dataset: { focus: 'member:' + member.id }, checked: (event.members || []).includes(member.id), onchange: e => {
@@ -2598,7 +2598,7 @@ function renderSelected() {
     const [before, after] = (() => { const all = moves(label, seconds => state.ed.shift(index, { [field]: seconds }), field); const half = all.length / 2; return [all.slice(0, half), all.slice(half)]; })();
     return h('div', { class: 'nudge', role: 'group', 'aria-label': label }, h('span', { class: 'meta' }, label), before,
       h('input', { type: 'number', step: '0.05', min: '0',
-        ...(root.dataset.phone ? { inputmode: 'decimal', enterkeyhint: 'done' } : {}), dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, class: 'time-input',
+        ...(root.dataset.phone ? { inputmode: 'decimal', enterkeyhint: 'done' } : {}), dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, class: 'field time-input',
         onchange: e => { const value = Number(e.target.value); if (Number.isFinite(value)) update({ [field]: Math.round((value + (chart().offset || 0)) * 1000) / 1000 }); } }),
       after);
   };

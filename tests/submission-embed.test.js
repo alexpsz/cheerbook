@@ -173,7 +173,7 @@ test('the site serves the embedded page bare, with its own policy and no inline 
   assert.equal(scripts.length, 1);
   assert.match(scripts[0], /^<script src="\/submit\/embed\.js\?v=[0-9a-f]{10}" defer>$/);
   const links = pageLinks(html, 'https://example.com/submit/');
-  assert.deepEqual(links.map(link => link.url.pathname), ['/tokens.css', '/submit/embed.css']);
+  assert.deepEqual(links.map(link => link.url.pathname), ['/tokens.css', '/components.css', '/submit/embed.css']);
   for (const { rel, url } of links) {
     assert.ok(rel.includes('stylesheet'));
     assert.equal(url.origin, 'https://example.com');

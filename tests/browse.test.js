@@ -60,10 +60,13 @@ test('the saved record is found by the file’s path, never by an inherited key'
 });
 
 test('covers come only from YouTube’s image host, built from a checked id', () => {
-  assert.deepEqual(B.coverImage(YT), {
-    src: 'https://i.ytimg.com/vi/Synth0Video/mqdefault.jpg',
-    srcset: 'https://i.ytimg.com/vi/Synth0Video/mqdefault.jpg 320w, https://i.ytimg.com/vi/Synth0Video/hqdefault.jpg 480w',
-  });
+  const cover = B.coverImage(YT);
+  const base = 'https://i.ytimg.com/vi/Synth0Video/';
+  assert.equal(cover.src, base + 'mqdefault.jpg');
+  assert.deepEqual(cover.candidates.map(({ src, width }) => [src.slice(base.length), width]), [
+    ['mqdefault.jpg', 320], ['hqdefault.jpg', 480], ['sddefault.jpg', 640], ['maxresdefault.jpg', 1280],
+  ]);
+  assert.equal(cover.srcset, cover.candidates.map(({ src, width }) => `${src} ${width}w`).join(', '));
   assert.deepEqual(B.COVER_ORIGINS, ['https://i.ytimg.com']);
   assert.equal(B.coverImage(BL), null);
   for (const id of ['Synth0Vide/', '../../a/b?c', 'Synth0Video"', 'x']) assert.equal(B.coverImage({ platform: 'youtube', id }), null, id);

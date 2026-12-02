@@ -94,7 +94,6 @@ const state = {
   heard: false,
   // The timeline row whose "add here" actions are open, as `kind:start`; and the row to give focus back to after a rebuild.
   adding: null,
-  refocus: null,
   // Whether the taps being counted are timed on the wall clock (no playback) rather than on the song.
   wallTaps: false,
   // 'community' after "在网页中播放": a bar saying there is no sound, until audio is chosen or it is closed.
@@ -2125,6 +2124,116 @@ function showPhoneEmpty(on) {
   if (root.dataset.phone) syncPhoneMaking();
 }
 
+const motionLib = lib['editor-motion'];
+function motionOptions(speed = 'enter') {
+  const style = getComputedStyle(document.documentElement);
+  return { duration: motionLib.motionMilliseconds(style.getPropertyValue('--cb-motion-' + speed)),
+    easing: style.getPropertyValue('--cb-ease').trim() };
+}
+
+// Safari 支持开合用的离散过渡，却不支持 overlay，弹出层一隐藏就离开顶层，CSS 的收起过渡播不出来。
+// 在这类浏览器里，页面自己发起的关闭（选项、Esc、滚动、避让）先用脚本播放收起再真正隐藏；
+// 点外面的原生关闭拦不住，仍是瞬间消失。减少动态效果时令牌为 0，直接隐藏。
+const menuClosings = new WeakMap();
+const scriptedMenuClose = typeof CSS !== 'undefined' && CSS.supports('transition-behavior: allow-discrete') && !CSS.supports('overlay: auto');
+function closeMenu(menu) {
+  if (menuClosings.has(menu)) return;
+  if (!scriptedMenuClose || !menu.animate || !menu.matches?.(':popover-open')) { menu.hidePopover(); return; }
+  const { duration, easing } = motionOptions('enter');
+  if (!duration) { menu.hidePopover(); return; }
+  const closed = getComputedStyle(menu).getPropertyValue('--menu-closed').trim() || 'scale(.96)';
+  menu.style.pointerEvents = 'none';
+  const closing = menu.animate([{ transform: 'none', opacity: 1 }, { transform: closed, opacity: 0 }], { duration, easing, fill: 'forwards' });
+  menuClosings.set(menu, closing);
+  closing.finished.then(() => { if (menuClosings.get(menu) === closing && menu.matches(':popover-open')) menu.hidePopover(); }, () => {})
+    .finally(() => { if (menuClosings.get(menu) === closing) { menuClosings.delete(menu); closing.cancel(); menu.style.removeProperty('pointer-events'); } });
+}
+
+// Read the painted positions together, including any unfinished move. Cancel only
+// animations owned by this interaction; the lyric-follow spring runs on a separate node.
+const moves = new WeakMap();
+function positions(nodes) {
+  return new Map(Array.from(nodes, node => [node, node.getBoundingClientRect().top]));
+}
+function paintedShift(node) {
+  const value = getComputedStyle(node).transform;
+  return value && value !== 'none' ? new DOMMatrixReadOnly(value).m42 : 0;
+}
+function moveFrom(before, speed = 'enter') {
+  if (!before.size || !before.keys().next().value.animate) return;
+  const options = motionOptions(speed);
+  for (const node of before.keys()) moves.get(node)?.cancel();
+  if (!options.duration) return;
+  const offsets = [];
+  for (const [node, oldTop] of before) {
+    const delta = oldTop - node.getBoundingClientRect().top;
+    if (delta && node.isConnected && node.animate) {
+      offsets.push([node, paintedShift(node), delta]);
+    }
+  }
+  for (const [node, target, delta] of offsets) {
+    moves.set(node, node.animate([{ transform: `translateY(${target + delta}px)` }, { transform: `translateY(${target}px)` }], options));
+  }
+}
+
+function actionGroup(row) {
+  return h('div', { class: 'row-actions', role: 'group', 'aria-label': '在这里添加' }, rowActions(row));
+}
+
+// An exiting group leaves the layout and focus order immediately. Keeping its node
+// until the fade ends also lets another press reverse it from the current frame.
+const groupMoves = new WeakMap();
+function setRowActions(button, row, open) {
+  const body = button.closest('.row').querySelector('.body');
+  let group = body.querySelector('.row-actions');
+  const fresh = !group;
+  if (fresh) {
+    if (!open) return;
+    group = actionGroup(row);
+    body.append(group);
+  }
+  const style = getComputedStyle(group);
+  const from = fresh ? { opacity: 0, transform: 'scale(.96)' }
+    : { opacity: style.opacity, transform: style.transform };
+  groupMoves.get(group)?.cancel();
+  button.setAttribute('aria-expanded', String(open));
+  const options = motionOptions();
+  if (!open && (!options.duration || !group.animate)) { group.remove(); return; }
+  if (open) {
+    group.inert = false;
+    group.style.cssText = '';
+  } else {
+    const width = group.offsetWidth, top = group.offsetTop, left = group.offsetLeft;
+    group.inert = true;
+    Object.assign(group.style, { position: 'absolute', top: top + 'px', left: left + 'px', width: width + 'px', margin: '0' });
+  }
+  if (!options.duration || !group.animate) return;
+  const rect = button.getBoundingClientRect();
+  const parent = body.getBoundingClientRect();
+  group.style.transformOrigin = `${rect.left + rect.width / 2 - parent.left - group.offsetLeft}px ${rect.top + rect.height / 2 - parent.top - group.offsetTop}px`;
+  const to = open ? { opacity: 1, transform: 'scale(1)' } : { opacity: 0, transform: 'scale(.96)' };
+  const animation = group.animate([from, to], options);
+  groupMoves.set(group, animation);
+  animation.onfinish = () => { if (!open && group.inert && groupMoves.get(group) === animation) group.remove(); };
+}
+
+function toggleRowActions(button, row, key) {
+  const list = $('timeline');
+  const box = lyricsBox();
+  const keep = box.scrollTop;
+  const before = positions(list.children);
+  const previous = list.querySelector('.row-add[aria-expanded="true"]');
+  const open = state.adding !== key;
+  state.adding = open ? key : null;
+  if (previous) setRowActions(previous, rows[Number(previous.closest('.row').dataset.row)], false);
+  if (open) setRowActions(button, row, true);
+  box.scrollTop = keep;
+  moveFrom(before);
+  const target = open ? button.closest('.row').querySelector('.row-actions button') : button;
+  target.focus({ preventScroll: true });
+}
+
+
 let rows = [];
 function renderTimeline() {
   if (!state.ed) return;
@@ -2149,31 +2258,25 @@ function renderTimeline() {
     const addKey = `${row.kind}:${row.start}`;
     const canAdd = !watching && row.kind !== 'event' && transport.ready;
     const open = canAdd && state.adding === addKey;
-    const actions = open ? h('div', { class: 'row-actions', role: 'group', 'aria-label': '在这里添加' }, rowActions(row)) : null;
+    const actions = open ? actionGroup(row) : null;
     const cueLine = cues.length ? cueText(cues) : null;
     const body = row.kind === 'line'
       ? h('div', { class: 'body' }, lineText(row.line), cueLine, tags, actions)
       : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, cueLine, tags, actions);
     const add = canAdd ? h('button', { type: 'button', class: 'row-add', 'aria-expanded': String(open), 'aria-label': '在这里添加应援', title: '在这里添加',
-      onclick: event => { event.stopPropagation(); state.adding = open ? null : addKey; state.refocus = addKey; renderTimeline(); } }, '＋') : null;
+      onclick: event => { event.stopPropagation(); toggleRowActions(event.currentTarget, row, addKey); } }, '＋') : null;
     const bars = h('span', { class: 'singers', 'aria-hidden': 'true' },
       (row.kind === 'line' ? singers.get(row.lineIndex) || [] : []).map(color => h('i', { style: { '--member': color } })));
     const label = (row.kind === 'line' ? `${formatTime(row.start)} ${row.line.text}` : row.kind === 'gap' ? gapLabel(row) : formatTime(row.start))
       + cues.map(cue => `，${cue.label}${cue.text ? ' ' + cue.text : ''}`).join('');
     const cued = row.kind === 'gap' && watching && V.shownWhileWatching(row.kind, cues.length, state.cues.below);
-    list.append(h('li', { class: `row ${row.kind}${cued ? ' cued' : ''}`, dataset: { row: String(i) }, tabindex: '-1', 'aria-label': label,
+    const content = h(watching ? 'li' : 'div', { class: `row ${row.kind}${cued ? ' cued' : ''}`, dataset: { row: String(i) }, tabindex: '-1', 'aria-label': watching ? label : null,
       onclick: event => { if (!event.target.closest('.tag, .row-actions, .row-add')) { follow.manualAt = -Infinity; seek(row.start); } } },
-    h('span', { class: 'time' }, formatTime(row.start)), bars, body, add));
+    h('span', { class: 'time' }, formatTime(row.start)), bars, body, add);
+    // 编辑模式多一层包裹是为了让位移动画不碰歌词跟随的 transform；名称放在列表项上，读屏照旧能读到。
+    list.append(watching ? content : h('li', { 'aria-label': label }, content));
   });
   if (box) box.scrollTop = keep;
-  // The list was rebuilt under a keyboard user: focus goes back to the row's add button or its first action.
-  if (state.refocus) {
-    const at = rows.findIndex(row => `${row.kind}:${row.start}` === state.refocus);
-    const node = at >= 0 ? list.querySelector(`[data-row="${at}"]`) : null;
-    const target = node && (node.querySelector('.row-actions button') || node.querySelector('.row-add'));
-    if (target) target.focus({ preventScroll: true });
-    state.refocus = null;
-  }
   follow.focus = null;
   frame(true, { reposition: false });
   if (state.fresh !== null) {
@@ -2315,7 +2418,7 @@ function moveList(box, target, focus, animated) {
   const delta = box.scrollTop - before;
   if (!animated || !delta) return;
   const top = box.scrollTop - box.clientHeight, bottom = box.scrollTop + box.clientHeight * 2;
-  for (const node of $('timeline').children) {
+  for (const node of $('timeline').querySelectorAll('.row')) {
     if (node.offsetTop < top || node.offsetTop > bottom) continue;
     // Interrupt a running move where it is, so a quick second change never jumps.
     let carry = 0;
@@ -2690,13 +2793,14 @@ function memberControl(id, control) {
   return $('members').querySelector(`[data-member="${CSS.escape(id)}"] [data-control="${control}"]`);
 }
 
-function moveMemberTo(id, to) {
+function moveMemberTo(id, to, before = positions($('members').children)) {
   if (state.held.size || state.ed.recordings.size) {
     status('请先松开正在记录的键，再移动成员。', true);
     return;
   }
   const moved = state.ed.moveMemberTo(id, to);
   if (moved) changed();
+  moveFrom(before);
   memberControl(id, 'grip')?.focus();
   status(E.memberPosition(chart().members, id) + '。', false, { brief: true });
 }
@@ -2750,7 +2854,13 @@ function wireMemberOrder() {
     const row = grip.closest('li');
     const from = rows.indexOf(row);
     if (rows.length < 2 || state.held.size || state.ed.recordings.size) return;
-    const rects = rows.map(item => item.getBoundingClientRect());
+    // Layout coordinates drive hit testing, while a re-grab starts at the painted row.
+    const rects = rows.map(item => {
+      const rect = item.getBoundingClientRect();
+      const shift = paintedShift(item);
+      return { top: rect.top - shift, bottom: rect.bottom - shift };
+    });
+    const grabbedShift = row.getBoundingClientRect().top - rects[from].top;
     const initialTop = list.getBoundingClientRect().top;
     // The bench scrolls inside its tab panel; page layout scrolls the document instead.
     const panel = list.closest('.tab-panels');
@@ -2764,12 +2874,13 @@ function wireMemberOrder() {
     function preview() {
       // Scrolling moves the list under a still finger. Measure its origin; transformed siblings
       // must never feed back into hit testing, or the destination oscillates around a divider.
-      const dy = clamp(y - startY + initialTop - list.getBoundingClientRect().top,
+      const dy = clamp(grabbedShift + y - startY + initialTop - list.getBoundingClientRect().top,
         rects[0].top - rects[from].top, rects.at(-1).bottom - rects[from].bottom);
       row.style.setProperty('--member-shift', dy + 'px');
       const next = E.memberDropIndex(rects, from, dy);
       if (next === to) return;
       to = next;
+      const before = positions(rows.filter(item => item !== row));
       rows.forEach((item, i) => {
         if (i === from) return;
         let shift = 0;
@@ -2777,6 +2888,7 @@ function wireMemberOrder() {
         if (i < from && i >= to) shift = rects[from].bottom - rects[from - 1].bottom;
         item.style.setProperty('--member-shift', shift + 'px');
       });
+      moveFrom(before, 'fast');
     }
     function tick(now) {
       const box = scroller === panel ? panel.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
@@ -2795,10 +2907,17 @@ function wireMemberOrder() {
       listeners.abort();
       cancelAnimationFrame(frameId);
       if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId);
+      const before = dragging ? positions(rows) : null;
       for (const item of rows) item.style.removeProperty('--member-shift');
       delete row.dataset.lifted;
+      // 交互上的“抬起”立即结束，但落位动画期间仍让这一行画在最上层、可被重新抓起。
+      if (dragging) row.dataset.settling = 'true';
       cancelMemberDrag = null;
-      if (commit && dragging) moveMemberTo(row.dataset.member, to);
+      if (commit && dragging) moveMemberTo(row.dataset.member, to, before);
+      else if (before) moveFrom(before);
+      const settle = moves.get(row);
+      if (settle) settle.finished.catch(() => {}).finally(() => { if (moves.get(row) === settle) delete row.dataset.settling; });
+      else delete row.dataset.settling;
     }
     cancelMemberDrag = () => finish(false);
     grip.addEventListener('pointermove', move => {
@@ -2806,6 +2925,8 @@ function wireMemberOrder() {
       y = move.clientY;
       if (!dragging && Math.abs(y - startY) >= 6) {
         dragging = true;
+        moves.get(row)?.cancel();
+        delete row.dataset.settling;
         row.dataset.lifted = 'true';
         frameId = requestAnimationFrame(tick);
       }
@@ -2814,6 +2935,7 @@ function wireMemberOrder() {
     grip.addEventListener('pointerup', up => {
       if (up.pointerId !== pointerId) return;
       if (dragging) { y = up.clientY; preview(); }
+      // 松手一律按画面上的落点提交；取消只来自 Esc、pointercancel 等原有途径。
       finish(true);
     }, options);
     for (const type of ['pointercancel', 'lostpointercapture']) grip.addEventListener(type, end => {
@@ -2843,6 +2965,7 @@ function removeMember(id) {
   (next ? memberControl(next.id, 'name') : $('member-name')).focus();
 }
 
+const memberPresentation = new WeakMap();
 function renderMembers() {
   cancelMemberDrag?.();
   syncGroupPreset();
@@ -2850,11 +2973,22 @@ function renderMembers() {
   const list = $('members');
   const focused = document.activeElement;
   const focusedId = list.contains(focused) && focused.closest('li')?.dataset.member;
-  clear(list);
+  const existing = new Map(Array.from(list.children, row => [row.dataset.member, row]));
   markCurrentStick();
   const members = chart().members;
   members.forEach((member, i) => {
     const phone = !!root.dataset.phone;
+    const old = existing.get(member.id);
+    existing.delete(member.id);
+    const signature = JSON.stringify([phone, member.name, member.color, state.member === member.id]);
+    if (old && memberPresentation.get(old) === signature) {
+      const grip = old.querySelector('.member-grip');
+      grip.disabled = members.length === 1;
+      grip.setAttribute('aria-label', '移动' + E.memberPosition(members, member.id));
+      if (!phone) old.querySelector('.key').textContent = E.memberHint(i) || 'P';
+      if (old !== list.children[i]) list.insertBefore(old, list.children[i] || null);
+      return;
+    }
     const grip = h('button', { type: 'button', class: 'member-grip', dataset: { control: 'grip' },
       'aria-label': '移动' + E.memberPosition(members, member.id), 'aria-describedby': 'member-order-help',
       'aria-keyshortcuts': 'ArrowUp ArrowDown Home End', 'aria-haspopup': 'dialog', disabled: members.length === 1,
@@ -2885,8 +3019,11 @@ function renderMembers() {
         h('span', { class: 'key' }, E.memberHint(i) || 'P'), edit, color,
         h('button', { type: 'button', dataset: { control: 'remove' }, 'aria-label': `删除成员${member.name}`, onclick: () => removeMember(member.id) }, '×'));
     }
-    list.append(row);
+    memberPresentation.set(row, signature);
+    if (old) old.remove();
+    list.insertBefore(row, list.children[i] || null);
   });
+  for (const row of existing.values()) row.remove();
   // A rebuild also follows undo, selection and colour changes. Keep keyboard/VoiceOver on the same member.
   if (focusedId && focused.dataset.control) memberControl(focusedId, focused.dataset.control)?.focus({ preventScroll: true });
 }
@@ -4199,7 +4336,7 @@ function wire() {
   $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
   $('video-to-external').addEventListener('click', startExternal);
   $('video-mark-start').addEventListener('click', markStart);
-  $('video-mark-here').addEventListener('click', () => { $('video-more').hidePopover(); markStart(); });
+  $('video-mark-here').addEventListener('click', () => { closeMenu($('video-more')); markStart(); });
   $('video-align').addEventListener('click', alignFirstLine);
   $('video-align-lyrics').addEventListener('click', openLyrics);
   $('video-mark-earlier').addEventListener('click', () => nudgeStart(-0.1));
@@ -4549,8 +4686,9 @@ function syncModal() {
   const dialog = !!document.querySelector('dialog[open]');
   const frame = $('video-frame').getBoundingClientRect();
   for (const menu of document.querySelectorAll('.menu:popover-open')) {
-    const box = menu.getBoundingClientRect();
-    if (overlaps(box, frame) || (menu.id === 'video-more' && overlaps(box, $('play').getBoundingClientRect()))) menu.hidePopover();
+    // The protected area is the final menu box, even during a sheet's entrance.
+    const box = { left: menu.offsetLeft, top: menu.offsetTop, right: menu.offsetLeft + menu.offsetWidth, bottom: menu.offsetTop + menu.offsetHeight };
+    if (overlaps(box, frame) || (menu.id === 'video-more' && overlaps(box, $('play').getBoundingClientRect()))) closeMenu(menu);
   }
   const closed = root.dataset.modal === 'open' && !dialog;
   root.dataset.modal = dialog ? 'open' : 'none';
@@ -4611,6 +4749,9 @@ function wireMenu(menu, button, { up = false } = {}) {
       menu.style.right = '';
     }
     const menuWidth = parseFloat(getComputedStyle(menu).width);
+    const setOrigin = (left, edge) => {
+      if (menu.animate) menu.style.setProperty('--menu-origin', motionLib.menuOrigin(at, left, menuWidth, edge));
+    };
     if (menu.id === 'video-more') {
       // A closed popover has no rendered height. Measure its actual visible items before the first paint.
       menu.style.visibility = 'hidden';
@@ -4627,6 +4768,8 @@ function wireMenu(menu, button, { up = false } = {}) {
         fit = videoMenuPosition(at, frame, $('play').getBoundingClientRect(), viewport, menuWidth, wanted);
       }
       if (!fit || fit.height <= chrome) { event.preventDefault(); return; }
+      setOrigin(fit.left,
+        fit.top + Math.min(wanted, fit.height) / 2 < (at.top + at.bottom) / 2 ? 'bottom' : 'top');
       Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: fit.height + 'px' });
       return;
     }
@@ -4655,11 +4798,13 @@ function wireMenu(menu, button, { up = false } = {}) {
     const minimum = Math.min(120, Math.max(0, floor - ceiling));
     if (up) {
       const bottom = Math.min(floor, Math.max(ceiling + minimum, at.top - 6));
+      setOrigin(left, bottom <= at.bottom ? 'bottom' : 'top');
       menu.style.top = 'auto';
       menu.style.bottom = (window.innerHeight - bottom) + 'px';
       menu.style.maxHeight = Math.max(0, bottom - ceiling) + 'px';
     } else {
       const top = Math.max(ceiling, Math.min(floor - minimum, at.bottom + 6));
+      setOrigin(left, top >= at.top ? 'top' : 'bottom');
       menu.style.bottom = 'auto';
       menu.style.top = top + 'px';
       menu.style.maxHeight = Math.max(0, floor - top) + 'px';
@@ -4670,7 +4815,7 @@ function wireMenu(menu, button, { up = false } = {}) {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      menu.hidePopover();
+      closeMenu(menu);
       button.focus();
       return;
     }
@@ -4694,7 +4839,7 @@ function wireMenu(menu, button, { up = false } = {}) {
     syncModal();
   });
   // A choice closes it; tools used several times in a row (data-keep-open: tapping a tempo) leave it open.
-  menu.addEventListener('click', event => { const chosen = event.target.closest('button, a'); if (chosen && !chosen.hasAttribute('data-keep-open')) menu.hidePopover(); });
+  menu.addEventListener('click', event => { const chosen = event.target.closest('button, a'); if (chosen && !chosen.hasAttribute('data-keep-open')) closeMenu(menu); });
 }
 
 const TABS = ['selected', 'members', 'mix'];
@@ -4831,7 +4976,7 @@ function wireLayout() {
 
   wireTiming();
   // The menu was placed for the window as it was; a resize closes it rather than leave it anywhere (over the player).
-  for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { for (const menu of document.querySelectorAll('.menu:popover-open')) menu.hidePopover(); }, { passive: true });
+  for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { for (const menu of document.querySelectorAll('.menu:popover-open')) closeMenu(menu); }, { passive: true });
 }
 
 // The timing bar is each mode's own: making, it is open until closed for the

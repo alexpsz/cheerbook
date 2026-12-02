@@ -7,11 +7,6 @@
     ],
     "note": "Alexpsz 制谱。朧月 MIX 沿用原手打，怜音四连已经试听校准。并列喊名任选其一，恋空口上末句喊自己的推。YouTube 原版 MV 起点 0:02.0。B 站打 Call 视频 BV1VJcQzsEDc，起点 0:26.70。",
     "permission": "original",
-    "sources": [
-      {
-        "kind": "self"
-      }
-    ],
     "references": [
       {
         "kind": "call-sheet",
@@ -22,6 +17,11 @@
         "kind": "video",
         "title": "整块三文鱼ゼ 上传 · いま、月は満ちる call mix",
         "url": "https://www.bilibili.com/video/BV1VJcQzsEDc/"
+      }
+    ],
+    "sources": [
+      {
+        "kind": "self"
       }
     ]
   },
@@ -854,12 +854,15 @@
     {
       "id": "BV1P5Yqz5Eeo",
       "platform": "bilibili",
-      "start": 0
+      "start": 2.2
     },
     {
       "id": "BV1VJcQzsEDc",
       "platform": "bilibili",
       "start": 26.7
     }
-  ]
+  ],
+  "submittedBy": {
+    "name": "Alexpsz"
+  }
 }

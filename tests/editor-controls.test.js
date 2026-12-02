@@ -65,6 +65,8 @@ function editor({ width = 1280, height = 720, rem = 16 } = {}) {
     matchMedia: () => ({ matches: false }),
     getComputedStyle(node) {
       if (node === document.documentElement) return { fontSize: rem + 'px' };
+      if (node === get('status')) return { clipPath: node.clipPath ?? 'none' };
+      if (node.computedStyle) return node.computedStyle;
       if (node === tabList) return { flexDirection: sideRail() ? 'column' : 'row' };
       if (node === root) return { rowGap: compact() ? '6px' : '12px' };
       if (node === work) return { columnGap: root.dataset.mode === 'watch' ? '16px' : '0px' };
@@ -390,6 +392,191 @@ test('desktop sticks still place on primary down and finish a recording on captu
   pointer('mix', 'lostpointercapture', 1, 5);
   assert.equal(ed.chart.events.length, 2);
 });
+test('ordered packing accounts for gaps, exact fits and individually oversized keys', () => {
+  const { run } = editor();
+  const fit = run('sticksFitRows');
+  assert.equal(fit([], 8, 0, 2), true);
+  assert.equal(fit([101, 137, 110], 8, 364, 1), true);
+  assert.equal(fit([101, 137, 110], 8, 363, 1), false);
+  assert.equal(fit([101, 137, 110], 8, 246, 2), true);
+  assert.equal(fit([101, 137, 110], 8, 245, 2), false);
+  assert.equal(fit([246], 8, 245, 2), false);
+  const widths = Array.from({ length: 12 }, (_, i) => [101, 137, 110][i % 3]);
+  assert.equal(fit(widths, 8, 967, 1), false);
+  assert.equal(fit(widths, 8, 967, 2), true);
+  assert.equal(fit(widths, 8, 479, 2), false);
+});
+
+test('two even rows need the widest key to fit each of ceil(n / 2) columns', () => {
+  const columns = editor().run('sticksGridColumns');
+  const widths = Array.from({ length: 12 }, (_, i) => [101, 137, 110][i % 3]);
+  assert.equal(columns(widths, 8, 862), 6);
+  assert.equal(columns(widths, 8, 861), null);
+  assert.equal(columns(widths.slice(0, 11), 8, 862), 6);
+  assert.equal(columns([120, 120], 8, 400), null);
+});
+
+test('whole-key page capacity uses the visible port, gaps and rem-clamped widest key', () => {
+  const capacity = editor().run('sticksPerPage');
+  assert.equal(capacity([], 8, 400, 16), 0);
+  assert.equal(capacity([101, 137, 110, 101], 8, 427, 16), 3);
+  assert.equal(capacity([101, 137, 110, 101], 8, 426, 16), 2);
+  assert.equal(capacity([200, 90], 8, 328, 16), 2);
+  assert.equal(capacity([30, 60, 70], 8, 183, 16), 1);
+  assert.equal(capacity([160, 90], 8, 75, 16), 1);
+});
+
+test('layout recovers arrow space and measures natural widths again after wrapping or paging', () => {
+  const { get, run } = editor();
+  const box = get('member-sticks'), prev = get('sticks-prev'), next = get('sticks-next');
+  let available = 967;
+  const gap = 8, arrowSpace = 72;
+  box.computedStyle = { columnGap: gap + 'px' };
+  box.getBoundingClientRect = () => ({ width: available - (prev.hidden ? 0 : arrowSpace) });
+  box.scrollLeft = 0;
+  box.scrollTo = ({ left }) => { box.scrollLeft = left; };
+  const widths = [101, 137, 110];
+  box.children = Array.from({ length: 12 }, (_, i) => ({
+    get computedStyle() {
+      assert.equal(box.dataset.layout, undefined);
+      return { width: widths[i % 3] + 'px' };
+    },
+    style: new Map(),
+  }));
+  for (const key of box.children) key.style.setProperty = key.style.set;
+  const layout = run('layoutMemberSticks');
+  const sync = () => layout(box, prev, next, prev.hidden ? 0 : arrowSpace);
+  sync();
+  assert.equal(box.dataset.layout, 'grid');
+  assert.equal(prev.hidden && next.hidden, true);
+  assert.equal(box.style.get('--stick-columns'), '6');
+  available = 479;
+  sync();
+  assert.equal(box.dataset.layout, 'pages');
+  assert.equal(box.dataset.pageSize, '2');
+  assert.equal(box.style.get('--stick-width'), 'calc((100% - 8px) / 2)');
+  assert.equal(prev.hidden || next.hidden, false);
+  sync();
+  assert.equal(box.dataset.pageSize, '2');
+  available = 755; // Fits in two lines only with the arrows folded, too narrow for six even columns.
+  sync();
+  assert.equal(box.dataset.layout, 'wrap');
+  assert.equal(box.children[1].style.get('--stick-natural'), '137px');
+  box.children.push(box.children[0]);
+  sync();
+  assert.equal(box.dataset.layout, 'pages');
+  box.children.length = 4;
+  sync();
+  assert.equal(box.dataset.layout, undefined);
+  assert.equal(prev.hidden && next.hidden, true);
+});
+
+test('equal-width pages align at both ends and Tab reveals the page containing the key', () => {
+  const { box, run } = recordingKeys(400, Array(11).fill(94));
+  // Four 94px keys and three 8px gaps fill the port, with three new keys on the final page.
+  box.dataset.layout = 'pages';
+  box.dataset.pageSize = '4';
+  box.clientWidth = 400;
+  box.scrollWidth = 1114;
+  box.computedStyle = { columnGap: '8px' };
+  box.children = box.querySelectorAll('.stick');
+  box.getBoundingClientRect = () => ({ left: 0, right: 400, width: 400 });
+  box.scrollTo = ({ left }) => box.scrollBy({ left: left - box.scrollLeft });
+  const page = run('pageSticks'), focus = run('syncStickEdge');
+  page(box, true);
+  assert.equal(box.scrollLeft, 408);
+  page(box, true);
+  assert.equal(box.scrollLeft, 714);
+  page(box, false);
+  assert.equal(box.scrollLeft, 408);
+  page(box, false);
+  assert.equal(box.scrollLeft, 0);
+  box.scrollLeft = 310; // The browser has partly scrolled the port before focusin.
+  focus(box, box.children[5]);
+  assert.equal(box.scrollLeft, 408);
+  focus(box, box.children[10]);
+  assert.equal(box.scrollLeft, 714);
+  focus(box, box.children[8]);
+  assert.equal(box.scrollLeft, 714);
+});
+
+test('MIX on a blank draft shows the timed toast only when the toolbar is clipped or on a phone', () => {
+  for (const [clipPath, phone, expected] of [['inset(50%)', false, true], ['none', false, false], ['none', true, true]]) {
+    const { get, run, root } = editor();
+    if (phone) root.dataset.phone = 'tall';
+    get('status').clipPath = clipPath;
+    get('status').classList = { remove() {}, toggle() {} };
+    const toast = get('phone-toast');
+    run(`let expire, wait;
+      const clearTimeout = () => {}, setTimeout = (f, ms) => { expire = f; wait = ms; return 1; };
+      state.ed = { chart: { members: [] } };
+      press({id:'mix'})`);
+    assert.equal(get('status').textContent, '先填写歌曲时长或选择本地音频，再打点。');
+    assert.equal(toast.hidden, !expected);
+    if (expected) {
+      assert.equal(toast.textContent, get('status').textContent);
+      assert.equal(toast.getAttribute('aria-hidden'), 'true');
+      assert.equal(run('wait === BRIEF_SHOWN'), true);
+      run('expire()');
+      assert.equal(toast.hidden, true);
+    }
+    run("status('已完成。', true); status('稍后处理。', true, { brief: true });");
+    assert.equal(toast.hidden, true);
+    run("status('已完成，注意核对。', true)");
+    assert.equal(toast.hidden, !expected);
+  }
+});
+
+test('desktop selection keeps the tag and keyboard focus, with pre-roll only when paused and free', () => {
+  const { run, get, document, transport, root } = editor();
+  const tags = [get('undo'), get('redo')];
+  tags.forEach((tag, i) => { tag.dataset.event = String(i); });
+  get('timeline').querySelectorAll = () => tags;
+  run(`state.ed = { chart: { events: [{ start: 1.5 }, { start: 8 }], offset: 1 } };
+    let seeks = [], selectedPanel;
+    seek = time => seeks.push(time);
+    renderSelected = () => { selectedPanel = state.selected; };
+    showTab('members');`);
+  const select = run('select');
+  tags[1].focus();
+  select(1);
+  select(1);
+  assert.equal(run('state.selected'), 1);
+  assert.equal(run('seeks.join()'), '6,6');
+  assert.equal(get('panel-selected').hidden, false);
+  assert.equal(document.activeElement, tags[1]);
+  assert.equal(tags[1].getAttribute('aria-pressed'), 'true');
+  select(0);
+  assert.equal(run('seeks.at(-1)'), 0);
+  run("showTab('members'); seeks = [];");
+  transport.paused = false;
+  select(1);
+  assert.equal(run('selectedPanel'), 1);
+  assert.equal(tags[0].getAttribute('aria-pressed'), 'false');
+  assert.equal(tags[1].getAttribute('aria-pressed'), 'true');
+  assert.equal(get('panel-members').hidden, false);
+  assert.equal(run('seeks.length'), 0);
+  transport.paused = true;
+  run("state.held.set('mix', {})");
+  select(0);
+  assert.equal(run('seeks.length'), 0);
+  assert.equal(get('panel-members').hidden, false);
+  // Phone making still toggles selection and keeps its segment during a hold.
+  root.dataset.phone = 'tall';
+  root.dataset.phSeg = 'sticks';
+  select(0);
+  assert.equal(run('state.selected'), null);
+  select(0);
+  assert.equal(root.dataset.phSeg, 'sticks');
+  assert.equal(run('seeks.length'), 0);
+  // Watching uses the event start itself and leaves the selection alone.
+  delete root.dataset.phone;
+  root.dataset.mode = 'watch';
+  select(1);
+  assert.equal(run('seeks.join()'), '7');
+  assert.equal(run('state.selected'), 0);
+});
+
 test('key edges, focus and pages use complete rectangles including an exact-fit seventh badge', () => {
   const { run, shown, box } = recordingKeys(720);
   assert.deepEqual(shown(), [1, 2, 3, 4, 5, 6, 7]);
@@ -673,10 +860,16 @@ test('a closed video retains the same link and alignment, including after dismis
   assert.equal(get('video-offer').hidden, false);
   run('collapseVideoOffers(true)');
   assert.equal(get('video-offer-shortcut').hidden, false);
+  assert.equal(get('toolbar-video-options').hidden, false);
+  assert.equal(run('document.activeElement.id'), 'toolbar-video-options');
   assert.equal(get('video-offer').hidden, true);
   run('collapseVideoOffers(false)');
   assert.equal(get('video-offer').hidden, false);
   assert.equal(get('video-offer-shortcut').hidden, true);
+  assert.equal(get('toolbar-video-options').hidden, true);
+  assert.equal(run('document.activeElement.id'), 'video-offer-load');
+  run("root.dataset.phone = 'tall'; collapseVideoOffers(true)");
+  assert.equal(run('document.activeElement.id'), 'video-show-options');
   assert.equal(transport.kind, 'silent');
 });
 

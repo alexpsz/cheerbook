@@ -63,7 +63,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .song-summary .song-artist { font-weight: 500; font-size: var(--size-small); color: var(--muted); flex: 0 1 auto; min-width: 0; }
 .song-summary .song-missing { font-weight: 500; font-size: var(--size-small); color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--pill-radius); padding: 0 0.5rem; flex: none; }
 .editor .song-summary:hover:not(:disabled) { background-color: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; }
-.editor .song-summary[aria-expanded="true"] { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
+.editor:where([data-phone], [data-mode="watch"]) .song-summary[aria-expanded="true"] { background-color: color-mix(in srgb, var(--text) 6%, transparent); }
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.625rem 0.875rem; }
 .ed-song[hidden] { display: none; }
 .ed-song input { min-width: 14em; }
@@ -89,9 +89,18 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 @container toolbar (min-width: 44rem) and (max-width: 80rem) {
   .editor .song-summary { max-width: min(40%, 26rem); }
 }
+#editor:not([data-phone]) #video-offer-shortcut, #editor[data-phone] #toolbar-video-options { display: none; }
 @container toolbar (max-width: 64rem) {
   .ed-topline, .ed-actions { gap: .375rem; }
   .ed-topline .ed-status { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; }
+}
+/* A narrow window clips the toolbar's message (app.js status() then shows it here): at the top of the
+   window, wherever the page is scrolled to, for a few seconds. */
+#editor:not([data-phone]) .phone-toast:not([hidden]) {
+  display: block; position: fixed; z-index: 30; top: .75rem; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(36rem, 100vw - 2rem); margin: 0; padding: .375rem .75rem;
+  background: var(--selected-bg); color: var(--text); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sheet); font-size: var(--size-small); pointer-events: none;
 }
 @container toolbar (max-width: 44rem) {
   .ed-topline { flex-wrap: wrap; }
@@ -128,6 +137,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 #editor[data-mode="watch"][data-video="frame"] .timeline { max-width: 44rem; }
 #editor[data-mode="watch"][data-video="frame"] .row .text { font-size: clamp(1.5rem, calc(1.125rem + 1.7cqi), 1.875rem); }
 .ed-lyrics .timeline { padding: calc(var(--lyrics-h, 50vh) * 0.3) 0 calc(var(--lyrics-h, 50vh) * 0.7); }
+#editor:not([data-phone])[data-mode="edit"] .ed-lyrics .timeline {
+  padding-block: calc(var(--lyrics-h, 50vh) * .15) calc(var(--lyrics-h, 50vh) * .85);
+}
 .ed-panel h2 { font-size: var(--size-title); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.625rem; }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline-empty { color: var(--muted); padding: 1rem 1.25rem; margin: 0; }
@@ -258,6 +270,21 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .kind-sticks { flex: none; }
 .editor .member-sticks > .stick { flex: none; width: max-content; grid-template-columns: minmax(0, 1fr); min-width: 5.5rem; max-width: 10rem; }
 .editor .kind-sticks > .stick { flex: 0 0 5.25rem; min-width: 5.25rem; padding-inline: .75rem 1.5rem; }
+#editor:not([data-phone])[data-mode="edit"] #sticks .stick.clipped { opacity: 1; }
+@container dock (width > 45rem) {
+  #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="wrap"] { flex-wrap: wrap; overflow: visible; }
+  #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="wrap"] > .stick {
+    flex: 1 1 auto; width: var(--stick-natural); max-width: none;
+  }
+  #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="grid"] {
+    display: grid; grid-template-columns: repeat(var(--stick-columns), minmax(0, 1fr)); overflow: visible;
+  }
+  #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="grid"] > .stick { width: auto; min-width: 0; max-width: none; }
+  #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="pages"] { overflow-x: hidden; }
+  #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="pages"] > .stick {
+    width: var(--stick-width); min-width: 0; max-width: none;
+  }
+}
 #sticks .stick.clipped { opacity: 0; pointer-events: none; }
 @container dock (max-width: 45rem) {
   .member-sticks, .kind-sticks { display: contents; }
@@ -626,20 +653,25 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor .history-actions button:disabled { opacity: 1; color: var(--muted); background: var(--surface-2); }
 #editor :where(button:not(.stick), #rate):hover:not(:disabled) { background-color: color-mix(in srgb, var(--text) 9%, var(--surface)); border-color: transparent; }
 #editor button:not(.stick):active:not(:disabled) { background-color: color-mix(in srgb, var(--text) 17%, var(--surface)); }
-#editor :is(button[aria-pressed="true"], button[aria-expanded="true"], [role="radio"][aria-checked="true"]):where(:not(.stick)) {
+#editor :is(button[aria-pressed="true"], button[aria-expanded="true"]:where([data-phone] *, [data-mode="watch"] *), [role="radio"][aria-checked="true"]):where(:not(.stick)) {
   background-color: var(--selected-bg); color: var(--accent); font-weight: 700;
 }
-#editor .song-summary[aria-expanded="true"] .song-title { color: inherit; }
+#editor:where([data-phone], [data-mode="watch"]) .song-summary[aria-expanded="true"] .song-title { color: inherit; }
 .rate-menu { width: min(8rem, calc(100vw - 1rem)); }
 #editor .rate-menu [aria-checked="true"] { color: var(--accent); background: var(--selected-bg); font-weight: 700; }
 #editor .mode-switch button { padding: 0.1875rem 0.625rem; }
 #editor .primary { box-shadow: none; }
 #editor .primary:not([aria-expanded="true"]) { background: var(--accent-fill); color: var(--on-accent); }
 #editor .primary:not([aria-expanded="true"]):hover:not(:disabled), #editor .primary:not([aria-expanded="true"]):active:not(:disabled) { background: color-mix(in srgb, var(--accent-fill) 88%, var(--text)); }
-#editor button:where(:not(.stick)):is([aria-expanded="true"], [aria-pressed="true"], [aria-checked="true"]):hover {
+#editor button:where(:not(.stick)):is([aria-expanded="true"]:where([data-phone] *, [data-mode="watch"] *), [aria-pressed="true"], [aria-checked="true"]):hover {
   background-color: color-mix(in srgb, var(--accent) 16%, var(--surface));
 }
-#editor button:where(:not(.stick)):is([aria-expanded="true"], [aria-pressed="true"], [aria-checked="true"]):active { filter: brightness(0.92); }
+#editor button:where(:not(.stick)):is([aria-expanded="true"]:where([data-phone] *, [data-mode="watch"] *), [aria-pressed="true"], [aria-checked="true"]):active { filter: brightness(0.92); }
+
+#editor:not([data-phone])[data-mode="edit"] .history-actions button:disabled { background: transparent; }
+#editor:not([data-phone])[data-mode="edit"] button[popovertarget][aria-expanded="true"]:where(:not([aria-pressed="true"], [aria-checked="true"])) {
+  background-color: color-mix(in srgb, var(--text) 9%, var(--surface));
+}
 
 /* Selected keys and capsules keep their dimensions. Only the translucent wash extends outward. */
 #editor :is(.tag, .word-tap-button)[aria-pressed="true"] {
@@ -650,7 +682,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 @media (prefers-contrast: more), (forced-colors: active) {
   :is(#editor, #mixform) :is(button, select) { border: 1px solid currentColor; }
   #editor :is(.tag, .word-tap-button)[aria-pressed="true"], .word-tap { border-color: currentColor; }
-  #editor :is([aria-checked="true"], button[aria-expanded="true"], button[aria-pressed="true"]) { text-decoration: underline; }
+  #editor :is([aria-checked="true"], button[aria-expanded="true"]:where([data-phone] *, [data-mode="watch"] *), button[aria-pressed="true"]) { text-decoration: underline; }
 }
 @media (forced-colors: active) {
   #editor :is(.mode-switch [aria-checked="true"], .tag[aria-pressed="true"], .word-tap-button[aria-pressed="true"], .word-tap, .word-tap-words .w.on) { border-color: Highlight; }

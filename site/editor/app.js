@@ -202,10 +202,9 @@ function status(text, flash = false, { brief = false } = {}) {
   // It sits in the toolbar's one line, cut short when long: the whole message on hover (and read out).
   node.title = text;
   node.classList.toggle('flash', flash);
-  // A phone has no room for the toolbar's message: one that needs attention (an error, or a step to
-  // take) shows above the bar a while. A report of something done begins "已…" here; it stays in the
-  // toolbar for screen readers, unless it warns.
-  if (flash && !brief && (!text.startsWith('已') || text.includes('注意'))) phoneToast(text);
+  // A clipped toolbar still announces the status. Also show actionable messages on screen.
+  if (flash && !brief && (!text.startsWith('已') || text.includes('注意'))
+      && (root.dataset.phone || getComputedStyle(node).clipPath !== 'none')) phoneToast(text);
   if (!brief) return;
   statusTimer = setTimeout(() => {
     if (node.textContent !== text) return;
@@ -219,7 +218,7 @@ function status(text, flash = false, { brief = false } = {}) {
 let toastTimer = 0;
 function phoneToast(text) {
   const toast = $('phone-toast');
-  if (!toast || !root.dataset.phone) return;
+  if (!toast) return;
   clearTimeout(toastTimer);
   toast.textContent = text;
   toast.hidden = false;
@@ -475,7 +474,9 @@ function loadVideoOffer() {
 function renderVideoOffer() {
   const collapsed = state.offersCollapsed;
   const offer = !state.video && !collapsed && state.videoOffer;
-  $('video-offer-shortcut').hidden = !!state.video || !collapsed || !(state.videoOffer || (state.fileOffer && fileVideos().length));
+  const hideShortcut = !!state.video || !collapsed || !(state.videoOffer || (state.fileOffer && fileVideos().length));
+  $('video-offer-shortcut').hidden = hideShortcut;
+  $('toolbar-video-options').hidden = hideShortcut;
   $('video-offer').hidden = !offer;
   if (offer) $('video-offer-text').textContent = `上次用的是 ${platformName(offer.link)} 视频；为保护隐私，点“加载视频”后才会连接 ${platformName(offer.link)}。`;
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
@@ -553,7 +554,8 @@ function renderFileOffer() {
 function collapseVideoOffers(collapsed) {
   state.offersCollapsed = collapsed;
   renderVideoOffer();
-  const target = collapsed ? $('video-show-options') : state.videoOffer ? $('video-offer-load') : $('file-videos-list').querySelector('button');
+  const shortcut = $(root.dataset.phone ? 'video-show-options' : 'toolbar-video-options');
+  const target = collapsed ? shortcut : state.videoOffer ? $('video-offer-load') : $('file-videos-list').querySelector('button');
   target?.focus();
 }
 
@@ -1633,7 +1635,7 @@ function stepLine(direction) {
   if (!transport.ready) return;
   // Repeating, steps count from the row repeated, not from how far into it (or the next one's lead-in) it is.
   const target = V.stepTarget(V.stepRows(rows).map(row => row.start), state.loop ? state.loop.start : position(), direction);
-  if (target === null) { const text = '已是最后一句。'; status(text, false, { brief: true }); phoneToast(text); return; }
+  if (target === null) { const text = '已是最后一句。'; status(text, false, { brief: true }); if (root.dataset.phone) phoneToast(text); return; }
   // Repeating, the repeat moves with the step to the row stepped to.
   const repeating = !!state.loop;
   setLoop(null);
@@ -1884,7 +1886,7 @@ function release(stick) {
 /** Puts a cheer down at a position rather than by holding a key: from a lyric row, or with the clock stopped. */
 function placeAt(kind, start, end, { member = null, echo = false, focusText = false } = {}) {
   if (kind === 'part') {
-    if (!chart().members.length) { status('请先在右侧“成员”栏添加成员，再标记演唱段落。', true); return; }
+    if (!chart().members.length) { status('请先在“成员”页添加成员，再标记演唱段落。', true); return; }
     member = member || state.member || chart().members[0].id;
   } else if (kind === 'mix') member = state.member;
   else member = null;
@@ -1921,7 +1923,7 @@ function singerOf(row) {
  * the current one; the text is written out, so it can be corrected in "这一条" like any call.
  */
 function nameCall(pattern, row) {
-  if (!chart().members.length) { status('请先在右侧“成员”栏添加成员，名字用现场喊的叫法（如“レノン”）。', true); return; }
+  if (!chart().members.length) { status('请先在“成员”页添加成员，名字用现场喊的叫法（如“レノン”）。', true); return; }
   const { member, sung } = singerOf(row);
   const person = chart().members.find(item => item.id === member);
   const choices = G.callNamesFor(person.name);
@@ -2202,7 +2204,7 @@ function eventTag({ event, index }) {
   const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
     'aria-label': `${kind} ${text}，${formatTime(playbackTime(event.start))} 到 ${formatTime(playbackTime(event.end))}`,
-    onclick: () => select(index), ondblclick: () => { if (!root.dataset.phSeg) seek(playbackTime(event.start)); } },
+    onclick: () => select(index) },
   h('span', { class: 'kind' }, kind), h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
   const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': `删除 ${kind} ${text}`, title: '删除（可以撤销）',
@@ -2277,7 +2279,8 @@ function syncFocus(pos, { force = false, reposition = true } = {}) {
   // at every interlude that holds a cheer while watching): the list is placed by the row before it.
   const placed = V.anchorRow(focus, i => { const row = list.children[i]; return !!row && row.offsetParent !== null; });
   const atStart = root.dataset.phone && root.dataset.phSeg && transport.paused && pos <= 0;
-  const target = placed >= 0 && !atStart ? V.anchorScroll(list.children[placed].offsetTop, box.clientHeight) : 0;
+  const anchor = !root.dataset.phone && root.dataset.mode === 'edit' ? 0.15 : 0.3;
+  const target = placed >= 0 && !atStart ? V.anchorScroll(list.children[placed].offsetTop, box.clientHeight, anchor) : 0;
   // A rebuild or a long jump re-anchors at once; a line change while playing moves on the spring.
   const animated = !force && !reducedMotion() && !transport.paused && Math.abs(target - box.scrollTop) < box.clientHeight * 2;
   moveList(box, target, focus, animated);
@@ -2435,6 +2438,21 @@ function fitBand(band) {
 function select(index) {
   // Watching changes nothing: a cheer's tag only jumps to it.
   if (root.dataset.mode === 'watch') { const event = chart().events[index]; if (event) seek(playbackTime(event.start)); return; }
+  if (!root.dataset.phone) {
+    const event = chart().events[index];
+    if (!event) return;
+    state.selected = index;
+    // Selection alone does not change the rows. Keep the clicked or keyboard-focused tag alive.
+    for (const tag of $('timeline').querySelectorAll('.tag[data-event]')) {
+      tag.setAttribute('aria-pressed', String(Number(tag.dataset.event) === index));
+    }
+    renderSelected();
+    if (transport.paused && !state.held.size) {
+      seek(Math.max(0, playbackTime(event.start) - 1));
+      showTab('selected');
+    }
+    return;
+  }
   state.selected = index === state.selected ? null : index;
   if (root.dataset.phone && root.dataset.phSeg) {
     // Keep the live list and its scroll position under the finger throughout a recording.
@@ -3942,7 +3960,9 @@ function wire() {
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
   $('video-offer-load').addEventListener('click', loadVideoOffer);
   $('video-offer-skip').addEventListener('click', () => collapseVideoOffers(true));
-  $('video-show-options').addEventListener('click', () => collapseVideoOffers(false));
+  for (const id of ['video-show-options', 'toolbar-video-options']) {
+    $(id).addEventListener('click', () => collapseVideoOffers(false));
+  }
   $('video-pending-load').addEventListener('click', () => { if (pendingChoice) pendingChoice.load(); });
   $('video-pending-skip').addEventListener('click', () => collapseVideoOffers(true));
   $('video-pending-more').addEventListener('click', () => {
@@ -4695,9 +4715,56 @@ function wireModeSwitch() {
   }
 }
 
+// Pack natural button widths in DOM order, just as flex-wrap starts a new line.
+function sticksFitRows(widths, gap, available, maxRows) {
+  let rows = 0, used = 0;
+  for (const width of widths) {
+    if (width > available) return false;
+    if (!rows || used + gap + width > available) {
+      if (++rows > maxRows) return false;
+      used = width;
+    } else used += gap + width;
+  }
+  return true;
+}
+
+// Two even rows of equal columns, when the widest key fits a column; null otherwise (then the keys
+// wrap in order, each at least its natural width).
+function sticksGridColumns(widths, gap, available) {
+  const columns = Math.ceil(widths.length / 2);
+  if (columns < 2) return null;
+  return columns * Math.max(...widths) + (columns - 1) * gap <= available ? columns : null;
+}
+
+function sticksPerPage(widths, gap, available, rem) {
+  if (!widths.length) return 0;
+  const widest = clamp(Math.max(...widths), 5.5 * rem, 10 * rem);
+  return Math.max(1, Math.min(widths.length, Math.floor((available + gap) / (widest + gap))));
+}
+
+const stickPageStride = box => box.getBoundingClientRect().width + px(box, 'columnGap');
+function scrollStickPage(box, page) {
+  // The scrollport clamps the last, possibly overlapping page against its right edge.
+  box.scrollTo({ left: page * stickPageStride(box), behavior: 'instant' });
+}
+
 // Keep the Tab stops even for clipped keys. A focused key reveals itself synchronously.
 function syncStickEdge(box, focused) {
   const bounds = box.getBoundingClientRect();
+  if (box.dataset.layout === 'pages') {
+    if (focused) {
+      const rect = focused.getBoundingClientRect();
+      // Some browsers have already scrolled the focused key into view at a partial-page offset.
+      const stride = stickPageStride(box);
+      const aligned = Math.abs(box.scrollLeft - Math.round(box.scrollLeft / stride) * stride) <= 0.5
+        || box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+      if (!aligned || rect.left < bounds.left - 0.5 || rect.right > bounds.right + 0.5) {
+        const index = Array.prototype.indexOf.call(box.children, focused);
+        if (index >= 0) scrollStickPage(box, Math.floor(index / Number(box.dataset.pageSize)));
+      }
+    }
+    return;
+  }
   if (focused) {
     const rect = focused.getBoundingClientRect();
     if (rect.left < bounds.left || rect.right > bounds.right) box.scrollBy({ left: rect.left - bounds.left, behavior: 'instant' });
@@ -4708,6 +4775,11 @@ function syncStickEdge(box, focused) {
   }
 }
 function pageSticks(box, forward) {
+  if (box.dataset.layout === 'pages') {
+    const page = Math.ceil((box.scrollLeft - 0.5) / stickPageStride(box));
+    scrollStickPage(box, page + (forward ? 1 : -1));
+    return;
+  }
   const keys = [...box.querySelectorAll('.stick')];
   const { left, right } = box.getBoundingClientRect();
   // Start the next page at the first unseen key; end the previous one immediately before this page.
@@ -4722,10 +4794,47 @@ function pageSticks(box, forward) {
 function needsStickPages(portWidth, contentWidth, arrowSpace) {
   return contentWidth > portWidth + arrowSpace + 1;
 }
+function layoutMemberSticks(members, prev, next, recovered) {
+  const gap = px(members, 'columnGap');
+  const available = members.getBoundingClientRect().width + recovered;
+  const previousPage = members.dataset.layout === 'pages'
+    ? Math.ceil((members.scrollLeft - 0.5) / stickPageStride(members)) : 0;
+  const firstKey = previousPage * (Number(members.dataset.pageSize) || 0);
+  // Measure the original max-content buttons, even after a wrapped or equal-width layout.
+  delete members.dataset.layout;
+  const keys = [...members.children];
+  const widths = keys.map(key => px(key, 'width'));
+  const oneRow = sticksFitRows(widths, gap, available, 1);
+  const wrap = !oneRow && keys.length <= 12 && sticksFitRows(widths, gap, available, 2);
+  prev.hidden = next.hidden = oneRow || wrap;
+  const columns = wrap ? sticksGridColumns(widths, gap, available) : null;
+  if (columns) {
+    members.style.setProperty('--stick-columns', String(columns));
+    members.dataset.layout = 'grid';
+  } else if (wrap) {
+    keys.forEach((key, i) => key.style.setProperty('--stick-natural', widths[i] + 'px'));
+    members.dataset.layout = 'wrap';
+  } else if (!oneRow) {
+    // Arrows are in place now. Size a page to the actual scrollport they leave.
+    const port = members.getBoundingClientRect().width;
+    const n = sticksPerPage(widths, gap, port, px(document.documentElement, 'fontSize'));
+    members.style.setProperty('--stick-width', `calc((100% - ${(n - 1) * gap}px) / ${n})`);
+    members.dataset.pageSize = String(n);
+    members.dataset.layout = 'pages';
+    scrollStickPage(members, Math.floor(firstKey / n));
+  }
+}
+
 function wireSticksRow() {
   const row = $('stick-row'), all = $('sticks'), members = $('member-sticks'), prev = $('sticks-prev'), next = $('sticks-next'), toggle = $('sticks-toggle');
   // CSS pins the three kind keys in their own column where there is room. On a phone all keys scroll together.
   const scroller = () => getComputedStyle(members).display === 'contents' ? all : members;
+  const syncEdges = () => {
+    const box = scroller();
+    prev.disabled = box.scrollLeft <= 0.5;
+    next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
+    syncStickEdge(box);
+  };
   const sync = () => {
     const box = scroller();
     if (!box.clientWidth) {
@@ -4735,19 +4844,23 @@ function wireSticksRow() {
     }
     const beside = !prev.hidden && getComputedStyle(row).display === 'flex';
     const recovered = beside ? prev.offsetWidth + next.offsetWidth + 2 * px(row, 'columnGap') : 0;
-    const over = needsStickPages(box.clientWidth, box.scrollWidth, recovered);
-    prev.hidden = !over; next.hidden = !over;
-    prev.disabled = box.scrollLeft <= 0.5;
-    next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
-    if (box === members) {
-      for (const key of $('kind-sticks').children) key.classList.remove('clipped');
-      $('word-tap').classList.remove('clipped');
+    if (box === members && !root.dataset.phone && root.dataset.mode === 'edit') {
+      layoutMemberSticks(members, prev, next, recovered);
+      for (const key of all.querySelectorAll('.clipped')) key.classList.remove('clipped');
+    } else {
+      delete members.dataset.layout;
+      const over = needsStickPages(box.clientWidth, box.scrollWidth, recovered);
+      prev.hidden = !over; next.hidden = !over;
+      if (box === members) {
+        for (const key of $('kind-sticks').children) key.classList.remove('clipped');
+        $('word-tap').classList.remove('clipped');
+      }
     }
-    syncStickEdge(box);
+    syncEdges();
   };
   prev.addEventListener('click', () => pageSticks(scroller(), false));
   next.addEventListener('click', () => pageSticks(scroller(), true));
-  for (const box of [all, members]) box.addEventListener('scroll', sync, { passive: true });
+  for (const box of [all, members]) box.addEventListener('scroll', syncEdges, { passive: true });
   all.addEventListener('focusin', event => {
     const box = scroller();
     if (box.contains(event.target)) syncStickEdge(box, event.target);
@@ -4758,6 +4871,7 @@ function wireSticksRow() {
     if (box.contains(document.activeElement)) syncStickEdge(box, document.activeElement);
   });
   for (const box of [all, members, row]) observer.observe(box);
+  document.fonts?.addEventListener('loadingdone', () => { if (!root.dataset.phone) sync(); });
   new MutationObserver(sync).observe(all, { childList: true, subtree: true });
   const show = (open, save = true) => {
     root.dataset.sticks = open ? 'open' : 'collapsed';

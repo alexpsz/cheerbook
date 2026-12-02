@@ -78,3 +78,94 @@ test('only the landscape watch player paints a shadow into the left safe area', 
 test('the timing bar height is written only on phones and cleared on leaving', () => {
   assert.match(app, /if \(root\.dataset\.phone\)\s*root\.style\.setProperty\('--ph-timing-h'[^;]*;\s*else root\.style\.removeProperty\('--ph-timing-h'\)/);
 });
+
+test('portrait making controls are hidden by default and every making selector is phone-scoped', () => {
+  const hide = css.match(/#editor :is\(([^)]*)\) \{ display: none; \}/)[1].split(', ');
+  for (const id of ['phone-watch', 'phone-share', 'ph-seg', 'ph-fold', 'phone-mix-tools']) {
+    const classes = html.match(new RegExp(`id="${id}"[^>]*class="([^"]+)"|class="([^"]+)"[^>]*id="${id}"`));
+    assert.ok(classes && hide.includes('.' + (classes[1] || classes[2])), id);
+  }
+  const making = css.split('/* Phone making */')[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, group] of making.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
+    let selectors = group;
+    while (/\([^()]*\)/.test(selectors)) selectors = selectors.replace(/\([^()]*\)/g, '');
+    for (const selector of selectors.split(',')) {
+      assert.match(selector, /\[data-phone/, selector);
+    }
+  }
+});
+
+test('portrait making exposes four ordered tabs and history buttons with phone drawings', () => {
+  const list = html.match(/<div id="ph-seg"[^>]*role="tablist"[^>]*>([\s\S]*?)<\/div>/)[1];
+  const tabs = [...list.matchAll(/<button[^>]*role="tab"[^>]*aria-controls="([^"]+)"[^>]*>([^<]+)<\/button>/g)];
+  assert.deepEqual(tabs.map(tab => tab[2]), ['打点', 'MIX', '这一条', '成员']);
+  for (const [, panel] of tabs) assert.ok(html.includes(`id="${panel}"`));
+  for (const [id, char] of [['undo', '↶'], ['redo', '↷']]) {
+    assert.match(button(id), new RegExp(`<span>${char}</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24"`));
+  }
+});
+
+test('selecting during playback or a hold keeps the making panel and timeline in place', () => {
+  const select = app.slice(app.indexOf('function select(index)'), app.indexOf('function renderSelected()'));
+  assert.match(select, /if \(root\.dataset\.phone && root\.dataset\.phSeg\)/);
+  const phone = select.slice(select.indexOf('if (root.dataset.phone'));
+  const guard = phone.indexOf('if (!transport.paused || state.held.size');
+  assert.ok(guard > 0);
+  assert.doesNotMatch(phone.slice(0, guard), /seek\(|renderTimeline\(|showTab\(|phoneSeg\(|scrollIntoView\(/);
+  assert.match(phone.slice(guard), /return;\s*phoneSeg\('selected'\);[^;]*scrollIntoView\(\{ block: 'nearest' \}\)/s);
+});
+
+const makingCSS = css.split('/* Phone making */')[1];
+function makingRule(selector) {
+  const start = makingCSS.indexOf(selector + ' {');
+  assert.notEqual(start, -1, selector);
+  return makingCSS.slice(start + selector.length + 2, makingCSS.indexOf('}', start));
+}
+
+test('a loaded portrait player reserves all twelve member and four recording keys', () => {
+  const phone = '#editor[data-phone][data-ph-seg][data-video="frame"]';
+  const memberRule = makingRule('#editor[data-phone="tall"][data-ph-seg][data-video="frame"]');
+  const kindRule = makingRule(phone + ' :is(#kind-sticks, #word-tap)');
+  const height = rule => Number(rule.match(/--ph-key-h: ([\d.]+)rem/)[1]) * 16;
+  const grid = makingRule('#editor[data-phone][data-ph-seg] #sticks');
+  const gap = Number(grid.match(/gap: (\d+)px/)[1]);
+  const keyboard = height(kindRule) + 3 * height(memberRule) + 3 * gap;
+  assert.equal(keyboard, 174);
+  assert.match(makingRule('#editor[data-phone][data-ph-seg="sticks"][data-video="frame"] #stick-row:not(:has(#member-sticks > :nth-child(13)))'), /flex: none/);
+  assert.match(makingRule(phone + ' .ed-lyrics.card'), /min-height: 2.5rem/);
+  assert.match(makingRule(phone + ' #video-timing'), /flex-wrap: nowrap/);
+  assert.doesNotMatch(makingCSS, /#video-status\.visually-hidden\s*\{/);
+  assert.match(makingRule('#editor[data-phone][data-ph-seg] [data-platform="failed"] #video-status'), /white-space: normal/);
+
+  // Height budget: toolbar, timing, two-line band, transport, segments.
+  // Insets here model browser/full-screen variants. These assertions do not measure Safari.
+  for (const [width, viewport, insets] of [[390, 664, 0], [390, 700, 34], [390, 844, 81], [430, 932, 93]]) {
+    const lyrics = viewport - insets - width * 9 / 16 - (48 + 44 + 47 + 45 + 44) - keyboard;
+    assert.ok(lyrics >= 40, width + '×' + viewport);
+  }
+});
+
+test('the making video offer keeps all actions and links in its compact layout', () => {
+  const phone = '#editor[data-phone][data-ph-seg]';
+  assert.match(makingRule(phone + ' #video-pending'), /"title title load skip" "open more more more" "terms terms terms terms"/);
+  for (const [id, area] of [['load', 'load'], ['skip', 'skip'], ['open', 'open'], ['more', 'more']]) {
+    assert.match(makingRule(phone + ' #video-pending #video-pending-' + id), new RegExp('grid-area: ' + area));
+    assert.ok(html.includes('id="video-pending-' + id + '"'));
+  }
+  const terms = html.match(/<p id="video-pending-terms"[^>]*>(.*?)<\/p>/)[1];
+  assert.match(terms, /加载即同意.*href="https:\/\/www.youtube.com\/t\/terms"/);
+  assert.match(terms, /另见.*href="http:\/\/www.google.com\/policies\/privacy"/);
+  assert.match(makingRule(phone + ' #video-pending-terms a'), /display: inline; min-height: 0/);
+  assert.match(makingRule(phone + '[data-video="frame"] #notice'), /display: none/);
+});
+
+test('making uses a drawn timing disclosure, matching MIX tools and a single-line member name', () => {
+  const phone = '#editor[data-phone][data-ph-seg]';
+  assert.match(button('timing-toggle'), /<span class="chevron"[^>]*>▾<\/span><svg class="ph-icon ph-stroke"/);
+  assert.match(makingRule(phone + ' #timing-toggle > span'), /display: none/);
+  assert.match(makingRule(phone + ' :is(#ph-fold, #timing-toggle)'), /width: 2.75rem; height: 2.75rem;.*background: transparent/);
+  assert.match(makingRule(phone + ' #phone-mix-tools button'), /height: 2.75rem;[^}]+border-radius: var\(--pill-radius\);[^}]+background: var\(--surface-2\)/);
+  assert.match(makingRule(phone + ' #members .key'), /display: none/);
+  assert.match(makingRule(phone + ' #members .name'), /white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
+  assert.match(makingRule(phone + ' #members :is(button, input[type="color"])'), /height: 2.75rem/);
+});

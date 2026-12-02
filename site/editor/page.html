@@ -9,8 +9,8 @@
     <p id="status" class="ed-status" role="status" aria-live="polite"></p>
     <div class="ed-actions" role="group" aria-label="操作">
       <div class="history-actions" role="group" aria-label="编辑历史" data-edit-only>
-        <button type="button" id="undo" class="icon" aria-label="撤销" title="撤销（⌘Z / Ctrl+Z）" aria-keyshortcuts="Control+Z Meta+Z">↶</button>
-        <button type="button" id="redo" class="icon" aria-label="重做" title="重做（⇧⌘Z / Ctrl+Shift+Z）" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">↷</button>
+        <button type="button" id="undo" class="icon" aria-label="撤销" title="撤销（⌘Z / Ctrl+Z）" aria-keyshortcuts="Control+Z Meta+Z"><span>↶</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 4 9l5 5M4 9h9a6 6 0 0 1 0 12"/></svg></button>
+        <button type="button" id="redo" class="icon" aria-label="重做" title="重做（⇧⌘Z / Ctrl+Shift+Z）" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"><span>↷</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 4 5 5-5 5m5-5h-9a6 6 0 0 0 0 12"/></svg></button>
       </div>
       <button type="button" id="suggest" aria-describedby="suggest-hint" data-edit-only>✦ 推荐</button>
       <div class="mode-switch" id="mode-switch" role="radiogroup" aria-label="工作台模式">
@@ -18,6 +18,7 @@
         <button type="button" id="mode-watch" role="radio" aria-checked="false" tabindex="-1">观看</button>
       </div>
       <button type="button" id="phone-edit" class="phone-edit">制作</button>
+      <button type="button" id="phone-watch" class="phone-watch">观看</button>
       <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
       <button type="button" id="open-share" class="primary" aria-label="分享 / 投稿" data-edit-only>分享<span> / 投稿…</span></button>
     </div>
@@ -30,6 +31,9 @@
     <button type="button" id="song-done">完成</button>
   </div>
   <div id="more-menu" class="menu" popover aria-label="更多">
+    <div class="phone-share-group" role="group" aria-label="分享">
+      <button type="button" id="phone-share" class="phone-share">分享 / 投稿…</button>
+    </div>
     <div class="menu-group" role="group" aria-label="素材">
       <button type="button" id="pick-audio">选择本地音频…</button>
       <button type="button" id="open-video">贴视频链接…</button>
@@ -134,7 +138,7 @@
       <div id="video-frame" class="video-frame"></div>
       <div class="timing-bar" id="timing-bar">
         <button type="button" id="timing-toggle" aria-expanded="true" aria-controls="video-timing" hidden>
-          <span id="timing-caption">对时</span><span class="chevron" aria-hidden="true">▾</span>
+          <span id="timing-caption">对时</span><span class="chevron" aria-hidden="true">▾</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="video-timing" id="video-timing">
           <p id="video-status" class="video-status" role="status" aria-live="polite"></p>
@@ -247,6 +251,7 @@
         <div role="tabpanel" id="panel-mix" aria-labelledby="tab-mix" class="tab-panel">
           <section class="ed-panel" aria-labelledby="mix-title">
       <h2 id="mix-title" class="visually-hidden">MIX</h2>
+      <div class="phone-mix-tools" id="phone-mix-tools"><button type="button" id="phone-suggest">按空位推荐</button></div>
       <p class="meta" id="mix-hint">点一下插入到当前位置；有节拍时对齐到下一拍。这首歌的艺人有专属 MIX 时排在最前面。</p>
       <ul id="mix-library" class="mix-list"></ul>
       <p class="meta"><a id="mix-contribute" href="/editor/mix/?type=artist">投稿这位艺人的专属 MIX</a> · <a href="/editor/mix/?type=proposal">提议通用 MIX</a></p>
@@ -325,6 +330,15 @@
         <label class="check metronome" id="metronome-row" title="设置或跟拍估出 BPM 后可开启（只有嘀嘀声）。"><input type="checkbox" id="metronome" disabled> 节拍提示音</label>
       </div>
     </div>
+  </div>
+  <div class="ph-seg-row">
+    <div id="ph-seg" class="ph-seg" role="tablist" aria-label="制作工具">
+      <button type="button" id="ph-tab-sticks" role="tab" data-seg="sticks" aria-controls="stick-row" aria-selected="true" tabindex="0">打点</button>
+      <button type="button" id="ph-tab-mix" role="tab" data-seg="mix" aria-controls="panel-mix" aria-selected="false" tabindex="-1">MIX</button>
+      <button type="button" id="ph-tab-selected" role="tab" data-seg="selected" aria-controls="panel-selected" aria-selected="false" tabindex="-1">这一条</button>
+      <button type="button" id="ph-tab-members" role="tab" data-seg="members" aria-controls="panel-members" aria-selected="false" tabindex="-1">成员</button>
+    </div>
+    <button type="button" id="ph-fold" class="ph-fold" aria-label="收起制作工具" aria-controls="stick-row side-tabs" aria-expanded="true"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <div class="stick-row" id="stick-row">
     <button type="button" id="sticks-prev" class="sticks-page" aria-label="向前翻看打点按钮" hidden>‹</button>

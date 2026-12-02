@@ -477,17 +477,20 @@ function renderPendingVideo() {
   const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
   const offer = !state.video && !state.offersCollapsed && state.videoOffer;
   pendingChoice = null;
-  if (offer) pendingChoice = { what: `上次用的 ${platformName(offer.link)} 视频`, link: offer.link, load: loadVideoOffer, again: false, others: fileVideos().length };
-  else if (files.length) {
+  if (offer) {
+    const start = offer.link.platform === 'youtube' ? offer.offset : offer.songStart ?? offer.start;
+    pendingChoice = { what: `上次用的 ${platformName(offer.link)} 视频`, link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
+  } else if (files.length) {
     const key = chartKey();
     const last = key ? VD.lastFileVideo(videoHistory()[key], files) : -1;
     const entry = files[last >= 0 ? last : 0];
-    pendingChoice = { what: shortFileVideo(entry), link: VD.linkFromFile(entry), load: () => loadFileVideo(entry), again: last >= 0, others: files.length - 1 };
+    pendingChoice = { what: shortFileVideo(entry), link: VD.linkFromFile(entry), start: VD.fileStart(entry),
+      load: () => loadFileVideo(entry), again: last >= 0, others: files.length - 1 };
   }
   $('video-pending').hidden = !pendingChoice;
   if (!pendingChoice) { delete root.dataset.offerList; return; }
   const { what, link, again, others } = pendingChoice;
-  $('video-pending-what').textContent = what;
+  syncPendingTitle();
   const load = again ? '加载上次视频' : '加载视频';
   $('video-pending-load').textContent = load;
   $('video-pending-load').setAttribute('aria-label', `${load}：${what}`);
@@ -495,6 +498,13 @@ function renderPendingVideo() {
   $('video-pending-open').setAttribute('aria-label', `原站打开：${what}`);
   $('video-pending-more').hidden = !(others > 0);
   $('video-pending-terms').hidden = link.platform !== 'youtube';
+}
+
+function syncPendingTitle() {
+  if (!pendingChoice) return;
+  const { what, link, start } = pendingChoice;
+  $('video-pending-what').textContent = root.dataset.phone && root.dataset.phSeg && Number.isFinite(start)
+    ? platformName(link) + ' · 起点 ' + formatSignedStart(start) : what;
 }
 
 /** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
@@ -1177,6 +1187,7 @@ function setMode(watching) {
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
   if (!watching) setLoop(null);
+  if (root.dataset.phone) syncPhoneMaking();
   // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
   syncTiming();
   for (const mode of ['edit', 'watch']) {
@@ -1242,9 +1253,7 @@ function sizeVideo() {
   const work = $('workarea'), left = $('left-column'), panel = $('video-panel'), bar = $('timing-bar');
   const hasPlayer = !panel.hidden && root.dataset.video === 'frame';
   const watching = root.dataset.mode === 'watch';
-  const previous = root.dataset.layout;
-  const rem = px(document.documentElement, 'fontSize');
-  const width = root.clientWidth, room = workRoom();
+  const width = root.clientWidth;
   const frame = $('video-frame');
   // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
   if (hasPlayer && width > 0 && width < px(frame, 'minWidth')) {
@@ -1262,14 +1271,17 @@ function sizeVideo() {
       : '窗口太窄，已收起播放器。加宽窗口后可重新加载视频。', true);
     return;
   }
-  // A phone watching is one screen sized by the stylesheet (100dvh, flex and the player's width), not from here.
-  if (root.dataset.phone && watching) {
+  // Phone layouts size the player in the stylesheet.
+  if (root.dataset.phone) {
     root.dataset.layout = 'page';
     bar.style.width = '';
     work.style.removeProperty('--left-w');
     panel.style.removeProperty('--video-w');
     return;
   }
+  const previous = root.dataset.layout;
+  const rem = px(document.documentElement, 'fontSize');
+  const room = workRoom();
   const minHeight = px(frame, 'minHeight'), cap = px(frame, 'maxWidth');
   const minPlayer = Math.ceil(minHeight * 16 / 9);
   const minLeft = Math.max(22 * rem, hasPlayer ? minPlayer : 0), minLyrics = 24 * rem;
@@ -1647,7 +1659,7 @@ function startLoop() { if (!rafId && !transport.paused) rafId = requestAnimation
 // A video lands a seek a moment later: one turn back per half second, never from inside the seek's own frame.
 let loopTurnedAt = -Infinity;
 function frame(force = false, { reposition = true } = {}) {
-  if (state.loop && (manual() || root.dataset.mode !== 'watch' || state.loop.source !== loopSource())) setLoop(null);
+  if (state.loop && (manual() || (root.dataset.mode !== 'watch' && !root.dataset.phSeg) || state.loop.source !== loopSource())) setLoop(null);
   if (state.loop && !transport.paused && position() >= state.loop.end && performance.now() - loopTurnedAt > 500) {
     loopTurnedAt = performance.now();
     seek(state.loop.start);
@@ -1810,7 +1822,7 @@ function placeAt(kind, start, end, { member = null, echo = false, focusText = fa
   changed();
   if (focusText) {
     $('issues-bar').open = false;
-    showTab('selected');
+    revealSelectedTab();
     $('selected-editor').querySelector('[data-focus="text"]').focus();
   }
 }
@@ -1882,7 +1894,7 @@ function insertNameCall(pattern, row, member, sung, shout) {
   status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true);
   changed();
   $('issues-bar').open = false;
-  showTab('selected', { focus: true });
+  revealSelectedTab({ focus: true });
 }
 
 /** 句后 Call: one second after the line, or over its end when the next line follows at once, so it stays on this line. */
@@ -2010,6 +2022,7 @@ function showPhoneEmpty(on) {
   $('phone-empty').hidden = !on;
   if (on) root.dataset.empty = 'phone';
   else delete root.dataset.empty;
+  if (root.dataset.phone) syncPhoneMaking();
 }
 
 let rows = [];
@@ -2114,7 +2127,7 @@ function eventTag({ event, index }) {
   const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
     'aria-label': `${kind} ${text}，${formatTime(playbackTime(event.start))} 到 ${formatTime(playbackTime(event.end))}`,
-    onclick: () => select(index), ondblclick: () => seek(playbackTime(event.start)) },
+    onclick: () => select(index), ondblclick: () => { if (!root.dataset.phSeg) seek(playbackTime(event.start)); } },
   h('span', { class: 'kind' }, kind), h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
   const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': `删除 ${kind} ${text}`, title: '删除（可以撤销）',
@@ -2187,7 +2200,8 @@ function syncFocus(pos, { force = false, reposition = true } = {}) {
   // A hidden row has no place of its own (its offsetTop reads 0, which sent the list to its top
   // at every interlude that holds a cheer while watching): the list is placed by the row before it.
   const placed = V.anchorRow(focus, i => { const row = list.children[i]; return !!row && row.offsetParent !== null; });
-  const target = placed >= 0 ? V.anchorScroll(list.children[placed].offsetTop, box.clientHeight) : 0;
+  const atStart = root.dataset.phone && root.dataset.phSeg && transport.paused && pos <= 0;
+  const target = placed >= 0 && !atStart ? V.anchorScroll(list.children[placed].offsetTop, box.clientHeight) : 0;
   // A rebuild or a long jump re-anchors at once; a line change while playing moves on the spring.
   const animated = !force && !reducedMotion() && !transport.paused && Math.abs(target - box.scrollTop) < box.clientHeight * 2;
   moveList(box, target, focus, animated);
@@ -2346,6 +2360,17 @@ function select(index) {
   // Watching changes nothing: a cheer's tag only jumps to it.
   if (root.dataset.mode === 'watch') { const event = chart().events[index]; if (event) seek(playbackTime(event.start)); return; }
   state.selected = index === state.selected ? null : index;
+  if (root.dataset.phone && root.dataset.phSeg) {
+    // Keep the live list and its scroll position under the finger throughout a recording.
+    for (const tag of $('timeline').querySelectorAll('.tag[data-event]')) {
+      tag.setAttribute('aria-pressed', String(Number(tag.dataset.event) === state.selected));
+    }
+    renderSelected();
+    if (!transport.paused || state.held.size || state.selected === null) return;
+    phoneSeg('selected');
+    $('timeline').querySelector(`[data-event="${index}"]`)?.closest('.row')?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   renderTimeline();
   renderSelected();
   // Picking a cheer on the timeline opens it; inserting from the MIX list does not go through here.
@@ -2501,7 +2526,7 @@ function renderSelected() {
       h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),
       (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, state.grid ? '逐词对齐到拍子' : '逐词均分') : null,
       h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true, { brief: true }); changed(); } }, '删除'))));
-  if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus(); }
+  if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus({ preventScroll: !!root.dataset.phSeg }); }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2814,7 +2839,7 @@ function renderIssues() {
   for (const found of state.issues) {
     const index = eventIndexOf(found.path);
     list.append(h('li', { class: found.error ? 'error' : 'warning' }, M.issueMessage(found),
-      index !== null && chart().events[index] ? h('button', { type: 'button', onclick: () => { state.selected = index; renderTimeline(); renderSelected(); showTab('selected'); } }, '查看') : null));
+      index !== null && chart().events[index] ? h('button', { type: 'button', onclick: () => { state.selected = index; renderTimeline(); renderSelected(); revealSelectedTab(); } }, '查看') : null));
   }
 }
 
@@ -3758,6 +3783,9 @@ function wire() {
   $('line-next').addEventListener('click', () => stepLine(1));
   $('line-loop').addEventListener('click', toggleLoop);
   $('phone-edit').addEventListener('click', () => { chosenMode.set('edit'); setMode(false); });
+  $('phone-watch').addEventListener('click', () => { chosenMode.set('watch'); setMode(true); });
+  $('phone-share').addEventListener('click', () => $('open-share').click());
+  $('phone-suggest').addEventListener('click', () => $('suggest').click());
   $('phone-timing').addEventListener('click', () => $('timing-toggle').click());
   $('phone-lyrics-load').addEventListener('click', () => $('open-lyrics').click());
   $('phone-empty-make').addEventListener('click', () => { chosenMode.set('edit'); showPhoneEmpty(false); $('welcome').querySelector('button')?.focus(); });
@@ -3977,6 +4005,7 @@ function wire() {
   new ResizeObserver(syncTimingHeight).observe(timingBar, { box: 'border-box' });
   const phoneChanged = () => {
     if (!syncPhone()) return;
+    syncPhoneMaking();
     if (!root.dataset.phone) setLoop(null);
     syncTiming();
     syncTimingHeight(); // A hidden bar can stay at zero across the phone breakpoint.
@@ -4299,6 +4328,63 @@ function showTab(name, { focus = false } = {}) {
   if (focus) $(`tab-${name}`).focus();
 }
 
+function revealSelectedTab(options) {
+  if (root.dataset.phone && root.dataset.phSeg) phoneSeg('selected', options);
+  else showTab('selected', options);
+}
+
+function phoneSeg(name, { expand = true, focus = false } = {}) {
+  if (root.dataset.phone !== 'tall' || root.dataset.mode !== 'edit') return;
+  root.dataset.phSeg = name;
+  if (expand && root.dataset.sticks === 'collapsed') $('sticks-toggle').click();
+  for (const tab of $('ph-seg').children) {
+    const selected = tab.dataset.seg === name;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    if (selected && focus) tab.focus();
+  }
+  if (name !== 'sticks') {
+    $('issues-bar').open = false;
+    showTab(name);
+    $('panel-' + name).parentElement.scrollTop = 0;
+  }
+}
+
+// Move the live controls (including their event listeners) and put them back in exactly the
+// original order on rotation, resize or switching to watch. No second copy of a form or menu.
+const phoneHomes = new Map();
+function syncPhoneMaking() {
+  const making = root.dataset.phone === 'tall' && root.dataset.mode === 'edit' && !root.dataset.empty;
+  if (making === !!root.dataset.phSeg) return;
+  if (!making) {
+    for (const [node, slot] of phoneHomes) slot.replaceWith(node);
+    phoneHomes.clear();
+    delete root.dataset.phSeg;
+    syncPendingTitle();
+    return;
+  }
+  function moveBefore(id, anchor) {
+    const node = $(id), slot = document.createComment(id);
+    node.before(slot);
+    phoneHomes.set(node, slot);
+    anchor.before(node);
+  }
+  for (const id of ['song-fields', 'submission-history', 'welcome', 'notice', 'video-offer', 'file-videos', 'video-pending', 'video-offer-shortcut']) {
+    moveBefore(id, $('timeline-title'));
+  }
+  moveBefore('beat-button', $('phone-suggest'));
+  moveBefore('video-no-anchor', $('video-mark-here'));
+  phoneSeg('sticks', { expand: false });
+  syncPendingTitle();
+  syncPhoneFold();
+}
+
+function syncPhoneFold() {
+  const expanded = root.dataset.sticks !== 'collapsed';
+  $('ph-fold').setAttribute('aria-expanded', String(expanded));
+  $('ph-fold').setAttribute('aria-label', expanded ? '收起制作工具' : '展开制作工具');
+}
+
 /** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */
 function wireLayout() {
   const fields = $('song-fields'), summary = $('song-summary');
@@ -4316,6 +4402,19 @@ function wireLayout() {
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
   wireSticksRow();
+  if (root.dataset.phone) syncPhoneMaking();
+  $('ph-fold').addEventListener('click', () => $('sticks-toggle').click());
+  for (const tab of $('ph-seg').children) tab.addEventListener('click', () => phoneSeg(tab.dataset.seg));
+  $('ph-seg').addEventListener('keydown', event => {
+    const tabs = [...event.currentTarget.children], at = tabs.indexOf(event.target);
+    if (at < 0) return;
+    const to = event.key === 'ArrowRight' ? (at + 1) % tabs.length : event.key === 'ArrowLeft' ? (at + tabs.length - 1) % tabs.length
+      : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
+    if (to === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    phoneSeg(tabs[to].dataset.seg, { focus: true });
+  });
   wireDivider('x');
   wireDivider('y');
 
@@ -4485,6 +4584,7 @@ function wireSticksRow() {
   new MutationObserver(sync).observe(all, { childList: true, subtree: true });
   const show = (open, save = true) => {
     root.dataset.sticks = open ? 'open' : 'collapsed';
+    if (root.dataset.phone) syncPhoneFold();
     toggle.setAttribute('aria-expanded', String(open));
     toggle.textContent = open ? '收起打点' : '展开打点';
     if (save) storage.set(STICKS_KEY, open ? 'open' : 'collapsed');

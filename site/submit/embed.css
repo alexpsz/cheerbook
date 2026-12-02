@@ -1,13 +1,8 @@
 /* The page Liveglow embeds for the challenge (/submit/): no chrome, and the app's panel shows through. */
-:root { color-scheme: light dark; }
 html, body { margin: 0; background: transparent; }
 body { font: 14px/1.5 system-ui, -apple-system, sans-serif; }
 [hidden] { display: none; }
 #challenge { min-height: 65px; }
 /* Opened in a browser instead of the app: one centred line in the site's type, pointing to the editor. */
-#standalone { margin: 18vh auto 0; padding: 0 16px; max-width: 30em; text-align: center; font: 16px/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; color: #6E6E73; }
-#standalone a { color: #B8324D; text-underline-offset: 3px; }
-@media (prefers-color-scheme: dark) {
-  #standalone { color: #A6AAB4; }
-  #standalone a { color: #FF8FA3; }
-}
+#standalone { margin: 18vh auto 0; padding: 0 16px; max-width: 30em; text-align: center; font: 16px/1.7 var(--legacy-embed-font); color: var(--legacy-embed-muted); }
+#standalone a { color: var(--cb-accent); text-underline-offset: 3px; }

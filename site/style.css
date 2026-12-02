@@ -1,59 +1,4 @@
 /* CheerBook website. System fonts only: the site loads nothing from other hosts. */
-/* Neutral greys and soft separators, after Apple's own pages; the brand coral fills the one
-   main action (with dark text), and a deeper rose carries links and small accents. */
-:root {
-  color-scheme: light dark;
-  --bg: #F5F5F7;
-  --surface: #FFFFFF;
-  --surface-2: #EFEFF4;
-  --text: #1D1D1F;
-  --muted: #6E6E73;
-  --line: rgba(29, 29, 31, 0.10);
-  --line-strong: rgba(29, 29, 31, 0.18);
-  --accent: #B8324D;
-  --accent-soft: rgba(234, 108, 129, 0.14);
-  --accent-fill: #EA6C81;
-  --on-accent: #1D1D1F;
-  --focus: #0071E3;
-  --material: rgba(255, 255, 255, 0.78);
-  --material-strong: rgba(255, 255, 255, 0.92);
-  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.035), 0 12px 32px rgba(0, 0, 0, 0.055);
-  --shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.06), 0 24px 80px rgba(0, 0, 0, 0.16);
-  --radius-sm: 12px;
-  --radius: 16px;
-  --radius-lg: 22px;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101114;
-    --surface: #1A1C20;
-    --surface-2: #24272D;
-    --text: #F5F5F7;
-    --muted: #A6AAB4;
-    --line: rgba(255, 255, 255, 0.13);
-    --line-strong: rgba(255, 255, 255, 0.24);
-    --accent: #FF8FA3;
-    --accent-soft: rgba(234, 108, 129, 0.20);
-    --on-accent: #141519;
-    --focus: #4DA3FF;
-    --material: rgba(24, 26, 30, 0.82);
-    --material-strong: rgba(28, 30, 36, 0.94);
-    --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.34);
-    --shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.4), 0 24px 80px rgba(0, 0, 0, 0.55);
-  }
-}
-@media (prefers-contrast: more) {
-  :root { --muted: #424247; --line: rgba(29, 29, 31, 0.38); --line-strong: rgba(29, 29, 31, 0.6); --material: var(--surface); --material-strong: var(--surface); }
-}
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
-  :root { --muted: #D4D7E0; --line: rgba(255, 255, 255, 0.38); --line-strong: rgba(255, 255, 255, 0.6); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root { --material: var(--surface); --material-strong: var(--surface); }
-}
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -64,7 +9,7 @@ body {
 }
 a { color: var(--accent); text-underline-offset: 3px; }
 a:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-:lang(ja) { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", sans-serif; }
+:lang(ja) { font-family: var(--cb-font-ja); }
 [hidden] { display: none !important; }
 code { font-family: var(--mono); font-size: 0.9em; background: var(--accent-soft); padding: 0.1em 0.35em; border-radius: 6px; }
 .skip { position: absolute; left: -9999px; top: 0; }

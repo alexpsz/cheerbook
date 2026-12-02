@@ -1,26 +1,6 @@
 /* CheerBook web editor. Member colours are set from script through custom properties. */
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Kind colours follow Liveglow's editor: MIX orange, Call blue, notes grey, word tapping purple; each
-   carries white text at 4.5:1 or better. */
-.editor {
-  --ghost: #8944AB; --record: #D70015; --ok: #248A3D;
-  --mix: #B35300; --call: #0071E3; --note: #636366; --tap: #8944AB;
-  /* The band and recording panel use the current system appearance. */
-  --band: var(--surface-2); --band-text: var(--text); --band-muted: var(--muted); --band-past: 0.5;
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; font-size: 1rem; min-width: 0;
-}
-@media (prefers-color-scheme: light) and (prefers-contrast: no-preference) { .editor { --muted: #65656B; } }
-@media (prefers-color-scheme: dark) { .editor { --ghost: #BF8BFF; --record: #FF453A; --ok: #30D158; --call: #0A6FD6; --note: #5A5A5F; --tap: #9152C4;
-  --band: #000; --band-past: 0.38; } }
-.editor {
-  --radius-lg: 1.125rem; --radius: 0.75rem; --radius-sm: 0.5rem; --pill-radius: 999px;
-  --field-radius: var(--radius); --swatch-radius: var(--radius-sm);
-  --size-caption: 0.75rem; --size-small: 0.875rem; --size-body: 1rem;
-  --size-title: 1.125rem; --size-lyric: 1.375rem; --size-display: 1.5rem;
-  --focus-outline: 3px solid var(--focus);
-  --button-bg: var(--surface-2); --button-border: transparent;
-  --selected-bg: color-mix(in srgb, var(--accent) 10%, var(--surface));
-}
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; font-size: 1rem; min-width: 0; }
 body:has(#editor) :is(header.site, main) > .wrap { max-width: 1920px; }
 body:has(#editor) main { padding-block: .5rem .625rem; }
 #editor .meta { font-size: var(--size-small); }
@@ -133,7 +113,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .ed-welcome .steps li { margin: 0.375rem 0; }
 .editor[data-ready="true"] .ed-welcome { display: none; }
 
-.ed-lyrics { container: lyrics / inline-size; min-width: 0; position: relative; isolation: isolate; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: 0.42; }
+.ed-lyrics { container: lyrics / inline-size; min-width: 0; position: relative; isolation: isolate; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: var(--legacy-lyric-dim); }
 /* Room above and below so the first and last lines can reach the focus position (30%). */
 .ed-lyrics .timeline { max-width: 56rem; margin-inline: auto; }
 #editor[data-mode="watch"] .timeline { max-width: 52rem; }
@@ -154,7 +134,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .row .body { min-width: 0; overflow-wrap: anywhere; }
 /* Every lyric is one dim ink; the focus line's characters fill to full ink (--b, 0–1). */
 .row .text { font-size: var(--size-lyric); line-height: 1.38; letter-spacing: -0.01em; font-weight: 700; color: var(--text); transform: scale(0.98); transform-origin: left center; transition: transform 0.25s ease-out; }
-.row .text .ink, .row .text .ch { opacity: calc(var(--dim-ink) + (1 - var(--dim-ink)) * var(--b, 0)); }
+:where(.ed-lyrics) .row .text .ink, :where(.ed-lyrics) .row .text .ch { opacity: calc(var(--dim-ink) + (1 - var(--dim-ink)) * var(--b, 0)); }
 .row .text.settling .ch { transition: opacity 0.45s ease-out; }
 .row:hover .text .ink, .row:hover .text .ch { opacity: 1; }
 .row.focus { background: var(--accent-soft); }
@@ -253,7 +233,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
    dark mode (app.js memberColor). Scoped to the dock so the MIX form's .mf-band preview keeps its look.
    At least one line high, so it does not jump when a cheer comes and goes. */
 .band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.125rem; font-size: var(--size-title, 1.15rem); }
-.ed-dock .band { font-size: var(--size-title, 1.1rem); min-height: calc(1.5em + 0.5rem); background: var(--band); color: var(--band-text); border-radius: var(--radius-sm); padding: 0.25rem 0.875rem; line-height: 1.5; --muted: var(--band-muted); --text: var(--band-text); }
+.ed-dock .band { font-size: var(--size-title, 1.1rem); min-height: calc(1.5em + 0.5rem); background: var(--band); color: var(--band-text); border-radius: var(--radius-sm); padding: 0.25rem 0.875rem; line-height: 1.5; }
 /* A white or pale member's dot on the light band: a hairline keeps it in sight. */
 .ed-dock .band .item::before { box-shadow: inset 0 0 0 1px var(--line-strong); }
 .band .item { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; row-gap: 0.125rem; max-width: 100%; }
@@ -320,7 +300,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor .sticks-page { flex: none; width: 1.75rem; padding: 0; font-size: var(--size-title); font-weight: 700; }
 #editor[data-sticks="collapsed"] .stick-row { display: none; }
 .editor .stick {
-  --fill: var(--member, var(--accent-fill)); --ink: #FFFFFF;
+  --fill: var(--member, var(--accent-fill)); --ink: var(--legacy-key-light-ink);
   position: relative; touch-action: none; user-select: none; -webkit-user-select: none;
   flex: 0 0 auto; min-width: 6rem; max-width: 10rem; height: 3rem; min-height: 0; padding: 0.375rem 1.75rem 0.375rem 0.875rem; border: 1px solid var(--stick-edge, var(--line)); border-radius: var(--radius);
   display: inline-grid; align-content: center; justify-items: start; color: var(--ink); font-size: var(--size-title); font-weight: 700; letter-spacing: -0.01em;
@@ -328,7 +308,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   background-image: linear-gradient(180deg, transparent, color-mix(in srgb, var(--fill) 80%, #000));
 }
 .editor .stick > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor .stick[data-ink="dark"] { --ink: #111114; --stick-edge: var(--line-strong); background-image: linear-gradient(180deg, color-mix(in srgb, var(--fill) 82%, #fff), transparent); }
+.editor .stick[data-ink="dark"] { --ink: var(--legacy-key-dark-ink); --stick-edge: var(--line-strong); background-image: linear-gradient(180deg, color-mix(in srgb, var(--fill) 82%, #fff), transparent); }
 .editor .stick[data-stick="mix"] { --fill: var(--mix); }
 .editor .stick[data-stick="call"] { --fill: var(--call); }
 .editor .stick[data-stick="note"] { --fill: var(--note); }
@@ -400,8 +380,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
   .row .singers i { outline: 1px solid var(--text); }
   .editor .tag { border-color: currentColor; }
   .editor .stick { --stick-edge: var(--ink); }
-  .editor .stick[data-ink="dark"] { --ink: #000; }
-  .ed-lyrics { --dim-ink: 0.65; }
   .row .text { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -414,7 +392,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
    and only the colour marks without text keep their member colour. */
 @media (forced-colors: active) {
   .editor .stick, .editor .tag, .ed-dock, .ed-dock .band, dialog { border: 1px solid ButtonBorder; }
-  .editor { --focus: Highlight; }
   .stick.down::after { border-color: Highlight; }
   .row.focus:not(:focus-visible) { outline: 1px solid Highlight; outline-offset: -1px; }
   .row .singers i, .members .swatch, .beat-dot, .band .item::before { forced-color-adjust: none; }
@@ -631,13 +608,13 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .stick-row { display: flex; gap: 0.5rem; align-items: stretch; min-width: 0; }
 .stick-row .sticks { flex: 1 1 auto; min-width: 0; }
 .editor .word-tap-button { flex: none; --fill: var(--tap); --tint: var(--tap); align-content: center; }
-#word-tap[aria-disabled="true"] {
-  --fill: color-mix(in srgb, var(--tap) 12%, var(--surface-2)); --ink: var(--text);
+:where(.editor) #word-tap[aria-disabled="true"] {
+  --fill: var(--legacy-disabled-tap-fill); --ink: var(--text);
   background-image: none; border: 1px dashed var(--muted); cursor: not-allowed; filter: none;
 }
 @media (prefers-color-scheme: dark) {
-  #word-tap[aria-disabled="true"] {
-    --fill: color-mix(in srgb, var(--tap) 16%, var(--muted)); --ink: var(--bg); border-color: var(--ink);
+  :where(.editor) #word-tap[aria-disabled="true"] {
+    --ink: var(--bg); border-color: var(--ink);
   }
 }
 .editor .word-tap-button[aria-pressed="true"] { font-variant-numeric: tabular-nums; }
@@ -849,28 +826,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor :is(.phone-back, .phone-edit, .phone-nav, .notice-short, .line-step, .video-pending, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
 #editor :is(button:not(.stick), a, input[type="range"], .row) { touch-action: manipulation; }
 body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
-#editor[data-phone] {
-  /* 手机外壳与内容共用这些角色。站点负责深浅色和增强对比度，控件只选择层级。 */
-  --ph-well: var(--bg); --ph-surface: var(--surface);
-  --ph-text: var(--text); --ph-muted: var(--muted); --ph-accent: var(--accent);
-  --ph-line: var(--line); --ph-line-strong: var(--line-strong);
-  --ph-selected: color-mix(in srgb, var(--accent-fill) 10%, var(--ph-surface));
-  --ph-selected-line: color-mix(in srgb, var(--accent-fill) 60%, var(--ph-line-strong));
-  --ph-radius-control: 12px; --ph-radius-group: 16px; --ph-radius-panel: 22px;
-  --radius-sm: var(--ph-radius-control); --radius: var(--ph-radius-group); --radius-lg: var(--ph-radius-panel);
-  --field-radius: var(--ph-radius-control); --band: var(--ph-surface);
-  --button-bg: var(--ph-surface); --button-border: var(--ph-line-strong); --selected-bg: var(--ph-selected);
-  --ph-unit: .25rem; --ph-gap: .5rem; --ph-inset: .75rem; --ph-gutter: 1rem;
-  --ph-hit: max(44px, 2.75rem); --ph-caption: .75rem; --ph-label: .8125rem;
-  --ph-body: .9375rem; --ph-title: 1.125rem; --ph-weight-label: 600;
-  --ph-fast: 140ms; --ph-down: 100ms; --ph-enter: 220ms; --ph-ease: var(--ease);
-  --ph-press: color-mix(in srgb, var(--text) 9%, transparent);
-  --ph-bar-bg: var(--material); --ph-blur: blur(24px) saturate(165%);
-  --ph-tint-line: var(--ph-selected-line); --ph-wash: var(--ph-selected);
-}
-@media (prefers-color-scheme: dark) {
-  #editor[data-phone] { --ph-selected: color-mix(in srgb, var(--accent-fill) 20%, var(--ph-surface)); }
-}
 /* 次级动作和文字输入共享一层纸面。复选、单选、色盘、进度条各自保有原生输入语义。 */
 #editor[data-phone] :where(button, a.button) {
   min-height: var(--ph-hit); font-size: var(--ph-label); font-weight: var(--ph-weight-label);
@@ -1002,7 +957,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor .video-pending-actions #video-pending-load { padding-inline: 1.25rem; margin-right: 0.25rem; border-radius: var(--radius-sm); font-weight: 600; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent-fill) 22%, transparent); }
 #editor .video-pending-actions #video-pending-load:active:not(:disabled) { transform: scale(0.97); }
 #editor .video-pending-actions a { padding-inline: 0.625rem; color: var(--text); text-decoration: none; border-radius: var(--radius-sm); }
-#editor .video-pending-actions a:active { background: var(--ph-press); }
+#editor:where([data-phone]) .video-pending-actions a:active { background: var(--ph-press); }
 #editor .video-pending-actions #video-pending-skip { margin-left: auto; color: var(--muted); }
 .video-pending-terms { font-size: 0.75rem; color: var(--muted); line-height: 1.5; padding-top: 0.625rem; border-top: 1px solid var(--line); }
 .video-pending-terms a { color: inherit; }
@@ -1056,11 +1011,10 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 
 /* The lyrics: the one part that scrolls; its edges fade under the band and the bar. */
 #editor[data-phone][data-mode="watch"] .ed-lyrics.card {
-  order: 4; flex: 1 1 0; min-height: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; --dim-ink: 0.34;
+  order: 4; flex: 1 1 0; min-height: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; --dim-ink: var(--legacy-watch-lyric-dim);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 1.5rem), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 1.5rem), transparent);
 }
-@media (prefers-color-scheme: dark) { #editor[data-phone][data-mode="watch"] .ed-lyrics.card { --dim-ink: 0.4; } }
 #editor[data-phone][data-mode="watch"] .timeline { max-width: none; }
 #editor[data-phone][data-mode="watch"] .row { padding: 0.4375rem var(--ph-gutter); margin: 0; border-radius: 0; -webkit-tap-highlight-color: transparent; }
 #editor[data-phone][data-mode="watch"] .row:hover { background: none; }
@@ -1214,7 +1168,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 
 /* Landscape: the player flush with the safe edge, what is shouted now filling the room under it, then the
    bar; the tools and the lyrics on the right. */
-#editor[data-phone="wide"][data-mode="watch"] { --ph-bar: 3.5rem; --ph-gutter: 12px; }
+#editor[data-phone="wide"][data-mode="watch"] { --ph-bar: 3.5rem; }
 #editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) {
   --ph-watch-video-w: clamp(356px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ph-bar) - 5.25rem) * 16 / 9), 60vw);
   --ph-video-w: var(--ph-watch-video-w);
@@ -1282,25 +1236,21 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 /* Reduced transparency: the bars and the sheet are solid. More contrast: firmer lines and labels. Reduced
    motion: no rising, no growing; state changes are immediate. */
 @media (prefers-reduced-transparency: reduce) {
-  #editor[data-phone] { --ph-bar-bg: var(--surface); --ph-blur: none; }
   #editor[data-phone] .phone-toast:not([hidden]) { background: var(--ph-surface); }
   #editor[data-phone] .menu:is([data-sheet], :not([data-sheet])) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   #editor[data-phone][data-mode="watch"] .transport { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
-  #editor[data-phone] { --ph-bar-bg: var(--surface); --ph-blur: none; --ph-selected-line: currentColor; }
   #editor[data-phone][data-mode="watch"] :is(.transport, .band) { border-color: var(--line-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
   #editor[data-phone][data-mode="watch"] .band .item .w { opacity: 0.85; }
   #editor[data-phone][data-mode="watch"] .band .item .w.past { opacity: 0.6; }
   #editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag { opacity: 1; }
-  #editor[data-phone][data-mode="watch"] .ed-lyrics.card { --dim-ink: 0.65; }
   #editor[data-phone][data-mode="watch"] .transport :is(.line-step, #rate, .play) { border: 0; }
   #editor[data-phone] .menu[data-sheet] { background: var(--surface); border-top-color: var(--line-strong); }
   #editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:checked) { text-decoration: underline; }
   #editor[data-phone] #more-button { border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #editor[data-phone] { --ph-fast: 0ms; --ph-down: 0ms; --ph-enter: 0ms; }
   /* Playback and held keys have more specific state rules. Respect the preference in every
      state while the dragged list row can still track the pointer without a transition. */
   #editor[data-phone] *, #editor[data-phone] ::before, #editor[data-phone] ::after {
@@ -1507,7 +1457,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-ph-seg] #members button:active:not(:disabled) { background: var(--ph-selected); }
 #editor[data-phone] #add-member #member-color {
   width: var(--ph-hit); height: var(--ph-hit); padding: calc((var(--ph-hit) - 20px) / 2);
-  border: 0; background: transparent; --swatch-radius: 50%;
+  border: 0; background: transparent;
 }
 #editor[data-phone] #member-color::-webkit-color-swatch { border: 1px solid var(--ph-line-strong); }
 #editor[data-phone] #member-color::-moz-color-swatch { border: 1px solid var(--ph-line-strong); }
@@ -1685,8 +1635,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   border: 0; border-top: 1px solid var(--ph-line); border-radius: var(--ph-radius-panel) var(--ph-radius-panel) 0 0;
   background: var(--ph-surface); overflow: hidden; overscroll-behavior: contain;
 }
+#editor[data-phone] > dialog[open] .dialog-body { max-height: calc(var(--sheet-room) - env(safe-area-inset-bottom) - 1px); }
 #editor[data-phone] dialog .dialog-body {
-  max-height: calc(var(--sheet-room) - env(safe-area-inset-bottom) - 1px);
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); padding: 0; gap: 0;
 }
 #editor[data-phone] dialog h2 {
@@ -1895,7 +1845,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 /* The ink threshold in renderSticks compares pure black and white. Using that exact
    black on phone keys keeps mid-tone member colours above 4.5:1 at the crossover. */
-#editor[data-phone][data-ph-seg] #member-sticks .stick[data-ink="dark"] { --ink: #000; }
+#editor[data-phone][data-ph-seg] #member-sticks .stick[data-ink="dark"] { --ink: var(--legacy-key-black-ink); }
 #editor[data-phone][data-ph-seg] #member-sticks .stick[data-current="true"]::before {
   /* A compact underline leaves both lines of a long member name legible. */
   inset: auto calc(50% - .5rem) 2px; height: 2px; border: 0; background: currentColor; border-radius: var(--pill-radius);

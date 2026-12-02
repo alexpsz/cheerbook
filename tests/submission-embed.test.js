@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const vm = require('node:vm');
 const path = require('node:path');
+const { pageLinks } = require('./site-links.cjs');
 const { buildSite, EMBED_CSP } = require('../tools/build-site');
 
 const ROOT = path.join(__dirname, '..');
@@ -171,9 +172,13 @@ test('the site serves the embedded page bare, with its own policy and no inline 
   const scripts = html.match(/<script[^>]*>/g);
   assert.equal(scripts.length, 1);
   assert.match(scripts[0], /^<script src="\/submit\/embed\.js\?v=[0-9a-f]{10}" defer>$/);
-  const links = html.match(/<link[^>]*>/g);
-  assert.equal(links.length, 1);
-  assert.match(links[0], /^<link rel="stylesheet" href="\/submit\/embed\.css\?v=[0-9a-f]{10}">$/);
+  const links = pageLinks(html, 'https://example.com/submit/');
+  assert.deepEqual(links.map(link => link.url.pathname), ['/tokens.css', '/submit/embed.css']);
+  for (const { rel, url } of links) {
+    assert.ok(rel.includes('stylesheet'));
+    assert.equal(url.origin, 'https://example.com');
+    assert.match(url.searchParams.get('v') || '', /^[0-9a-f]{10}$/);
+  }
   assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=|<nav|<header|<footer/i);
   assert.match(html, /<meta name="robots" content="noindex">/);
   for (const file of ['embed.js', 'embed.css']) assert.ok(fs.existsSync(path.join(out, 'submit', file)), file);

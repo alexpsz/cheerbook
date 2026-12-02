@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { pageLinks } = require('./site-links.cjs');
 const { buildSite, escapeHTML, href, clock } = require('../tools/build-site');
 
 const ROOT = path.join(__dirname, '..');
@@ -374,8 +375,18 @@ test('every page and script asks for the scripts and styles of its own build, by
   const versions = new Set();
   let named = 0;
   for (const [file, text] of texts) {
+    if (file.endsWith('.html')) {
+      const sheets = pageLinks(text, 'https://example.com/' + file)
+        .filter(link => link.rel.includes('stylesheet')).map(link => link.url);
+      assert.equal(sheets[0]?.pathname, '/tokens.css', file);
+      assert.equal(sheets.filter(sheet => sheet.pathname === '/tokens.css').length, 1, file);
+      for (const sheet of sheets) {
+        assert.equal(sheet.origin, 'https://example.com', file);
+        assert.match(sheet.searchParams.get('v') || '', /^[0-9a-f]{10}$/, file);
+      }
+    }
     // Any quoted address of one of this site's scripts or styles, with or without a version.
-    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|style|app|browse|browse-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
+    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|style|app|browse|browse-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
       assert.ok(version, `${file} names ${address} without a version`);
       versions.add(version);
       named++;
@@ -396,5 +407,16 @@ test('every page and script asks for the scripts and styles of its own build, by
   fs.appendFileSync(path.join(root, 'site', 'editor', 'dom.js'), '\n// changed\n');
   const changed = path.join(root, '_changed');
   buildSite(root, changed);
-  assert.ok(!fs.readFileSync(path.join(changed, 'editor', 'index.html'), 'utf8').includes(version));
+  const changedPage = fs.readFileSync(path.join(changed, 'editor', 'index.html'), 'utf8');
+  assert.ok(!changedPage.includes(version));
+  // A token-only edit must invalidate the styles URLs on every page, including the bare embed.
+  const readVersions = () => texts.filter(([file]) => file.endsWith('.html')).flatMap(([file]) =>
+    pageLinks(fs.readFileSync(path.join(changed, file), 'utf8'), 'https://example.com/' + file)
+      .filter(link => link.rel.includes('stylesheet')).map(link => link.url.searchParams.get('v')));
+  const previousVersions = new Set(readVersions());
+  fs.appendFileSync(path.join(root, 'site', 'tokens.css'), '\n/* changed */\n');
+  buildSite(root, changed);
+  const updatedVersions = new Set(readVersions());
+  assert.equal(updatedVersions.size, 1);
+  for (const hash of updatedVersions) assert.ok(hash && !previousVersions.has(hash));
 });

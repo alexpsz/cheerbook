@@ -47,6 +47,7 @@ function layout({ title, description, current, body, scripts = [{ src: '/app.js'
 <title>${escapeHTML(title)}</title>
 <meta name="description" content="${escapeHTML(description)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/style.css">
 ${styles.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).join('\n')}
 ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML(script.src)}"></script>` : `<script src="${escapeHTML(script.src)}" defer></script>`).join('\n')}
@@ -294,7 +295,7 @@ function mixFormPage(markup) {
 }
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|style|app|browse|browse-lib)\.(?:js|css))\1/g;
+const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|style|app|browse|browse-lib)\.(?:js|css))\1/g;
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
@@ -341,6 +342,7 @@ function submitPage() {
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>投稿验证 · CheerBook 应援本</title>
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/submit/embed.css">
 <script src="/submit/embed.js" defer></script>
 </head>
@@ -464,7 +466,7 @@ function buildSite(root, output) {
   // The home page's script gets only the two modules it uses, not the editor's whole bundle.
   const browseBundle = bundleLib(read, ['browse.js', 'video.js']);
   hash.update('\0browse-lib.js\0').update(browseBundle);
-  for (const file of ['style.css', 'app.js', 'browse.js', ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
+  for (const file of ['tokens.css', 'style.css', 'app.js', 'browse.js', ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
   const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
   const write = (file, content) => {
@@ -508,7 +510,7 @@ function buildSite(root, output) {
     mixes: artistMixes,
   }, null, 2) + '\n');
   for (const file of ['cheer.schema.json', 'mix-library.json']) write('spec/' + file, read('spec/' + file));
-  for (const file of ['style.css', 'app.js', 'browse.js', 'favicon.svg']) write(file, read('site/' + file));
+  for (const file of ['tokens.css', 'style.css', 'app.js', 'browse.js', 'favicon.svg']) write(file, read('site/' + file));
   return { entries: entries.length, mixes: mixRecords.length };
 }
 

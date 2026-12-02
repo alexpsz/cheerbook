@@ -4843,15 +4843,59 @@ function wireMenu(menu, button, { up = false } = {}) {
 }
 
 const TABS = ['selected', 'members', 'mix'];
+// Between selections a single paper surface moves beneath the labels. At rest the actual
+// button paints its original border radius at the native subpixel position.
+const tabList = document.querySelector('.tab-list');
+let tabSlider;
+function wireTabSlider() {
+  tabSlider = document.createElement('span');
+  tabSlider.className = 'tab-slider';
+  tabSlider.setAttribute('aria-hidden', 'true');
+  tabList.prepend(tabSlider);
+  // Keep the rounded panel's original clipping layer. A viewport-positioned slider yields
+  // to the real button if scrolling or resizing moves its destination during the short trip.
+  window.addEventListener('scroll', event => {
+    if (tabMove && (event.target === document || event.target.contains?.(tabList))) stopTabMove();
+  }, true);
+  window.addEventListener('resize', stopTabMove);
+  const observer = new ResizeObserver(stopTabMove);
+  for (const node of [tabList, ...tabList.querySelectorAll('[role="tab"]')]) observer.observe(node);
+}
+let tabMove;
+function stopTabMove() {
+  tabMove?.cancel();
+  tabMove = null;
+  delete tabList.dataset.sliding;
+}
+function moveTab(from, selected) {
+  stopTabMove();
+  const options = motionOptions('fast');
+  if (!from || !options.duration || !tabSlider.animate || matchMedia('(forced-colors: active)').matches) return;
+  const target = selected.getBoundingClientRect();
+  const delta = motionLib.tabTransform(from, target);
+  if (!delta) return;
+  Object.assign(tabSlider.style, { left: target.left + 'px', top: target.top + 'px',
+    width: target.width + 'px', height: target.height + 'px' });
+  tabList.dataset.sliding = '';
+  tabMove = tabSlider.animate([{ transform: `translate(${delta.x}px, ${delta.y}px) scale(${delta.scaleX}, ${delta.scaleY})` },
+    { transform: 'none' }], options);
+  const move = tabMove;
+  move.onfinish = () => { if (move === tabMove) stopTabMove(); };
+}
 /** The left column's panel: "这一条", "成员" or "MIX". */
 function showTab(name, { focus = false } = {}) {
+  const previous = tabSlider && tabList.querySelector('[aria-selected="true"]');
+  const next = $('tab-' + name);
+  const from = previous && previous !== next && !root.dataset.phone
+    ? (tabMove ? tabSlider : previous).getBoundingClientRect() : null;
   for (const tab of TABS) {
     const on = tab === name;
     $(`tab-${tab}`).setAttribute('aria-selected', String(on));
     $(`tab-${tab}`).tabIndex = on ? 0 : -1;
     $(`panel-${tab}`).hidden = !on;
   }
-  if (focus) $(`tab-${name}`).focus();
+  if (from) moveTab(from, next);
+  if (focus) next.focus();
 }
 
 function revealSelectedTab(options) {
@@ -4861,9 +4905,10 @@ function revealSelectedTab(options) {
 
 function phoneSeg(name, { expand = true, focus = false } = {}) {
   if (!root.dataset.phone || root.dataset.mode !== 'edit') return;
+  if (root.dataset.phSeg !== name) finishPhoneFold();
   root.dataset.phSeg = name;
   syncPhoneFold();
-  if (expand && root.dataset.sticks === 'collapsed') $('sticks-toggle').click();
+  if (expand && !sticksOpen()) $('sticks-toggle').click();
   for (const tab of $('ph-seg').children) {
     const selected = tab.dataset.seg === name;
     tab.setAttribute('aria-selected', String(selected));
@@ -4885,6 +4930,7 @@ function syncPhoneMaking({ layoutChanged = false } = {}) {
   const making = !!root.dataset.phone && root.dataset.mode === 'edit' && !root.dataset.empty;
   const moveControls = making !== !!root.dataset.phSeg;
   if ((layoutChanged || moveControls) && state.held.size) dropHeld('已取消正在记录的这一下。');
+  if (layoutChanged || moveControls) finishPhoneFold();
   if (!moveControls) {
     if (making && layoutChanged) syncPhoneFold();
     return;
@@ -4893,6 +4939,7 @@ function syncPhoneMaking({ layoutChanged = false } = {}) {
     for (const [node, slot] of phoneHomes) slot.replaceWith(node);
     phoneHomes.clear();
     delete root.dataset.phSeg;
+    syncPhoneFold();
     syncPendingTitle();
     return;
   }
@@ -4914,10 +4961,26 @@ function syncPhoneMaking({ layoutChanged = false } = {}) {
   syncPendingTitle();
 }
 
+let foldMove;
+const sticksOpen = () => $('sticks-toggle').getAttribute('aria-expanded') !== 'false';
+function finishPhoneFold() {
+  foldMove?.cancel();
+  foldMove = null;
+  root.dataset.sticks = sticksOpen() ? 'open' : 'collapsed';
+  syncPhoneFold();
+}
 function syncPhoneFold() {
-  const expanded = root.dataset.sticks !== 'collapsed';
-  const rail = expanded && root.dataset.phone === 'wide' && !!root.dataset.phSeg && root.dataset.phSeg !== 'sticks';
-  $('ph-seg').setAttribute('aria-orientation', rail ? 'vertical' : 'horizontal');
+  const expanded = sticksOpen();
+  for (const panel of [$('stick-row'), $('side-tabs')]) panel.inert = !!root.dataset.phSeg && !expanded;
+  const rail = root.dataset.sticks !== 'collapsed' && root.dataset.phone === 'wide' && !!root.dataset.phSeg && root.dataset.phSeg !== 'sticks';
+  const seg = $('ph-seg'), orientation = rail ? 'vertical' : 'horizontal';
+  if (seg.getAttribute('aria-orientation') !== orientation) {
+    // 换方向时先关掉滑块过渡，读一次样式让新位置生效，下一帧再恢复同方向内的滑动。
+    seg.dataset.segFlip = '';
+    seg.setAttribute('aria-orientation', orientation);
+    getComputedStyle(seg, '::before').transform;
+    requestAnimationFrame(() => delete seg.dataset.segFlip);
+  }
   $('ph-fold').setAttribute('aria-expanded', String(expanded));
   $('ph-fold').setAttribute('aria-label', expanded ? '收起制作工具' : '展开制作工具');
 }
@@ -4938,6 +5001,7 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
+  wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();
   $('ph-fold').addEventListener('click', () => $('sticks-toggle').click());
@@ -5217,15 +5281,32 @@ function wireSticksRow() {
   document.fonts?.addEventListener('loadingdone', () => { if (!root.dataset.phone) sync(); });
   new MutationObserver(sync).observe(all, { childList: true, subtree: true });
   const show = (open, save = true) => {
-    root.dataset.sticks = open ? 'open' : 'collapsed';
-    if (root.dataset.phone) syncPhoneFold();
+    const phone = !!root.dataset.phone && !!root.dataset.phSeg;
+    const panel = root.dataset.phSeg === 'sticks' ? row : $('side-tabs');
+    if (phone && !open && panel.contains(document.activeElement)) $('ph-fold').focus();
     toggle.setAttribute('aria-expanded', String(open));
+    if (open) root.dataset.sticks = 'open';
+    syncPhoneFold();
+    const options = phone && save && panel.animate ? motionOptions('enter') : null;
+    if (!options?.duration || !panel.clientHeight) finishPhoneFold();
+    else {
+      if (foldMove) foldMove.reverse();
+      else {
+        const frames = [{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+        foldMove = panel.animate(open ? frames : frames.reverse(), { ...options, fill: 'both' });
+        const move = foldMove;
+        move.onfinish = () => { if (move === foldMove) finishPhoneFold(); };
+      }
+    }
     toggle.textContent = open ? '收起打点' : '展开打点';
     if (save) storage.set(STICKS_KEY, open ? 'open' : 'collapsed');
     requestAnimationFrame(sync);
   };
   show(storage.get(STICKS_KEY) !== 'collapsed', false);
-  toggle.addEventListener('click', () => show(root.dataset.sticks === 'collapsed'));
+  toggle.addEventListener('click', () => show(!sticksOpen()));
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', event => {
+    if (event.matches) { finishPhoneFold(); stopTabMove(); }
+  });
 }
 
 /** A resize only changes the displayed value. Commit a preference at the end of a user gesture. */

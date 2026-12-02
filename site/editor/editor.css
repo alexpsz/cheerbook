@@ -1298,6 +1298,17 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   #editor[data-phone] #more-button:focus-visible { outline-color: Highlight; }
 }
 
+
+.tab-slider { display: none; position: fixed; pointer-events: none; transform-origin: top left;
+  border-radius: var(--cb-radius-control); background: var(--cb-paper); }
+@media (forced-colors: none) {
+  .tab-list[data-sliding] .tab-slider { display: block; }
+  #editor[data-mode="edit"] .tab-list[data-sliding] [aria-selected="true"] { background-color: transparent; }
+}
+@media (forced-colors: active) {
+  #editor[data-mode="edit"] .tab-list [aria-selected="true"] { color: HighlightText; background-color: Highlight; }
+}
+
 /* Phone making */
 /* Both orientations use the same live controls while the workbench is open. */
 #editor[data-phone="tall"][data-ph-seg] {
@@ -1424,7 +1435,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone] #ph-seg::before {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 25%; border-radius: var(--cb-radius-control);
   background: var(--cb-paper); box-shadow: var(--cb-shadow-thumb); pointer-events: none;
-  transform: translateX(calc(var(--segment-index) * 100%)); transition: transform var(--cb-motion-fast) var(--cb-ease);
+  transform: translate(calc(var(--segment-index) * 100%), 0); transition: transform var(--cb-motion-fast) var(--cb-ease);
 }
 #editor[data-phone][data-ph-seg] #ph-seg button {
   position: relative; min-height: var(--cb-hit); padding: 0 var(--cb-space-1); border: 0;
@@ -1436,6 +1447,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-ph-seg] :is(#ph-fold, #timing-toggle) {
   display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--cb-text);
 }
+#editor[data-phone][data-ph-seg] #ph-fold svg { transition: transform var(--cb-motion-fast) var(--cb-ease); }
 #editor[data-phone][data-ph-seg] #ph-fold[aria-expanded="false"] svg { transform: rotate(180deg); }
 #editor[data-phone][data-ph-seg] :is(#side-tabs, #stick-row) { order: 7; margin: 0; min-height: 0; }
 #editor[data-phone][data-ph-seg="sticks"] #side-tabs,
@@ -1595,8 +1607,10 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-ph-seg] #ph-seg[aria-orientation="vertical"] {
   flex: 1 0 auto; height: auto; grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(var(--cb-hit), 1fr));
 }
+/* 横排与竖排互换的那一帧滑块直接落位，不在两个方向之间斜着补间。 */
+#editor[data-phone] #ph-seg[data-seg-flip]::before { transition: none; }
 #editor[data-phone="wide"] #ph-seg[aria-orientation="vertical"]::before {
-  inset: 0 0 auto; width: auto; height: 25%; transform: translateY(calc(var(--segment-index) * 100%));
+  inset: 0 0 auto; width: auto; height: 25%; transform: translate(0, calc(var(--segment-index) * 100%));
 }
 #editor[data-phone="wide"][data-ph-seg] .ph-seg-row:has([aria-orientation="vertical"]) #ph-fold { width: 100%; flex: none; }
 #editor[data-phone="wide"][data-ph-seg] :is(#stick-row, #side-tabs) { grid-area: tools; min-width: 0; }

@@ -785,7 +785,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
    their layout: everything below is either inside [data-phone] or hidden without it.
    The look is MyPick's: neutral ground, 1px hairlines, 12 / 16 / 22 radii, light neutral shadows,
    translucent bars that turn solid when transparency is reduced; icons are drawn here (stroke 1.8). */
-#editor :is(.phone-back, .phone-edit, .phone-nav, .notice-short, .line-step, .video-pending, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold) { display: none; }
+#editor :is(.phone-back, .phone-edit, .phone-nav, .notice-short, .line-step, .video-pending, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
 #editor :is(button:not(.stick), a, input[type="range"], .row) { touch-action: manipulation; }
 body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
 #editor[data-phone] {
@@ -1190,7 +1190,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-mode="watch"] .play-progress .clock { font-size: 0.6875rem; }
 #editor[data-phone="wide"][data-mode="watch"] .row .text { font-size: 1.1875rem; }
 /* Landscape without a player: one column in the middle, the bar along the foot. */
-#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) > * { width: 100%; max-width: 40rem; align-self: center; }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) > :where(:not(dialog)) { width: 100%; max-width: 40rem; align-self: center; }
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) :is(.ed-notice, #video-offer-shortcut) { width: calc(100% - 1.5rem); max-width: 38.5rem; }
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) .band { border-radius: var(--radius); margin-top: 0.375rem; border: 0; }
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) .transport { max-width: none; border-top: 1px solid var(--line); background: var(--ph-bar-bg); -webkit-backdrop-filter: var(--ph-blur); backdrop-filter: var(--ph-blur); padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right)); }
@@ -1529,4 +1529,61 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-ph-seg] #sticks .stick { padding-inline: 2px; }
 #editor[data-phone="wide"][data-ph-seg][data-video="frame"] .phone-toast:not([hidden]) {
   grid-column: 2 / -1; grid-row: 1 / -1; position: absolute; left: .5rem; right: .5rem; bottom: .25rem; width: auto; margin: 0;
+}
+
+/* Without a player the timeline already lives on the left. Give its unused right-hand
+   track to the tools, keeping a timing row only when manual video sync is visible. */
+#editor[data-phone="wide"][data-mode="edit"]:not([data-video="frame"]):is([data-ph-seg="sticks"], [data-ph-seg][data-sticks="collapsed"]) {
+  grid-template-rows: 2.75rem auto 0 auto auto minmax(0, 1fr);
+}
+
+#editor[data-phone][data-ph-seg] #welcome { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#editor[data-phone][data-ph-seg] #welcome :is(h2, .phone-audio-note) { grid-column: 1 / -1; }
+#editor[data-phone][data-ph-seg] #welcome :is(.steps, .meta) { display: none; }
+#editor[data-phone][data-ph-seg] #welcome .phone-audio-note { display: block; color: var(--muted); font-size: .875rem; }
+#editor[data-phone] .kbd-hint { display: none; }
+
+/* The prompt replaces the keys in their own scroll area, outside the lyric size container. */
+#editor[data-phone][data-ph-seg] #word-tap-prompt:not([hidden]) ~ #sticks { display: none; }
+#editor[data-phone][data-ph-seg] #word-tap-prompt {
+  padding: .25rem; gap: .25rem; box-shadow: none; min-width: 0;
+}
+#editor[data-phone][data-ph-seg] .word-tap-words {
+  width: 100%; max-height: 2.75rem; overflow-y: auto; align-content: start; font-size: var(--size-lyric);
+}
+#editor[data-phone][data-ph-seg] .word-tap-actions {
+  width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem;
+}
+#editor[data-phone][data-ph-seg] .word-tap-actions button { min-height: 44px; }
+#editor[data-phone][data-ph-seg] #word-tap-next { grid-column: 1 / -1; min-height: 64px; min-width: 0; }
+#editor[data-phone="wide"][data-ph-seg] #word-tap-prompt {
+  grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 0; gap: 0 .25rem;
+}
+#editor[data-phone="wide"][data-ph-seg] .word-tap-actions { grid-column: 1 / -1; gap: 0 .25rem; }
+#editor[data-phone="wide"][data-ph-seg] :is(.word-tap-line, .word-tap-words) { font-size: .875rem; line-height: 1.2; }
+#editor[data-phone][data-ph-seg]:has(#word-tap-prompt:not([hidden])) .phone-toast { pointer-events: none; }
+
+#editor[data-phone] > dialog[open] {
+  position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 92dvh;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: auto; overscroll-behavior: contain; border-radius: 22px 22px 0 0;
+}
+
+#editor[data-phone][data-ph-seg] #metronome-row,
+#editor[data-phone][data-ph-seg] #selected-editor :is(.check, .member-picks label) {
+  display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; padding: .25rem .75rem;
+  border: 1px solid var(--line-strong); border-radius: var(--pill-radius); background: var(--ph-chip); cursor: pointer;
+}
+#editor[data-phone][data-ph-seg] #metronome-row:has(input:checked),
+#editor[data-phone][data-ph-seg] #selected-editor :is(.check, .member-picks label):has(input:checked) {
+  background: var(--ph-wash); color: var(--accent); border-color: var(--ph-tint-line);
+}
+#editor[data-phone][data-ph-seg] #selected-editor :is(input:not([type="checkbox"]), select, textarea) {
+  min-height: 44px; font-size: max(16px, 1rem); min-width: 0; max-width: 100%;
+}
+#editor[data-phone][data-ph-seg] #selected-editor :is(.selected-grid, .times) { grid-template-columns: minmax(0, 1fr); }
+#editor[data-phone][data-ph-seg] #selected-editor .nudge { flex-wrap: wrap; }
+#editor[data-phone][data-ph-seg] #selected-editor .step { width: 44px; height: 44px; padding: 0; }
+#editor[data-phone][data-ph-seg] #selected-editor .danger {
+  flex: 0 0 100%; min-height: 44px; border-color: transparent; background: transparent; color: var(--record);
 }

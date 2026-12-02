@@ -213,3 +213,39 @@ test('opening a landscape panel shares the tab row with the list and leaves the 
   assert.match(makingRule(wide + ' #issues-bar > summary'), /min-height: 0; height: 2rem/);
   assert.match(makingRule(wide.replace('[data-ph-seg]', '[data-ph-seg="mix"]') + ' #mix-library'), /grid-row: 2/);
 });
+
+test('phone welcome keeps the four original actions and hides its short note on desktop', () => {
+  const welcome = html.match(/<section[^>]+id="welcome"[\s\S]*?<\/section>/)[0];
+  assert.deepEqual([...welcome.matchAll(/data-start="([^"]+)"/g)].map(match => match[1]), ['audio', 'video', 'lyrics', 'duration']);
+  assert.match(welcome, /<p class="phone-audio-note">音频只在本机处理，不会上传。<\/p>/);
+  assert.match(css, /#editor :is\([^)]*\.phone-audio-note[^)]*\) \{ display: none;/);
+  assert.match(makingRule('#editor[data-phone][data-ph-seg] #welcome .phone-audio-note'), /display: block/);
+});
+
+test('word-tap buttons retain desktop text and hide only the shortcut on phones', () => {
+  for (const [id, text, hint] of [['next', '记下这个词', '空格'], ['finish', '提前结束', 'T'], ['cancel', '取消', 'Esc']]) {
+    assert.ok(button('word-tap-' + id).endsWith('>' + text + '<span class="kbd-hint">（' + hint + '）</span></button>'));
+  }
+  const rules = [...css.matchAll(/([^{}]*\.kbd-hint[^{}]*)\{([^{}]+)\}/g)];
+  assert.equal(rules.length, 1);
+  assert.equal(rules[0][1].trim(), '#editor[data-phone] .kbd-hint');
+  assert.match(rules[0][2], /display: none/);
+  for (const cue of ['该喊第一个词时按空格', '提前结束并保存（T）', '听到“嘀”就按一下空格或这个按钮（共 8 下）…', '前移（数字键跟着位置变）']) {
+    assert.ok(app.split('\n').some(line => line.includes("root.dataset.phone ? '") && line.includes(" : '" + cue + "'")), cue);
+  }
+  assert.match(app, /row\.kind === 'gap' \? gapLabel\(row\) : formatTime\(row\.start\)/);
+});
+
+test('only phone editing suppresses stick text selection and the long-press callout', () => {
+  for (const [, selector, body] of makingCSS.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+    if (/-webkit-touch-callout|user-select/.test(body)) assert.match(selector, /\[data-phone\]\[data-mode="edit"\] #sticks\s*$/);
+  }
+});
+
+test('the no-player landscape keyboard receives the unused timeline track', () => {
+  const rule = makingRule('#editor[data-phone="wide"][data-mode="edit"]:not([data-video="frame"]):is([data-ph-seg="sticks"], [data-ph-seg][data-sticks="collapsed"])');
+  assert.match(rule, /grid-template-rows: 2.75rem auto 0 auto auto minmax\(0, 1fr\)/);
+  // 844 × 280, no safe-area insets: top, transport (including border) and tabs use 123 px.
+  // The sixteen buttons need three 38px rows and two 2px gaps.
+  assert.ok(280 - 44 - 43 - 36 >= 3 * 38 + 2 * 2);
+});

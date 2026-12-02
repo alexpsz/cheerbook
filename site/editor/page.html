@@ -87,6 +87,7 @@
     <li><button type="button" data-start="video">贴视频链接</button>：粘贴 YouTube 或 Bilibili 的完整链接，边看视频边做应援。</li>
     <li><button type="button" data-start="lyrics">只用歌词</button>：粘贴或在线查找带时间的歌词，点“播放”，歌词和应援就跟着页面计时走（没有声音）。没有歌词也可以只<button type="button" data-start="duration">填时长</button>，直接打点。</li>
   </ul>
+  <p class="phone-audio-note">音频只在本机处理，不会上传。</p>
   <p class="meta">按住成员按钮（或数字键 1–9、0；第 11 位起先选为当前成员再按住 P，[ 和 ] 切换当前成员）记录演唱段落，M / C / N 记录 MIX、call、提示；左侧“MIX”面板一点就插入。点选一条 MIX 或 Call，按 T 就能逐词跟拍。歌词只用来对时间，不会写进应援文件。</p>
   <p class="meta">草稿自动保存在这个浏览器里。做好后可“保存到本机”，或“分享 / 投稿”到 CheerBook。</p>
 </section>
@@ -279,9 +280,9 @@
       <p id="word-tap-line" class="word-tap-line" role="status" aria-live="polite"></p>
       <p id="word-tap-words" class="word-tap-words" aria-hidden="true"></p>
       <div class="word-tap-actions">
-        <button type="button" id="word-tap-next" class="primary" aria-keyshortcuts="Space">记下这个词（空格）</button>
-        <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束（T）</button>
-        <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消（Esc）</button>
+        <button type="button" id="word-tap-next" class="primary" aria-keyshortcuts="Space">记下这个词<span class="kbd-hint">（空格）</span></button>
+        <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束<span class="kbd-hint">（T）</span></button>
+        <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消<span class="kbd-hint">（Esc）</span></button>
       </div>
     </div>
   </section>

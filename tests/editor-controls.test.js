@@ -808,3 +808,35 @@ test('landscape watch measures the normal grid again when timing opens, wraps or
   measure();
   assert.equal(barRight, false, 'folding timing restores the usual left bar');
 });
+
+test('phone blur commits the signed start once, desktop blur and Escape abandon it', () => {
+  const { run, get, root, key, transport } = editor();
+  const input = get('video-start-edit');
+  input.select = () => {};
+  run(`wireStartEdit(); status = () => {}; let written = [];
+    setStart = value => { written.push(value); transport.videoOffset = value; };`);
+  const open = value => { get('video-mark-at').click(); input.value = value; };
+  const blur = () => input.dispatchEvent(new Event('blur'));
+  open('-1:02.5');
+  blur();
+  assert.equal(transport.videoOffset, 2);
+  root.dataset.phone = 'tall';
+  for (const [value, seconds] of [['-1.25', -1.25], ['1:02.4', 62.4]]) {
+    open(value);
+    blur();
+    assert.equal(transport.videoOffset, seconds);
+    assert.equal(input.hidden, true);
+  }
+  open('bad');
+  blur();
+  assert.equal(transport.videoOffset, 62.4);
+  assert.equal(input.hidden, false);
+  input.value = '5';
+  key('video-start-edit', 'Escape');
+  blur();
+  assert.equal(transport.videoOffset, 62.4);
+  open('-0.5');
+  key('video-start-edit', 'Enter');
+  blur();
+  assert.deepEqual([...run('written')], [-1.25, 62.4, -0.5]);
+});

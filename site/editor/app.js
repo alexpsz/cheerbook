@@ -141,12 +141,30 @@ function phoneDevice() {
   const shortSide = typeof screen === 'object' && screen ? Math.min(screen.width, screen.height) : Infinity;
   return !!(touch && touch.matches) && shortSide <= 500;
 }
+// Keep the original desktop wording, including the initial MIX hint before a grid is set.
+let desktopMixHint = $('mix-hint').textContent;
+const shortcutTitles = ['undo', 'redo', 'tap-tempo'].map(id => [$(id), $(id).title]);
+const desktopPasteIntro = $('paste-intro').textContent;
+function syncMixHint() {
+  $('mix-hint').textContent = root.dataset.phone ? (state.grid ? '点一下插入，对齐到下一拍。' : '点一下插入到当前位置。') : desktopMixHint;
+}
+
 /** data-phone: "tall" (portrait) or "wide" (landscape) on a phone-sized screen, absent otherwise. Whether it changed. */
 function syncPhone() {
   const value = phoneLayout && phoneLayout.matches ? (window.innerWidth > window.innerHeight ? 'wide' : 'tall') : null;
   if ((root.dataset.phone || null) === value) return false;
   if (value) root.dataset.phone = value;
   else delete root.dataset.phone;
+  const startInput = $('video-start-edit');
+  startInput.inputMode = root.dataset.phone ? 'text' : 'decimal';
+  if (value) startInput.enterKeyHint = 'done';
+  else startInput.removeAttribute('enterkeyhint');
+  for (const [button, title] of shortcutTitles) {
+    const touchTitle = button.id === 'tap-tempo' ? '跟着节奏连点 8 下' : button.getAttribute('aria-label');
+    button.title = root.dataset.phone ? touchTitle : title;
+  }
+  $('paste-intro').textContent = root.dataset.phone ? '映场已复制应援文件，在下方粘贴即可载入。网页不会主动读取剪贴板。' : desktopPasteIntro;
+  syncMixHint();
   return true;
 }
 syncPhone();
@@ -928,7 +946,37 @@ function editStart(open) {
     value.hidden = true; input.hidden = false; input.focus(); input.select();
     return;
   }
+  startEdit = null;
   input.hidden = true; value.hidden = false;
+}
+
+function commitStart(focusValue) {
+  const input = $('video-start-edit');
+  // The exact start only while it is still the one in use (a late video length can reset it meanwhile).
+  const kept = startEdit && startEdit.start === transport.videoOffset ? startEdit : null;
+  const seconds = kept ? typedStart(input.value, kept.shown, kept.start) : parseSignedStart(input.value);
+  if (seconds === null) { status('请按“分:秒”或秒数填写，如 1:23.4 或 -0.5（负数表示视频从歌曲中途开始）。', true); return; }
+  const length = state.video && state.video.player ? state.video.player.duration() : 0;
+  if (length > 0 && seconds >= length) { status(`起点要在视频之内（这个视频长 ${formatTime(length)}）。`, true); return; }
+  editStart(false);
+  setStart(seconds);
+  if (focusValue) $('video-mark-at').focus();
+  status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true, { brief: true });
+}
+
+function wireStartEdit() {
+  $('video-mark-at').addEventListener('click', () => editStart(true));
+  $('video-start-edit').addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); editStart(false); $('video-mark-at').focus(); return; }
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    commitStart(true);
+  });
+  $('video-start-edit').addEventListener('blur', () => {
+    if (!startEdit) return;
+    if (root.dataset.phone) commitStart(false);
+    else editStart(false);
+  });
 }
 
 function afterOffset() {
@@ -1492,7 +1540,8 @@ function setGrid(grid, note) {
   state.gridNote = note;
   $('grid-status').textContent = note;
   for (const id of ['grid-double', 'grid-half', 'grid-shift']) $(id).hidden = !grid;
-  $('mix-hint').textContent = grid ? '点一下插入到当前位置，对齐到下一拍。' : '点一下插入到当前位置。';
+  desktopMixHint = grid ? '点一下插入到当前位置，对齐到下一拍。' : '点一下插入到当前位置。';
+  syncMixHint();
   $('metronome').disabled = !grid;
   $('metronome-row').title = grid ? '按当前 BPM 打拍，只有嘀嘀声，不是歌。' : '设置或跟拍估出 BPM 后可开启（只有嘀嘀声）。';
   if (!grid && click.on) { click.enable(false); $('metronome').checked = false; }
@@ -2086,7 +2135,7 @@ function renderTimeline() {
       onclick: event => { event.stopPropagation(); state.adding = open ? null : addKey; state.refocus = addKey; renderTimeline(); } }, '＋') : null;
     const bars = h('span', { class: 'singers', 'aria-hidden': 'true' },
       (row.kind === 'line' ? singers.get(row.lineIndex) || [] : []).map(color => h('i', { style: { '--member': color } })));
-    const label = (row.kind === 'line' ? `${formatTime(row.start)} ${row.line.text}` : gapLabel(row))
+    const label = (row.kind === 'line' ? `${formatTime(row.start)} ${row.line.text}` : row.kind === 'gap' ? gapLabel(row) : formatTime(row.start))
       + cues.map(cue => `，${cue.label}${cue.text ? ' ' + cue.text : ''}`).join('');
     const cued = row.kind === 'gap' && watching && V.shownWhileWatching(row.kind, cues.length, state.cues.below);
     list.append(h('li', { class: `row ${row.kind}${cued ? ' cued' : ''}`, dataset: { row: String(i) }, tabindex: '-1', 'aria-label': label,
@@ -2125,9 +2174,7 @@ function lineText(line) {
 }
 
 function gapLabel(row) {
-  const length = Math.max(0, row.end - row.start);
-  const name = row.before === 0 ? '前奏' : row.before >= lyricLines().length ? '尾奏' : '间奏';
-  return `${name} · ${Math.round(length)} 秒`;
+  return V.gapLabel(row, lyricLines().length);
 }
 
 /** Colours of the members singing over most of each line, from the `part` events. */
@@ -2511,7 +2558,8 @@ function renderSelected() {
   const time = (field, label) => {
     const [before, after] = (() => { const all = moves(label, seconds => state.ed.shift(index, { [field]: seconds }), field); const half = all.length / 2; return [all.slice(0, half), all.slice(half)]; })();
     return h('div', { class: 'nudge', role: 'group', 'aria-label': label }, h('span', { class: 'meta' }, label), before,
-      h('input', { type: 'number', step: '0.05', min: '0', dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, class: 'time-input',
+      h('input', { type: 'number', step: '0.05', min: '0',
+        ...(root.dataset.phone ? { inputmode: 'decimal', enterkeyhint: 'done' } : {}), dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, class: 'time-input',
         onchange: e => { const value = Number(e.target.value); if (Number.isFinite(value)) update({ [field]: Math.round((value + (chart().offset || 0)) * 1000) / 1000 }); } }),
       after);
   };
@@ -2525,7 +2573,7 @@ function renderSelected() {
   const lyricSpans = spans();
   const timing = shouted ? h('div', { class: 'timing', role: 'group', 'aria-label': '对时' },
     E.wordTappable(event) ? h('button', { type: 'button', dataset: { focus: 'word-tap' }, 'aria-keyshortcuts': 'T', onclick: startWordTap,
-      title: '从前面一点开始播放，每喊一个词按一下空格' }, '逐词跟拍（T）') : null,
+      title: root.dataset.phone ? '每喊一个词，点一下“记下这个词”' : '从前面一点开始播放，每喊一个词按一下空格' }, root.dataset.phone ? '逐词跟拍' : '逐词跟拍（T）') : null,
     h('button', { type: 'button', dataset: { focus: 'fit' },
       title: !lyricSpans.length ? '请先加载带时间的歌词' : tapped ? '保留逐词跟拍的起点和每个词，只把越过下一句的结尾收回来' : '放到上一句唱完后、下一句开始前，并重新分配每个词的时间',
       onclick: () => {
@@ -2604,7 +2652,7 @@ function renderMembers() {
     list.append(h('li', { 'aria-current': state.member === member.id ? 'true' : 'false' },
       h('span', { class: 'swatch', style: { '--member': member.color } }),
       h('button', { type: 'button', class: 'name', 'aria-pressed': state.member === member.id ? 'true' : 'false',
-        title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）',
+        title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + (root.dataset.phone ? '设为当前成员，MIX 的 {name} 会用这位' : '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）'),
         onclick: () => {
           memberSelectionId = null;
           state.member = state.member === member.id ? null : member.id;
@@ -2613,9 +2661,9 @@ function renderMembers() {
           renderMembers();
         } }, member.name),
       h('span', { class: 'key' }, E.memberHint(i) || 'P'),
-      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}前移一位`, title: '前移（数字键跟着位置变）', disabled: i === 0,
+      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}前移一位`, title: root.dataset.phone ? '前移' : '前移（数字键跟着位置变）', disabled: i === 0,
         onclick: () => { if (state.ed.moveMember(member.id, -1)) changed(); } }, '↑'),
-      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}后移一位`, title: '后移（数字键跟着位置变）', disabled: i === chart().members.length - 1,
+      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}后移一位`, title: root.dataset.phone ? '后移' : '后移（数字键跟着位置变）', disabled: i === chart().members.length - 1,
         onclick: () => { if (state.ed.moveMember(member.id, 1)) changed(); } }, '↓'),
       // The name is what {name} and name calls shout; a built-in member's call name is offered (both
       // forms where fans differ, "このあ/このたん"). Calls already made keep their text.
@@ -2793,7 +2841,7 @@ function renderSticks() {
     // contrasts more. The two contrasts multiply to 21, so they cross at √21 ≈ 4.58.
     const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
-      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (stick.hint ? '，快捷键 ' + stick.hint : '') },
+      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (!root.dataset.phone && stick.hint ? '，快捷键 ' + stick.hint : '') },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
     wireStickPointer(button, stick);
     button.addEventListener('keydown', event => {
@@ -3459,7 +3507,10 @@ function startWordTap() {
   if (state.wordTap || root.dataset.mode === 'watch') return;
   const index = state.selected;
   const event = wordTapEvent();
-  if (!E.wordTappable(event)) { status('先点选一条有文字的 MIX 或 Call（跟唱不能逐词跟拍），再点“逐词跟拍”或按 T。', true); return; }
+  if (!E.wordTappable(event)) {
+    status(root.dataset.phone ? '先选一条有文字的 MIX 或 Call，再点“逐词跟拍”。' : '先点选一条有文字的 MIX 或 Call（跟唱不能逐词跟拍），再点“逐词跟拍”或按 T。', true);
+    return;
+  }
   if (!transport.ready) { status('先加载带时间的歌词、填写时长或选择本地音频，才能逐词跟拍。', true); return; }
   // Hand sync follows a player elsewhere: the clock cannot be moved back for the run-up.
   const hand = manual();
@@ -3473,11 +3524,13 @@ function startWordTap() {
   const lyricSpans = spans();
   // Where focus was (the dock's button, "这一条", or the page for T): it goes back there afterwards.
   const origin = document.activeElement;
+  const segment = root.dataset.phSeg;
+  if (segment) phoneSeg('sticks');
   state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart,
-    origin: origin && origin !== document.body ? origin : null, originFocus: origin && origin.dataset ? origin.dataset.focus || null : null };
+    segment, origin: origin && origin !== document.body ? origin : null, originFocus: origin && origin.dataset ? origin.dataset.focus || null : null };
   if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid));
   if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
-  status('每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
+  status(root.dataset.phone ? '每喊一个词点一下“记下这个词”，记完自动结束，也可以点“提前结束”。' : '每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
   renderWordTap(true);
   revealWordTap();
 }
@@ -3491,6 +3544,7 @@ function revealWordTap() {
   const box = $('word-tap-prompt');
   if (box.hidden) return;
   $('word-tap-next').focus({ preventScroll: true });
+  if (root.dataset.phSeg) return;
   const rect = box.getBoundingClientRect();
   const video = $('video-panel');
   const stuck = root.dataset.layout !== 'bench' && !video.hidden ? Math.max(0, video.getBoundingClientRect().bottom) : 0;
@@ -3515,7 +3569,7 @@ function finishWordTap() {
   state.wordTap = null;
   returnFocus(tap);
   renderWordTap(true);
-  if (!tap.presses.length) { status('没有按键，已结束逐词跟拍，这一条没有改动。', true); return; }
+  if (!tap.presses.length) { status(root.dataset.phone ? '没记下词，已结束逐词跟拍，这一条没有改动。' : '没有按键，已结束逐词跟拍，这一条没有改动。', true); return; }
   // Its kind or words changed meanwhile in "这一条": the presses no longer fit it.
   const now = chart().events[tap.index];
   if (!E.wordTappable(now) || cheer.words(now.text).length !== tap.words) { status('这一条在跟拍时改过，跟拍结果没有写入。', true); return; }
@@ -3548,7 +3602,10 @@ function cancelWordTap(reason = '已取消逐词跟拍，这一条没有改动�
  * control (or the one rebuilt in its place in "这一条"), the page itself after T, else the dock's button.
  */
 function returnFocus(tap) {
-  if (!$('word-tap-prompt').contains(document.activeElement)) return;
+  const inPrompt = $('word-tap-prompt').contains(document.activeElement);
+  if (inPrompt && root.dataset.phSeg) $('word-tap-prompt').hidden = true;
+  if (root.dataset.phSeg === 'sticks' && tap.segment && tap.segment !== 'sticks') phoneSeg(tap.segment);
+  if (!inPrompt) return;
   const rebuilt = tap.originFocus ? document.querySelector(`#selected-panel [data-focus="${CSS.escape(tap.originFocus)}"]`) : null;
   // A lyric row or cheer tag is rebuilt by the edit that follows and has no key to find it again.
   const kept = tap.origin && tap.origin.isConnected && !tap.origin.closest('#timeline') ? tap.origin : null;
@@ -3575,7 +3632,7 @@ function renderWordTap(force = false) {
     return;
   }
   const prompt = E.wordTapPrompt(tap.presses.length, tap.words, position(), tap.expectedStart, tap.grid ? tap.grid.beat : 0.6);
-  const key = JSON.stringify([prompt, tap.presses.length, state.display]);
+  const key = JSON.stringify([prompt, tap.presses.length, state.display, !!root.dataset.phone]);
   if (!force && key === wordTapKey) return;
   wordTapKey = key;
   box.hidden = false;
@@ -3584,9 +3641,12 @@ function renderWordTap(force = false) {
   syncWordTapButton();
   const view = E.wordTapWords(chart(), tap.index, state.library) || { words: [], kana: [], romaji: [] };
   const next = prompt.kind === 'next' ? prompt.index : prompt.kind === 'done' ? tap.words : (tap.presses.length ? tap.words : null);
-  const line = prompt.kind === 'waiting' ? '该喊第一个词时按空格'
-    : prompt.kind === 'countdown' ? `准备 ${prompt.value}`
-    : prompt.kind === 'next' ? `已按 ${tap.presses.length}/${tap.words} · 按空格记这个词` : '完成';
+  let line = '完成';
+  if (prompt.kind === 'waiting') line = root.dataset.phone ? '喊第一个词时，点“记下这个词”' : '该喊第一个词时按空格';
+  if (prompt.kind === 'countdown') line = `准备 ${prompt.value}`;
+  if (prompt.kind === 'next') {
+    line = root.dataset.phone ? `已记 ${tap.presses.length}/${tap.words} · 点“记下这个词”` : `已按 ${tap.presses.length}/${tap.words} · 按空格记这个词`;
+  }
   // Screen readers hear the word to press with the count; the large words are for the eyes.
   $('word-tap-line').replaceChildren(line, prompt.kind === 'next' && view.words[prompt.index] ? h('span', { class: 'visually-hidden' }, `：${view.words[prompt.index]}`) : '');
   $('word-tap-line').classList.toggle('count', prompt.kind === 'countdown');
@@ -3598,6 +3658,12 @@ function renderWordTap(force = false) {
       h('span', { class: 'orig', lang: 'ja' }, column.segments.map(segment => (segment.ruby ? h('ruby', {}, segment.base, h('rt', {}, segment.ruby)) : segment.base))),
       column.romaji ? h('span', { class: 'romaji', lang: 'ja-Latn' }, column.romaji) : null));
   });
+  if (root.dataset.phSeg && next !== null && words.children[next]) {
+    const active = words.children[next].getBoundingClientRect();
+    const viewport = words.getBoundingClientRect();
+    if (active.bottom > viewport.bottom) words.scrollTop += active.bottom - viewport.bottom;
+    else if (active.top < viewport.top) words.scrollTop -= viewport.top - active.top;
+  }
 }
 
 function syncWordTapButton() {
@@ -3605,7 +3671,9 @@ function syncWordTapButton() {
   const tapping = !!state.wordTap;
   const ready = tapping || (root.dataset.mode !== 'watch' && E.wordTappable(wordTapEvent()));
   button.setAttribute('aria-disabled', String(!ready));
-  button.title = tapping ? '提前结束并保存（T）' : ready ? '从前面一点开始播放，每喊一个词按一下空格（T）' : '先点选一条有文字的 MIX 或 Call';
+  if (tapping) button.title = root.dataset.phone ? '提前结束并保存' : '提前结束并保存（T）';
+  else if (ready) button.title = root.dataset.phone ? '每喊一个词，点一下“记下这个词”' : '从前面一点开始播放，每喊一个词按一下空格（T）';
+  else button.title = '先点选一条有文字的 MIX 或 Call';
 }
 
 /** 更多 → every MIX fitted to its lyric gap, earliest first; tapped ones keep their start and words. */
@@ -3631,7 +3699,12 @@ function syncTapButton() {
 function tapTempo() {
   const playing = transport.ready && !transport.paused;
   // With audio the taps go with the music, so they need it playing; only the silent clock counts taps on their own.
-  if (!playing && (hasAudio() || transport.kind === 'video')) { state.taps = null; syncTapButton(); status('边播放边跟着鼓点连点“跟拍 8 下估 BPM”8 下（没选中 MIX 或 Call 时也可以按 T）。', true); return; }
+  if (!playing && (hasAudio() || transport.kind === 'video')) {
+    state.taps = null;
+    syncTapButton();
+    status(root.dataset.phone ? '先播放，再跟着鼓点连点“跟拍 8 下估 BPM”。' : '边播放边跟着鼓点连点“跟拍 8 下估 BPM”8 下（没选中 MIX 或 Call 时也可以按 T）。', true);
+    return;
+  }
   if (!playing && !(duration() > 0)) { status('先填写歌曲时长或选择本地音频，再跟拍。', true); return; }
   // Without playback the taps are timed on the wall clock: they give the tempo, not where a bar starts.
   const now = performance.now() / 1000;
@@ -3641,7 +3714,12 @@ function tapTempo() {
   // Taps along with playback land late by the listener's reaction time, as the sticks do.
   state.taps.push(playing ? position() - state.ed.compensation : now);
   state.tapsAt = now;
-  if (state.taps.length < 8) { syncTapButton(); status(playing ? `跟拍 ${state.taps.length} / 8` : `跟着心里的节奏，连点按钮或按 T 键 8 下（${state.taps.length} / 8）。`, true); return; }
+  if (state.taps.length < 8) {
+    syncTapButton();
+    if (playing) status(`跟拍 ${state.taps.length} / 8`, true);
+    else status(root.dataset.phone ? `跟着节奏连点 8 下（${state.taps.length} / 8）。` : `跟着心里的节奏，连点按钮或按 T 键 8 下（${state.taps.length} / 8）。`, true);
+    return;
+  }
   const found = S.gridFromTaps(state.taps);
   state.taps = null;
   syncTapButton();
@@ -3685,7 +3763,7 @@ async function calibrate() {
   state.calibrating = true;
   const label = button.textContent;
   button.textContent = '嘀！按这里';
-  note.textContent = '听到“嘀”就按一下空格或这个按钮（共 8 下）…';
+  note.textContent = root.dataset.phone ? '听到“嘀”就点一下这个按钮，共 8 下。' : '听到“嘀”就按一下空格或这个按钮（共 8 下）…';
   const onTap = event => { if (event.type === 'keydown' && event.key !== ' ') return; event.preventDefault(); taps.push(context.currentTime); };
   window.addEventListener('keydown', onTap, true);
   button.addEventListener('pointerdown', onTap);
@@ -3756,7 +3834,8 @@ window.addEventListener('keydown', event => {
     if (event.repeat) return;
     const current = currentStick();
     if (current) press(current, { code });
-    else status(chart().members.length ? '先选当前成员：点成员名字，或按 [ 和 ] 切换。' : '先在“成员”里添加成员。', true);
+    else if (chart().members.length) status(root.dataset.phone ? '先点成员名字，设为当前成员。' : '先选当前成员：点成员名字，或按 [ 和 ] 切换。', true);
+    else status('先在“成员”里添加成员。', true);
     return;
   }
   const stick = stickForCode(code);
@@ -3792,7 +3871,7 @@ function cycleMember(step) {
   renderMembers();
   const index = chart().members.findIndex(member => member.id === state.member);
   const hint = E.memberHint(index);
-  status(`当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true, { brief: true });
+  status(root.dataset.phone ? `当前成员：${chart().members[index].name}。` : `当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true, { brief: true });
 }
 
 function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true, { brief: true }); changed(); } }
@@ -3917,23 +3996,7 @@ function wire() {
     status(`已恢复文件里的起点：${startWords(start).trim()}。`, true, { brief: true });
   });
   $('video-preview').addEventListener('click', previewStart);
-  $('video-mark-at').addEventListener('click', () => editStart(true));
-  $('video-start-edit').addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); editStart(false); $('video-mark-at').focus(); return; }
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    // The exact start only while it is still the one in use (a late video length can reset it meanwhile).
-    const kept = startEdit && startEdit.start === transport.videoOffset ? startEdit : null;
-    const seconds = kept ? typedStart(event.target.value, kept.shown, kept.start) : parseSignedStart(event.target.value);
-    if (seconds === null) { status('请按“分:秒”或秒数填写，如 1:23.4 或 -0.5（负数表示视频从歌曲中途开始）。', true); return; }
-    const length = state.video && state.video.player ? state.video.player.duration() : 0;
-    if (length > 0 && seconds >= length) { status(`起点要在视频之内（这个视频长 ${formatTime(length)}）。`, true); return; }
-    editStart(false);
-    setStart(seconds);
-    $('video-mark-at').focus();
-    status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true, { brief: true });
-  });
-  $('video-start-edit').addEventListener('blur', () => editStart(false));
+  wireStartEdit();
   $('video-mark-end').addEventListener('click', markEnd);
   $('manual-earlier').addEventListener('click', () => manualNudge(0.1));
   $('manual-later').addEventListener('click', () => manualNudge(-0.1));
@@ -4095,9 +4158,16 @@ function wire() {
   const watchSizing = new ResizeObserver(syncPhoneRows);
   for (const node of [root, player, watchBar, timingBar]) watchSizing.observe(node, { box: 'border-box' });
   const phoneChanged = () => {
+    const wasPhone = !!root.dataset.phone;
     if (!syncPhone()) return;
     syncPhoneMaking({ layoutChanged: true });
     if (!root.dataset.phone) setLoop(null);
+    if (wasPhone !== !!root.dataset.phone && state.ed) {
+      sticksKey = '';
+      renderSticks();
+      renderMembers();
+      renderSelected();
+    }
     syncTiming();
     syncPhoneRows(); // A hidden bar can stay at zero across the phone breakpoint.
     renderTimeline();
@@ -4318,6 +4388,10 @@ function wireMenu(menu, button, { up = false } = {}) {
     if (event.newState !== 'open') return;
     const at = button.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
+    if (menu.dataset.sheet) {
+      delete menu.dataset.sheet;
+      menu.style.right = '';
+    }
     const menuWidth = parseFloat(getComputedStyle(menu).width);
     if (menu.id === 'video-more') {
       // A closed popover has no rendered height. Measure its actual visible items before the first paint.
@@ -4338,15 +4412,13 @@ function wireMenu(menu, button, { up = false } = {}) {
       Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: fit.height + 'px' });
       return;
     }
-    // A phone's "⋯" rises from the bottom as a sheet, clear of the player (lib/lyricsview.js sheetBox).
-    const sheet = root.dataset.phone && menu.id === 'more-menu' ? V.sheetBox({ width, height: window.innerHeight }, $('video-frame').getBoundingClientRect()) : null;
+    // Phone menus rise from the bottom, clear of the player.
+    const sheet = root.dataset.phone && ['more-menu', 'beat-menu', 'rate-menu'].includes(menu.id) ? V.sheetBox({ width, height: window.innerHeight }, $('video-frame').getBoundingClientRect()) : null;
     if (sheet) {
       menu.dataset.sheet = 'on';
       Object.assign(menu.style, { left: sheet.left + 'px', right: sheet.right + 'px', top: 'auto', bottom: '0px', maxHeight: sheet.maxHeight + 'px' });
       return;
     }
-    delete menu.dataset.sheet;
-    menu.style.right = '';
     const left = Math.max(8, Math.min(width - menuWidth - 8, at.right - menuWidth));
     menu.style.left = left + 'px';
     const frame = $('video-frame').getBoundingClientRect();
@@ -4461,17 +4533,20 @@ function syncPhoneMaking({ layoutChanged = false } = {}) {
     syncPendingTitle();
     return;
   }
-  function moveBefore(id, anchor) {
-    const node = $(id), slot = document.createComment(id);
+  function moveBefore(node, anchor) {
+    const slot = document.createComment(node.id || node.dataset.start);
     node.before(slot);
     phoneHomes.set(node, slot);
     anchor.before(node);
   }
   for (const id of ['song-fields', 'submission-history', 'welcome', 'notice', 'video-offer', 'file-videos', 'video-pending', 'video-offer-shortcut']) {
-    moveBefore(id, $('timeline-title'));
+    moveBefore($(id), $('timeline-title'));
   }
-  moveBefore('beat-button', $('phone-suggest'));
-  moveBefore('video-no-anchor', $('video-mark-here'));
+  const steps = $('welcome').querySelector('.steps');
+  for (const button of steps.querySelectorAll('[data-start]')) moveBefore(button, steps);
+  moveBefore($('word-tap-prompt'), $('sticks'));
+  moveBefore($('beat-button'), $('phone-suggest'));
+  moveBefore($('video-no-anchor'), $('video-mark-here'));
   phoneSeg('sticks', { expand: false });
   syncPendingTitle();
 }

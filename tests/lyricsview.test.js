@@ -107,3 +107,12 @@ test('the clock never shows past the song: a video runs on after it', () => {
   assert.equal(V.clockTime(286.7, Number.NaN), 286.7);
   assert.equal(V.clockTime(Number.NaN, 200), 0);
 });
+
+test('instrumental labels omit unknown durations and keep the existing names and rounding', () => {
+  assert.equal(V.gapLabel({ before: 0, start: 0, end: 5.6 }, 2), '前奏 · 6 秒');
+  assert.equal(V.gapLabel({ before: 1, start: 10, end: 15 }, 2), '间奏 · 5 秒');
+  assert.equal(V.gapLabel({ before: 2, start: 20, end: 19 }, 2), '尾奏 · 0 秒');
+  for (const end of [undefined, null, NaN, Infinity]) {
+    assert.equal(V.gapLabel({ before: 1, start: 10, end }, 2), '间奏');
+  }
+});

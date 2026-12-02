@@ -65,12 +65,12 @@ test('landscape watching reserves the measured timing row beside a loaded player
   assert.match(grid[1], /grid-template-areas: "video top" "video timing" "video list" "band list" "bar list"/);
 });
 
-test('only the landscape watch player paints a shadow into the left safe area', () => {
+test('only the landscape players paint a shadow into the left safe area', () => {
   const shadows = [...css.matchAll(/([^{}]+)\{[^{}]*?box-shadow:\s*[^;}]*safe-area-inset-left[^;}]*[;}]/g)];
   assert.ok(shadows.length);
   for (const [, selectors] of shadows) {
     for (const selector of selectors.split(',')) {
-      assert.match(selector, /#editor\[data-phone="wide"\]\[data-mode="watch"\]\[data-video="frame"\] #video-frame\s*$/);
+      assert.match(selector, /#editor\[data-phone="wide"\]\[data-mode="(?:watch|edit)"\]\[data-video="frame"\] #video-frame\s*$/);
     }
   }
 });
@@ -137,7 +137,7 @@ function makingRule(selector) {
 test('a loaded portrait player reserves all twelve member and four recording keys', () => {
   const phone = '#editor[data-phone][data-ph-seg][data-video="frame"]';
   const memberRule = makingRule('#editor[data-phone="tall"][data-ph-seg][data-video="frame"]');
-  const kindRule = makingRule(phone + ' :is(#kind-sticks, #word-tap)');
+  const kindRule = makingRule('#editor[data-phone="tall"][data-ph-seg][data-video="frame"] :is(#kind-sticks, #word-tap)');
   const height = rule => Number(rule.match(/--ph-key-h: ([\d.]+)rem/)[1]) * 16;
   const grid = makingRule('#editor[data-phone][data-ph-seg] #sticks');
   const gap = Number(grid.match(/gap: (\d+)px/)[1]);
@@ -180,4 +180,36 @@ test('making uses a drawn timing disclosure, matching MIX tools and a single-lin
   assert.match(makingRule(phone + ' #members .key'), /display: none/);
   assert.match(makingRule(phone + ' #members .name'), /white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
   assert.match(makingRule(phone + ' #members :is(button, input[type="color"])'), /height: 2.75rem/);
+});
+
+test('the short watch grid moves the bar below the list only beside a loaded landscape player', () => {
+  const rules = [...css.matchAll(/([^{}]+\[data-ph-bar-right\][^{}]*)\{([^{}]+)\}/g)];
+  assert.ok(rules.some(([, , body]) => body.includes('"stage list" "stage bar"')));
+  for (const [, selector] of rules) {
+    assert.ok(selector.includes('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
+  }
+});
+
+test('landscape making reserves two member rows and the four kinds before allocating timeline space', () => {
+  const wide = '#editor[data-phone="wide"][data-ph-seg]';
+  const grid = makingRule('#editor[data-phone="wide"][data-mode="edit"][data-ph-seg]');
+  assert.match(grid, /"stage top" "stage timing" "stage list" "stage bar" "stage tabs" "stage tools"/);
+  assert.match(grid, /minmax\(0, 1fr\) auto auto minmax\(0, max-content\)/);
+  assert.match(makingRule(wide + ' #member-sticks:not(:empty)'), /repeat\(auto-fill, minmax\(min\(4.5rem, calc\(100% \/ 6 - 2px\)\), 1fr\)\)/);
+  assert.doesNotMatch(makingCSS, /@media\s*\([^)]*(width|height)/);
+});
+
+test('portrait panels take the timeline space only while expanded beside a loaded video', () => {
+  const open = '#editor[data-phone="tall"][data-video="frame"][data-ph-seg]:not([data-ph-seg="sticks"], [data-sticks="collapsed"])';
+  assert.match(makingRule(open + ' .ed-lyrics.card'), /flex: 0 0 0; min-height: 0/);
+  assert.match(makingRule(open + ' #side-tabs'), /flex: 1 1 0/);
+});
+
+test('opening a landscape panel shares the tab row with the list and leaves the timing preference intact', () => {
+  const wide = '#editor[data-phone="wide"][data-ph-seg]';
+  const open = wide + ':not([data-ph-seg="sticks"], [data-sticks="collapsed"])';
+  assert.match(makingRule(open), /"stage tabs tools"/);
+  assert.match(makingRule(open.replace('[data-ph-seg]', '[data-video="frame"][data-ph-seg]') + ' :is(#timing-bar, .ed-lyrics.card)'), /display: none/);
+  assert.match(makingRule(wide + ' #issues-bar > summary'), /min-height: 0; height: 2rem/);
+  assert.match(makingRule(wide.replace('[data-ph-seg]', '[data-ph-seg="mix"]') + ' #mix-library'), /grid-row: 2/);
 });

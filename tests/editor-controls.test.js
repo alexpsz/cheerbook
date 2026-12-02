@@ -345,20 +345,36 @@ test('a captured finger keeps its move and release rules across the phone breakp
   assert.deepEqual(ed.chart.events, [{ kind: 'note', start: 2.75, end: 4.75 }]);
 });
 
-test('rotation drops holds before moving controls, while an unchanged layout keeps them', () => {
-  const { pointer, root, run, ed } = gestureEditor();
+test('rotation drops holds but keeps the live workbench until leaving phone making', () => {
+  const { pointer, root, run, ed, get } = gestureEditor();
   root.dataset.phSeg = 'sticks';
   pointer('mix', 'pointerdown', 1, 1);
   run('syncPhoneMaking()');
   assert.equal(ed.recordings.size, 1);
   root.dataset.phone = 'wide';
-  let atMove;
-  run('phoneHomes').set({}, { replaceWith() { atMove = run('state.held.size'); } });
-  run('syncPhoneMaking()');
-  assert.equal(atMove, 0);
+  let restores = 0;
+  run('phoneHomes').set({}, { replaceWith() { restores++; } });
+  run('syncPhoneMaking({ layoutChanged: true })');
+  assert.equal(restores, 0);
+  assert.equal(root.dataset.phSeg, 'sticks');
   assert.equal(ed.recordings.size, 0);
   pointer('mix', 'lostpointercapture', 1, 2);
   assert.equal(ed.chart.events.length, 0);
+  get('ph-seg').children = ['sticks', 'mix', 'selected', 'members'].map(name => {
+    const tab = get('ph-tab-' + name);
+    tab.dataset.seg = name;
+    return tab;
+  });
+  get('panel-mix').parentElement = { scrollTop: 10 };
+  run("phoneSeg('mix')");
+  assert.equal(get('ph-tab-mix').getAttribute('aria-selected'), 'true');
+  root.dataset.phone = 'tall';
+  run('syncPhoneMaking({ layoutChanged: true })');
+  assert.equal(root.dataset.phSeg, 'mix');
+  delete root.dataset.phone;
+  run('syncPhoneMaking({ layoutChanged: true }); syncPhoneMaking()');
+  assert.equal(restores, 1);
+  assert.equal(root.dataset.phSeg, undefined);
 });
 
 test('desktop sticks still place on primary down and finish a recording on capture loss', () => {
@@ -761,4 +777,34 @@ test('playback rate tracks the player and exposes one checked radio choice', () 
   assert.deepEqual(choices.map(c => c['aria-checked']), ['false', 'true', 'false']);
   run("showRate('4')");
   assert.equal(get('rate').value, '0.75');
+});
+
+test('landscape watch measures the normal grid again when timing opens, wraps or closes', () => {
+  const { root, get, run } = editor({ width: 667, height: 375 });
+  Object.assign(root.dataset, { phone: 'wide', mode: 'watch', video: 'frame' });
+  root.clientHeight = 375;
+  let timingHeight = 80;
+  let barRight = false;
+  root.removeAttribute = name => { if (name === 'data-ph-bar-right') barRight = false; };
+  root.setAttribute = name => { if (name === 'data-ph-bar-right') barRight = true; };
+  get('video-frame').getBoundingClientRect = () => ({ height: 225 });
+  get('timing-bar').getBoundingClientRect = () => ({ height: timingHeight });
+  // Integration measurements: the left stack alone fits (225 + 56 + 52).
+  // In the normal grid the expanded timing state produced a 387px scroll height.
+  Object.defineProperty(root, 'scrollHeight', { get() {
+    assert.equal(barRight, false, 'test fit in the original column');
+    assert.equal(root.style.get('--ph-timing-h'), timingHeight + 'px');
+    return timingHeight === 80 ? 387 : 375;
+  } });
+  const measure = () => run("syncPhoneWatchRows($('timing-bar'), $('video-frame'), { getBoundingClientRect: () => ({ height: 52 }) })");
+  measure();
+  assert.equal(barRight, true);
+  measure();
+  assert.equal(barRight, true, 'a resize notification after moving the bar leaves it there');
+  timingHeight = 44;
+  measure();
+  assert.equal(barRight, false, 'an open single timing row fits');
+  timingHeight = 0;
+  measure();
+  assert.equal(barRight, false, 'folding timing restores the usual left bar');
 });

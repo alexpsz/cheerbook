@@ -1138,7 +1138,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
    bar; the tools and the lyrics on the right. */
 #editor[data-phone="wide"][data-mode="watch"] { --ph-bar: 3.5rem; --ph-gutter: 12px; }
 #editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) {
-  --ph-video-w: clamp(356px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ph-bar) - 5.25rem) * 16 / 9), 60vw);
+  --ph-watch-video-w: clamp(356px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ph-bar) - 5.25rem) * 16 / 9), 60vw);
+  --ph-video-w: var(--ph-watch-video-w);
   display: grid; grid-template-columns: var(--ph-video-w) minmax(0, 1fr);
   grid-template-rows: 3rem auto minmax(3.5rem, 1fr) auto;
   grid-template-areas: "video top" "video list" "band list" "bar list"; column-gap: 0.75rem; overflow-y: auto;
@@ -1161,6 +1162,22 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   grid-area: video; align-self: start; box-shadow: calc(-1 * env(safe-area-inset-left)) 0 0 0 #000;
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #timing-bar { grid-area: timing; align-self: start; }
+/* Short viewport: the columns have independent vertical budgets. The 16:9 player's
+   height is 56.25% of the left track's width, including when Safari changes its bars. */
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right]:has(#video-panel:not([hidden])) {
+  /* Leave the transport room for its clocks. Timing takes its natural height at
+     the new width; the rest of the right column belongs to the scrolling list. */
+  --ph-video-w: clamp(356px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - .75rem - 19rem), var(--ph-watch-video-w));
+  grid-template-rows: 3rem auto minmax(0, 1fr) auto;
+  grid-template-areas: "stage top" "stage timing" "stage list" "stage bar"; overflow: hidden;
+}
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right] #timing-bar {
+  min-width: 0; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 3rem - var(--ph-bar)); overflow: auto;
+}
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right] #video-frame { grid-area: stage; }
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right] #band {
+  grid-area: stage; margin-top: 56.25%; padding-bottom: max(.5rem, env(safe-area-inset-bottom));
+}
 #editor[data-phone="wide"][data-mode="watch"] .transport {
   grid-template-columns: auto auto auto auto minmax(0, 1fr) auto; grid-template-areas: "loop prev play next time rate"; gap: 0 0.125rem;
   padding: 0.25rem 0 max(0.25rem, env(safe-area-inset-bottom)); border-top: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -1224,17 +1241,12 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 
 /* Phone making */
-/* data-ph-seg is set only while the portrait workbench is open. Its lower controls stay
-   in flow, so folding the keys returns their actual height to the lyrics. */
-/* Landscape still uses the scrolling page. Keep the old 35vh player budget and let the
-   whole player scroll away on a short screen. */
-#editor[data-phone="wide"][data-mode="edit"] .ed-video { position: static; }
-#editor[data-phone="wide"][data-mode="edit"] .video-frame { width: min(100%, max(355.56px, calc(35dvh * 16 / 9))); }
+/* Both orientations use the same live controls while the workbench is open. */
 #editor[data-phone="tall"][data-ph-seg] {
   --ph-key-h: 3rem; padding-bottom: env(safe-area-inset-bottom);
 }
 #editor[data-phone="tall"][data-ph-seg][data-video="frame"] { --ph-key-h: 2.5rem; }
-#editor[data-phone][data-ph-seg][data-video="frame"] :is(#kind-sticks, #word-tap) { --ph-key-h: 2.25rem; }
+#editor[data-phone="tall"][data-ph-seg][data-video="frame"] :is(#kind-sticks, #word-tap) { --ph-key-h: 2.25rem; }
 #editor[data-phone][data-ph-seg] :is(#mode-switch, #suggest, #open-share, #source, #source-silent, #beat-dot, #sticks-toggle, .ed-splitter, .ed-vsplitter, .tab-list, .tag-remove, .sticks-page, .stick .k) { display: none; }
 #editor[data-phone][data-ph-seg] .ed-actions { display: flex; }
 #editor[data-phone][data-ph-seg] #song-fields { padding: .5rem; }
@@ -1332,12 +1344,12 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-ph-seg] .band .next { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #editor[data-phone][data-ph-seg] .band .count { flex: none; }
 #editor[data-phone][data-ph-seg] .transport { flex: none; padding-block: 0; }
-#editor[data-phone][data-ph-seg][data-video="frame"] .transport {
+#editor[data-phone="tall"][data-ph-seg][data-video="frame"] .transport {
   grid-template-columns: repeat(4, 2.75rem) minmax(0, 1fr) 2.75rem;
   grid-template-areas: "loop prev play next time rate"; gap: 0; padding-inline: .25rem;
 }
-#editor[data-phone][data-ph-seg][data-video="frame"] .transport :is(#line-prev, #line-next, #play) { width: 2.75rem; height: 2.75rem; }
-#editor[data-phone][data-ph-seg][data-video="frame"] .play-progress { grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem; }
+#editor[data-phone="tall"][data-ph-seg][data-video="frame"] .transport :is(#line-prev, #line-next, #play) { width: 2.75rem; height: 2.75rem; }
+#editor[data-phone="tall"][data-ph-seg][data-video="frame"] .play-progress { grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem; }
 
 #editor[data-phone][data-ph-seg] .ph-seg-row { display: flex; order: 6; flex: none; gap: .25rem; padding-inline: .5rem; }
 #editor[data-phone][data-ph-seg] #ph-seg {
@@ -1414,4 +1426,107 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="edit"] #sticks .stick.cancelling { opacity: .55; }
 #editor[data-phone][data-mode="edit"] #sticks .stick.cancelling::after {
   content: "×"; inset: 2px auto auto 5px; border: 0; font-size: .8125rem; line-height: 1;
+}
+
+/* With a player in portrait the open panel gets the remaining height. Folding it
+   returns that space to the timeline even when a panel tab is still selected. */
+#editor[data-phone="tall"][data-video="frame"][data-ph-seg]:not([data-ph-seg="sticks"], [data-sticks="collapsed"]) .ed-lyrics.card {
+  flex: 0 0 0; min-height: 0;
+}
+#editor[data-phone="tall"][data-video="frame"][data-ph-seg]:not([data-ph-seg="sticks"], [data-sticks="collapsed"]) #side-tabs {
+  flex: 1 1 0;
+}
+
+/* Landscape: the left stage and the right controls share no horizontal row boundaries.
+   Start with 44 + 28 + 41 + 32 + 112px on the controls side (12 members). Share each
+   additional 10px among timing, transport, tabs and three key rows, then grow lyrics. */
+#editor[data-phone="wide"][data-mode="edit"][data-ph-seg] {
+  --ph-room-h: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  --ph-grow: clamp(0px, calc((var(--ph-room-h) - 260px) / 10), 4px);
+  --ph-key-h: calc(36px + var(--ph-grow));
+  --ph-timing-control: calc(28px + 4 * var(--ph-grow));
+  --ph-play-h: calc(40px + var(--ph-grow));
+  --ph-seg-h: calc(32px + 2 * var(--ph-grow));
+  --ph-stage-w: calc((100% - .5rem) / 2);
+  --ph-band-h: clamp(2.5rem, 20dvh, 5rem);
+  display: grid; column-gap: .5rem; padding-bottom: env(safe-area-inset-bottom);
+  grid-template-columns: var(--ph-stage-w) minmax(0, 1fr);
+  grid-template-areas: "stage top" "stage timing" "stage list" "stage bar" "stage tabs" "stage tools";
+  grid-template-rows: 2.75rem auto minmax(0, 1fr) auto auto minmax(0, max-content);
+}
+#editor[data-phone="wide"][data-mode="edit"][data-ph-seg][data-video="frame"] {
+  --ph-stage-w: clamp(356px, calc((100% - .5rem) / 2), calc((var(--ph-room-h) - 2.5rem) * 16 / 9));
+}
+#editor[data-phone="wide"][data-ph-seg]:not([data-ph-seg="sticks"], [data-sticks="collapsed"]) {
+  grid-template-columns: var(--ph-stage-w) 3.25rem minmax(0, 1fr);
+  grid-template-areas: "stage top top" "stage timing timing" "stage bar bar" "stage tabs tools";
+  grid-template-rows: 2.75rem auto auto minmax(0, 1fr);
+}
+#editor[data-phone="wide"][data-video="frame"][data-ph-seg]:not([data-ph-seg="sticks"], [data-sticks="collapsed"]) :is(#timing-bar, .ed-lyrics.card) {
+  display: none;
+}
+#editor[data-phone="wide"][data-ph-seg] .ed-toolbar { grid-area: top; padding-inline: .25rem; }
+#editor[data-phone="wide"][data-ph-seg] .ed-topline { min-height: 2.75rem; }
+#editor[data-phone="wide"][data-ph-seg] #video-panel:not([hidden]) { display: contents; }
+#editor[data-phone="wide"][data-mode="edit"][data-video="frame"] #video-frame {
+  grid-area: stage; align-self: start; box-shadow: calc(-1 * env(safe-area-inset-left)) 0 0 0 #000;
+}
+#editor[data-phone="wide"][data-ph-seg] #band {
+  grid-area: stage; align-self: end; height: var(--ph-band-h); align-content: center; overflow: hidden;
+}
+#editor[data-phone="wide"][data-ph-seg][data-video="frame"] #band {
+  align-self: stretch; height: auto; margin-top: 56.25%;
+}
+#editor[data-phone="wide"][data-ph-seg] .ed-lyrics.card {
+  grid-area: stage; min-height: 0; margin-bottom: var(--ph-band-h);
+}
+#editor[data-phone="wide"][data-ph-seg][data-video="frame"] .ed-lyrics.card {
+  grid-area: list; min-height: 0; margin: 0;
+}
+#editor[data-phone="wide"][data-ph-seg] #timing-bar { grid-area: timing; min-width: 0; align-items: center; }
+#editor[data-phone="wide"][data-ph-seg][data-video="frame"][data-timing="collapsed"] #timing-bar { display: none; }
+#editor[data-phone="wide"][data-ph-seg] :is(.timing-row button, #timing-toggle, #video-start-edit) {
+  height: var(--ph-timing-control); min-height: 0; min-width: 2rem;
+}
+#editor[data-phone="wide"][data-ph-seg] #video-timing { flex-wrap: nowrap; overflow-x: auto; }
+#editor[data-phone="wide"][data-ph-seg] .transport {
+  grid-area: bar; grid-template-columns: repeat(4, var(--ph-play-h)) minmax(0, 1fr) var(--ph-play-h);
+  grid-template-areas: "loop prev play next time rate"; padding: 0; gap: 0;
+}
+#editor[data-phone="wide"][data-ph-seg] .transport :is(#play, #line-prev, #line-next, #line-loop, #rate) {
+  width: var(--ph-play-h); min-width: 0; height: var(--ph-play-h);
+}
+#editor[data-phone="wide"][data-ph-seg] .transport .play-progress {
+  grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px;
+}
+#editor[data-phone="wide"][data-ph-seg] .play-progress .clock { font-size: .6875rem; }
+#editor[data-phone="wide"][data-ph-seg] #seek { height: var(--ph-play-h); }
+#editor[data-phone="wide"][data-ph-seg] .ph-seg-row { grid-area: tabs; padding-inline: .25rem; }
+#editor[data-phone="wide"][data-ph-seg] :is(#ph-seg, #ph-fold) { height: var(--ph-seg-h); }
+#editor[data-phone="wide"][data-ph-seg] #ph-seg button { height: 100%; }
+#editor[data-phone="wide"][data-ph-seg] .ph-seg-row:has([aria-orientation="vertical"]) {
+  flex-direction: column; padding: 0; min-height: 0; overflow-y: auto;
+}
+#editor[data-phone="wide"][data-ph-seg] #ph-seg[aria-orientation="vertical"] {
+  flex: 1 0 auto; height: auto; grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(1.75rem, 1fr));
+}
+#editor[data-phone="wide"][data-ph-seg] .ph-seg-row:has([aria-orientation="vertical"]) #ph-fold { width: 100%; flex: none; }
+#editor[data-phone="wide"][data-ph-seg] :is(#stick-row, #side-tabs) { grid-area: tools; min-width: 0; }
+#editor[data-phone="wide"][data-ph-seg] #issues-bar > summary { min-height: 0; height: 2rem; padding-block: 0; }
+#editor[data-phone="wide"][data-ph-seg] #issues-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Keep the insert action and the first MIX together. The instruction and
+   contribution links are still available by scrolling the panel. */
+#editor[data-phone="wide"][data-ph-seg="mix"] #panel-mix .ed-panel { display: grid; gap: .25rem; }
+#editor[data-phone="wide"][data-ph-seg="mix"] #phone-mix-tools { grid-row: 1; }
+#editor[data-phone="wide"][data-ph-seg="mix"] #mix-library { grid-row: 2; gap: .25rem; }
+#editor[data-phone="wide"][data-ph-seg="mix"] #mix-library button { padding-block: .125rem; line-height: 1.25; }
+#editor[data-phone="wide"][data-ph-seg] #stick-row { max-height: none; padding-inline: 2px; }
+#editor[data-phone="wide"][data-ph-seg] #sticks { gap: 2px; }
+#editor[data-phone="wide"][data-ph-seg] #member-sticks:not(:empty) {
+  /* Budget a gap per key, including rounding room after the sixth column. */
+  grid-template-columns: repeat(auto-fill, minmax(min(4.5rem, calc(100% / 6 - 2px)), 1fr)); gap: 2px;
+}
+#editor[data-phone="wide"][data-ph-seg] #sticks .stick { padding-inline: 2px; }
+#editor[data-phone="wide"][data-ph-seg][data-video="frame"] .phone-toast:not([hidden]) {
+  grid-column: 2 / -1; grid-row: 1 / -1; position: absolute; left: .5rem; right: .5rem; bottom: .25rem; width: auto; margin: 0;
 }

@@ -1251,6 +1251,22 @@ function fitsBench(width, height, requiredWidth, requiredHeight, previous) {
   const margin = previous === 'page' ? 16 : 0;
   return width >= requiredWidth + margin && height >= requiredHeight + margin;
 }
+// Measure the normal grid before paint, even after a previous resize put the bar on
+// the right. Its scroll height includes wrapped timing controls and other grid rows.
+function syncPhoneWatchRows(timingBar, player, watchBar) {
+  root.removeAttribute('data-ph-bar-right');
+  if (root.dataset.phone) root.style.setProperty('--ph-timing-h', timingBar.getBoundingClientRect().height + 'px');
+  else root.style.removeProperty('--ph-timing-h');
+  if (root.dataset.phone !== 'wide' || root.dataset.mode !== 'watch' || root.dataset.video !== 'frame') return;
+  const height = player.getBoundingClientRect().height;
+  if (!height) return;
+  const available = root.clientHeight - px(root, 'paddingTop');
+  const bandRow = 3.5 * px(document.documentElement, 'fontSize');
+  if (height + bandRow + watchBar.getBoundingClientRect().height > available || root.scrollHeight > root.clientHeight) {
+    root.setAttribute('data-ph-bar-right', '');
+  }
+}
+
 function sizeVideo() {
   const work = $('workarea'), left = $('left-column'), panel = $('video-panel'), bar = $('timing-bar');
   const hasPlayer = !panel.hidden && root.dataset.video === 'frame';
@@ -4074,18 +4090,16 @@ function wire() {
   // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
   // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
   for (const node of [root, $('workarea'), $('left-column'), $('timing-bar'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
-  const timingBar = $('timing-bar');
-  const syncTimingHeight = () => {
-    if (root.dataset.phone) root.style.setProperty('--ph-timing-h', timingBar.getBoundingClientRect().height + 'px');
-    else root.style.removeProperty('--ph-timing-h');
-  };
-  new ResizeObserver(syncTimingHeight).observe(timingBar, { box: 'border-box' });
+  const timingBar = $('timing-bar'), player = $('video-frame'), watchBar = root.querySelector('.transport');
+  const syncPhoneRows = () => syncPhoneWatchRows(timingBar, player, watchBar);
+  const watchSizing = new ResizeObserver(syncPhoneRows);
+  for (const node of [root, player, watchBar, timingBar]) watchSizing.observe(node, { box: 'border-box' });
   const phoneChanged = () => {
     if (!syncPhone()) return;
-    syncPhoneMaking();
+    syncPhoneMaking({ layoutChanged: true });
     if (!root.dataset.phone) setLoop(null);
     syncTiming();
-    syncTimingHeight(); // A hidden bar can stay at zero across the phone breakpoint.
+    syncPhoneRows(); // A hidden bar can stay at zero across the phone breakpoint.
     renderTimeline();
     requestAnimationFrame(() => { sizeVideo(); frame(true); });
   };
@@ -4411,8 +4425,9 @@ function revealSelectedTab(options) {
 }
 
 function phoneSeg(name, { expand = true, focus = false } = {}) {
-  if (root.dataset.phone !== 'tall' || root.dataset.mode !== 'edit') return;
+  if (!root.dataset.phone || root.dataset.mode !== 'edit') return;
   root.dataset.phSeg = name;
+  syncPhoneFold();
   if (expand && root.dataset.sticks === 'collapsed') $('sticks-toggle').click();
   for (const tab of $('ph-seg').children) {
     const selected = tab.dataset.seg === name;
@@ -4428,12 +4443,17 @@ function phoneSeg(name, { expand = true, focus = false } = {}) {
 }
 
 // Move the live controls (including their event listeners) and put them back in exactly the
-// original order on rotation, resize or switching to watch. No second copy of a form or menu.
+// original order when leaving phone making. Rotation changes only the grid, so the
+// active segment, controls and their listeners stay in place.
 const phoneHomes = new Map();
-function syncPhoneMaking() {
-  const making = root.dataset.phone === 'tall' && root.dataset.mode === 'edit' && !root.dataset.empty;
-  if (making === !!root.dataset.phSeg) return;
-  if (state.held.size) dropHeld('已取消正在记录的这一下。');
+function syncPhoneMaking({ layoutChanged = false } = {}) {
+  const making = !!root.dataset.phone && root.dataset.mode === 'edit' && !root.dataset.empty;
+  const moveControls = making !== !!root.dataset.phSeg;
+  if ((layoutChanged || moveControls) && state.held.size) dropHeld('已取消正在记录的这一下。');
+  if (!moveControls) {
+    if (making && layoutChanged) syncPhoneFold();
+    return;
+  }
   if (!making) {
     for (const [node, slot] of phoneHomes) slot.replaceWith(node);
     phoneHomes.clear();
@@ -4454,11 +4474,12 @@ function syncPhoneMaking() {
   moveBefore('video-no-anchor', $('video-mark-here'));
   phoneSeg('sticks', { expand: false });
   syncPendingTitle();
-  syncPhoneFold();
 }
 
 function syncPhoneFold() {
   const expanded = root.dataset.sticks !== 'collapsed';
+  const rail = expanded && root.dataset.phone === 'wide' && !!root.dataset.phSeg && root.dataset.phSeg !== 'sticks';
+  $('ph-seg').setAttribute('aria-orientation', rail ? 'vertical' : 'horizontal');
   $('ph-fold').setAttribute('aria-expanded', String(expanded));
   $('ph-fold').setAttribute('aria-label', expanded ? '收起制作工具' : '展开制作工具');
 }
@@ -4486,7 +4507,10 @@ function wireLayout() {
   $('ph-seg').addEventListener('keydown', event => {
     const tabs = [...event.currentTarget.children], at = tabs.indexOf(event.target);
     if (at < 0) return;
-    const to = event.key === 'ArrowRight' ? (at + 1) % tabs.length : event.key === 'ArrowLeft' ? (at + tabs.length - 1) % tabs.length
+    const vertical = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
+    const next = event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown');
+    const prev = event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp');
+    const to = next ? (at + 1) % tabs.length : prev ? (at + tabs.length - 1) % tabs.length
       : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
     if (to === null) return;
     event.preventDefault();

@@ -118,6 +118,14 @@ state.display = (() => {
   const display = { original: saved.original !== false, kana: saved.kana === true, romaji: saved.romaji === true };
   return display.original || display.kana || display.romaji ? display : { original: true, kana: false, romaji: false };
 })();
+// Watching: the cheers along the bottom (the band), under each lyric line, or both (lib/editor.js cueDisplay).
+const CUES_KEY = 'cheerbook.editor.cues.v1';
+state.cues = V.cueDisplay(storage.get(CUES_KEY));
+function applyCues() {
+  root.dataset.band = state.cues.band ? 'on' : 'off';
+  root.dataset.cues = state.cues.below ? 'below' : 'off';
+}
+applyCues();
 
 // ---------------------------------------------------------------------------------------------
 // Time: the source plays in playback time; a cheer file is in cheer time (playback + offset).
@@ -1833,23 +1841,28 @@ function renderTimeline() {
   root.dataset.lyrics = lyricLines().length ? 'timed' : 'none';
   $('watch-note').hidden = !(watching && !lyricLines().length && rows.length > 0);
   const singers = singersByLine();
+  const cuesBelow = watching && state.cues.below;
   rows.forEach((row, i) => {
     const tags = h('div', { class: 'tags' },
       row.events.map(item => eventTag(item)),
       row.ghosts.map(ghost => ghostTag(ghost)));
+    const cues = cuesBelow && row.kind !== 'event' ? E.watchCues(row.events, chart(), { library: state.library }) : [];
     const addKey = `${row.kind}:${row.start}`;
     const canAdd = !watching && row.kind !== 'event' && transport.ready;
     const open = canAdd && state.adding === addKey;
     const actions = open ? h('div', { class: 'row-actions', role: 'group', 'aria-label': '在这里添加' }, rowActions(row)) : null;
+    const cueLine = cues.length ? cueText(cues) : null;
     const body = row.kind === 'line'
-      ? h('div', { class: 'body' }, lineText(row.line), tags, actions)
-      : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, tags, actions);
+      ? h('div', { class: 'body' }, lineText(row.line), cueLine, tags, actions)
+      : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, cueLine, tags, actions);
     const add = canAdd ? h('button', { type: 'button', class: 'row-add', 'aria-expanded': String(open), 'aria-label': '在这里添加应援', title: '在这里添加',
       onclick: event => { event.stopPropagation(); state.adding = open ? null : addKey; state.refocus = addKey; renderTimeline(); } }, '＋') : null;
     const bars = h('span', { class: 'singers', 'aria-hidden': 'true' },
       (row.kind === 'line' ? singers.get(row.lineIndex) || [] : []).map(color => h('i', { style: { '--member': color } })));
-    const label = row.kind === 'line' ? `${formatTime(row.start)} ${row.line.text}` : gapLabel(row);
-    list.append(h('li', { class: `row ${row.kind}`, dataset: { row: String(i) }, tabindex: '-1', 'aria-label': label,
+    const label = (row.kind === 'line' ? `${formatTime(row.start)} ${row.line.text}` : gapLabel(row))
+      + cues.map(cue => `，${cue.label}${cue.text ? ' ' + cue.text : ''}`).join('');
+    const cued = row.kind === 'gap' && watching && V.shownWhileWatching(row.kind, cues.length, state.cues.below);
+    list.append(h('li', { class: `row ${row.kind}${cued ? ' cued' : ''}`, dataset: { row: String(i) }, tabindex: '-1', 'aria-label': label,
       onclick: event => { if (!event.target.closest('.tag, .row-actions, .row-add')) { follow.manualAt = -Infinity; seek(row.start); } } },
     h('span', { class: 'time' }, formatTime(row.start)), bars, body, add));
   });
@@ -1869,6 +1882,15 @@ function renderTimeline() {
     if (node) node.classList.add('fresh');
     state.fresh = null;
   }
+}
+
+/** The cheers under a row while watching, on one compact line: "MIX いち！にー！ · Call ハイ！". */
+function cueText(cues) {
+  return h('p', { class: 'cues', 'aria-hidden': 'true' }, cues.map(cue => {
+    const color = memberColor(cue.members);
+    return h('span', { class: 'cue', dataset: { kind: cue.kind }, style: color ? { '--member': color } : undefined },
+      h('span', { class: 'kind' }, cue.label), cue.text ? h('span', { class: 'say', lang: 'ja' }, cue.text) : null);
+  }));
 }
 
 function lineText(line) {
@@ -3661,11 +3683,24 @@ function wire() {
     changed();
   });
   $('calibrate').addEventListener('click', () => { if (!state.calibrating) calibrate(); });
+  for (const [id, key] of [['show-band', 'band'], ['show-below', 'below']]) {
+    $(id).checked = state.cues[key];
+    $(id).addEventListener('change', e => {
+      const next = { ...state.cues, [key]: e.target.checked };
+      if (!next.band && !next.below) { e.target.checked = true; status('应援显示至少保留一种。', true); return; }
+      state.cues = next;
+      storage.set(CUES_KEY, next);
+      applyCues();
+      bandKey = '';
+      renderTimeline();
+      requestAnimationFrame(() => { sizeVideo(); frame(true); });
+    });
+  }
   for (const [id, key] of [['show-original', 'original'], ['show-kana', 'kana'], ['show-romaji', 'romaji']]) {
     $(id).checked = state.display[key];
     $(id).addEventListener('change', e => {
       const next = { ...state.display, [key]: e.target.checked };
-      if (!next.original && !next.kana && !next.romaji) { e.target.checked = true; status('至少要显示一种：原文、平假名或罗马音。', true); return; }
+      if (!next.original && !next.kana && !next.romaji) { e.target.checked = true; status('MIX 显示至少保留一种。', true); return; }
       state.display = next;
       storage.set(DISPLAY_KEY, next);
       frame(true);

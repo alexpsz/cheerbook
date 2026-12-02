@@ -41,6 +41,19 @@
     <div class="menu-group" role="group" aria-label="设置" data-edit-only>
       <button type="button" id="open-more">设置与工具…</button>
     </div>
+    <div class="menu-group menu-display" role="group" aria-label="显示">
+      <div class="menu-choice" role="group" aria-labelledby="cue-display-title">
+        <span class="menu-choice-title" id="cue-display-title">观看时</span>
+        <label><input type="checkbox" id="show-band"> 应援栏</label>
+        <label><input type="checkbox" id="show-below"> 歌词下方</label>
+      </div>
+      <div class="menu-choice" role="group" aria-labelledby="mix-display-title">
+        <span class="menu-choice-title" id="mix-display-title">MIX</span>
+        <label><input type="checkbox" id="show-original"> 原文</label>
+        <label><input type="checkbox" id="show-kana"> 平假名</label>
+        <label><input type="checkbox" id="show-romaji"> 罗马音</label>
+      </div>
+    </div>
     <div class="menu-group menu-links" role="group" aria-label="关于本站">
       <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
       <a href="https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md" target="_blank" rel="noopener">下架请求</a>
@@ -339,12 +352,6 @@
     <div class="dialog-row"><button type="button" id="calibrate">校准反应时间…</button><span id="calibrate-result" class="meta"></span></div>
     <label class="ed-field"><span>整体偏移（秒，−10–10，正值让应援提前）</span><input id="offset" type="number" min="-10" max="10" step="0.05" aria-describedby="offset-note"></label>
     <p class="meta" id="offset-note">整体偏移会移动整份应援。要让拍子对上歌曲（第一拍不在 0:00），请用下面的“BPM 与起拍偏移”。</p>
-    <fieldset class="ed-choice">
-      <legend>MIX 显示（至少一种）</legend>
-      <label><input type="checkbox" id="show-original"> 原文</label>
-      <label><input type="checkbox" id="show-kana"> 平假名注音</label>
-      <label><input type="checkbox" id="show-romaji"> 罗马音</label>
-    </fieldset>
     <div class="dialog-row">
       <button type="button" id="grid-open">BPM 与起拍偏移…</button>
       <button type="button" id="sort-events">按时间排序</button>

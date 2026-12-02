@@ -91,3 +91,78 @@ test('many same-onset lines all end with the following blank timestamp', () => {
   assert.equal(lines[4999].end, 2);
   assert.equal(lines.at(-1).end, undefined);
 });
+
+test('source karaoke Comments supply all timing when Dialogue holds only generated fx lines', () => {
+  const score = ass('Format: Style, Start, End, Effect, Text',
+    String.raw`Dialogue: Default,0:00:09.50,0:00:10.50,fx,{\k10}fragment`,
+    String.raw`Dialogue: Default,0:00:09.75,0:00:10.50,FX,{\k10}extra`,
+    String.raw`Comment: Default,0:00:01.00,0:00:02.00,template syl,{\k10}template`,
+    String.raw`Comment: Default,0:00:02.00,0:00:03.00,,{\k10}hidden`,
+    String.raw`   cOmMeNt:    Default,0:00:10.00,0:00:11.00, Karaoke ,{\k25}So{\k35}ra`,
+    String.raw`Comment: Default,0:00:12.00,0:00:13.00,kara,{\k20}ka|<ze`);
+  const result = convertASS(score);
+  assert.equal(result.text, '[00:10.00]<00:10.00>So<00:10.25>ra<00:10.60>\n[00:12.00]<00:12.00>ka<00:12.20>\n');
+  assert.equal(result.words, 3);
+});
+
+test('timed Dialogue always wins, and only valid timed karaoke Comments are read without it', () => {
+  const dialogue = sing('05.00', String.raw`{\k30}hoshi`);
+  const comments = ['Format: Effect, Style, Start, End, Text',
+    String.raw`Comment: ,Default,0:00:01.00,0:00:03.00,{\k10}hidden`,
+    String.raw`Comment: code once,Default,0:00:01.00,0:00:03.00,{\k10}code`,
+    String.raw`Comment: karaoke fx,Default,0:00:01.00,0:00:03.00,{\k10}hidden`,
+    String.raw`Comment: karaoke,Romaji,0:00:01.00,0:00:03.00,{\k10}skip`,
+    String.raw`Comment: karaoke,Default,invalid,0:00:03.00,{\k10}skip`,
+    String.raw`Comment: karaoke,Default,0:00:03.00,0:00:03.00,{\k10}skip`,
+    String.raw`Comment: karaoke,Default,0:00:01.00,0:00:03.00,{\k10}`,
+    '[Script Info]', String.raw`Comment: kara,Default,0:00:01.00,0:00:03.00,{\k10}skip`];
+  assert.throws(() => convertASS(ass(...comments)), /卡拉 OK/);
+  const valid = String.raw`Comment: karaoke,Default,0:00:01.00,0:00:03.00,{\k10}valid`;
+  assert.deepEqual(convertASS(ass(dialogue, ...comments.slice(0, -2), valid)), convertASS(ass(dialogue)));
+  assert.equal(read(convertASS(ass(...comments.slice(0, -2), valid)))[0].text, 'valid');
+});
+
+test('a karaoke line commented out in Aegisub does not replace the timed Dialogue', () => {
+  const score = ass('Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    String.raw`Dialogue: 0,0:00:10.00,0:00:12.00,K1,,0,0,0,karaoke,{\k50}Ho{\k50}shi`,
+    String.raw`Comment: 0,0:00:13.00,0:00:15.00,K1,,0,0,0,karaoke,{\k50}alt{\k50}take`,
+    String.raw`Dialogue: 0,0:00:16.00,0:00:18.00,K1,,0,0,0,karaoke,{\k50}So{\k50}ra`);
+  assert.deepEqual(read(convertASS(score)).map(line => line.text), ['Hoshi', 'Sora']);
+});
+
+test('source karaoke Comments retain the K1 and K2 main tracks in timing order', () => {
+  const score = ass('Format: Style, Effect, Start, End, Text',
+    String.raw`Comment: K2,karaoke,0:00:02.00,0:00:03.00,{\k20}空`,
+    String.raw`Comment: Default,karaoke,0:00:01.00,0:00:02.00,{\k20}extra`,
+    String.raw`Comment: K1,karaoke,0:00:00.00,0:00:01.00,{\k20}星`);
+  assert.deepEqual(read(convertASS(score)).map(line => [line.start, line.text]), [[0, '星'], [2, '空']]);
+});
+
+test('row and syllable limits apply to the event source that is read', () => {
+  const source = String.raw`Comment: 0,0:00:01.00,0:00:02.00,K1,,0,0,0,karaoke,`;
+  const syllable = String.raw`{\k1}X`;
+  const fx = String.raw`Dialogue: 0,0:00:00.50,0:00:01.50,K1,,0,0,0,fx,` + syllable.repeat(24);
+  const expected = convertASS(ass(source + syllable));
+  // Thousands of generated fx lines (a long kara.moe file) are not counted against the source lines.
+  assert.deepEqual(convertASS(ass((fx + '\n').repeat(6000), source + syllable)), expected);
+  // Oversized timed Dialogue is refused exactly as before; Comments are not used to get around it.
+  assert.throws(() => convertASS(ass((sing('00.50', syllable) + '\n').repeat(6000), source + syllable)), /过大/);
+  assert.throws(() => convertASS(ass(sing('00.50', syllable.repeat(30001)), source + syllable)), /过大/);
+  assert.throws(() => convertASS(ass((source + syllable + '\n').repeat(6000))), /过大/);
+  const half = source + syllable.repeat(15001);
+  assert.throws(() => convertASS(ass(half, half)), /过大/);
+});
+
+test('vmoe-style files keep reading karaoke Dialogue when Comments only hold template code', () => {
+  const score = ass('Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    String.raw`Comment: 0,0:00:00.00,0:00:00.00,K1,,0,0,0,code once,fade = 30`,
+    String.raw`Comment: 0,0:00:00.00,0:00:00.00,K1,,0,0,0,code line all,fxgroup.base = true`,
+    String.raw`Comment: 0,0:00:00.00,0:00:00.00,K1,,0,0,0,code syl furi all,ci = 1`,
+    String.raw`Comment: 0,0:00:10.00,0:00:16.00,K1,,0,0,0,template syl furi fxgroup base all,{\k10}!syl.text!`,
+    String.raw`Comment: 0,0:00:00.00,0:00:00.00,K1,,0,0,0,template syl furi fxgroup overlay all,{\k10}!syl.text!`,
+    String.raw`Dialogue: 0,0:00:10.00,0:00:16.00,K1,,0,0,0,karaoke,{\pos(320,40)}{\-A}{\k120}{\k35}星|<ほ{\k19}#|<し{\k18}空|<ぞ{\k20}#|<ら{\k-192} {\-A}{\k250}{\k30}風|<か{\k25}#|<ぜ{\k40}よ`,
+    String.raw`Dialogue: 0,0:00:17.00,0:00:20.00,K2,,0,0,0,karaoke,{\pos(320,80)}{\-B}{\k50}{\k30}光|<ひ{\k20}#|<か{\k25}#|<り`);
+  // Expected output recorded from the reader before source-Comment support existed.
+  assert.equal(convertASS(score).text,
+    '[00:11.20]<00:11.20>星<00:11.74>空 <00:12.12><00:12.70>風<00:13.25>よ<00:13.65>\n[00:17.50]<00:17.50>光<00:18.25>\n');
+});

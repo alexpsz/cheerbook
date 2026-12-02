@@ -108,6 +108,8 @@ const state = {
   offersCollapsed: false,
   // Whether this cheer has been edited against a video that the page follows (YouTube).
   watched: false,
+  // 重复这一段 on a phone: `{ start, end }` in playback time, played again and again, or null.
+  loop: null,
   // 逐词跟拍 in progress: `{ index, words, presses, grid, spans, expectedStart }` (playback times), or null.
   wordTap: null,
 };
@@ -126,6 +128,34 @@ function applyCues() {
   root.dataset.cues = state.cues.below ? 'below' : 'off';
 }
 applyCues();
+
+// Phones: watching has a layout of its own (one screen: the player, what is shouted now, the lyrics and
+// a bar of large buttons), and a phone opens the page for watching (lib/lyricsview.js entryMode).
+// A computer's window made as narrow keeps the computer's. The mode a visitor picks is kept for the tab.
+const PHONE_LAYOUT = '(max-width: 540px), (max-height: 500px) and (pointer: coarse)';
+const MODE_KEY = 'cheerbook.editor.mode.v1';
+const media = query => (typeof matchMedia === 'function' ? matchMedia(query) : null);
+const phoneLayout = media(PHONE_LAYOUT);
+function phoneDevice() {
+  const touch = media('(pointer: coarse) and (hover: none)');
+  const shortSide = typeof screen === 'object' && screen ? Math.min(screen.width, screen.height) : Infinity;
+  return !!(touch && touch.matches) && shortSide <= 500;
+}
+/** data-phone: "tall" (portrait) or "wide" (landscape) on a phone-sized screen, absent otherwise. Whether it changed. */
+function syncPhone() {
+  const value = phoneLayout && phoneLayout.matches ? (window.innerWidth > window.innerHeight ? 'wide' : 'tall') : null;
+  if ((root.dataset.phone || null) === value) return false;
+  if (value) root.dataset.phone = value;
+  else delete root.dataset.phone;
+  return true;
+}
+syncPhone();
+// Liveglow runs on the Mac only: its link is hidden on a phone itself, not on a narrow computer window.
+if (phoneDevice()) root.dataset.device = 'phone';
+const chosenMode = {
+  get() { try { return sessionStorage.getItem(MODE_KEY); } catch { return null; } },
+  set(mode) { try { sessionStorage.setItem(MODE_KEY, mode); } catch { /* kept for this page only */ } },
+};
 
 // ---------------------------------------------------------------------------------------------
 // Time: the source plays in playback time; a cheer file is in cheer time (playback + offset).
@@ -154,6 +184,10 @@ function status(text, flash = false, { brief = false } = {}) {
   // It sits in the toolbar's one line, cut short when long: the whole message on hover (and read out).
   node.title = text;
   node.classList.toggle('flash', flash);
+  // A phone has no room for the toolbar's message: one that needs attention (an error, or a step to
+  // take) shows above the bar a while. A report of something done begins "已…" here; it stays in the
+  // toolbar for screen readers, unless it warns.
+  if (flash && !brief && (!text.startsWith('已') || text.includes('注意'))) phoneToast(text);
   if (!brief) return;
   statusTimer = setTimeout(() => {
     if (node.textContent !== text) return;
@@ -162,6 +196,16 @@ function status(text, flash = false, { brief = false } = {}) {
     node.classList.add('fading');
     statusTimer = setTimeout(clearIt, 400);
   }, BRIEF_SHOWN);
+}
+
+let toastTimer = 0;
+function phoneToast(text) {
+  const toast = $('phone-toast');
+  if (!toast || !root.dataset.phone) return;
+  clearTimeout(toastTimer);
+  toast.textContent = text;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => { toast.hidden = true; }, BRIEF_SHOWN);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -174,6 +218,7 @@ function newChart(song = {}) {
 
 function useChart(next, { compensation, quiet } = {}) {
   cancelWordTap(null);
+  setLoop(null);
   const keep = state.ed ? state.ed.compensation : E.DEFAULT_COMPENSATION;
   state.ed = new E.CheerEditor(next, { compensation: compensation ?? keep });
   if (state.member && !next.members.some(member => member.id === state.member)) state.member = null;
@@ -416,6 +461,40 @@ function renderVideoOffer() {
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
   $('video-offer-file').hidden = !(offer && fileVideos().length) || state.fileOffer;
   renderFileOffer();
+  renderPendingVideo();
+}
+
+// A phone watching shows one video to load where the player goes (the stylesheet shows it only there): the
+// one the editor offers first, as the cards below do; still nothing is loaded until "加载视频".
+let pendingChoice = null;
+/** A file's video in a phone's one line: "YouTube · MV · 起点 0:02.0". */
+function shortFileVideo(entry) {
+  const link = VD.linkFromFile(entry), start = VD.fileStart(entry);
+  const site = platformName(link) + (link.platform === 'bilibili' && link.page > 1 ? ` P${link.page}` : '');
+  return [site, VIDEO_KINDS[entry.kind], start < 0 ? `从歌曲 ${formatTime(-start)} 开始` : `起点 ${formatTime(start)}`].filter(Boolean).join(' · ');
+}
+function renderPendingVideo() {
+  const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
+  const offer = !state.video && !state.offersCollapsed && state.videoOffer;
+  pendingChoice = null;
+  if (offer) pendingChoice = { what: `上次用的 ${platformName(offer.link)} 视频`, link: offer.link, load: loadVideoOffer, again: false, others: fileVideos().length };
+  else if (files.length) {
+    const key = chartKey();
+    const last = key ? VD.lastFileVideo(videoHistory()[key], files) : -1;
+    const entry = files[last >= 0 ? last : 0];
+    pendingChoice = { what: shortFileVideo(entry), link: VD.linkFromFile(entry), load: () => loadFileVideo(entry), again: last >= 0, others: files.length - 1 };
+  }
+  $('video-pending').hidden = !pendingChoice;
+  if (!pendingChoice) { delete root.dataset.offerList; return; }
+  const { what, link, again, others } = pendingChoice;
+  $('video-pending-what').textContent = what;
+  const load = again ? '加载上次视频' : '加载视频';
+  $('video-pending-load').textContent = load;
+  $('video-pending-load').setAttribute('aria-label', `${load}：${what}`);
+  $('video-pending-open').href = VD.videoWatchURL(link);
+  $('video-pending-open').setAttribute('aria-label', `原站打开：${what}`);
+  $('video-pending-more').hidden = !(others > 0);
+  $('video-pending-terms').hidden = link.platform !== 'youtube';
 }
 
 /** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
@@ -931,6 +1010,7 @@ function renderVideo() {
     if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
   $('rate').disabled = !!hand;
+  syncLineButtons();
   syncTiming();
   syncPlayLabel();
   requestAnimationFrame(sizeVideo);
@@ -1070,6 +1150,7 @@ function syncSource() {
   if (key === sourceKey) return;
   sourceKey = key;
   for (const id of ['play', 'seek']) $(id).disabled = !ready;
+  syncLineButtons();
   $('seek').max = String(duration());
   $('total-time').textContent = formatClock(duration());
   $('grid-set').hidden = !ready;
@@ -1092,6 +1173,7 @@ function setMode(watching) {
   dropHeld('已取消正在记录的这一下。');
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
+  if (!watching) setLoop(null);
   // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
   syncTiming();
   for (const mode of ['edit', 'watch']) {
@@ -1175,6 +1257,14 @@ function sizeVideo() {
     if (tapping && wasPlaying) transport.play().catch(() => status('跟拍记录已保留，点播放可继续无声计时。', true));
     status(tapping ? '窗口太窄，视频已收起。跟拍记录已保留，可用无声计时继续。'
       : '窗口太窄，已收起播放器。加宽窗口后可重新加载视频。', true);
+    return;
+  }
+  // A phone watching is one screen sized by the stylesheet (100dvh, flex and the player's width), not from here.
+  if (root.dataset.phone && watching) {
+    root.dataset.layout = 'page';
+    bar.style.width = '';
+    work.style.removeProperty('--left-w');
+    panel.style.removeProperty('--video-w');
     return;
   }
   const minHeight = px(frame, 'minHeight'), cap = px(frame, 'maxWidth');
@@ -1455,6 +1545,55 @@ function restoreAutoGrid() {
 }
 
 /** The source has its own label. Keep the manual clock's start/resume distinction. */
+// 上一句 / 下一句 / 重复这一段 (a phone watching): along the rows the list shows, a little early
+// (lib/lyricsview.js). Repeating needs a player the page moves: not with manual timing.
+function stepLine(direction) {
+  if (!transport.ready) return;
+  // Repeating, steps count from the row repeated, not from how far into it (or the next one's lead-in) it is.
+  const target = V.stepTarget(V.stepRows(rows).map(row => row.start), state.loop ? state.loop.start : position(), direction);
+  if (target === null) { const text = '已是最后一句。'; status(text, false, { brief: true }); phoneToast(text); return; }
+  // Repeating, the repeat moves with the step to the row stepped to.
+  const repeating = !!state.loop;
+  setLoop(null);
+  seek(target);
+  if (repeating) toggleLoop();
+}
+function rowEnd(row) {
+  if (row.kind === 'event') { const event = row.events[0] && row.events[0].event; return event ? playbackTime(event.end) : NaN; }
+  return row.end;
+}
+/** What is playing, so a loop ends when the video or audio is replaced. */
+const loopSource = () => [transport.kind, state.video && state.video.link ? VD.videoWatchURL(state.video.link) : '', state.audioURL || ''].join('|');
+function setLoop(span) {
+  state.loop = span || null;
+  const button = $('line-loop');
+  if (button) button.setAttribute('aria-pressed', String(!!state.loop));
+}
+function toggleLoop() {
+  if (state.loop) { setLoop(null); return; }
+  if (!transport.ready || manual()) return;
+  const list = V.stepRows(rows).map(row => ({ start: row.start, end: rowEnd(row) }));
+  const at = Math.max(0, V.stepIndex(list.map(row => row.start), position()));
+  const span = V.loopSpan(list, at, duration());
+  if (!span) return;
+  // A video that starts after the song does cannot go back before its own first frame.
+  const earliest = transport.kind === 'video' ? Math.max(0, -transport.videoOffset) : 0;
+  span.start = Math.max(span.start, earliest);
+  if (duration() > 0) span.end = Math.min(span.end, duration());
+  if (span.end - span.start < 0.5) { status('视频里没有这一段。', true); return; }
+  span.source = loopSource();
+  setLoop(span);
+  const pos = position();
+  if (pos < span.start || pos >= span.end) seek(span.start);
+}
+function syncLineButtons() {
+  const ready = transport.ready;
+  $('line-prev').disabled = !ready;
+  $('line-next').disabled = !ready;
+  $('line-loop').disabled = !ready || !!manual();
+  if (state.loop && $('line-loop').disabled) setLoop(null);
+}
+
 function syncPlayLabel() {
   const hand = manual();
   const label = !transport.paused ? '暂停' : hand ? (hand.phase === 'standby' ? '开始' : '继续') : '播放';
@@ -1471,8 +1610,11 @@ function togglePlay() {
   else transport.pause();
 }
 
+let pageSeek = { at: -Infinity, to: 0, from: 0 };
 function seek(to) {
   if (!transport.ready) return;
+  if (state.loop && (to < state.loop.start - 0.05 || to > state.loop.end)) setLoop(null);
+  pageSeek = { at: performance.now(), to, from: position() };
   follow.manualAt = -Infinity;
   transport.seek(Math.min(Math.max(0, to), duration()));
   frame(true);
@@ -1488,7 +1630,15 @@ function loop() {
 }
 function startLoop() { if (!rafId && !transport.paused) rafId = requestAnimationFrame(loop); }
 
+// A video lands a seek a moment later: one turn back per half second, never from inside the seek's own frame.
+let loopTurnedAt = -Infinity;
 function frame(force = false, { reposition = true } = {}) {
+  if (state.loop && (manual() || root.dataset.mode !== 'watch' || state.loop.source !== loopSource())) setLoop(null);
+  if (state.loop && !transport.paused && position() >= state.loop.end && performance.now() - loopTurnedAt > 500) {
+    loopTurnedAt = performance.now();
+    seek(state.loop.start);
+    return;
+  }
   const pos = position();
   $('clock').textContent = formatTime(pos);
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
@@ -1514,6 +1664,8 @@ transport.on('play', () => {
 });
 transport.on('pause', () => { syncPlayLabel(); renderVideo(); click.reset(); frame(true); });
 transport.on('ended', () => {
+  // The last row repeated to the song's end: back to its start.
+  if (state.loop && !manual()) { seek(state.loop.start); transport.play().catch(() => setLoop(null)); return; }
   // Hand sync that has run out waits for "开始" again, with nothing carried over.
   const hand = manual();
   if (hand) { hand.phase = 'standby'; hand.nudge = 0; }
@@ -1550,7 +1702,17 @@ transport.on('ratechange', () => {
   showRate(String(state.video.player.rate));
   click.reset();
 });
-transport.on('seeked', () => { click.reset(); frame(true); });
+transport.on('seeked', () => {
+  // Moved outside the stretch being repeated (in the video's own controls, say): the repeat ends. A
+  // report of the page's own seek still landing (where it goes, or for a moment where it was) is not that.
+  if (state.loop) {
+    const at = position();
+    const own = performance.now() - pageSeek.at < 1500 && (Math.abs(at - pageSeek.to) < 1 || Math.abs(at - pageSeek.from) < 1);
+    if (!own && (at < state.loop.start - 0.5 || at > state.loop.end + 0.5)) setLoop(null);
+  }
+  click.reset();
+  frame(true);
+});
 
 /** A dot that lights on each beat (brighter on bar lines), to check the grid by ear and eye. */
 function renderBeatDot(pos) {
@@ -1827,9 +1989,17 @@ function buildRows() {
   return lineRows;
 }
 
+/** A phone opening an empty draft: two ways in, "去社区找一份" and "开始制作", instead of the whole editor. */
+function showPhoneEmpty(on) {
+  $('phone-empty').hidden = !on;
+  if (on) root.dataset.empty = 'phone';
+  else delete root.dataset.empty;
+}
+
 let rows = [];
 function renderTimeline() {
   if (!state.ed) return;
+  if (root.dataset.empty && (chart().events.length || lyricLines().length)) showPhoneEmpty(false);
   const list = $('timeline');
   // A rebuild after an edit keeps the list where it was; only the song moves it.
   const box = lyricsBox();
@@ -2901,13 +3071,20 @@ let handoffRequest = 0;
 
 async function receiveDraftPayload(payload) {
   const request = ++handoffRequest;
-  if (typeof DecompressionStream !== 'function') { status('当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。', true); return; }
+  if (typeof DecompressionStream !== 'function') { status('当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。', true); return false; }
   const result = await HO.decode(payload);
-  if (request !== handoffRequest) return;
-  if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return; }
-  if (!confirmReplace('载入来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return; }
+  if (request !== handoffRequest) return false;
+  if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return false; }
+  if (!confirmReplace('载入来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return false; }
   openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
     { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
+  handedOver();
+  return true;
+}
+/** A draft brought over from Liveglow is brought to be made: a phone already watching turns to making. */
+function handedOver() {
+  showPhoneEmpty(false);
+  if (phoneDevice() && root.dataset.mode !== 'edit') setMode(false);
 }
 
 /** Text pasted as a cheer file: the same checks as "导入应援…". Returns a message, or '' once it is open. */
@@ -2920,6 +3097,7 @@ function receivePastedText(text) {
   if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
   if (!confirmReplace('载入粘贴的草稿')) return '没有载入，当前草稿没有改动。';
   openParsed(result, '粘贴的草稿');
+  handedOver();
   return '';
 }
 
@@ -2937,10 +3115,12 @@ function loadPasted(text) {
   $('paste-dialog').close();
 }
 
+/** Whether a draft was brought over (`#draft=` opened) or is being (`#paste`: its dialog is open). */
 async function receiveHash(found) {
-  if (!found) return;
+  if (!found) return false;
   if (found.kind === 'draft') return receiveDraftPayload(found.payload);
   openPasteDialog();
+  return true;
 }
 
 function fileName(song, suffix = '') {
@@ -3548,6 +3728,20 @@ function wire() {
   $('video-offer-load').addEventListener('click', loadVideoOffer);
   $('video-offer-skip').addEventListener('click', () => collapseVideoOffers(true));
   $('video-show-options').addEventListener('click', () => collapseVideoOffers(false));
+  $('video-pending-load').addEventListener('click', () => { if (pendingChoice) pendingChoice.load(); });
+  $('video-pending-skip').addEventListener('click', () => collapseVideoOffers(true));
+  $('video-pending-more').addEventListener('click', () => {
+    root.dataset.offerList = 'on';
+    if (state.videoOffer) state.fileOffer = true;
+    renderVideoOffer();
+    ($('file-videos-list').querySelector('button') || $('video-offer-load')).focus();
+  });
+  $('line-prev').addEventListener('click', () => stepLine(-1));
+  $('line-next').addEventListener('click', () => stepLine(1));
+  $('line-loop').addEventListener('click', toggleLoop);
+  $('phone-edit').addEventListener('click', () => { chosenMode.set('edit'); setMode(false); });
+  $('phone-timing').addEventListener('click', () => $('timing-toggle').click());
+  $('phone-empty-make').addEventListener('click', () => { chosenMode.set('edit'); showPhoneEmpty(false); $('welcome').querySelector('button')?.focus(); });
   // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
   $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
   $('file-videos-skip').addEventListener('click', () => collapseVideoOffers(true));
@@ -3711,7 +3905,16 @@ function wire() {
   box.addEventListener('wheel', noteManualScroll, { passive: true });
   // The word tapping prompt sits in this box: touches and keys on its buttons are not scrolling.
   const onPrompt = event => !!(event.target.closest && event.target.closest('#word-tap-prompt'));
-  box.addEventListener('touchstart', event => { if (!onPrompt(event)) noteManualScroll(); }, { passive: true });
+  // A touch holds the list only once it moves (8 px): a tap on a line is not scrolling.
+  let touchY = null;
+  const touchAt = event => (event.touches && event.touches[0] ? event.touches[0].clientY : null);
+  box.addEventListener('touchstart', event => { touchY = onPrompt(event) ? null : touchAt(event); }, { passive: true });
+  box.addEventListener('touchmove', event => {
+    const y = touchAt(event);
+    if (touchY === null || y === null || Math.abs(y - touchY) <= 8) return;
+    touchY = null;
+    noteManualScroll();
+  }, { passive: true });
   box.addEventListener('pointerdown', event => { if (event.target === box) noteManualScroll(); });
   box.addEventListener('keydown', event => { if (!onPrompt(event) && ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) noteManualScroll(); });
   // The room above and below the lines (CSS) follows the list's height, set at once and on resize.
@@ -3733,7 +3936,15 @@ function wire() {
   // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
   // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
   for (const node of [root, $('workarea'), $('left-column'), $('timing-bar'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
-  window.addEventListener('resize', () => sizeVideo());
+  const phoneChanged = () => {
+    if (!syncPhone()) return;
+    if (!root.dataset.phone) setLoop(null);
+    syncTiming();
+    renderTimeline();
+    requestAnimationFrame(() => { sizeVideo(); frame(true); });
+  };
+  window.addEventListener('resize', () => { phoneChanged(); sizeVideo(); });
+  if (phoneLayout && phoneLayout.addEventListener) phoneLayout.addEventListener('change', phoneChanged);
   wireLayout();
   $('tap-tempo').addEventListener('click', tapTempo);
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });
@@ -3893,7 +4104,10 @@ function syncModal() {
     const box = menu.getBoundingClientRect();
     if (overlaps(box, frame) || (menu.id === 'video-more' && overlaps(box, $('play').getBoundingClientRect()))) menu.hidePopover();
   }
+  const closed = root.dataset.modal === 'open' && !dialog;
   root.dataset.modal = dialog ? 'open' : 'none';
+  // On a phone the player's room comes back with the dialog gone: the list returns to the current line.
+  if (closed && root.dataset.phone && state.ed) requestAnimationFrame(() => { follow.manualAt = -Infinity; syncFocus(position(), { force: true }); });
   if (dialog && transport.kind === 'video' && !transport.paused) transport.pause();
   if (dialog) cancelWordTap();
 }
@@ -4088,7 +4302,10 @@ function syncTiming() {
   const video = state.video;
   const hasFrame = root.dataset.video === 'frame';
   const watching = root.dataset.mode === 'watch';
-  const open = !hasFrame || (video?.mode === 'bilibili' && !video.synced ? video.timingOpen !== false
+  // A phone watching keeps it in "⋯", except while the video loads or a YouTube video has no start yet.
+  const settling = watching && !!root.dataset.phone && hasFrame && !!video && video.timingOpen !== false
+    && (video.loading === true || (video.mode === 'youtube' && video.marked !== true));
+  const open = !hasFrame || settling || (video?.mode === 'bilibili' && !video.synced ? video.timingOpen !== false
     : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('video-timing').hidden = !open;
@@ -4104,6 +4321,9 @@ function syncTiming() {
   $('timing-caption').textContent = open && !watching ? '收起' : value ? '对时 ' + value : '对时';
   toggle.title = open ? '收起对时' : '展开对时';
   toggle.setAttribute('aria-label', '对时' + (value ? '，起点 ' + value : '') + (open ? '，已展开' : '，已收起'));
+  $('phone-menu-timing').hidden = !hasFrame;
+  $('phone-timing').textContent = open ? '收起对时' : value ? '对时 ' + value : '对时';
+  $('phone-timing').setAttribute('aria-expanded', String(open));
 }
 
 function wireTiming() {
@@ -4112,6 +4332,8 @@ function wireTiming() {
     const open = $('video-timing').hidden;
     if (state.video?.mode === 'bilibili' && !state.video.synced) state.video.timingOpen = open;
     else if (root.dataset.mode === 'watch') {
+      // A phone opens it by itself while a YouTube start is unset; folded by hand, it stays folded.
+      if (state.video && root.dataset.phone) state.video.timingOpen = open;
       timingWatchOpen = open;
       storage.set(TIMING_WATCH_KEY, open);
     } else timingEditOpen = open;
@@ -4133,6 +4355,7 @@ function wireModeSwitch() {
   for (const mode of ['edit', 'watch']) {
     const button = $('mode-' + mode);
     button.addEventListener('click', () => {
+      chosenMode.set(mode);
       if (root.dataset.mode !== mode) setMode(mode === 'watch');
     });
     button.addEventListener('keydown', event => {
@@ -4311,12 +4534,13 @@ async function start() {
   if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`, false, { brief: !draft.audioName });
   else status('选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。');
   // A draft from Liveglow (taken out of the address when the page started).
-  if (incomingHash) await receiveHash(incomingHash);
+  const handed = incomingHash ? await receiveHash(incomingHash) : false;
   // A link from the library opens that file once; the address is then cleaned so a reload does
   // not open it again over the visitor's edits.
   const wanted = new URLSearchParams(location.search).get('cheer');
   if (wanted !== null) history.replaceState(null, '', location.pathname);
   let chosenVideo = null;
+  let communityOpened = false;
   // One address opens one thing: a draft from Liveglow wins over a library link beside it.
   if (!incomingHash && wanted && /^\/cheers\/[^?#\\]+\.cheer\.json$/.test(wanted) && !wanted.split('/').includes('..')) {
     try {
@@ -4335,6 +4559,7 @@ async function start() {
           state.notice = 'community';
           setMode(true);
         }
+        communityOpened = !!opened;
         // The card clicked on the home page was for this file: load what it named, as "加载视频" would, if
         // still within moments of the click (a confirmation left open past that asks again).
         // Only on the navigation from the home page's link: not typed, bookmarked or linked from elsewhere.
@@ -4346,6 +4571,12 @@ async function start() {
       } else status('没能读取社区库里的这份应援。', true);
     } catch { status('没能读取社区库里的这份应援。', true); }
   }
+  const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
+    hasContent: chart().events.length > 0 || lyricLines().length > 0 });
+  if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';
+  if (entry === 'watch' && root.dataset.mode !== 'watch') setMode(true);
+  else if (entry === 'edit' && root.dataset.mode !== 'edit') setMode(false);
+  else if (entry === 'empty') showPhoneEmpty(true);
   check.flush();
   syncSource();
   renderAll();

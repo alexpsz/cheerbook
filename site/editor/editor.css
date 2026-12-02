@@ -776,3 +776,145 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .bili-egg #bili-egg-hint:empty { display: none; }
 .bili-egg-body { flex-basis: 100%; }
 .bili-egg-links { display: flex; gap: 1rem; margin: 0; padding: .25rem .75rem .5rem; font-size: var(--size-small); }
+
+/* ---------------------------------------------------------------------------------------------
+   Phones (app.js syncPhone sets data-phone: "tall" in portrait, "wide" in landscape, on a screen up to
+   540px wide or a touch screen up to 500px tall). Watching is one screen of its own: a line of tools,
+   the player edge to edge, what is shouted now, the lyrics (the only part that scrolls) and a bar of
+   large buttons. Nothing is ever drawn over the player, which stays at least 200 by 200. Computers keep
+   their layout: everything below is either inside [data-phone] or hidden without it. */
+#editor :is(.phone-back, .phone-edit, .phone-nav, .notice-short, .line-step, .video-pending, .phone-toast, .phone-menu-timing) { display: none; }
+#editor :is(button:not(.stick), a, input[type="range"], .row) { touch-action: manipulation; }
+body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
+#editor[data-phone] .phone-back {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 2.75rem; min-height: 2.75rem; margin-left: -0.5rem;
+  font-size: 1.875rem; line-height: 1; color: var(--text); text-decoration: none; border-radius: var(--radius-sm);
+}
+#editor[data-phone] .phone-nav { display: grid; }
+/* The page reaches under the notch (viewport-fit=cover): making on a phone in landscape keeps clear of it. */
+body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+#editor[data-device="phone"] #open-draft { display: none; }
+/* iOS enlarges the page on a field smaller than 16px. */
+#editor[data-phone] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { font-size: max(1rem, 16px); }
+#editor[data-phone] .phone-toast:not([hidden]) {
+  display: block; position: fixed; z-index: 30; left: 0.75rem; right: 0.75rem; bottom: calc(var(--ph-bar, 6.25rem) + env(safe-area-inset-bottom) + 0.5rem);
+  margin: 0; padding: 0.5rem 0.875rem; border-radius: var(--radius); background: var(--text); color: var(--bg); font-size: var(--size-small); line-height: 1.45;
+  box-shadow: var(--shadow-sheet); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+}
+
+/* An empty draft on a phone: two ways in, nothing else yet. */
+#editor[data-empty="phone"] > :not(.ed-toolbar):not(#phone-empty):not(dialog):not(.phone-toast) { display: none; }
+#editor[data-empty="phone"] :is(.ed-actions [data-edit-only], #mode-switch, .song-missing) { display: none; }
+#editor[data-empty="phone"] .ed-topline { flex-wrap: nowrap; align-items: center; }
+#editor[data-empty="phone"] .ed-actions { flex-basis: auto; margin-left: auto; }
+.phone-empty:not([hidden]) { display: grid; gap: 0.75rem; padding: 1.5rem 1.25rem; text-align: center; }
+.phone-empty h2 { margin: 0; font-size: var(--size-lyric); }
+#editor .phone-empty :is(a.button, button) { min-height: 2.75rem; display: flex; align-items: center; justify-content: center; font-size: var(--size-body); }
+#editor .phone-empty a.button { box-shadow: none; }
+
+/* Watching: the screen, without the page around it. */
+html:has(#editor[data-phone][data-mode="watch"]), body:has(#editor[data-phone][data-mode="watch"]) { overflow: hidden; overscroll-behavior: none; }
+#editor[data-phone][data-mode="watch"] {
+  --ph-band: 3.25rem; --ph-bar: 6.25rem;
+  position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 0; height: 100vh; height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--bg); overflow: hidden;
+}
+#editor[data-phone][data-mode="watch"] > * { flex: none; margin: 0; }
+#editor[data-phone][data-mode="watch"] :is(.ed-work, .ed-left, .ed-dock) { display: contents; }
+#editor[data-phone][data-mode="watch"] :is(.ed-welcome, .ed-tabs, .ed-splitter, .ed-vsplitter, .stick-row, #mode-switch, #timing-toggle, #source, #source-silent, .beat-dot, #beat-button, #sticks-toggle) { display: none; }
+#editor[data-phone][data-mode="watch"] .phone-menu-timing { display: grid; }
+/* The line of tools: back, the song, 制作, ⋯. */
+#editor[data-phone][data-mode="watch"] .ed-toolbar { order: 0; padding: 0.125rem 0.375rem 0.125rem 0.75rem; }
+#editor[data-phone][data-mode="watch"] .ed-topline { flex-wrap: nowrap; align-items: center; gap: 0.25rem; min-height: 3rem; }
+#editor[data-phone][data-mode="watch"] .song-summary { flex: 1 1 auto; min-width: 0; max-width: none; padding-inline: 0.25rem; text-align: left; }
+#editor[data-phone][data-mode="watch"] .ed-actions { flex: none; flex-basis: auto; flex-wrap: nowrap; margin-left: auto; gap: 0.125rem; }
+#editor[data-phone][data-mode="watch"] .phone-edit { display: inline-flex; align-items: center; }
+#editor[data-phone] .ed-actions :is(button, .phone-edit) { min-height: 2.75rem; min-width: 2.75rem; padding-inline: 0.625rem; }
+#editor[data-phone] #more-button span { display: none; }
+#editor[data-phone] #more-button::after { content: "⋯"; font-weight: 700; }
+/* Cards before anything plays: one line without sound; the video to load, where the player goes. */
+#editor[data-phone][data-mode="watch"] :is(.ed-notice, #video-offer-shortcut) { order: 1; margin: 0.375rem 0.75rem 0; }
+#editor[data-phone][data-mode="watch"] #notice { flex-wrap: nowrap; align-items: center; gap: 0.25rem; padding: 0.125rem 0.25rem 0.125rem 0.875rem; }
+#editor[data-phone][data-mode="watch"] #notice p { flex: 1 1 auto; min-width: 0; color: var(--muted); }
+#editor[data-phone][data-mode="watch"] .notice-full, #editor[data-phone][data-mode="watch"] #notice-external { display: none; }
+#editor[data-phone][data-mode="watch"] .notice-short { display: inline; }
+#editor[data-phone][data-mode="watch"] #notice button { min-height: 2.75rem; padding-inline: 0.5rem; white-space: nowrap; }
+#editor[data-phone][data-mode="watch"] #notice-close { min-width: 2.75rem; }
+#editor[data-phone][data-mode="watch"]:not([data-offer-list]) .video-pending:not([hidden]) { display: grid; gap: 0.5rem; padding: 0.875rem 1rem; }
+#editor[data-phone][data-mode="watch"]:not([data-offer-list]):has(.video-pending:not([hidden])) :is(#video-offer, #file-videos) { display: none; }
+#editor[data-phone][data-mode="watch"]:has(:is(.video-pending, #video-offer, #file-videos):not([hidden])) #notice { display: none; }
+.video-pending p { margin: 0; }
+.video-pending-what { font-size: var(--size-body); font-weight: 600; }
+.video-pending-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+#editor .video-pending-actions :is(button, a) { min-height: 2.75rem; display: inline-flex; align-items: center; }
+#editor .video-pending-actions #video-pending-skip { margin-left: auto; }
+.video-pending-terms { font-size: var(--size-caption); color: var(--muted); line-height: 1.5; }
+/* The player, edge to edge, and the timing bar under it when it has to be open. */
+#editor[data-phone][data-mode="watch"] .ed-video { order: 2; position: static; padding: 0; gap: 0; background: none; z-index: auto; }
+#editor[data-phone][data-mode="watch"] .ed-video .video-frame { width: 100%; max-width: none; align-self: stretch; }
+#editor[data-phone][data-mode="watch"] .timing-bar { padding: 0.375rem 0.75rem 0; }
+#editor[data-phone][data-mode="watch"] .timing-row button { min-height: 2.75rem; }
+/* What is shouted now. */
+#editor[data-phone][data-mode="watch"] .band { order: 3; margin: 0.5rem 0.75rem 0; height: var(--ph-band); font-size: 1.25rem; padding: 0.25rem 0.75rem; }
+#editor[data-phone][data-mode="watch"] .band[data-readings="on"] { height: 4.75rem; }
+#editor[data-phone][data-mode="watch"][data-band="off"] .band { display: none; }
+/* The lyrics: the one part that scrolls. */
+#editor[data-phone][data-mode="watch"] .ed-lyrics.card { order: 4; flex: 1 1 0; min-height: 0; height: auto; margin-top: 0.25rem; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#editor[data-phone][data-mode="watch"] .timeline { max-width: none; }
+#editor[data-phone][data-mode="watch"] .row { padding: 0.5rem 0.75rem; margin: 0 0.25rem; }
+#editor[data-phone][data-mode="watch"] .row .text { font-size: 1.25rem; line-height: 1.35; }
+#editor[data-phone][data-mode="watch"][data-cues="below"] .row .cues { font-size: var(--size-body); gap: 0 0.75rem; }
+#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: 3.4em 0.25rem minmax(0, 1fr); gap: 0 0.5rem; }
+#editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag { font-size: var(--size-body); padding: 0.25rem 0.75rem; flex-wrap: wrap; row-gap: 0; }
+#editor[data-phone][data-mode="watch"] .tag .kind { white-space: nowrap; }
+#editor[data-phone][data-mode="watch"] .tag .when { display: none; }
+#editor[data-phone][data-mode="watch"] .timeline-empty { padding: 0.75rem; font-size: var(--size-small); }
+/* The bar: the time, then 上一句, play, 下一句, 重复这一段 and the speed, every key at least 44 by 44. */
+#editor[data-phone][data-mode="watch"] .transport {
+  order: 5; display: grid; grid-template-columns: repeat(5, minmax(2.75rem, 1fr)); grid-template-areas: "time time time time time" "prev play next loop rate";
+  align-items: center; justify-items: center; gap: 0 0.25rem; margin-top: 0.25rem; padding: 0.25rem 0.75rem calc(0.375rem + env(safe-area-inset-bottom));
+  background: var(--surface); border-top: 1px solid var(--line);
+}
+#editor[data-phone][data-mode="watch"] .play-progress { grid-area: time; display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.25rem; }
+#editor[data-phone][data-mode="watch"] .play-progress input[type="range"] { min-height: 2.25rem; }
+#editor[data-phone][data-mode="watch"] .line-step { display: inline-flex; align-items: center; justify-content: center; }
+#editor[data-phone][data-mode="watch"] #line-prev { grid-area: prev; }
+#editor[data-phone][data-mode="watch"] #play { grid-area: play; }
+#editor[data-phone][data-mode="watch"] #line-next { grid-area: next; }
+#editor[data-phone][data-mode="watch"] #line-loop { grid-area: loop; }
+#editor[data-phone][data-mode="watch"] .transport .ed-field.rate { grid-area: rate; }
+#editor[data-phone][data-mode="watch"] .transport .ed-field.rate > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+#editor[data-phone][data-mode="watch"] .transport :is(.line-step, #rate) { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.5rem; font-size: 1.125rem; background: transparent; border-color: transparent; }
+#editor[data-phone][data-mode="watch"] .transport #rate { font-size: var(--size-body); padding: 0 1.35em 0 0.65em; }
+#editor[data-phone][data-mode="watch"] .transport .play { min-width: 3.25rem; min-height: 3.25rem; padding: 0; border-radius: 50%; font-size: 1.25rem; }
+#editor[data-phone][data-mode="watch"] .transport #line-loop[aria-pressed="true"] { background: var(--selected-bg); color: var(--accent); }
+/* Landscape with a player: the player, what is shouted now and the bar on the left; tools and lyrics on the right. */
+#editor[data-phone="wide"][data-mode="watch"] { --ph-band: 3rem; --ph-bar: 3.5rem; }
+#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) {
+  --ph-video-w: clamp(356px, calc((100dvh - env(safe-area-inset-top) - var(--ph-band) - var(--ph-bar) - env(safe-area-inset-bottom) - 1rem) * 16 / 9), 58vw);
+  display: grid; grid-template-columns: var(--ph-video-w) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "video top" "video list" "band list" "bar list"; column-gap: 0.5rem; overflow-y: auto;
+}
+#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .ed-toolbar { grid-area: top; }
+#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) :is(.ed-video, .video-pending) { grid-area: video; align-self: start; }
+#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .video-pending { margin: 0.5rem 0 0 0.75rem; }
+#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .band { grid-area: band; margin: 0.375rem 0 0; }
+#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .ed-lyrics.card { grid-area: list; }
+#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .transport { grid-area: bar; }
+#editor[data-phone="wide"][data-mode="watch"] .transport {
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; grid-template-areas: "prev play next time loop rate"; gap: 0 0.125rem; padding-inline: 0.25rem; border-top: 0;
+}
+#editor[data-phone="wide"][data-mode="watch"] .transport .play { min-width: 2.75rem; min-height: 2.75rem; }
+#editor[data-phone="wide"][data-mode="watch"] .play-progress { gap: 0.25rem; }
+#editor[data-phone="wide"][data-mode="watch"] .play-progress .clock { font-size: var(--size-caption); }
+#editor[data-phone="wide"][data-mode="watch"] .row .text { font-size: 1.125rem; }
+/* Landscape without a player: one column in the middle. */
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) > * { width: 100%; max-width: 40rem; align-self: center; }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) :is(.ed-notice, #video-offer-shortcut, .band) { width: calc(100% - 1.5rem); max-width: 38.5rem; }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) .transport { max-width: none; }
+#editor[data-phone="wide"] .phone-toast:not([hidden]) { left: auto; width: min(24rem, calc(100% - 1.5rem)); }
+/* Beside a player the message keeps to the lyrics' side, never over the player. */
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .phone-toast:not([hidden]) {
+  left: calc(env(safe-area-inset-left) + var(--ph-video-w) + 1rem); right: calc(env(safe-area-inset-right) + 0.75rem); width: auto; bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+}
+@media (prefers-reduced-motion: reduce) { #editor[data-phone] .phone-toast { transition: none; } }

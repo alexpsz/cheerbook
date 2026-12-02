@@ -33,13 +33,15 @@ const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /** Seconds as m:ss, the way players show a song's length. */
 const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 
-function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false }) {
+// `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
+// the editor, whose phone watching layout fills the screen.
+function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false }) {
   const nav = [['/', '浏览应援', 'home'], ['/editor/', '制作应援', 'editor'], ['/mix/', 'MIX', 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', '投稿', ''], [REPO, 'GitHub', '']];
   return `<!doctype html>
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1${viewportFit ? ', viewport-fit=cover' : ''}">
 <meta name="color-scheme" content="light dark">
 <title>${escapeHTML(title)}</title>
 <meta name="description" content="${escapeHTML(description)}">
@@ -272,7 +274,7 @@ function privacyPage() {
 
 function editorPage(markup) {
   return layout({
-    title: '制作应援 · CheerBook 应援本', current: 'editor', body: markup, wide: true,
+    title: '制作应援 · CheerBook 应援本', current: 'editor', body: markup, wide: true, viewportFit: true,
     description: '在浏览器里边听本地歌曲边打应援：歌词卷轴、应援棒打点、通用 MIX、节拍分析与智能推荐，即时检查格式；音频不会上传。',
     scripts: [{ src: '/editor/app.js', module: true }], styles: ['/editor/editor.css'],
   });

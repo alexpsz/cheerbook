@@ -208,7 +208,10 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 /* 一条提示整行可点，像 IDE 报错列表：位置一行、说明一行、写了什么与撞上哪句一行。 */
 .issues li:has(> .issue-row) { padding: 0; }
 .editor .issues .issue-row { display: grid; gap: 0.125rem; width: 100%; margin: 0; padding: 0.4375rem 1.75rem 0.4375rem 1.625rem; border: 0; border-radius: var(--cb-radius-square); background: transparent; color: var(--cb-text); text-align: start; font-weight: inherit; min-height: 0; position: relative; }
-.editor .issues .issue-row:hover:not(:disabled) { background: var(--cb-hover); }
+/* 手机版按钮的通用字重与字号优先级更高，这里用 #editor 写回；悬停底色沿用通用按钮规则，不再叠一层。 */
+#editor .issues .issue-row { font-weight: 400; font-size: var(--cb-type-body); }
+.editor .issues .issue-row:focus-visible { outline-offset: calc(-1 * var(--cb-focus-width)); }
+.issue-where, .issue-what, .issue-detail { display: block; }
 .issue-where { font-size: var(--cb-type-label); font-weight: 600; font-variant-numeric: tabular-nums; }
 .issue-detail { font-size: var(--cb-type-label); color: var(--cb-muted); overflow-wrap: anywhere; }
 .issue-go { position: absolute; right: 0.625rem; top: 50%; translate: 0 -50%; color: var(--cb-muted); }

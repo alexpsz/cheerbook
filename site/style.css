@@ -210,3 +210,73 @@ details.more .actions { margin: 4px 0 0; flex-wrap: wrap; gap: 4px 12px; }
   .poster { font-size: 2rem; }
 }
 .tile-body .fact { white-space: nowrap; }
+
+/* Pages other than the home page and the editor. Rules that touch shared elements are scoped to the page's
+   <body> class (layout()'s `page`); the rest use class names only these pages print. Either way nothing here
+   can move the home page or the editor. The same sizes, radii and greys as the home page; one quiet
+   button style beside the coral one, after MyPick's official-button. */
+a.button.quiet { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); box-shadow: none; padding: 7px 15px; }
+a.button.quiet:hover { background: color-mix(in srgb, var(--surface) 88%, var(--bg)); border-color: color-mix(in srgb, var(--text) 28%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.p-mix, .p-404) a.button { transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease), transform 0.1s var(--ease); }
+  :is(.p-mix, .p-404) a.button:active { transform: scale(0.97); }
+}
+
+/* MIX: a jump bar, then each kind under its own heading with its own way to contribute beside it. */
+.p-mix .hero p { margin-bottom: 0; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.jump a { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+.jump a span { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.jump a:hover { border-color: var(--line-strong); }
+.p-mix section { scroll-margin-top: 16px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+.section-head > div { flex: 1 1 420px; min-width: 0; }
+.section-head h2 { margin-bottom: 4px; }
+.section-head .meta { margin: 0; max-width: 42em; }
+.section-head .button { flex: none; }
+.mix-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); align-items: start; }
+.mix-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px 18px 14px; box-shadow: var(--shadow-panel); min-width: 0; }
+.p-mix .mix-head { align-items: center; gap: 6px 8px; margin-bottom: 8px; }
+.p-mix .mix-head :is(h3, h4) { margin: 0; font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
+.p-mix .badge { font-size: 0.72rem; padding: 1px 8px; }
+.mix-head .bars { margin-left: auto; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.p-mix .chant { font-size: 1.02rem; line-height: 1.7; margin: 0 0 2px; }
+.p-mix .romaji { font-size: 0.88rem; line-height: 1.55; margin: 0 0 12px; }
+.p-mix dl.facts { grid-template-columns: 4.5em minmax(0, 1fr); gap: 4px 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.85rem; line-height: 1.6; }
+.p-mix .mix-card > .meta { margin: 8px 0 0; font-size: 0.85rem; line-height: 1.6; overflow-wrap: anywhere; }
+.p-mix .mix-card .actions { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; gap: 4px 14px; font-size: 0.88rem; }
+.p-mix .artist { margin-top: 0; }
+.p-mix .artist + .artist { margin-top: 24px; }
+.p-mix .artist > h3 { margin: 0 0 10px; font-size: 0.95rem; }
+.p-mix .filter label { font-weight: 600; }
+.p-mix .empty { padding: 24px 20px; }
+.p-mix .empty p { margin: 0; }
+
+/* Privacy: each part a panel, the lists given room. */
+.p-doc main .wrap > * { max-width: 800px; }
+.p-doc section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px 24px; box-shadow: var(--shadow-panel); margin-top: 16px; }
+.p-doc .hero + section { margin-top: 28px; }
+.p-doc section h2 { font-size: 1.15rem; margin: 0 0 10px; }
+.p-doc section p { margin: 0 0 10px; }
+.p-doc section > :last-child { margin-bottom: 0; }
+.p-doc section ul { margin: 0 0 10px; padding-left: 1.25em; }
+.p-doc section li { margin: 0 0 8px; }
+.p-doc section li::marker { color: var(--muted); }
+
+/* 404: the way back is the one coral button. */
+.p-404 main { padding: 12vh 0 18vh; }
+.p-404 .cta { margin-top: 20px; }
+
+@media (prefers-contrast: more) {
+  :is(.jump a, .mix-card, .p-doc section) { border-color: var(--line-strong); }
+}
+@media (forced-colors: active) {
+  :is(.jump a, .mix-card, .p-doc section) { border: 1px solid CanvasText; }
+}
+@media (max-width: 560px) {
+  .section-head { align-items: flex-start; }
+  .section-head > div { flex-basis: 100%; }
+  .mix-card { padding: 14px 16px 12px; }
+  .p-doc section { padding: 16px 18px; border-radius: var(--radius); }
+  .p-404 main { padding: 8vh 0 12vh; }
+}

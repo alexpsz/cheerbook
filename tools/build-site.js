@@ -34,8 +34,9 @@ const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 
 // `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
-// the editor, whose phone watching layout fills the screen.
-function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false }) {
+// the editor, whose phone watching layout fills the screen. `page`: a class on <body> for styles that belong to one
+// page only (site/style.css), so restyling it cannot move the home page or the editor.
+function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '' }) {
   const nav = [['/', '浏览应援', 'home'], ['/editor/', '制作应援', 'editor'], ['/mix/', 'MIX', 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', '投稿', ''], [REPO, 'GitHub', '']];
   return `<!doctype html>
 <html lang="zh-Hans">
@@ -50,7 +51,7 @@ function layout({ title, description, current, body, scripts = [{ src: '/app.js'
 ${styles.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).join('\n')}
 ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML(script.src)}"></script>` : `<script src="${escapeHTML(script.src)}" defer></script>`).join('\n')}
 </head>
-<body>
+<body${page ? ` class="${escapeHTML(page)}"` : ''}>
 <a class="skip" href="#main">跳到正文</a>
 <header class="site"><div class="wrap">
 <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">CheerBook 应援本</a>
@@ -178,7 +179,7 @@ ${browse}
 
 function artistMixSection(mixRecords) {
   if (!mixRecords.length) {
-    return `<div class="card empty"><p>还没有艺人专属 MIX。某个组合自己的口号、某首歌固定的 call，可以作为专属 MIX 投稿：制作这位艺人的歌时，编辑器会把它放在 MIX 库最前面，推荐也会用到。</p><p><a class="button" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a></p></div>`;
+    return `<div class="card empty"><p>还没有艺人专属 MIX。某个组合自己的口号、某首歌固定的 call，都可以投稿。</p></div>`;
   }
   // Grouped by folder, which already folds case and spacing, as on the home page.
   const artists = new Map();
@@ -189,11 +190,11 @@ function artistMixSection(mixRecords) {
     artists.set(folder, artist);
   }
   return `<div class="filter" hidden><label for="filter">搜索</label><input id="filter" type="search" placeholder="艺人、歌名、名称或作者" autocomplete="off" data-unit="条 MIX"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${userText(artist.name)}</h3><ul class="songs">
+${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${userText(artist.name)}</h3><ul class="songs mix-grid">
 ${artist.items.map(record => {
     const search = plainUserText([record.artist, record.name, record.text, ...(record.songs || []), ...record.authors].join(' '));
     const file = record.path.split('/').map(encodeURIComponent).join('/');
-    return `<li class="song card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${userText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
+    return `<li class="song mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${userText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
 <p class="chant">${userText(record.text)}</p>
 <p class="meta">${record.songs ? `只用于：${record.songs.map(userText).join('、')}` : '用于这位艺人的所有歌'} · ${userText(record.authors.join('、'))} · ${escapeHTML(PERMISSIONS[record.permission] || record.permission)} · ${escapeHTML(licenseLabel(record))}</p>
 ${referenceLinks(record.references)}
@@ -205,40 +206,42 @@ ${referenceLinks(record.references)}
 function mixPage(library, mixRecords) {
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
   // Entry ids get a prefix so they can never clash with the page's own ids.
-  const items = library.entries.map(entry => `<article class="card" id="mix-${escapeHTML(entry.id)}">
-<header><h3 lang="ja">${escapeHTML(entry.name)}</h3><span class="badge">${entry.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
+  // Name, kind and length on one line; the chant and its romaji; then the quieter facts.
+  const items = library.entries.map(entry => `<article class="mix-card" id="mix-${escapeHTML(entry.id)}">
+<header class="mix-head"><h3 lang="ja">${escapeHTML(entry.name)}</h3><span class="badge">${entry.kind === 'call' ? 'CALL' : 'MIX'}</span><span class="bars">约 ${entry.bars[0] === entry.bars[1] ? entry.bars[0] : `${entry.bars[0]}–${entry.bars[1]}`} 小节</span></header>
 <p class="chant" lang="ja">${escapeHTML(entry.text)}</p>
 <p class="romaji" lang="ja-Latn">${escapeHTML(entry.romaji)}</p>
 <dl class="facts">
-<dt>长度</dt><dd>约 ${entry.bars[0] === entry.bars[1] ? entry.bars[0] : `${entry.bars[0]}–${entry.bars[1]}`} 小节</dd>
 ${entry.positions.length ? `<dt>常见位置</dt><dd>${entry.positions.map(position => escapeHTML(POSITIONS[position] || position)).join('、')}</dd>` : ''}
 ${entry.note ? `<dt>说明</dt><dd>${escapeHTML(entry.note)}</dd>` : ''}
 ${entry.readingNote ? `<dt>读音</dt><dd>${escapeHTML(entry.readingNote)}</dd>` : ''}
 <dt>核对来源</dt><dd>${entry.sources.map(code => `<a href="${escapeHTML(library.sources[code])}">${escapeHTML(host(library.sources[code]))}</a>`).join('、')}（${escapeHTML(entry.retrieved || library.retrieved)} 读取）</dd>
 </dl>
 </article>`).join('\n');
+  // Each kind keeps its own way in beside its own heading, so the page has no row of equal buttons.
   const body = `<div class="hero">
 <h1>MIX</h1>
-<p>通用 MIX 是偶像现场通用的 MIX 与 call，按“${escapeHTML(library.credit)}”署名，以 CC0 公开，只收在多个相互独立的公开来源中核对为通用的口号；映场内置同一份库。艺人专属 MIX 用于某个组合或某首歌。每个人都可以投稿自己整理的版本，也可以选填参考链接。<code>{name}</code> 处填入成员名字。</p>
-<p class="cta"><a class="button" href="/editor/mix/?type=proposal">提议通用 MIX</a><a class="button" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a><span class="meta">填写口号与读音后在 GitHub 投稿。通用 MIX 一律人工审核；新增艺人专属 MIX 通过检查后自动收录。</span></p>
-<p class="meta">跳到：<a href="#builtin">通用 MIX（${library.entries.length}）</a> · <a href="#artists">艺人专属 MIX（${mixRecords.length}）</a></p>
+<p>偶像现场的 MIX 与 call。<code>{name}</code> 处填入成员名字。</p>
+<nav class="jump" aria-label="跳到"><a href="#builtin">通用 MIX <span>${library.entries.length}</span></a><a href="#artists">艺人专属 MIX <span>${mixRecords.length}</span></a></nav>
 </div>
-<section aria-labelledby="builtin"><h2 id="builtin">通用 MIX</h2>
-<p class="meta">机器可读版本：<a href="/spec/mix-library.json">mix-library.json</a>。</p>
-<div class="mix">
+<section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">通用 MIX</h2>
+<p class="meta">在多个相互独立的公开来源中核对为通用的口号，按“${escapeHTML(library.credit)}”署名，以 CC0 公开，映场内置同一份库。提议一律人工审核。机器可读：<a href="/spec/mix-library.json">mix-library.json</a></p></div>
+<a class="button quiet" href="/editor/mix/?type=proposal">提议通用 MIX</a></div>
+<div class="mix-grid">
 ${items}
 </div>
 </section>
-<section aria-labelledby="artists"><h2 id="artists">艺人专属 MIX</h2>
-<p class="meta">制作这位艺人的歌时，网页编辑器会提供并推荐这些 MIX。机器可读版本：<a href="/mix/artists.json">artists.json</a>。</p>
+<section aria-labelledby="artists"><div class="section-head"><div><h2 id="artists">艺人专属 MIX</h2>
+<p class="meta">用于某个组合或某首歌，制作这位艺人的歌时编辑器会提供并推荐。可以投稿自己整理的版本，新增的通过检查后自动收录。机器可读：<a href="/mix/artists.json">artists.json</a></p></div>
+<a class="button quiet" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a></div>
 ${artistMixSection(mixRecords)}
 </section>`;
-  return layout({ title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body });
+  return layout({ title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix' });
 }
 
 function notFoundPage() {
-  const body = `<div class="hero"><h1>没有这个页面</h1><p>链接可能已经失效，或者文件已被下架。<a href="/">回到首页</a></p></div>`;
-  return layout({ title: '没有这个页面 · CheerBook 应援本', description: '没有这个页面。', current: '', body });
+  const body = `<div class="hero"><h1>没有这个页面</h1><p>链接可能已经失效，或者文件已被下架。</p><p class="cta"><a class="button" href="/">回到首页</a><a class="button quiet" href="/mix/">看看 MIX</a></p></div>`;
+  return layout({ title: '没有这个页面 · CheerBook 应援本', description: '没有这个页面。', current: '', body, page: 'p-404' });
 }
 
 // What the site keeps, and which other services it reaches and when. Loading a YouTube video
@@ -269,7 +272,7 @@ function privacyPage() {
 <p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
 <p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
-  return layout({ title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
+  return layout({ page: 'p-doc', title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
 }
 
 function editorPage(markup) {
@@ -284,7 +287,7 @@ function editorPage(markup) {
 // the artist MIX being edited.
 function mixFormPage(markup) {
   return layout({
-    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: markup,
+    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: markup, page: 'p-mixform',
     description: '提议一条通用 MIX，或投稿某位艺人的专属 MIX：填写口号、读音与小节数，即时检查，一键打开 GitHub 投稿。',
     scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/editor.css', '/editor/mix.css'],
   });

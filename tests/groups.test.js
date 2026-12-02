@@ -149,3 +149,41 @@ test('a whole group added under full names (a draft from before call names) can 
     assert.deepEqual(updates.map(update => update.choices.join('/')), group.members.map(member => member.name), group.id);
   }
 });
+
+test('call names convert between hiragana and katakana, and match either way', () => {
+  assert.equal(G.toKatakana('あゆみん'), 'アユミン');
+  assert.equal(G.toKatakana('りこちゃん'), 'リコチャン');
+  assert.equal(G.toKatakana('じゅりい/ゆうかー'), 'ジュリイ/ユウカー', 'the long-vowel mark and the slash stay as they are');
+  assert.equal(G.toHiragana('アユミン'), 'あゆみん');
+  assert.equal(G.toHiragana('合成ABC'), '合成ABC');
+  assert.equal(G.inScript('このあ', 'katakana'), 'コノア');
+  assert.equal(G.inScript('コノア', 'hiragana'), 'このあ');
+  assert.equal(G.inScript('このあ', 'other'), 'このあ');
+  // A call name typed in katakana is the same built-in member.
+  assert.deepEqual(G.callNamesFor('アユミン'), G.callNamesFor('あゆみん'));
+  // A member already renamed to the katakana form is not offered again, and blocks that name for others.
+  const chart = newChart({ title: '合成曲', artist: '≒JOY', duration: 200 }, '合成作者');
+  chart.members = [
+    { id: 'm1', name: 'アユミン', color: '#83438D' },
+    { id: 'm2', name: '村山 結香', color: '#C0292E' },
+    { id: 'm3', name: 'ユウカ', color: '#C0292F' },
+  ];
+  assert.deepEqual(G.callNameUpdates(chart), []);
+});
+
+test('adding a group and renaming follow the chosen script', () => {
+  const chart = newChart({ title: '合成曲', artist: '≒JOY', duration: 200 }, '合成作者');
+  const katakana = G.membersToAdd(chart, 'nearly-equal-joy', 'katakana').add.map(member => member.name);
+  assert.ok(katakana.includes('アユミン') && katakana.includes('コノア/コノタン'), katakana.join(' '));
+  assert.ok(G.membersToAdd(chart, 'nearly-equal-joy').add.some(member => member.name === 'あゆみん'), 'without a script, as listed');
+  chart.members = [
+    { id: 'm1', name: 'あゆみん', color: '#83438D' }, // a call name in hiragana: offered in katakana
+    { id: 'm2', name: 'ユウカ', color: '#C0292E' }, // already katakana: nothing to do
+    { id: 'm3', name: '天野 香乃愛', color: '#F79AB9' }, // full name: both forms, in katakana
+  ];
+  assert.deepEqual(G.callNameUpdates(chart, 'katakana'), [
+    { id: 'm1', name: 'あゆみん', fullName: '市原 愛弓', choices: ['アユミン'] },
+    { id: 'm3', name: '天野 香乃愛', fullName: '天野 香乃愛', choices: ['コノア', 'コノタン'] },
+  ]);
+  assert.deepEqual(G.callNameUpdates(chart, 'hiragana').map(update => [update.id, update.choices]), [['m2', ['ゆうか']], ['m3', ['このあ', 'このたん']]]);
+});

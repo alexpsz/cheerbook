@@ -133,6 +133,9 @@ applyCues();
 // A computer's window made as narrow keeps the computer's. The mode a visitor picks is kept for the tab.
 const PHONE_LAYOUT = '(max-width: 540px), (max-height: 500px) and (pointer: coarse)';
 const MODE_KEY = 'cheerbook.editor.mode.v1';
+// 现场喊法写成片假名还是平假名（默认片假名，与 MIX 库一致），添加全员与“换成现场喊法”共用。
+const CALLNAME_SCRIPT_KEY = 'cheerbook.editor.callname-script.v1';
+const savedCallNameScript = () => (storage.get(CALLNAME_SCRIPT_KEY) === 'hiragana' ? 'hiragana' : 'katakana');
 const media = query => (typeof matchMedia === 'function' ? matchMedia(query) : null);
 const phoneLayout = media(PHONE_LAYOUT);
 function phoneDevice() {
@@ -2764,7 +2767,7 @@ function syncGroupPreset() {
 }
 
 function addGroup() {
-  const plan = G.membersToAdd(chart(), $('group-preset').value);
+  const plan = G.membersToAdd(chart(), $('group-preset').value, savedCallNameScript());
   if (!plan) return;
   if (!plan.add.length) { status(`${plan.group} 的成员都已在列表里。`, true); return; }
   // The format allows 64 members (spec/README.md §3).
@@ -3030,7 +3033,7 @@ function renderMembers() {
 
 /** Members still under a full name, or both forms of a call name, that the built-in lists can rename. */
 function renderCallNameOffer() {
-  const updates = G.callNameUpdates(chart());
+  const updates = G.callNameUpdates(chart(), savedCallNameScript());
   $('callnames-offer').hidden = !updates.length;
   if (!updates.length) return;
   $('callnames-offer-text').textContent = `有 ${updates.length} 位成员可换成现场喊法。`;
@@ -3077,26 +3080,56 @@ function openRename(id) {
 }
 
 /** 换成现场喊法…: every member the built-in lists can rename, in one step; two forms wait for the user's pick. */
+// 内置喊法是平假名，MIX 库多用片假名；对话框里选写法（默认片假名），记在本机。
+const callNameScript = () => document.querySelector('input[name="callname-script"]:checked')?.value || savedCallNameScript();
 function openCallNames() {
-  const updates = G.callNameUpdates(chart());
+  const saved = savedCallNameScript();
+  for (const input of document.querySelectorAll('input[name="callname-script"]')) input.checked = input.value === saved;
+  const updates = G.callNameUpdates(chart(), saved);
   if (!updates.length) return;
+  renderCallNameList(updates, null);
+  $('callnames-dialog').showModal();
+  focusField($('callnames-list').querySelector('input'));
+}
+
+/** The list in the chosen script. `kept` (member id → checked, or the index of the picked form) carries picks over a change of script. */
+function renderCallNameList(updates, kept) {
+  const script = callNameScript();
   const list = clear($('callnames-list'));
   for (const update of updates) {
     const shown = update.name === update.fullName ? update.name : `${update.name}（${update.fullName}）`;
-    if (update.choices.length === 1) {
-      list.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, dataset: { member: update.id, name: update.choices[0] } }),
+    const choices = update.choices.map(name => G.inScript(name, script));
+    const was = kept ? kept.get(update.id) : undefined;
+    if (choices.length === 1) {
+      list.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: was === undefined ? true : was, dataset: { member: update.id, name: choices[0] } }),
         h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, '改为'),
-          h('span', { class: 'callname-result' }, update.choices[0]))));
+          h('span', { class: 'callname-result' }, choices[0]))));
     } else {
       const group = 'callname-' + update.id;
       list.append(h('fieldset', { class: 'ed-choice' }, h('legend', {}, shown),
-        ...update.choices.map(name => h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: name, dataset: { member: update.id, name } }), ' ', name, phoneCheck())),
-        h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: '', checked: true }), ' 保持原样', phoneCheck())));
+        ...choices.map((name, at) => h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: name, checked: was === at, dataset: { member: update.id, name, form: String(at) } }), ' ', name, phoneCheck())),
+        h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: '', checked: !(typeof was === 'number' && was >= 0) }), ' 保持原样', phoneCheck())));
     }
   }
   countCallNames();
-  $('callnames-dialog').showModal();
-  focusField(list.querySelector('input'));
+}
+
+/** A new script keeps what was picked: the same members checked, the same form chosen. */
+function changeCallNameScript() {
+  storage.set(CALLNAME_SCRIPT_KEY, callNameScript());
+  const kept = new Map();
+  for (const input of $('callnames-list').querySelectorAll('input[data-member]')) {
+    if (input.type === 'checkbox') kept.set(input.dataset.member, input.checked);
+    else if (input.checked) kept.set(input.dataset.member, Number(input.dataset.form));
+  }
+  for (const input of $('callnames-list').querySelectorAll('input[type="radio"]:not([data-member])')) {
+    const id = input.name.replace(/^callname-/, '');
+    if (input.checked && !kept.has(id)) kept.set(id, -1);
+  }
+  const focused = document.activeElement;
+  renderCallNameList(G.callNameUpdates(chart(), callNameScript()), kept);
+  renderCallNameOffer();
+  if (focused && focused.name === 'callname-script') focused.focus();
 }
 
 // The native input handles labels, Space and radio-group arrow keys. The same decorative
@@ -3116,7 +3149,8 @@ function applyCallNames() {
   const picks = [...$('callnames-list').querySelectorAll('input[data-member]:checked')].map(input => ({ id: input.dataset.member, name: input.dataset.name }));
   $('callnames-dialog').close('done');
   // Checked again against the chart as it is now: a name another member has is left alone.
-  const allowed = new Map(G.callNameUpdates(chart()).map(update => [update.id, update.choices]));
+  const script = callNameScript();
+  const allowed = new Map(G.callNameUpdates(chart(), script).map(update => [update.id, update.choices]));
   const renames = picks.filter(pick => (allowed.get(pick.id) || []).includes(pick.name));
   if (!renames.length) { status('没有换名字。', true); return; }
   cancelWordTap(null);
@@ -3879,7 +3913,9 @@ function startWordTap() {
   if (segment) phoneSeg('sticks');
   state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart,
     segment, origin: origin && origin !== document.body ? origin : null, originFocus: origin && origin.dataset ? origin.dataset.focus || null : null };
-  if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid));
+  // 其他应援的起点也算进起播参照，前奏里连续的 MIX 也能先听到上一句。
+  const cueStarts = chart().events.filter((other, at) => at !== index).map(other => playbackTime(other.start));
+  if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid, cueStarts));
   if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
   status(root.dataset.phone ? '每喊一个词点一下“记下这个词”，记完自动结束，也可以点“提前结束”。' : '每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
   renderWordTap(true);
@@ -4537,6 +4573,7 @@ function wire() {
   $('member-remove').addEventListener('click', () => removeMember($('rename-dialog').dataset.member));
   $('callnames-open').addEventListener('click', openCallNames);
   $('callnames-list').addEventListener('change', countCallNames);
+  $('callnames-script').addEventListener('change', changeCallNameScript);
   $('callnames-form').addEventListener('submit', event => { event.preventDefault(); applyCallNames(); });
   $('rename-form').addEventListener('submit', event => { event.preventDefault(); renameMember($('rename-dialog').dataset.member, $('rename-name').value); });
   $('word-tap').addEventListener('click', () => { if (state.wordTap) finishWordTap(); else startWordTap(); });

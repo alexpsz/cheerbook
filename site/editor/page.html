@@ -513,6 +513,10 @@
     <h2 id="callnames-title">换成现场喊法</h2>
     <div class="dialog-scroll">
       <p id="callnames-intro">喊名字 call 和 MIX 里的 {name} 会用这里的名字。有两种喊法的请自己选一种。已生成的喊名字 call 不会跟着改，可以撤销。</p>
+      <fieldset class="ed-choice" id="callnames-script"><legend>写法</legend>
+        <label class="ph-pill"><input type="radio" name="callname-script" value="katakana" checked> 片假名<span class="ph-check" aria-hidden="true"></span></label>
+        <label class="ph-pill"><input type="radio" name="callname-script" value="hiragana"> 平假名<span class="ph-check" aria-hidden="true"></span></label>
+      </fieldset>
       <div id="callnames-list" class="callnames ph-list"></div>
     </div>
     <div class="dialog-row end">

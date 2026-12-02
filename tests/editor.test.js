@@ -489,8 +489,15 @@ test('word tapping starts from the line before', () => {
   const lyricSpans = [{ start: 190, end: 192.9, estimated: false }, { start: 203, end: 207, estimated: false }];
   assert.equal(wordTapLeadIn(198, lyricSpans, tapGrid), 189.5);
   assert.equal(wordTapLeadIn(198, lyricSpans, null), 189.4);
-  assert.equal(wordTapLeadIn(230, lyricSpans, tapGrid), 229);    // The line before is 27 s back.
+  assert.equal(wordTapLeadIn(230, lyricSpans, tapGrid), 227.5);  // The line before is 27 s back: the 2.5 s run-up alone.
   assert.equal(wordTapLeadIn(1, lyricSpans, tapGrid), 0);
+  // An intro with back-to-back MIXes and no lyrics yet: start a beat before the cheer before it.
+  assert.ok(Math.abs(wordTapLeadIn(3.1, lyricSpans, tapGrid, [0.6, 6]) - 0.1) < 1e-9);
+  // A cheer too close to give a run-up is skipped for the next one back, or for the run-up alone.
+  assert.equal(wordTapLeadIn(198, lyricSpans, tapGrid, [197]), 189.5);
+  assert.equal(wordTapLeadIn(50, [], tapGrid, [49]), 47.5);
+  // The run-up is never shorter than two beats of a slow song.
+  assert.equal(wordTapLeadIn(50, [], { beat: 1.5 }), 47);
   const editor = new CheerEditor(synthetic([{ start: 198, end: 200, kind: 'mix', text: 'A！B！C！D！E！F！G！H！' }]), { compensation: late });
   const applied = editor.applyWordTaps(0, presses(), tapGrid, lyricSpans);
   assert.equal(applied.start, 194);

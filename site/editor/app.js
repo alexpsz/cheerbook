@@ -2570,7 +2570,7 @@ function renderSelected() {
   const name = event.kind === 'mix' || event.kind === 'call' ? h('label', { class: 'ed-field' }, h('span', {}, '名称（可选，显示在“下一条”）'),
     nameInput = h('input', { maxlength: '32', dataset: { focus: 'name' }, value: event.name || '', ...typed('name', value => value || undefined) })) : null;
   renderWords();
-  const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': '成员' }, chart().members.map(member => h('label', {},
+  const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': '成员' }, chart().members.map(member => h('label', { class: 'ph-pill' },
     h('input', { type: 'checkbox', dataset: { focus: 'member:' + member.id }, checked: (event.members || []).includes(member.id), onchange: e => {
       const set = new Set(chart().events[index].members || []);
       if (e.target.checked) set.add(member.id); else set.delete(member.id);
@@ -2584,7 +2584,7 @@ function renderSelected() {
       const renamed = ordered.length === 1 ? N.retargetChange(chart(), index, from, ordered[0]) : null;
       if (renamed) Object.assign(patch, renamed);
       update(patch);
-    } }), h('span', { class: 'swatch', style: { '--member': member.color } }), member.name)));
+    } }), h('span', { class: 'swatch', 'aria-hidden': 'true', style: { '--member': member.color } }), member.name, phoneCheck())));
   // Times here are playback times, as on the timeline; the file stores them plus the offset. Each
   // edge, or the whole cheer, moves by 0.1 s, or by a beat when the beat is known (Liveglow's
   // "这一条"); a move that would leave it shorter than 0.05 s changes nothing.
@@ -2677,49 +2677,218 @@ function addGroup() {
 /** The current member's penlight carries a mark (what P records for). */
 function markCurrentStick() {
   for (const button of document.querySelectorAll('.stick[data-stick^="member:"]')) {
-    if (button.dataset.stick === 'member:' + state.member) button.dataset.current = 'true';
+    const current = button.dataset.stick === 'member:' + state.member;
+    button.ariaCurrent = current ? 'true' : null;
+    if (current) button.dataset.current = 'true';
     else delete button.dataset.current;
   }
 }
 
+let cancelMemberDrag = null;
+
+function memberControl(id, control) {
+  return $('members').querySelector(`[data-member="${CSS.escape(id)}"] [data-control="${control}"]`);
+}
+
+function moveMemberTo(id, to) {
+  if (state.held.size || state.ed.recordings.size) {
+    status('请先松开正在记录的键，再移动成员。', true);
+    return;
+  }
+  const moved = state.ed.moveMemberTo(id, to);
+  if (moved) changed();
+  memberControl(id, 'grip')?.focus();
+  status(E.memberPosition(chart().members, id) + '。', false, { brief: true });
+}
+
+function openMemberOrder(id) {
+  const members = chart().members;
+  const from = members.findIndex(member => member.id === id);
+  if (from < 0) return;
+  const dialog = $('member-order-dialog');
+  dialog.dataset.member = id;
+  $('member-order-title').textContent = `移动“${members[from].name}”`;
+  const select = clear($('member-order-position'));
+  members.forEach((member, i) => select.append(h('option', { value: i }, `第 ${i + 1} 位 · ${member.name}`)));
+  select.value = String(from);
+  dialog.showModal();
+}
+
+/** Only the grip captures the pointer. Names, colours and the rest of the row keep native scrolling. */
+function wireMemberOrder() {
+  const list = $('members');
+  let suppressClick = false;
+  list.addEventListener('click', event => {
+    const grip = event.target.closest('.member-grip');
+    if (grip && !(suppressClick && event.detail > 0)) openMemberOrder(grip.closest('li').dataset.member);
+    suppressClick = false;
+  });
+  list.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const grip = event.target.closest('.member-grip');
+    if (!grip) return;
+    const id = grip.closest('li').dataset.member;
+    const index = chart().members.findIndex(member => member.id === id);
+    const to = E.memberKeyIndex(index, chart().members.length, event.key);
+    if (to === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    moveMemberTo(id, to);
+  });
+  $('member-order-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const dialog = $('member-order-dialog');
+    dialog.close();
+    moveMemberTo(dialog.dataset.member, Number($('member-order-position').value));
+  });
+
+  list.addEventListener('pointerdown', event => {
+    const grip = event.target.closest('.member-grip');
+    if (!grip || !event.isPrimary || event.button !== 0 || cancelMemberDrag) return;
+    suppressClick = false;
+    const rows = [...list.children];
+    const row = grip.closest('li');
+    const from = rows.indexOf(row);
+    if (rows.length < 2 || state.held.size || state.ed.recordings.size) return;
+    const rects = rows.map(item => item.getBoundingClientRect());
+    const initialTop = list.getBoundingClientRect().top;
+    // The bench scrolls inside its tab panel; page layout scrolls the document instead.
+    const panel = list.closest('.tab-panels');
+    const scroller = ['auto', 'scroll'].includes(getComputedStyle(panel).overflowY) && panel.scrollHeight > panel.clientHeight ? panel : document.scrollingElement;
+    const startY = event.clientY, pointerId = event.pointerId;
+    let y = startY, to = from, dragging = false, frameId = 0, previousTick = 0;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    grip.setPointerCapture(pointerId);
+
+    function preview() {
+      // Scrolling moves the list under a still finger. Measure its origin; transformed siblings
+      // must never feed back into hit testing, or the destination oscillates around a divider.
+      const dy = clamp(y - startY + initialTop - list.getBoundingClientRect().top,
+        rects[0].top - rects[from].top, rects.at(-1).bottom - rects[from].bottom);
+      row.style.setProperty('--member-shift', dy + 'px');
+      const next = E.memberDropIndex(rects, from, dy);
+      if (next === to) return;
+      to = next;
+      rows.forEach((item, i) => {
+        if (i === from) return;
+        let shift = 0;
+        if (i > from && i <= to) shift = rects[from].top - rects[from + 1].top;
+        if (i < from && i >= to) shift = rects[from].bottom - rects[from - 1].bottom;
+        item.style.setProperty('--member-shift', shift + 'px');
+      });
+    }
+    function tick(now) {
+      const box = scroller === panel ? panel.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+      const top = Math.max(0, box.top), bottom = Math.min(window.innerHeight, box.bottom);
+      const edge = Math.min(40, (bottom - top) / 3);
+      if (edge > 0) {
+        const speed = clamp((y - bottom + edge) / edge, 0, 1) - clamp((top + edge - y) / edge, 0, 1);
+        scroller.scrollTop += speed * 0.6 * Math.min(32, now - (previousTick || now));
+      }
+      previousTick = now;
+      preview();
+      frameId = requestAnimationFrame(tick);
+    }
+    function finish(commit) {
+      suppressClick = dragging || !commit;
+      listeners.abort();
+      cancelAnimationFrame(frameId);
+      if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId);
+      for (const item of rows) item.style.removeProperty('--member-shift');
+      delete row.dataset.lifted;
+      cancelMemberDrag = null;
+      if (commit && dragging) moveMemberTo(row.dataset.member, to);
+    }
+    cancelMemberDrag = () => finish(false);
+    grip.addEventListener('pointermove', move => {
+      if (move.pointerId !== pointerId) return;
+      y = move.clientY;
+      if (!dragging && Math.abs(y - startY) >= 6) {
+        dragging = true;
+        row.dataset.lifted = 'true';
+        frameId = requestAnimationFrame(tick);
+      }
+      if (dragging) preview();
+    }, options);
+    grip.addEventListener('pointerup', up => {
+      if (up.pointerId !== pointerId) return;
+      if (dragging) { y = up.clientY; preview(); }
+      finish(true);
+    }, options);
+    for (const type of ['pointercancel', 'lostpointercapture']) grip.addEventListener(type, end => {
+      if (end.pointerId === pointerId) finish(false);
+    }, options);
+    window.addEventListener('keydown', key => {
+      if (key.key !== 'Escape') return;
+      key.preventDefault();
+      key.stopImmediatePropagation();
+      finish(false);
+    }, { ...options, capture: true });
+    for (const type of ['blur', 'resize', 'pagehide']) window.addEventListener(type, cancelMemberDrag, options);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) finish(false); }, options);
+  });
+}
+
+function removeMember(id) {
+  const members = chart().members;
+  const index = members.findIndex(member => member.id === id);
+  if (index < 0 || !confirm(`删除成员“${members[index].name}”？她的演唱段落也会一起删除。`)) return;
+  if ($('rename-dialog').open) $('rename-dialog').close();
+  cancelWordTap(null);
+  state.ed.removeMember(id);
+  if (state.member === id) { state.member = null; memberSelectionId = null; }
+  changed();
+  const next = chart().members[Math.min(index, chart().members.length - 1)];
+  (next ? memberControl(next.id, 'name') : $('member-name')).focus();
+}
+
 function renderMembers() {
+  cancelMemberDrag?.();
   syncGroupPreset();
   renderCallNameOffer();
-  const list = clear($('members'));
+  const list = $('members');
+  const focused = document.activeElement;
+  const focusedId = list.contains(focused) && focused.closest('li')?.dataset.member;
+  clear(list);
   markCurrentStick();
-  chart().members.forEach((member, i) => {
-    list.append(h('li', { 'aria-current': state.member === member.id ? 'true' : 'false' },
-      h('span', { class: 'swatch', style: { '--member': member.color } }),
-      h('button', { type: 'button', class: 'name', 'aria-pressed': state.member === member.id ? 'true' : 'false',
-        title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + (root.dataset.phone ? '设为当前成员，MIX 的 {name} 会用这位' : '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）'),
-        onclick: () => {
-          memberSelectionId = null;
-          state.member = state.member === member.id ? null : member.id;
-          if (state.member) state.ed.selectMember(state.member);
-          saveDraft();
-          renderMembers();
-        } }, member.name),
-      h('span', { class: 'key' }, E.memberHint(i) || 'P'),
-      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}前移一位`, title: root.dataset.phone ? '前移' : '前移（数字键跟着位置变）', disabled: i === 0,
-        onclick: () => { if (state.ed.moveMember(member.id, -1)) changed(); } }, '↑'),
-      h('button', { type: 'button', class: 'move', 'aria-label': `把${member.name}后移一位`, title: root.dataset.phone ? '后移' : '后移（数字键跟着位置变）', disabled: i === chart().members.length - 1,
-        onclick: () => { if (state.ed.moveMember(member.id, 1)) changed(); } }, '↓'),
-      // The name is what {name} and name calls shout; a built-in member's call name is offered (both
-      // forms where fans differ, "このあ/このたん"). Calls already made keep their text.
-      h('button', { type: 'button', class: 'move', 'aria-label': `给${member.name}改名`, title: '改名（喊名字时喊的就是这个名字）', 'aria-haspopup': 'dialog', onclick: () => openRename(member.id) }, '改名'),
-      h('input', { type: 'color', value: member.color.toLowerCase(), 'aria-label': `${member.name}的应援色`, onchange: e => {
-        const color = e.target.value.toUpperCase();
-        state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = color; });
+  const members = chart().members;
+  members.forEach((member, i) => {
+    const phone = !!root.dataset.phone;
+    const grip = h('button', { type: 'button', class: 'member-grip', dataset: { control: 'grip' },
+      'aria-label': '移动' + E.memberPosition(members, member.id), 'aria-describedby': 'member-order-help',
+      'aria-keyshortcuts': 'ArrowUp ArrowDown Home End', 'aria-haspopup': 'dialog', disabled: members.length === 1,
+      title: phone ? '拖动排序，点按选择位置' : '拖动排序，点按选择位置（数字键跟着位置变）' }, h('span', { 'aria-hidden': 'true' }));
+    const color = h('input', { type: 'color', value: member.color.toLowerCase(), dataset: { control: 'color' },
+      'aria-label': `${member.name}的应援色`, title: '修改应援色', onchange: e => {
+        const value = e.target.value.toUpperCase();
+        state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = value; });
         changed();
-      } }),
-      h('button', { type: 'button', 'aria-label': `删除成员${member.name}`, onclick: () => {
-        if (!confirm(`删除成员“${member.name}”？她的演唱段落也会一起删除。`)) return;
-        cancelWordTap(null);
-        state.ed.removeMember(member.id);
-        if (state.member === member.id) { state.member = null; memberSelectionId = null; }
-        changed();
-      } }, '×')));
+      } });
+    const name = h('button', { type: 'button', class: 'name', dataset: { control: 'name' }, 'aria-pressed': String(state.member === member.id),
+      title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + (phone ? '设为当前成员，MIX 的 {name} 会用这位' : '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）'),
+      onclick: () => {
+        memberSelectionId = null;
+        state.member = state.member === member.id ? null : member.id;
+        if (state.member) state.ed.selectMember(state.member);
+        saveDraft();
+        renderMembers();
+      } }, h('span', {}, member.name));
+    const edit = h('button', { type: 'button', class: 'member-edit', dataset: { control: 'edit' },
+      'aria-label': phone ? `${member.name}的操作` : `给${member.name}改名`, 'aria-haspopup': 'dialog',
+      title: phone ? '成员操作' : '改名（喊名字时喊的就是这个名字）', onclick: () => openRename(member.id) }, phone ? '⋯' : '改名');
+    const row = h('li', { dataset: { member: member.id }, 'aria-current': String(state.member === member.id) });
+    if (phone) {
+      row.append(grip, h('label', { class: 'member-color', style: { '--member': member.color } }, color), name, edit);
+    } else {
+      row.append(grip, h('span', { class: 'swatch', style: { '--member': member.color } }), name,
+        h('span', { class: 'key' }, E.memberHint(i) || 'P'), edit, color,
+        h('button', { type: 'button', dataset: { control: 'remove' }, 'aria-label': `删除成员${member.name}`, onclick: () => removeMember(member.id) }, '×'));
+    }
+    list.append(row);
   });
+  // A rebuild also follows undo, selection and colour changes. Keep keyboard/VoiceOver on the same member.
+  if (focusedId && focused.dataset.control) memberControl(focusedId, focused.dataset.control)?.focus({ preventScroll: true });
 }
 
 /** Members still under a full name, or both forms of a call name, that the built-in lists can rename. */
@@ -2745,8 +2914,7 @@ function renameMember(id, typed) {
   state.ed.edit(draft => { const target = draft.members.find(m => m.id === id); if (target) target.name = name; });
   changed();
   status(`已改名为“${name}”；已生成的喊名字 call 不会跟着改。`, true, { brief: true });
-  const again = document.querySelector(`#members [aria-label="${CSS.escape(`给${name}改名`)}"]`);
-  if (again) again.focus();
+  memberControl(id, 'edit')?.focus();
   return true;
 }
 
@@ -2757,7 +2925,8 @@ function openRename(id) {
   const calls = G.callNamesFor(member.name);
   const taken = new Set(chart().members.filter(m => m.id !== id).map(m => m.name));
   const choices = calls ? calls.choices.filter(name => name !== member.name && !taken.has(name)) : [];
-  $('rename-title').textContent = `给“${member.name}”改名`;
+  $('rename-title').textContent = root.dataset.phone ? `编辑“${member.name}”` : `给“${member.name}”改名`;
+  $('member-remove').hidden = !root.dataset.phone;
   $('rename-calls').hidden = !choices.length;
   $('rename-calls-note').textContent = calls && calls.fullName !== member.name ? `${calls.fullName}的现场喊法（点一下直接改名）：` : '现场喊法（点一下直接改名）：';
   clear($('rename-choices')).append(...choices.map(name => h('button', { type: 'button', onclick: () => renameMember(id, name) }, name)));
@@ -2779,17 +2948,24 @@ function openCallNames() {
     const shown = update.name === update.fullName ? update.name : `${update.name}（${update.fullName}）`;
     if (update.choices.length === 1) {
       list.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: true, dataset: { member: update.id, name: update.choices[0] } }),
-        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, '改为'), update.choices[0])));
+        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, '改为'),
+          h('span', { class: 'callname-result' }, update.choices[0]))));
     } else {
       const group = 'callname-' + update.id;
       list.append(h('fieldset', { class: 'ed-choice' }, h('legend', {}, shown),
-        ...update.choices.map(name => h('label', {}, h('input', { type: 'radio', name: group, value: name, dataset: { member: update.id, name } }), ' ', name)),
-        h('label', {}, h('input', { type: 'radio', name: group, value: '', checked: true }), ' 保持原样')));
+        ...update.choices.map(name => h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: name, dataset: { member: update.id, name } }), ' ', name, phoneCheck())),
+        h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: '', checked: true }), ' 保持原样', phoneCheck())));
     }
   }
   countCallNames();
   $('callnames-dialog').showModal();
   focusField(list.querySelector('input'));
+}
+
+// The native input handles labels, Space and radio-group arrow keys. The same decorative
+// phone-only slot is reserved in every pill so checking it never displaces the label.
+function phoneCheck() {
+  return h('span', { class: 'ph-check', 'aria-hidden': 'true' });
 }
 
 /** The confirm button says how many will be renamed, and waits while none is picked. */
@@ -2841,7 +3017,7 @@ function renderLibrary() {
   const item = entry => {
     const bars = entry.bars[0] === entry.bars[1] ? entry.bars[0] : `${entry.bars[0]}–${entry.bars[1]}`;
     const scope = entry.scope === 'artist' ? (entry.match === 'song' ? ' · 这首歌专属' : ' · 艺人专属') : '';
-    return h('li', {}, h('button', { type: 'button', onclick: () => insertMix(entry), title: entry.text },
+    return h('li', {}, h('button', { type: 'button', class: 'ph-list-action mix-insert', onclick: () => insertMix(entry), title: entry.text },
       h('span', { class: 'mix-name', lang: entry.scope === 'artist' ? undefined : 'ja' }, entry.name),
       h('span', { class: 'mix-meta' }, `${entry.kind === 'call' ? 'Call' : 'MIX'} · 约 ${bars} 小节${entry.text.includes('{name}') ? ' · 有名字空位' : ''}${scope}`)));
   };
@@ -2875,8 +3051,8 @@ function renderSticks() {
   sticksKey = key;
   const members = clear($('member-sticks')), kinds = clear($('kind-sticks'));
   for (const stick of stickKeys()) {
-    // A member's penlight is filled with their colour; the ink is whichever of white and near-black
-    // contrasts more. The two contrasts multiply to 21, so they cross at √21 ≈ 4.58.
+    // 成员键保留整块应援色，方便看视频时用余光找人。对白色和黑色的对比度乘积为 21；
+    // 在两者交点 √21 切换文字颜色，手机端用对应的纯黑或纯白。
     const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
       title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (!root.dataset.phone && stick.hint ? '，快捷键 ' + stick.hint : '') },
@@ -3105,7 +3281,7 @@ function renderCandidates(list) {
   if (!list) return;
   for (const found of list) {
     const parts = [found.title, found.artist, found.album, found.duration ? formatClock(found.duration) : '时长未知', found.synced ? '带时间' : '无时间'].filter(Boolean);
-    box.append(h('li', {}, h('button', { type: 'button', onclick: () => {
+    box.append(h('li', {}, h('button', { type: 'button', class: 'ph-list-action', onclick: () => {
       const record = L.fromLRCLIB(found.record);
       const text = record.synced || record.plain || '';
       $('lyrics-text').value = text;
@@ -4220,6 +4396,8 @@ function wire() {
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });
   $('sort-events').addEventListener('click', () => { cancelWordTap(null); state.ed.sortEvents(); state.selected = null; changed(); });
   $('fit-all-mix').addEventListener('click', fitAllMix);
+  wireMemberOrder();
+  $('member-remove').addEventListener('click', () => removeMember($('rename-dialog').dataset.member));
   $('callnames-open').addEventListener('click', openCallNames);
   $('callnames-list').addEventListener('change', countCallNames);
   $('callnames-form').addEventListener('submit', event => { event.preventDefault(); applyCallNames(); });

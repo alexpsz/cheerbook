@@ -137,22 +137,27 @@ function makingRule(selector) {
 test('a loaded portrait player reserves all twelve member and four recording keys', () => {
   const phone = '#editor[data-phone][data-ph-seg][data-video="frame"]';
   const memberRule = makingRule('#editor[data-phone="tall"][data-ph-seg][data-video="frame"]');
-  const kindRule = makingRule('#editor[data-phone="tall"][data-ph-seg][data-video="frame"] :is(#kind-sticks, #word-tap)');
-  const height = rule => Number(rule.match(/--ph-key-h: ([\d.]+)rem/)[1]) * 16;
+  assert.match(memberRule, /--ph-key-h: var\(--ph-hit\)/);
+  assert.match(memberRule, /--ph-member-width: clamp/);
   const grid = makingRule('#editor[data-phone][data-ph-seg] #sticks');
   const gap = Number(grid.match(/gap: (\d+)px/)[1]);
-  const keyboard = height(kindRule) + 3 * height(memberRule) + 3 * gap;
-  assert.equal(keyboard, 174);
+  assert.match(css, /grid-template-areas: "time time time time time" "loop prev play next rate"/);
+  assert.doesNotMatch(makingCSS, /#editor\[data-phone="tall"\][^{]*\.transport \{[^}]*"loop prev play next time rate"/);
   assert.match(makingRule('#editor[data-phone][data-ph-seg="sticks"][data-video="frame"] #stick-row:not(:has(#member-sticks > :nth-child(13)))'), /flex: none/);
   assert.match(makingRule(phone + ' .ed-lyrics.card'), /min-height: 2.5rem/);
   assert.match(makingRule(phone + ' #video-timing'), /flex-wrap: nowrap/);
   assert.doesNotMatch(makingCSS, /#video-status\.visually-hidden\s*\{/);
   assert.match(makingRule('#editor[data-phone][data-ph-seg] [data-platform="failed"] #video-status'), /white-space: normal/);
 
-  // Height budget: toolbar, timing, two-line band, transport, segments.
-  // Insets here model browser/full-screen variants. These assertions do not measure Safari.
+  // Compact portrait packs the twelve member targets into two rows. All sizes here
+  // are CSS pixels at default text size. Actual inset and font metrics need a browser.
   for (const [width, viewport, insets] of [[390, 664, 0], [390, 700, 34], [390, 844, 81], [430, 932, 93]]) {
-    const lyrics = viewport - insets - width * 9 / 16 - (48 + 44 + 47 + 45 + 44) - keyboard;
+    const room = viewport - insets, inner = width - 16;
+    const keyWidth = Math.max(44, (inner - 5 * gap) / 6, Math.min(80, room - 640));
+    const columns = Math.floor((inner + gap) / (keyWidth + gap) + 0.00001);
+    const memberRows = Math.ceil(12 / columns);
+    const keyboard = 44 + memberRows * (44 + gap);
+    const lyrics = room - width * 9 / 16 - (48 + 45 + 24 + 89 + 46) - keyboard;
     assert.ok(lyrics >= 40, width + '×' + viewport);
   }
 });
@@ -176,10 +181,10 @@ test('making uses a drawn timing disclosure, matching MIX tools and a single-lin
   assert.match(button('timing-toggle'), /<span class="chevron"[^>]*>▾<\/span><svg class="ph-icon ph-stroke"/);
   assert.match(makingRule(phone + ' #timing-toggle > span'), /display: none/);
   assert.match(makingRule(phone + ' :is(#ph-fold, #timing-toggle)'), /width: 2.75rem; height: 2.75rem;.*background: transparent/);
-  assert.match(makingRule(phone + ' #phone-mix-tools button'), /height: 2.75rem;[^}]+border-radius: var\(--pill-radius\);[^}]+background: var\(--surface-2\)/);
-  assert.match(makingRule(phone + ' #members .key'), /display: none/);
-  assert.match(makingRule(phone + ' #members .name'), /white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
-  assert.match(makingRule(phone + ' #members :is(button, input[type="color"])'), /height: 2.75rem/);
+  assert.match(makingRule(phone + ' #phone-mix-tools button'), /min-height: var\(--ph-hit\);[^}]+border-radius: var\(--ph-radius-control\);[^}]+background: var\(--ph-surface\)/);
+  assert.match(makingRule(phone + ' #members li'), /var\(--ph-hit\) var\(--ph-hit\) minmax\(0, 1fr\) var\(--ph-hit\)/);
+  assert.match(makingRule(phone + ' #members .name span'), /white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
+  assert.match(makingRule(phone + ' #members button'), /min-height: var\(--ph-hit\)/);
 });
 
 test('the short watch grid moves the bar below the list only beside a loaded landscape player', () => {
@@ -210,7 +215,7 @@ test('opening a landscape panel shares the tab row with the list and leaves the 
   const open = wide + ':not([data-ph-seg="sticks"], [data-sticks="collapsed"])';
   assert.match(makingRule(open), /"stage tabs tools"/);
   assert.match(makingRule(open.replace('[data-ph-seg]', '[data-video="frame"][data-ph-seg]') + ' :is(#timing-bar, .ed-lyrics.card)'), /display: none/);
-  assert.match(makingRule(wide + ' #issues-bar > summary'), /min-height: 0; height: 2rem/);
+  assert.match(makingRule(wide + ' #issues-bar > summary'), /min-height: var\(--ph-hit\)/);
   assert.match(makingRule(wide.replace('[data-ph-seg]', '[data-ph-seg="mix"]') + ' #mix-library'), /grid-row: 2/);
 });
 
@@ -230,7 +235,7 @@ test('word-tap buttons retain desktop text and hide only the shortcut on phones'
   assert.equal(rules.length, 1);
   assert.equal(rules[0][1].trim(), '#editor[data-phone] .kbd-hint');
   assert.match(rules[0][2], /display: none/);
-  for (const cue of ['该喊第一个词时按空格', '提前结束并保存（T）', '听到“嘀”就按一下空格或这个按钮（共 8 下）…', '前移（数字键跟着位置变）']) {
+  for (const cue of ['该喊第一个词时按空格', '提前结束并保存（T）', '听到“嘀”就按一下空格或这个按钮（共 8 下）…']) {
     assert.ok(app.split('\n').some(line => line.includes("root.dataset.phone ? '") && line.includes(" : '" + cue + "'")), cue);
   }
   assert.match(app, /row\.kind === 'gap' \? gapLabel\(row\) : formatTime\(row\.start\)/);
@@ -245,7 +250,6 @@ test('only phone editing suppresses stick text selection and the long-press call
 test('the no-player landscape keyboard receives the unused timeline track', () => {
   const rule = makingRule('#editor[data-phone="wide"][data-mode="edit"]:not([data-video="frame"]):is([data-ph-seg="sticks"], [data-ph-seg][data-sticks="collapsed"])');
   assert.match(rule, /grid-template-rows: 2.75rem auto 0 auto auto minmax\(0, 1fr\)/);
-  // 844 × 280, no safe-area insets: top, transport (including border) and tabs use 123 px.
-  // The sixteen buttons need three 38px rows and two 2px gaps.
-  assert.ok(280 - 44 - 43 - 36 >= 3 * 38 + 2 * 2);
+  // In a short viewport without a player: toolbar, single-row transport and tab rail.
+  assert.ok(280 - 44 - 45 - 46 >= 3 * 44 + 2 * 2);
 });

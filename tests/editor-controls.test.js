@@ -102,6 +102,73 @@ function editor({ width = 1280, height = 720, rem = 16 } = {}) {
   return { get, run, video, key, root, document, transport, work, dock, storage, top };
 }
 
+test('a captured member drag previews, auto-scrolls, cancels or commits once; grip arrows reuse the order', () => {
+  const { run, get } = editor();
+  const list = get('members'), view = run('window');
+  // EventTarget supplies the page's real handlers; the fixture supplies layout and pointer capture.
+  const panel = { scrollTop: 0, scrollHeight: 240, clientHeight: 144, computedStyle: { overflowY: 'auto' },
+    getBoundingClientRect: () => ({ top: 100, bottom: 244 }) };
+  const grip = new EventTarget();
+  let captured = null, nextFrame;
+  const row = i => {
+    const style = new Map();
+    return { dataset: { member: 'm' + (i + 1) }, style: { setProperty: (k,v) => style.set(k,v), removeProperty: k => style.delete(k) },
+      get shift() { return style.get('--member-shift'); },
+      getBoundingClientRect: () => ({ top: 100 + 48 * i - panel.scrollTop, bottom: 148 + 48 * i - panel.scrollTop }) };
+  };
+  list.children = Array.from({ length: 5 }, (_, i) => row(i));
+  list.getBoundingClientRect = () => ({ top: 100 - panel.scrollTop });
+  list.closest = selector => selector === '.tab-panels' ? panel : grip;
+  Object.assign(grip, {
+    closest: () => list.children[0], setPointerCapture: id => { captured = id; },
+    releasePointerCapture: () => { captured = null; }, hasPointerCapture: id => id === captured,
+  });
+  Object.assign(view, { AbortController, nextFrame: callback => { nextFrame = callback; return 1; } });
+  run(`
+    const AbortController = window.AbortController;
+    requestAnimationFrame = window.nextFrame;
+    const cancelAnimationFrame = () => {};
+    const roster = E.newChart({ title: 'Fixture', duration: 120 }, '');
+    roster.members = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'].map((name, i) => ({ id: 'm' + (i + 1), name, color: '#123456' }));
+    state.ed = new E.CheerEditor(roster);
+    let renders = 0, announcement;
+    changed = () => { renders++; };
+    status = message => { announcement = message; };
+    memberControl = () => ({ focus() {} });
+    wireMemberOrder();
+  `);
+  const pointer = (type, y, id = 1) => (type === 'pointerdown' ? list : grip).dispatchEvent(
+    Object.assign(new Event(type), { button: 0, isPrimary: true, pointerId: id, clientY: y }));
+  pointer('pointerdown', 124);
+  pointer('pointermove', 128);
+  assert.equal(list.children[0].dataset.lifted, undefined);
+  pointer('pointermove', 180);
+  assert.equal(list.children[0].shift, '56px');
+  assert.equal(list.children[1].shift, '-48px');
+  pointer('pointercancel', 180, 2);
+  assert.equal(captured, 1);
+  pointer('pointercancel', 180);
+  assert.equal(captured, null);
+  assert.ok(list.children.every(item => item.shift === undefined));
+  assert.equal(run('state.ed.canUndo'), false);
+
+  pointer('pointerdown', 124);
+  pointer('pointermove', 235);
+  for (let now = 1000; now <= 1080; now += 16) nextFrame(now);
+  assert.ok(panel.scrollTop > 0, 'holding still near the edge keeps scrolling');
+  assert.equal(run('state.ed.canUndo'), false);
+  pointer('pointerup', 235);
+  assert.equal(captured, null);
+  assert.equal(run('renders'), 1);
+  assert.equal(run('announcement'), 'Alpha，第 4 位，共 5 位。');
+  assert.equal(run('state.ed.chart.members[3].id'), 'm1');
+  list.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: 'ArrowUp' }));
+  assert.equal(run('announcement'), 'Alpha，第 3 位，共 5 位。');
+  assert.equal(run('state.ed.undo() && state.ed.chart.members[3].id'), 'm1');
+  assert.equal(run('state.ed.undo() && state.ed.chart.members[0].id'), 'm1');
+  assert.equal(run('state.ed.canUndo'), false);
+});
+
 function recordingKeys(width, keyWidths = Array(12).fill(96)) {
   const fixture = editor();
   const box = fixture.get('member-sticks');

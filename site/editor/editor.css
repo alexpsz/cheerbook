@@ -192,8 +192,30 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .members .key { font-size: var(--size-small); color: var(--muted); font-variant-numeric: tabular-nums; }
 .members li[aria-current="true"] .name { font-weight: 700; }
 .members input[type="color"] { padding: 0.125rem; width: 2rem; height: 1.5rem; }
-.members .move { padding: 0 0.4375rem; min-height: 0; font-size: var(--size-small); line-height: 1.6; }
-.members .move:disabled { opacity: 0.35; }
+/* A one-dimensional list keeps the visible destination, the digit and the announced rank identical.
+   Only the handle owns touch gestures. The rest of each row stays available for normal scrolling. */
+#members { overflow: clip; }
+#members li { transform: translateY(var(--member-shift, 0px)); }
+#members li[data-lifted] {
+  position: relative; z-index: 1; background: var(--ph-surface, var(--surface));
+  outline: 2px solid var(--ph-accent, var(--accent)); outline-offset: -2px;
+  box-shadow: var(--shadow-sheet);
+}
+#editor #members .member-grip {
+  display: inline-grid; place-items: center; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#members .member-grip:active, #members [data-lifted] .member-grip { cursor: grabbing; }
+#members .member-grip span {
+  display: block; width: 12px; height: 18px; pointer-events: none;
+  background: radial-gradient(circle, currentColor 1.35px, transparent 1.65px) 0 0 / 6px 6px;
+}
+#members :focus-visible { outline-offset: -2px; }
+@media (forced-colors: active) {
+  #members .member-grip span { background: none; width: auto; height: auto; }
+  #members .member-grip span::before { content: "≡"; }
+  #members li[data-lifted] { outline-color: Highlight; }
+}
 /* Members still under a full name (or both forms of a call name): one way to give them the name fans shout. */
 .callnames-offer { margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; }
 .callnames { display: grid; gap: 0.5rem; max-height: min(50vh, 420px); overflow-y: auto; }
@@ -325,6 +347,8 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius-lg); padding
 }
 dialog::backdrop { background: rgba(0, 0, 0, 0.36); }
 .dialog-body { padding: 1.25rem 1.375rem; display: grid; gap: 0.75rem; }
+/* The extra scroll region participates in the original desktop grid without creating a box. */
+.dialog-scroll { display: contents; }
 .dialog-body h2 { margin: 0; font-size: var(--size-lyric); font-weight: 700; letter-spacing: -0.01em; }
 .dialog-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .dialog-row.end { justify-content: flex-end; }
@@ -704,11 +728,11 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .editor :is(input, select, textarea) { max-inline-size: 100%; }
 .ed-song input { min-width: 0; }
 .dialog-body { min-width: 0; gap: .875rem; }
-.dialog-body > :is(p, fieldset, details) { margin-block: 0; }
+:is(.dialog-body, .dialog-scroll) > :is(p, fieldset, details) { margin-block: 0; }
 .dialog-body p { overflow-wrap: anywhere; }
-.dialog-body > [role="status"]:empty { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
+:is(.dialog-body, .dialog-scroll) > [role="status"]:empty { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
 .dialog-body :is(fieldset, details) { min-width: 0; padding: .625rem .875rem; border: 1px solid var(--line); border-radius: var(--radius); }
-.dialog-body > .ed-field, .dialog-body > .ed-field > :is(input, textarea) { width: 100%; }
+:is(.dialog-body, .dialog-scroll) > .ed-field, :is(.dialog-body, .dialog-scroll) > .ed-field > :is(input, textarea) { width: 100%; }
 .dialog-row.end { padding-top: .75rem; border-top: 1px solid var(--line); }
 .editor .menu { border-radius: var(--radius); }
 .editor .menu :is(button, a), .menu .metronome { min-height: 2.25rem; padding: .375rem .75rem; align-content: center; }
@@ -723,7 +747,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor .members button, #editor .row-actions button { min-height: 1.75rem; padding: .125rem .5rem; border-radius: var(--radius-sm); font-size: var(--size-small); }
 #editor .members button:disabled { color: var(--muted); opacity: 1; }
 @container member-panel (min-width: 36rem) {
-  .members { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
   .members li { column-gap: .25rem; }
   #editor .members .name { padding-inline: .25rem; }
   .callnames-offer { padding-block: .25rem; }
@@ -827,14 +850,38 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor :is(button:not(.stick), a, input[type="range"], .row) { touch-action: manipulation; }
 body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
 #editor[data-phone] {
-  --ph-gutter: 16px; --ph-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 手机外壳与内容共用这些角色。站点负责深浅色和增强对比度，控件只选择层级。 */
+  --ph-well: var(--bg); --ph-surface: var(--surface);
+  --ph-text: var(--text); --ph-muted: var(--muted); --ph-accent: var(--accent);
+  --ph-line: var(--line); --ph-line-strong: var(--line-strong);
+  --ph-selected: color-mix(in srgb, var(--accent-fill) 10%, var(--ph-surface));
+  --ph-selected-line: color-mix(in srgb, var(--accent-fill) 60%, var(--ph-line-strong));
+  --ph-radius-control: 12px; --ph-radius-group: 16px; --ph-radius-panel: 22px;
+  --radius-sm: var(--ph-radius-control); --radius: var(--ph-radius-group); --radius-lg: var(--ph-radius-panel);
+  --field-radius: var(--ph-radius-control); --band: var(--ph-surface);
+  --button-bg: var(--ph-surface); --button-border: var(--ph-line-strong); --selected-bg: var(--ph-selected);
+  --ph-unit: .25rem; --ph-gap: .5rem; --ph-inset: .75rem; --ph-gutter: 1rem;
+  --ph-hit: max(44px, 2.75rem); --ph-caption: .75rem; --ph-label: .8125rem;
+  --ph-body: .9375rem; --ph-title: 1.125rem; --ph-weight-label: 600;
+  --ph-fast: 140ms; --ph-down: 100ms; --ph-enter: 220ms; --ph-ease: var(--ease);
   --ph-press: color-mix(in srgb, var(--text) 9%, transparent);
-  --ph-chip: rgba(255, 255, 255, 0.78);
   --ph-bar-bg: var(--material); --ph-blur: blur(24px) saturate(165%);
-  --ph-tint-line: color-mix(in srgb, var(--accent-fill) 55%, var(--line-strong));
-  --ph-wash: color-mix(in srgb, var(--accent-fill) 12%, transparent);
+  --ph-tint-line: var(--ph-selected-line); --ph-wash: var(--ph-selected);
 }
-@media (prefers-color-scheme: dark) { #editor[data-phone] { --ph-chip: rgba(255, 255, 255, 0.08); } }
+@media (prefers-color-scheme: dark) {
+  #editor[data-phone] { --ph-selected: color-mix(in srgb, var(--accent-fill) 20%, var(--ph-surface)); }
+}
+/* 次级动作和文字输入共享一层纸面。复选、单选、色盘、进度条各自保有原生输入语义。 */
+#editor[data-phone] :where(button, a.button) {
+  min-height: var(--ph-hit); font-size: var(--ph-label); font-weight: var(--ph-weight-label);
+  transition: background-color var(--ph-fast) ease, border-color var(--ph-fast) ease, transform var(--ph-down) var(--ph-ease);
+}
+#editor[data-phone] button.danger { color: var(--record); background: transparent; border-color: transparent; }
+#editor[data-phone] :is(input:not([type]), input[type="text"], input[type="url"], input[type="number"], select, textarea) {
+  min-height: var(--ph-hit); padding: var(--ph-gap) var(--ph-inset); background-color: var(--ph-surface);
+  border: 1px solid var(--ph-line-strong); border-radius: var(--ph-radius-control);
+  font-size: max(16px, 1rem); line-height: 1.4;
+}
 /* Icons: one drawing size (24 box), filled for the transport, a 1.8 stroke for the rest. */
 #editor[data-phone] .ph-icon { display: block; width: 1.5rem; height: 1.5rem; flex: none; overflow: visible; }
 #editor[data-phone] .ph-fill { fill: currentColor; stroke: none; }
@@ -853,13 +900,14 @@ body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, en
 /* iOS enlarges the page on a field smaller than 16px. */
 #editor[data-phone] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { font-size: max(1rem, 16px); }
 #editor[data-phone] button { -webkit-tap-highlight-color: transparent; }
-/* A message for a while, above the bar: a dark capsule, as the system's. */
+/* 短暂消息沿用浮层的纸面和文字。深色里也能读清，不闪出一整条白底。 */
 #editor[data-phone] .phone-toast:not([hidden]) {
   display: -webkit-box; position: fixed; z-index: 30; left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right));
   bottom: calc(var(--ph-bar, 6.5rem) + env(safe-area-inset-bottom) + 0.5rem);
-  margin: 0; padding: 0.625rem 1rem; border-radius: var(--radius); background: color-mix(in srgb, var(--text) 92%, transparent); color: var(--bg);
+  margin: 0; padding: .625rem var(--ph-gutter); border-radius: var(--ph-radius-control);
+  border: 1px solid var(--ph-line-strong); background: var(--material-strong); color: var(--ph-text); pointer-events: none;
   font-size: 0.875rem; line-height: 1.45; box-shadow: var(--shadow-sheet); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
-  animation: ph-rise 0.22s var(--ph-ease);
+  animation: ph-rise var(--ph-enter) var(--ph-ease);
 }
 @keyframes ph-rise { from { opacity: 0; transform: translateY(0.5rem); } }
 
@@ -880,22 +928,14 @@ body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, en
 #editor .phone-empty button { background: var(--surface); border: 1px solid var(--line-strong); color: var(--text); }
 #editor .phone-empty button:active:not(:disabled) { background: var(--surface-2); }
 
-/* The line of tools on any phone screen: back, the song, 制作, ⋯ (a round chip, as MyPick's icon buttons). */
+/* 顶栏是一组安静操作，共用按下底色；只在展开期间标出菜单来源。 */
 #editor[data-phone] .ed-actions :is(button, .phone-edit) { min-height: 2.75rem; min-width: 2.75rem; padding-inline: 0.625rem; }
 #editor[data-phone] #more-button { position: relative; display: inline-grid; place-items: center; padding: 0; color: var(--text); }
 #editor[data-phone] #more-button > span { display: none; }
 #editor[data-phone] #more-button::after { content: none; }
-#editor[data-phone] #more-button::before {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; border-radius: 50%;
-  border: 1px solid var(--line); background: var(--ph-chip); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
-  transition: transform 0.1s var(--ph-ease), background-color 0.14s ease;
-}
 #editor[data-phone] #more-button .ph-icon { position: relative; width: 1.25rem; height: 1.25rem; }
-#editor[data-phone] #more-button:is(:hover, :active, [aria-expanded="true"]):not(:disabled) { background: none; }
-#editor[data-phone] #more-button:active::before { transform: scale(0.9); }
-#editor[data-phone] #more-button[aria-expanded="true"]::before { border-color: var(--line-strong); background: var(--surface); }
-#editor[data-phone] #more-button:focus-visible { outline: 2px solid transparent; }
-#editor[data-phone] #more-button:focus-visible::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus); }
+#editor[data-phone] .ed-topline :is(a, button):active:not(:disabled) { background-color: var(--ph-press); }
+#editor[data-phone] #more-button[aria-expanded="true"] { color: var(--ph-accent); background: var(--ph-selected); border-color: var(--ph-selected-line); }
 
 /* Watching: the screen, without the page around it. */
 html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])) { overflow: hidden; overscroll-behavior: none; }
@@ -970,6 +1010,9 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 /* The player, edge to edge, and the timing bar under it when it has to be open. */
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-video { order: 2; position: static; padding: 0; gap: 0; background: none; z-index: auto; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-video .video-frame { width: 100%; max-width: none; align-self: stretch; }
+/* On very short viewports a status message can run into the stage. Keep the iframe in front;
+   top-layer menus separately size themselves to the available space beside or below it. */
+#editor[data-phone][data-video="frame"] #video-frame { z-index: 31; }
 #editor[data-phone][data-mode="watch"] .timing-bar { padding: 0.5rem 0.75rem 0; }
 #editor[data-phone][data-mode="watch"] .video-timing { gap: 0.25rem; font-size: 0.875rem; }
 #editor[data-phone][data-mode="watch"] .video-timing .video-status, #editor[data-phone][data-mode="watch"] #video-manual-hint { color: var(--muted); font-size: 0.875rem; padding-inline: 0.25rem; }
@@ -1098,7 +1141,9 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport :is(.line-step, #rate):active:not(:disabled)::before { background: var(--ph-press); transform: scale(1); transition-duration: 0.06s; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport :is(.line-step, #rate):disabled { opacity: 0.3; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport #line-loop[aria-pressed="true"] { color: var(--accent); font-weight: inherit; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport #line-loop[aria-pressed="true"]::before { background: var(--ph-wash); transform: scale(1); }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport #line-loop[aria-pressed="true"]::before {
+  background: var(--ph-selected); border: 1px solid var(--ph-selected-line); transform: scale(1);
+}
 /* The speed: "1×" in a small capsule, as MyPick's chips. */
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport #rate { width: auto; min-width: 2.75rem; padding: 0 0.5rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; border-radius: var(--radius-sm); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport #rate::before { inset: 0.5rem 0.125rem; border-radius: 0.5625rem; border: 1px solid var(--line-strong); transform: none; }
@@ -1111,7 +1156,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   transition: transform 0.1s var(--ph-ease), background-color 0.14s ease;
 }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play .ph-icon { width: 1.625rem; height: 1.625rem; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play .ph-play { transform: translateX(0.0625rem); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play:is(:hover, :active):not(:disabled) { background: var(--text); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play:active:not(:disabled) { transform: scale(0.92); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play:disabled { opacity: 0.3; box-shadow: none; }
@@ -1138,39 +1182,35 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   top: auto; bottom: 0; width: auto; max-width: 32rem; margin: 0 auto;
   padding: 0.375rem env(safe-area-inset-right) calc(0.5rem + env(safe-area-inset-bottom)) env(safe-area-inset-left);
   border: 0; border-top: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0; overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--surface) 97%, transparent); -webkit-backdrop-filter: blur(28px) saturate(165%); backdrop-filter: blur(28px) saturate(165%);
-  animation: ph-sheet 0.28s var(--ph-ease);
+  background: color-mix(in srgb, var(--ph-well) 97%, transparent); -webkit-backdrop-filter: blur(28px) saturate(165%); backdrop-filter: blur(28px) saturate(165%);
+  animation: ph-sheet var(--ph-enter) var(--ph-ease);
 }
 /* With no player on screen the page behind dims; with one, nothing is drawn over it, not even a shade. */
 #editor[data-phone]:not([data-video="frame"]) .menu[data-sheet] { box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.12); }
 #editor[data-phone]:not([data-video="frame"]) .menu[data-sheet]::backdrop { background: rgba(0, 0, 0, 0.2); }
 @keyframes ph-sheet { from { transform: translateY(1.5rem); opacity: 0; } }
-#editor[data-phone] .menu[data-sheet] .menu-group { padding: 0.25rem 0.5rem; }
-#editor[data-phone] .menu[data-sheet] .menu-group + .menu-group { border-top: 0; margin-top: 0.25rem; padding-top: 0.5rem; position: relative; }
-#editor[data-phone] .menu[data-sheet] .menu-group + .menu-group::before { content: ""; position: absolute; top: 0; left: 1rem; right: 1rem; border-top: 1px solid var(--line); }
+#editor[data-phone] .menu[data-sheet] :is(.menu-group, .phone-share-group) {
+  padding: var(--ph-unit); margin: var(--ph-gap) var(--ph-inset);
+  background: var(--ph-surface); border: 1px solid var(--ph-line); border-radius: var(--ph-radius-group);
+}
 #editor[data-phone] .menu[data-sheet] :is(button, a) {
-  min-height: 2.75rem; padding: 0 0.75rem; border-radius: var(--radius-sm); font-size: 1.0625rem; letter-spacing: -0.01em; display: flex; align-items: center;
+  min-height: var(--ph-hit); padding: var(--ph-unit) var(--ph-inset); border-radius: var(--radius-sm);
+  font-size: var(--ph-body); font-weight: 500; line-height: 1.4; display: flex; align-items: center;
 }
 #editor[data-phone] .menu[data-sheet] :is(button, a):hover:not(:active) { background: transparent; }
 #editor[data-phone] .menu[data-sheet] :is(button, a):active { background: var(--ph-press); }
 #editor[data-phone] .menu[data-sheet] .menu-links a { font-size: 0.9375rem; color: var(--muted); }
 #editor[data-phone] .menu[data-sheet] .menu-links { display: flex; flex-wrap: wrap; }
-#editor[data-phone] .menu[data-sheet] .menu-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; padding: 0.25rem 0.75rem 0.5rem; font-size: 0.9375rem; }
+#editor[data-phone] .menu[data-sheet] .menu-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr)); gap: var(--ph-unit); padding: var(--ph-unit) var(--ph-gap) var(--ph-gap); font-size: var(--ph-body); }
 #editor[data-phone] .menu[data-sheet] .menu-choice-title { grid-column: 1 / -1; font-size: 0.8125rem; color: var(--muted); padding: 0.25rem 0 0; }
-#editor[data-phone] .menu[data-sheet] .menu-choice label {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.75rem; padding: 0 0.5rem;
-  border-radius: var(--radius-sm); background: var(--ph-chip); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 500; white-space: nowrap;
-  -webkit-tap-highlight-color: transparent; transition: background-color 0.14s ease, box-shadow 0.14s ease;
-}
-#editor[data-phone] .menu[data-sheet] .menu-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
-#editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:checked) { color: var(--accent); background: var(--ph-wash); box-shadow: inset 0 0 0 1px var(--ph-tint-line); font-weight: 600; }
-#editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-#editor[data-phone] .menu[data-sheet] .menu-choice label:active { transform: scale(0.97); }
-#editor[data-phone] .menu[data-sheet] .ph-check { display: block; width: 0.375rem; height: 0.6875rem; margin: -0.1875rem 0.0625rem 0 0; border: solid currentColor; border-width: 0 0.125rem 0.125rem 0; transform: rotate(45deg); }
-#editor[data-phone] .menu[data-sheet] input:not(:checked) + .ph-check { display: none; }
 /* The speed's menu and the video's: the same surface, above their buttons. */
 #editor[data-phone] .menu:not([data-sheet]) { border-radius: var(--radius); padding: 0.375rem; background: var(--material-strong); -webkit-backdrop-filter: blur(28px) saturate(165%); backdrop-filter: blur(28px) saturate(165%); }
 #editor[data-phone] .rate-menu :is(button) { min-height: 2.75rem; font-variant-numeric: tabular-nums; }
+#editor[data-phone] .rate-menu [role="menuitemradio"] { display: flex; justify-content: space-between; align-items: center; gap: var(--ph-gap); border: 1px solid transparent; }
+#editor[data-phone] .rate-menu [aria-checked="true"] { background: var(--ph-selected); border-color: var(--ph-selected-line); }
+#editor[data-phone] .rate-menu [aria-checked="true"]::after {
+  content: ""; width: 6px; height: 11px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
 
 /* Landscape: the player flush with the safe edge, what is shouted now filling the room under it, then the
    bar; the tools and the lyrics on the right. */
@@ -1242,13 +1282,13 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 /* Reduced transparency: the bars and the sheet are solid. More contrast: firmer lines and labels. Reduced
    motion: no rising, no growing; state changes are immediate. */
 @media (prefers-reduced-transparency: reduce) {
-  #editor[data-phone] { --ph-bar-bg: var(--surface); --ph-chip: var(--surface); }
-  #editor[data-phone] .phone-toast:not([hidden]) { background: var(--text); }
+  #editor[data-phone] { --ph-bar-bg: var(--surface); --ph-blur: none; }
+  #editor[data-phone] .phone-toast:not([hidden]) { background: var(--ph-surface); }
   #editor[data-phone] .menu:is([data-sheet], :not([data-sheet])) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
   #editor[data-phone][data-mode="watch"] .transport { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
-  #editor[data-phone] { --ph-bar-bg: var(--surface); --ph-tint-line: currentColor; }
+  #editor[data-phone] { --ph-bar-bg: var(--surface); --ph-blur: none; --ph-selected-line: currentColor; }
   #editor[data-phone][data-mode="watch"] :is(.transport, .band) { border-color: var(--line-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
   #editor[data-phone][data-mode="watch"] .band .item .w { opacity: 0.85; }
   #editor[data-phone][data-mode="watch"] .band .item .w.past { opacity: 0.6; }
@@ -1258,21 +1298,22 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   #editor[data-phone] .menu[data-sheet] { background: var(--surface); border-top-color: var(--line-strong); }
   #editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:checked) { text-decoration: underline; }
   #editor[data-phone] #more-button { border: 0; }
-  #editor[data-phone] #more-button::before { border-color: currentColor; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #editor[data-phone] :is(.phone-toast, .menu[data-sheet]) { animation: none; }
-  #editor[data-phone] :is(.band, button, .menu-choice label) { transition: none; }
-  #editor[data-phone] button::before { transition: none; }
-  #editor[data-phone][data-mode="watch"] #seek::-webkit-slider-thumb { transition: none; }
-  #editor[data-phone][data-mode="watch"] .transport .play:active:not(:disabled), #editor[data-phone] .menu-choice label:active, #editor .phone-empty a.button:active { transform: none; }
+  #editor[data-phone] { --ph-fast: 0ms; --ph-down: 0ms; --ph-enter: 0ms; }
+  /* Playback and held keys have more specific state rules. Respect the preference in every
+     state while the dragged list row can still track the pointer without a transition. */
+  #editor[data-phone] *, #editor[data-phone] ::before, #editor[data-phone] ::after {
+    animation-duration: 0s !important; transition-duration: 0s !important;
+  }
+  #editor[data-phone] :is(button:active, .stick.down, .ph-pill:active, .button:active) { transform: none !important; }
+  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #seek:active::-webkit-slider-thumb { transform: none; }
 }
 @media (forced-colors: active) {
   #editor[data-phone] .ph-fill { fill: ButtonText; }
   #editor[data-phone] .ph-stroke { stroke: ButtonText; }
-  #editor[data-phone][data-mode="watch"] .transport .play { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
-  #editor[data-phone][data-mode="watch"] #seek { -webkit-appearance: auto; appearance: auto; }
-  #editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:checked) { box-shadow: none; border: 2px solid Highlight; }
+  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #seek { -webkit-appearance: auto; appearance: auto; }
   #editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:focus-visible) { outline: 2px dashed CanvasText; outline-offset: 3px; }
   #editor[data-phone][data-mode="watch"] .transport :is(#line-loop[aria-pressed="true"], #rate[aria-expanded="true"])::before { border: 2px solid Highlight; }
   #editor[data-phone] #more-button:focus-visible { outline-color: Highlight; }
@@ -1283,8 +1324,11 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="tall"][data-ph-seg] {
   --ph-key-h: 3rem; padding-bottom: env(safe-area-inset-bottom);
 }
-#editor[data-phone="tall"][data-ph-seg][data-video="frame"] { --ph-key-h: 2.5rem; }
-#editor[data-phone="tall"][data-ph-seg][data-video="frame"] :is(#kind-sticks, #word-tap) { --ph-key-h: 2.25rem; }
+#editor[data-phone="tall"][data-ph-seg][data-video="frame"] {
+  --ph-key-h: var(--ph-hit);
+  /* Safari 工具栏展开时，六列两排给全宽进度条腾出一排；有余高时恢复四列。 */
+  --ph-member-width: clamp(max(var(--ph-hit), (100% - 30px) / 6), calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40rem), 5rem);
+}
 #editor[data-phone][data-ph-seg] :is(#mode-switch, #suggest, #open-share, #source, #source-silent, #beat-dot, #sticks-toggle, .ed-splitter, .ed-vsplitter, .tab-list, .tag-remove, .sticks-page, .stick .k) { display: none; }
 #editor[data-phone][data-ph-seg] .ed-actions { display: flex; }
 #editor[data-phone][data-ph-seg] #song-fields { padding: .5rem; }
@@ -1315,7 +1359,10 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone]:not([data-ph-seg]) #timing-toggle .ph-icon { display: none; }
 #editor[data-phone][data-ph-seg] #timing-toggle > span { display: none; }
 #editor[data-phone][data-ph-seg] #timing-toggle[aria-expanded="true"] .ph-icon { transform: rotate(180deg); }
-#editor[data-phone][data-ph-seg] :is(.start-stepper, .timing-actions) { gap: 0; padding: 0; }
+#editor[data-phone][data-ph-seg] :is(.start-stepper, .timing-actions) { gap: 0; padding: 0; background: transparent; }
+#editor[data-phone][data-ph-seg] .timing-bar { background: var(--ph-surface); border-bottom: 1px solid var(--ph-line); }
+#editor[data-phone][data-ph-seg] .timing-row button { background: transparent; border-color: transparent; box-shadow: none; }
+#editor[data-phone][data-ph-seg] .start-value { font-variant-numeric: tabular-nums; color: var(--ph-accent); }
 #editor[data-phone][data-ph-seg] #video-start-edit { width: 4.25rem; padding-inline: .125rem; }
 #editor[data-phone][data-ph-seg] :is(#video-status, #video-manual-hint, #manual-nudge) {
   min-width: 0; margin: 0; font-size: .75rem; line-height: 1rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1363,12 +1410,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-ph-seg] .row {
   grid-template-columns: 3.25rem .375rem minmax(0, 1fr) 2.75rem; gap: 0 .25rem; margin: 0; padding: 0 .5rem; align-items: center;
 }
-#editor[data-phone][data-ph-seg] .row .text { font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+#editor[data-phone][data-ph-seg] .row .text { font-size: var(--ph-title); font-weight: var(--ph-weight-label); line-height: 1.35; }
 #editor[data-phone][data-ph-seg] .row .tag-wrap { min-width: 0; min-height: 2.75rem; align-items: center; }
-#editor[data-phone][data-ph-seg] .row button.tag {
-  min-height: 2rem; min-width: 0; position: relative; white-space: nowrap; font-size: .8125rem;
-}
-#editor[data-phone][data-ph-seg] .row button.tag::after { content: ""; position: absolute; inset: -.375rem 0; }
 #editor[data-phone][data-ph-seg] .tag :is(.kind, .when) { flex: none; white-space: nowrap; }
 #editor[data-phone][data-ph-seg] .tag > span:nth-child(2) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #editor[data-phone][data-ph-seg][data-lyrics="none"] button.tag .when { display: none; }
@@ -1377,27 +1420,35 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   border-radius: 50%; background: radial-gradient(circle, var(--surface-2) .875rem, transparent .9rem);
 }
 #editor[data-phone][data-ph-seg] .band {
-  order: 4; flex: none; min-height: 1.5rem; margin: 0; padding: 0 .75rem; font-size: .9375rem; border-radius: 0;
+  order: 4; flex: none; min-height: 1.5rem; margin: 0; padding: 0 var(--ph-inset); font-size: var(--ph-body); border-radius: 0;
+  background: var(--ph-surface); border-top: 1px solid var(--ph-line);
 }
+#editor[data-phone][data-ph-seg] .band .count { color: var(--ph-accent); font-weight: 600; }
 #editor[data-phone][data-ph-seg] .band .next { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #editor[data-phone][data-ph-seg] .band .count { flex: none; }
 #editor[data-phone][data-ph-seg] .transport { flex: none; padding-block: 0; }
-#editor[data-phone="tall"][data-ph-seg][data-video="frame"] .transport {
-  grid-template-columns: repeat(4, 2.75rem) minmax(0, 1fr) 2.75rem;
-  grid-template-areas: "loop prev play next time rate"; gap: 0; padding-inline: .25rem;
-}
-#editor[data-phone="tall"][data-ph-seg][data-video="frame"] .transport :is(#line-prev, #line-next, #play) { width: 2.75rem; height: 2.75rem; }
-#editor[data-phone="tall"][data-ph-seg][data-video="frame"] .play-progress { grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem; }
+/* 有视频也沿用观看的两行、五等列；时间码变长时，播放键仍在可用宽度的一半。 */
+#editor[data-phone="tall"][data-ph-seg] .transport :is(#line-prev, #line-next, #play) { width: var(--ph-hit); height: var(--ph-hit); }
 
-#editor[data-phone][data-ph-seg] .ph-seg-row { display: flex; order: 6; flex: none; gap: .25rem; padding-inline: .5rem; }
+#editor[data-phone][data-ph-seg] .ph-seg-row { display: flex; order: 6; flex: none; gap: var(--ph-unit); padding: var(--ph-unit) var(--ph-gap); background: var(--ph-well); }
+#editor[data-phone="tall"][data-video="frame"][data-ph-seg] .ph-seg-row { padding-block: 0; }
 #editor[data-phone][data-ph-seg] #ph-seg {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; min-width: 0; height: 2.75rem;
-  padding: 2px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, transparent);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; min-width: 0;
+  padding: 0; border: 1px solid var(--ph-line); border-radius: var(--ph-radius-control); background: var(--ph-surface);
 }
 #editor[data-phone][data-ph-seg] #ph-seg button {
-  padding: 0; height: 2.5rem; min-height: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: .8125rem; font-weight: 600;
+  position: relative; min-height: var(--ph-hit); padding: 0 var(--ph-inset) 0 var(--ph-unit); border: 1px solid transparent;
+  border-radius: calc(var(--ph-radius-control) - 1px); background: transparent; color: var(--ph-muted);
+  font-size: var(--ph-label); font-weight: 500;
 }
-#editor[data-phone][data-ph-seg] #ph-seg [aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
+#editor[data-phone][data-ph-seg] #ph-seg [aria-selected="true"] {
+  background: var(--ph-selected); color: var(--ph-accent); border-color: var(--ph-selected-line); font-weight: 600;
+}
+/* 预留行尾勾位，切页时文字不跳。横屏的窄竖栏把勾移到文字下方，留足三个汉字的宽度。 */
+#editor[data-phone][data-ph-seg] #ph-seg [aria-selected="true"]::after {
+  content: ""; position: absolute; top: calc(50% - 6px); right: var(--ph-gap); width: 5px; height: 9px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
 #editor[data-phone][data-ph-seg] :is(#ph-fold, #timing-toggle) {
   display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--text);
 }
@@ -1407,26 +1458,60 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-ph-seg]:not([data-ph-seg="sticks"]) #stick-row,
 #editor[data-phone][data-ph-seg][data-sticks="collapsed"] :is(#stick-row, #side-tabs) { display: none; }
 #editor[data-phone][data-ph-seg] #side-tabs {
-  flex: 0 1 calc(4 * var(--ph-key-h) + 18px); border-radius: 0; box-shadow: none;
+  flex: 0 1 calc(4 * var(--ph-key-h) + 18px); border: 0; border-radius: 0; box-shadow: none; background: var(--ph-well);
 }
 #editor[data-phone][data-ph-seg] #side-tabs .tab-panels { overflow: hidden auto; }
 #editor[data-phone][data-ph-seg] #issues-bar > summary { min-height: 2.75rem; font-size: .8125rem; }
 #editor[data-phone][data-ph-seg] .phone-mix-tools { display: flex; gap: .375rem; }
 #editor[data-phone][data-ph-seg] #phone-mix-tools button {
-  height: 2.75rem; padding-inline: .875rem; border: 0; border-radius: var(--pill-radius);
-  background: var(--surface-2); color: var(--text); font-size: .875rem; font-weight: 600;
+  min-height: var(--ph-hit); padding-inline: .875rem; border: 1px solid var(--ph-line-strong);
+  border-radius: var(--ph-radius-control); background: var(--ph-surface); color: var(--ph-text); font-weight: 600;
 }
-#editor[data-phone][data-ph-seg] :is(#side-tabs, .row-actions, #welcome) :is(button, select, input:not([type="checkbox"])) {
+#editor[data-phone][data-ph-seg] :is(#side-tabs, .row-actions, #welcome) :is(button, select, input:not([type="checkbox"]):not([type="radio"])) {
   min-height: 2.75rem; min-width: 2.75rem;
 }
 #editor[data-phone][data-ph-seg] #members li {
-  display: grid; grid-template-columns: .875rem minmax(0, 1fr) repeat(5, 2.75rem); gap: .25rem;
+  display: grid; grid-template-columns: var(--ph-hit) var(--ph-hit) minmax(0, 1fr) var(--ph-hit);
+  align-items: center; gap: 0; min-height: max(3rem, var(--ph-hit)); padding: 0 var(--ph-unit);
+  border-bottom: 0; border-radius: 0;
 }
-#editor[data-phone][data-ph-seg] #members .key { display: none; }
+#editor[data-phone][data-ph-seg] #members button {
+  min-width: 0; min-height: var(--ph-hit); padding: 0; border: 1px solid transparent; background: transparent;
+  border-radius: var(--ph-radius-control); color: var(--ph-muted);
+}
 #editor[data-phone][data-ph-seg] #members .name {
-  min-width: 0; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: grid; grid-template-columns: minmax(0, 1fr) 1rem; align-items: center; gap: var(--ph-unit);
+  text-align: start; padding-inline: var(--ph-gap); color: var(--ph-text); font-size: var(--ph-body); font-weight: var(--ph-weight-label);
 }
-#editor[data-phone][data-ph-seg] #members :is(button, input[type="color"]) { height: 2.75rem; }
+#editor[data-phone][data-ph-seg] #members .name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#editor[data-phone][data-ph-seg] #members .name[aria-pressed="true"] {
+  border-color: var(--ph-selected-line); background: var(--ph-selected); font-weight: var(--ph-weight-label);
+}
+#editor[data-phone][data-ph-seg] #members .name[aria-pressed="true"]::after {
+  content: ""; justify-self: center; width: .375rem; height: .6875rem; margin-top: -.1875rem;
+  transform: rotate(45deg); border: solid currentColor; border-width: 0 2px 2px 0;
+}
+#editor[data-phone][data-ph-seg] #members .member-edit { font-size: 1.25rem; }
+#editor[data-phone][data-ph-seg] #members .member-color {
+  position: relative; display: grid; place-items: center; min-height: var(--ph-hit); border-radius: var(--ph-radius-control);
+}
+#editor[data-phone][data-ph-seg] #members .member-color::before {
+  content: ""; width: 1.25rem; height: 1.25rem; border-radius: 50%;
+  border: 1px solid var(--ph-line-strong); background: var(--member); forced-color-adjust: none;
+}
+/* The native picker owns the entire target. Its small colour sample stays on the row's optical axis. */
+#editor[data-phone][data-ph-seg] #members .member-color input {
+  position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0;
+}
+#editor[data-phone][data-ph-seg] #members .member-color:has(:focus-visible) { outline: var(--focus-outline); outline-offset: -2px; }
+#editor[data-phone][data-ph-seg] #members button:active:not(:disabled) { background: var(--ph-selected); }
+#editor[data-phone] #add-member #member-color {
+  width: var(--ph-hit); height: var(--ph-hit); padding: calc((var(--ph-hit) - 20px) / 2);
+  border: 0; background: transparent; --swatch-radius: 50%;
+}
+#editor[data-phone] #member-color::-webkit-color-swatch { border: 1px solid var(--ph-line-strong); }
+#editor[data-phone] #member-color::-moz-color-swatch { border: 1px solid var(--ph-line-strong); }
+#editor[data-phone] #member-remove { justify-self: start; }
 
 #editor[data-phone][data-ph-seg] #stick-row {
   display: block; flex: 0 1 auto; overflow: hidden auto; overscroll-behavior: contain; max-height: min(50dvh, 21rem); padding-inline: .5rem;
@@ -1440,22 +1525,15 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 #editor[data-phone][data-ph-seg] #kind-sticks { display: contents; }
 #editor[data-phone][data-ph-seg] #member-sticks:not(:empty) {
-  display: grid; grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 6px; padding: 0; overflow: visible;
+  display: grid; grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(var(--ph-member-width, 5rem), 1fr)); gap: 6px; padding: 0; overflow: visible;
 }
 #editor[data-phone][data-ph-seg] #sticks .stick {
   width: 100%; height: var(--ph-key-h); min-width: 0; max-width: none; margin: 0; padding: 0 6px; justify-items: center;
-  border-radius: 12px; background-image: none; font-size: .9375rem; line-height: 1.15;
+  border-radius: var(--ph-radius-control); background-image: none; font-size: .9375rem; line-height: 1.15;
 }
 #editor[data-phone][data-ph-seg] #sticks .clipped { opacity: 1; pointer-events: auto; }
 #editor[data-phone][data-ph-seg] #sticks .stick > span:first-child {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere;
-}
-#editor[data-phone][data-ph-seg] #kind-sticks .stick {
-  color: color-mix(in srgb, var(--fill) 60%, var(--text)); background-color: color-mix(in srgb, var(--fill) 12%, var(--surface)); border-color: transparent;
-}
-#editor[data-phone][data-ph-seg] #word-tap { color: var(--muted); border-color: var(--line); background-color: var(--surface); font-size: .8125rem; }
-#editor[data-phone][data-ph-seg] .stick[data-current="true"]::before {
-  inset: .25rem .25rem auto auto; width: 6px; height: 6px; border: 0; border-radius: 50%; background: currentColor;
 }
 #editor[data-phone][data-mode="edit"] #sticks {
   -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
@@ -1475,16 +1553,10 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   flex: 1 1 0;
 }
 
-/* Landscape: the left stage and the right controls share no horizontal row boundaries.
-   Start with 44 + 28 + 41 + 32 + 112px on the controls side (12 members). Share each
-   additional 10px among timing, transport, tabs and three key rows, then grow lyrics. */
+/* 横屏左右两列独立分配高度。右栏缩成单行播放、六列打点，保留手指的命中面积。 */
 #editor[data-phone="wide"][data-mode="edit"][data-ph-seg] {
   --ph-room-h: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  --ph-grow: clamp(0px, calc((var(--ph-room-h) - 260px) / 10), 4px);
-  --ph-key-h: calc(36px + var(--ph-grow));
-  --ph-timing-control: calc(28px + 4 * var(--ph-grow));
-  --ph-play-h: calc(40px + var(--ph-grow));
-  --ph-seg-h: calc(32px + 2 * var(--ph-grow));
+  --ph-key-h: var(--ph-hit);
   --ph-stage-w: calc((100% - .5rem) / 2);
   --ph-band-h: clamp(2.5rem, 20dvh, 5rem);
   display: grid; column-gap: .5rem; padding-bottom: env(safe-area-inset-bottom);
@@ -1524,40 +1596,41 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-ph-seg] #timing-bar { grid-area: timing; min-width: 0; align-items: center; }
 #editor[data-phone="wide"][data-ph-seg][data-video="frame"][data-timing="collapsed"] #timing-bar { display: none; }
 #editor[data-phone="wide"][data-ph-seg] :is(.timing-row button, #timing-toggle, #video-start-edit) {
-  height: var(--ph-timing-control); min-height: 0; min-width: 2rem;
+  height: var(--ph-hit); min-height: var(--ph-hit); min-width: var(--ph-hit);
 }
 #editor[data-phone="wide"][data-ph-seg] #video-timing { flex-wrap: nowrap; overflow-x: auto; }
 #editor[data-phone="wide"][data-ph-seg] .transport {
-  grid-area: bar; grid-template-columns: repeat(4, var(--ph-play-h)) minmax(0, 1fr) var(--ph-play-h);
+  grid-area: bar; grid-template-columns: repeat(4, var(--ph-hit)) minmax(0, 1fr) var(--ph-hit);
   grid-template-areas: "loop prev play next time rate"; padding: 0; gap: 0;
 }
 #editor[data-phone="wide"][data-ph-seg] .transport :is(#play, #line-prev, #line-next, #line-loop, #rate) {
-  width: var(--ph-play-h); min-width: 0; height: var(--ph-play-h);
+  width: var(--ph-hit); min-width: var(--ph-hit); height: var(--ph-hit);
 }
 #editor[data-phone="wide"][data-ph-seg] .transport .play-progress {
   grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px;
 }
 #editor[data-phone="wide"][data-ph-seg] .play-progress .clock { font-size: .6875rem; }
-#editor[data-phone="wide"][data-ph-seg] #seek { height: var(--ph-play-h); }
-#editor[data-phone="wide"][data-ph-seg] .ph-seg-row { grid-area: tabs; padding-inline: .25rem; }
-#editor[data-phone="wide"][data-ph-seg] :is(#ph-seg, #ph-fold) { height: var(--ph-seg-h); }
-#editor[data-phone="wide"][data-ph-seg] #ph-seg button { height: 100%; }
+#editor[data-phone="wide"][data-ph-seg] #seek { height: var(--ph-hit); }
+#editor[data-phone="wide"][data-ph-seg] .ph-seg-row { grid-area: tabs; padding: 0 var(--ph-unit); }
 #editor[data-phone="wide"][data-ph-seg] .ph-seg-row:has([aria-orientation="vertical"]) {
   flex-direction: column; padding: 0; min-height: 0; overflow-y: auto;
 }
 #editor[data-phone="wide"][data-ph-seg] #ph-seg[aria-orientation="vertical"] {
-  flex: 1 0 auto; height: auto; grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(1.75rem, 1fr));
+  flex: 1 0 auto; height: auto; grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(var(--ph-hit), 1fr));
+}
+#editor[data-phone="wide"][data-ph-seg] #ph-seg[aria-orientation="vertical"] button { padding: 0 0 var(--ph-unit); }
+#editor[data-phone="wide"][data-ph-seg] #ph-seg[aria-orientation="vertical"] [aria-selected="true"]::after {
+  inset: auto auto 3px calc(50% - 2px); width: 4px; height: 7px;
 }
 #editor[data-phone="wide"][data-ph-seg] .ph-seg-row:has([aria-orientation="vertical"]) #ph-fold { width: 100%; flex: none; }
 #editor[data-phone="wide"][data-ph-seg] :is(#stick-row, #side-tabs) { grid-area: tools; min-width: 0; }
-#editor[data-phone="wide"][data-ph-seg] #issues-bar > summary { min-height: 0; height: 2rem; padding-block: 0; }
+#editor[data-phone="wide"][data-ph-seg] #issues-bar > summary { min-height: var(--ph-hit); padding-block: 0; }
 #editor[data-phone="wide"][data-ph-seg] #issues-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Keep the insert action and the first MIX together. The instruction and
    contribution links are still available by scrolling the panel. */
 #editor[data-phone="wide"][data-ph-seg="mix"] #panel-mix .ed-panel { display: grid; gap: .25rem; }
 #editor[data-phone="wide"][data-ph-seg="mix"] #phone-mix-tools { grid-row: 1; }
-#editor[data-phone="wide"][data-ph-seg="mix"] #mix-library { grid-row: 2; gap: .25rem; }
-#editor[data-phone="wide"][data-ph-seg="mix"] #mix-library button { padding-block: .125rem; line-height: 1.25; }
+#editor[data-phone="wide"][data-ph-seg="mix"] #mix-library { grid-row: 2; }
 #editor[data-phone="wide"][data-ph-seg] #stick-row { max-height: none; padding-inline: 2px; }
 #editor[data-phone="wide"][data-ph-seg] #sticks { gap: 2px; }
 #editor[data-phone="wide"][data-ph-seg] #member-sticks:not(:empty) {
@@ -1600,23 +1673,58 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-ph-seg] .word-tap-actions { grid-column: 1 / -1; gap: 0 .25rem; }
 #editor[data-phone="wide"][data-ph-seg] :is(.word-tap-line, .word-tap-words) { font-size: .875rem; line-height: 1.2; }
 #editor[data-phone][data-ph-seg]:has(#word-tap-prompt:not([hidden])) .phone-toast { pointer-events: none; }
+#editor[data-phone][data-ph-seg]:has(#word-tap-prompt:not([hidden])) :is(#video-pending-load, #file-videos .primary) {
+  color: var(--ph-text); background: var(--ph-surface); border-color: var(--ph-line-strong); box-shadow: none;
+}
 
 #editor[data-phone] > dialog[open] {
-  position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 92dvh;
+  /* Only the contents scroll. A long roster cannot push the decision or its title out of reach. */
+  --sheet-room: min(92dvh, calc(100dvh - env(safe-area-inset-top)));
+  position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 36rem; max-height: var(--sheet-room);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  overflow: auto; overscroll-behavior: contain; border-radius: 22px 22px 0 0;
+  border: 0; border-top: 1px solid var(--ph-line); border-radius: var(--ph-radius-panel) var(--ph-radius-panel) 0 0;
+  background: var(--ph-surface); overflow: hidden; overscroll-behavior: contain;
+}
+#editor[data-phone] dialog .dialog-body {
+  max-height: calc(var(--sheet-room) - env(safe-area-inset-bottom) - 1px);
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); padding: 0; gap: 0;
+}
+#editor[data-phone] dialog h2 {
+  margin: 0; padding: var(--ph-inset) var(--ph-gutter); border-bottom: 1px solid var(--ph-line);
+  color: var(--ph-text); font-size: 1.25rem; font-weight: 600; line-height: 1.35;
+}
+#editor[data-phone] .dialog-scroll {
+  display: grid; align-content: start; gap: var(--ph-inset); min-width: 0; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain; scroll-padding: var(--ph-inset);
+  padding: var(--ph-inset) var(--ph-gutter); background: var(--ph-well); line-height: 1.5; font-size: var(--ph-body);
+}
+#editor[data-phone] dialog .dialog-row.end {
+  gap: var(--ph-gap); padding: var(--ph-gap) var(--ph-gutter); background: var(--ph-surface); border-top: 1px solid var(--ph-line);
+}
+#editor[data-phone] dialog .dialog-row.end button { min-height: var(--ph-hit); padding-inline: var(--ph-gutter); }
+#editor[data-phone] #video-dialog .dialog-body { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+#editor[data-phone] .dialog-alternative { padding: 0 var(--ph-gutter) var(--ph-gap); background: var(--ph-surface); }
+#editor[data-phone] .dialog-alternative button { width: 100%; padding-inline: var(--ph-unit); color: var(--ph-accent); border-color: transparent; background: transparent; }
+#editor[data-phone] #share-dialog .dialog-row.end {
+  /* Sharing can expand into a second form. Keep each group with its own fields and in tab order. */
+  margin-inline: calc(-1 * var(--ph-gutter)); margin-bottom: calc(-1 * var(--ph-inset));
+}
+#editor[data-phone] #share-dialog .dialog-scroll:has(#submission-panel[hidden]) > .dialog-row.end {
+  position: sticky; bottom: calc(-1 * var(--ph-inset));
+}
+#editor[data-phone] #share-dialog:has(#submission-panel:not([hidden])) #share-submit {
+  color: var(--ph-accent); border-color: var(--ph-selected-line); background: var(--ph-selected);
+}
+#editor[data-phone] #submission-panel { padding-top: var(--ph-inset); }
+#editor[data-phone] #submission-panel .dialog-row.end { margin-top: var(--ph-gap); }
+#editor[data-phone] .dialog-scroll .ed-field > span { font-size: var(--ph-label); font-weight: 500; }
+#editor[data-phone] .dialog-scroll .meta { font-size: var(--ph-label); color: var(--ph-muted); }
+#editor[data-phone] .dialog-scroll details { background: var(--ph-surface); }
+#editor[data-phone] .dialog-scroll summary {
+  min-height: var(--ph-hit); align-content: center; cursor: pointer; font-weight: var(--ph-weight-label);
 }
 
-#editor[data-phone][data-ph-seg] #metronome-row,
-#editor[data-phone][data-ph-seg] #selected-editor :is(.check, .member-picks label) {
-  display: inline-flex; align-items: center; gap: .375rem; min-height: 44px; padding: .25rem .75rem;
-  border: 1px solid var(--line-strong); border-radius: var(--pill-radius); background: var(--ph-chip); cursor: pointer;
-}
-#editor[data-phone][data-ph-seg] #metronome-row:has(input:checked),
-#editor[data-phone][data-ph-seg] #selected-editor :is(.check, .member-picks label):has(input:checked) {
-  background: var(--ph-wash); color: var(--accent); border-color: var(--ph-tint-line);
-}
-#editor[data-phone][data-ph-seg] #selected-editor :is(input:not([type="checkbox"]), select, textarea) {
+#editor[data-phone][data-ph-seg] #selected-editor :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   min-height: 44px; font-size: max(16px, 1rem); min-width: 0; max-width: 100%;
 }
 #editor[data-phone][data-ph-seg] #selected-editor :is(.selected-grid, .times) { grid-template-columns: minmax(0, 1fr); }
@@ -1627,3 +1735,181 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 /* A phone dialog takes focus itself as it opens (app.js syncPhone): no ring around the whole sheet. */
 #editor[data-phone] dialog:focus { outline: none; }
+
+/* 手机业务组件。列表按整组画外框；表单的选中、键盘焦点和播放中的行是三种独立状态。 */
+#editor[data-phone] .ph-list:not(:empty) {
+  display: grid; gap: 0; margin: 0; padding: 0; list-style: none;
+  background: var(--ph-surface); border: 1px solid var(--ph-line); border-radius: var(--ph-radius-group);
+  overflow: clip;
+}
+#editor[data-phone] .ph-list > * { min-width: 0; margin: 0; }
+#editor[data-phone] .ph-list > * + * { border-top: 1px solid var(--ph-line); }
+#editor[data-phone] .ph-list .ph-list-action {
+  display: grid; width: 100%; min-height: var(--ph-hit); gap: .125rem;
+  padding: .625rem .875rem; border: 0; border-radius: 0; text-align: start;
+  color: var(--ph-text); background: transparent; overflow-wrap: anywhere; line-height: 1.4;
+}
+#editor[data-phone] .ph-list .ph-list-action:active { background: var(--ph-well); }
+#editor[data-phone] .ph-list .ph-list-action:focus-visible { outline-offset: -3px; }
+#editor[data-phone] .ph-list .mix-insert {
+  grid-template-columns: minmax(0, 1fr) 1.5rem; align-items: center; column-gap: var(--ph-gap);
+}
+#editor[data-phone] .mix-insert .mix-name { grid-column: 1; font-size: var(--ph-body); font-weight: var(--ph-weight-label); }
+#editor[data-phone] .mix-insert .mix-meta { grid-column: 1; font-size: var(--ph-label); color: var(--ph-muted); }
+/* The entire row inserts the MIX. A single decorative plus needs no second focus stop. */
+#editor[data-phone] .mix-insert::after {
+  content: ""; grid-column: 2; grid-row: 1 / 3; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  color: var(--ph-muted); background: linear-gradient(currentColor, currentColor) center / 10px 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 10px no-repeat, var(--ph-well);
+}
+#editor[data-phone] .ph-list :is(.mix-group, li.meta) { padding: .5rem .875rem; }
+#editor[data-phone] .ph-list .mix-group { color: var(--ph-muted); background: var(--ph-well); font-size: var(--ph-label); }
+#editor[data-phone] :is(.candidates, .callnames).ph-list { max-height: none; }
+#editor[data-phone] .file-videos.ph-list > li { padding: .625rem .875rem; }
+#editor[data-phone] .file-videos.ph-list a { display: inline-flex; align-items: center; min-height: var(--ph-hit); }
+#editor[data-phone] #callnames-offer {
+  padding: var(--ph-unit) var(--ph-inset); gap: 0 var(--ph-gap); border: 1px solid var(--ph-line); border-radius: var(--ph-radius-group);
+  color: var(--ph-text); background: var(--ph-surface); font-size: .875rem;
+}
+#editor[data-phone] #callnames-offer span { flex: 1 1 9em; }
+#editor[data-phone] #callnames-offer button { min-height: var(--ph-hit); padding: .25rem; border: 0; background: transparent; color: var(--ph-accent); }
+
+/* Keep the native input in the tab and accessibility trees. The trailing slot never
+   collapses; a long member name can wrap without moving its colour or checkmark. */
+#editor[data-phone] label.ph-pill {
+  display: inline-flex; position: relative; align-items: center; gap: .375rem; justify-content: center;
+  min-height: var(--ph-hit); max-width: 100%; padding: var(--ph-unit) var(--ph-inset);
+  border-radius: var(--pill-radius); border: 1px solid var(--ph-line-strong); background: var(--ph-surface);
+  color: var(--ph-text); font-size: var(--ph-body); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; cursor: pointer;
+}
+#editor[data-phone] label.ph-pill input {
+  position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0; margin: 0; padding: 0;
+  border: 0; clip-path: inset(50%); overflow: hidden;
+}
+#editor[data-phone] .ph-pill .ph-check {
+  display: inline-grid; place-items: center; order: 2; flex: 0 0 .75rem; width: .75rem; height: 1rem;
+  margin-inline-start: auto; visibility: hidden;
+}
+#editor[data-phone] .ph-pill:has(input:checked) {
+  color: var(--ph-accent); background: var(--ph-selected); border-color: var(--ph-selected-line);
+}
+#editor[data-phone] .ph-pill:has(input:checked) .ph-check { visibility: visible; }
+#editor[data-phone] .ph-pill .ph-check::after,
+#editor[data-phone] .check:not(.ph-pill) input[type="checkbox"]:checked::after,
+#editor[data-phone][data-ph-seg] .row button.tag[aria-pressed="true"]::after {
+  content: ""; display: block; width: .375rem; height: .6875rem; box-sizing: border-box;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg);
+}
+#editor[data-phone] .ph-pill:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+#editor[data-phone] .member-picks { gap: var(--ph-gap); }
+#editor[data-phone] .member-picks .swatch {
+  width: .625rem; height: .625rem; flex: none; border-radius: 50%;
+  background: var(--member); border: 1px solid var(--ph-line-strong);
+}
+#editor[data-phone] :is(.check:not(.ph-pill), .ed-choice label:not(.ph-pill)) {
+  display: flex; align-items: center; gap: var(--ph-gap); min-height: var(--ph-hit);
+  font-size: var(--ph-body); line-height: 1.4; cursor: pointer;
+}
+/* Standalone choices have a visible empty outline. The input itself draws the mark,
+   retaining native form submission, labelling, and radio-group keyboard behaviour. */
+#editor[data-phone] :is(.check:not(.ph-pill), .ed-choice label:not(.ph-pill)) > input:is([type="checkbox"], [type="radio"]) {
+  -webkit-appearance: none; appearance: none; display: inline-grid; place-items: center; flex: none;
+  width: 1.25rem; height: 1.25rem; min-width: 0; min-height: 0; margin: 0; padding: 0; border-radius: .375rem;
+  border: 1px solid var(--ph-muted); color: var(--ph-accent); background: var(--ph-surface);
+}
+#editor[data-phone] :is(.check:not(.ph-pill), .ed-choice label:not(.ph-pill)) > input:checked {
+  background: var(--ph-selected); border-color: var(--ph-selected-line);
+}
+#editor[data-phone] .ed-choice label:not(.ph-pill) > input[type="radio"] { border-radius: 50%; }
+#editor[data-phone] .ed-choice label:not(.ph-pill) input[type="radio"]:checked::after {
+  content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor;
+}
+#editor[data-phone] .check:has(:disabled) { color: var(--ph-muted); cursor: default; }
+#editor[data-phone] .dialog-body fieldset.ed-choice {
+  flex-wrap: wrap; gap: .375rem; min-inline-size: 0; padding: .75rem; margin: 0;
+  border: 1px solid var(--ph-line); border-radius: var(--ph-radius-group); background: var(--ph-surface);
+}
+/* A floated semantic legend sits inside the row so its text never breaks the group's outline. */
+#editor[data-phone] .ed-choice legend {
+  float: inline-start; width: 100%; margin: 0 0 .375rem; padding: 0; color: var(--ph-text); font-size: var(--ph-body); font-weight: var(--ph-weight-label);
+}
+#editor[data-phone] .ed-choice label:not(.ph-pill) { padding-inline: .375rem; }
+#editor[data-phone] .callnames > .check {
+  padding: .5rem .875rem; min-height: 3rem; justify-content: space-between; gap: .75rem; color: var(--ph-text);
+}
+#editor[data-phone] .callnames > .check .callname-result { font-weight: var(--ph-weight-label); }
+#editor[data-phone] .callnames > .check input { order: 1; }
+#editor[data-phone] .dialog-body .callnames fieldset.ed-choice {
+  border: 0; border-radius: 0; border-top: 1px solid var(--ph-line); padding: .625rem .875rem; background: transparent;
+}
+#editor[data-phone] .dialog-body .callnames fieldset:first-child { border-top: 0; }
+#editor[data-phone] .callnames > .check:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: -3px; }
+#editor[data-phone] .callnames > .check input:focus-visible { outline: none; }
+#editor[data-phone] #rename-choices button { min-height: var(--ph-hit); border-radius: var(--pill-radius); font-size: var(--ph-body); }
+
+#editor[data-phone][data-ph-seg] .selected-grid { gap: .875rem; }
+#editor[data-phone] .word-chip { gap: 0; padding: 0 0 0 .625rem; border-color: var(--ph-line); background: var(--ph-surface); }
+#editor[data-phone] .selected-grid .times {
+  padding: .625rem .75rem; border: 1px solid var(--ph-line); border-radius: var(--ph-radius-group); background: var(--ph-surface);
+}
+#editor[data-phone][data-ph-seg] .row {
+  min-height: var(--ph-hit); border-radius: 0; background: var(--ph-surface); border-bottom: 1px solid var(--ph-line);
+}
+#editor[data-phone][data-ph-seg] .row.focus { background: var(--ph-well); }
+#editor[data-phone][data-ph-seg] .row.event { grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--ph-gap); padding-inline: var(--ph-gutter); }
+#editor[data-phone][data-ph-seg] .row.event .singers { display: none; }
+#editor[data-phone][data-ph-seg] .row .time { padding-top: 0; color: var(--ph-muted); font-size: var(--ph-label); }
+#editor[data-phone][data-ph-seg] .row.event .tags { margin: 0; }
+#editor[data-phone][data-ph-seg] .row .tag-wrap { width: 100%; }
+#editor[data-phone][data-ph-seg] .row button.tag {
+  position: relative; display: flex; align-items: center; gap: var(--ph-gap); width: 100%; min-width: 0; min-height: var(--ph-hit);
+  padding: .375rem 1.75rem .375rem .5rem; border: 1px solid transparent; border-radius: var(--ph-radius-control);
+  background: transparent; box-shadow: none; color: var(--ph-text); font-size: var(--ph-body); font-weight: 500; text-align: start;
+}
+#editor[data-phone][data-ph-seg] .row button.tag > span:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+#editor[data-phone][data-ph-seg] .row button.tag[aria-pressed="true"] { border-color: var(--ph-selected-line); background: var(--ph-selected); }
+#editor[data-phone][data-ph-seg] .row button.tag[aria-pressed="true"]::after { position: absolute; right: .75rem; color: var(--ph-accent); }
+#editor[data-phone][data-ph-seg] .tag .kind {
+  padding: .25rem .375rem; border-radius: .375rem; color: color-mix(in srgb, var(--tint) 32%, var(--ph-text));
+  background: color-mix(in srgb, var(--tint) 13%, var(--ph-surface)); font-size: var(--ph-caption); line-height: 1; font-weight: var(--ph-weight-label); letter-spacing: .02em;
+}
+#editor[data-phone][data-ph-seg] .tag .when { font-size: var(--ph-caption); color: var(--ph-muted); }
+#editor[data-phone][data-ph-seg] .tag:is(.ghost, .recording) { border-radius: var(--ph-radius-control); }
+#editor[data-phone][data-ph-seg] .tag.ghost button { min-height: var(--ph-hit); }
+
+/* Recording keys keep their member colour and contrast-selected ink. Kind keys use a
+   shared neutral surface, so only the member grid reads as the performance instrument. */
+#editor[data-phone][data-ph-seg] #sticks :is(#kind-sticks .stick, #word-tap) {
+  background: var(--ph-surface); border: 1px solid var(--ph-line-strong); color: var(--ph-text);
+}
+#editor[data-phone][data-ph-seg] #kind-sticks .stick > span:first-child {
+  display: inline-flex; gap: .375rem; align-items: center; line-height: 1.2;
+}
+#editor[data-phone][data-ph-seg] #kind-sticks .stick > span:first-child::before {
+  content: ""; flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--fill); border: 1px solid var(--ph-line);
+}
+#editor[data-phone][data-ph-seg] #sticks #word-tap[aria-disabled="true"] { color: var(--ph-muted); border-style: solid; opacity: .62; }
+#editor[data-phone][data-ph-seg] #sticks #word-tap[aria-pressed="true"] { color: var(--ph-accent); background: var(--ph-selected); border-color: var(--ph-selected-line); }
+#editor[data-phone][data-ph-seg] #member-sticks .stick {
+  background: var(--fill); border: 1px solid color-mix(in srgb, var(--ink) 28%, var(--fill)); font-weight: var(--ph-weight-label); color: var(--ink);
+}
+/* The ink threshold in renderSticks compares pure black and white. Using that exact
+   black on phone keys keeps mid-tone member colours above 4.5:1 at the crossover. */
+#editor[data-phone][data-ph-seg] #member-sticks .stick[data-ink="dark"] { --ink: #000; }
+#editor[data-phone][data-ph-seg] #member-sticks .stick[data-current="true"]::before {
+  /* A compact underline leaves both lines of a long member name legible. */
+  inset: auto calc(50% - .5rem) 2px; height: 2px; border: 0; background: currentColor; border-radius: var(--pill-radius);
+}
+
+@media (prefers-contrast: more) {
+  #editor[data-phone] .ph-list, #editor[data-phone] .ph-list > * + * { border-color: var(--ph-line-strong); }
+  #editor[data-phone][data-ph-seg] #sticks #word-tap[aria-disabled="true"] { opacity: 1; }
+}
+@media (forced-colors: active) {
+  #editor[data-phone] .ph-pill:has(input:checked),
+  #editor[data-phone] :is(.check:not(.ph-pill), .ed-choice label:not(.ph-pill)) > input:checked,
+  #editor[data-phone][data-ph-seg] .row button.tag[aria-pressed="true"] { color: Highlight; border-color: Highlight; }
+  #editor[data-phone] .ed-choice label:not(.ph-pill) input[type="radio"]:checked::after { forced-color-adjust: none; background: Highlight; }
+  #editor[data-phone] .member-picks .swatch { forced-color-adjust: none; }
+  #editor[data-phone] .mix-insert::after { content: "+"; display: grid; place-items: center; color: ButtonText; background: Canvas; }
+}

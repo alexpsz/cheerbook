@@ -991,6 +991,65 @@ test('saving to this computer refuses a file the reader could not open again', (
 });
 
 // Groups of more than nine: every member records, by digit up to the tenth and by P past it.
+test('drag previews use resting midpoints and survive reversing over uneven-height rows', () => {
+  const boxes = [{ top: 0, bottom: 44 }, { top: 46, bottom: 110 }, { top: 112, bottom: 156 }, { top: 158, bottom: 202 }];
+  const target = dy => editorModule.memberDropIndex(boxes, 1, dy);
+  assert.deepEqual([0, 23, 25, 90, 30, 2, -26].map(target), [1, 1, 2, 3, 2, 1, 0]);
+  assert.equal(editorModule.memberDropIndex([boxes[0]], 0, 0), 0);
+});
+
+test('member grip arrow keys and edge keys announce the destination and total', () => {
+  const editor = editorWithMembers();
+  editor.addMember('Gamma', '#33AA66');
+  const { memberKeyIndex, memberPosition } = editorModule;
+  const key = name => {
+    const index = editor.chart.members.findIndex(member => member.id === 'm2');
+    const to = memberKeyIndex(index, editor.chart.members.length, name);
+    return editor.moveMemberTo('m2', to);
+  };
+  assert.ok(key('ArrowUp'));
+  assert.equal(memberPosition(editor.chart.members, 'm2'), 'Beta，第 1 位，共 3 位');
+  assert.equal(key('ArrowUp'), false);
+  assert.ok(key('ArrowDown'));
+  assert.equal(memberPosition(editor.chart.members, 'm2'), 'Beta，第 2 位，共 3 位');
+  assert.ok(key('End'));
+  assert.equal(key('ArrowDown'), false);
+  assert.ok(key('Home'));
+  assert.equal(memberKeyIndex(0, 3, 'Escape'), null);
+  assert.equal(memberPosition(editor.chart.members, 'absent'), '');
+});
+
+test('one multi-row drop preserves stable event/member IDs, reassigns 1–0 and undoes in one step', () => {
+  const initial = newChart(songQuery, 'Fixture Maker');
+  initial.members = Array.from({ length: 12 }, (_, i) => ({ id: 'm' + (i + 1), name: 'Member ' + (i + 1), color: '#123456' }));
+  initial.events = [{ start: 1, end: 2, kind: 'part', members: ['m1'] }];
+  const editor = new CheerEditor(initial);
+  editor.selectMember('m12');
+  const start = editor.chart;
+  // Cross nine neighbours before letting go. Hit testing never mutates the draft or its history.
+  const boxes = initial.members.map((_, i) => ({ top: i * 48, bottom: (i + 1) * 48 }));
+  const drop = dy => editorModule.memberDropIndex(boxes, 0, dy);
+  [48, 96, 144, 192].forEach(drop);
+  assert.equal(editor.canUndo, false);
+  assert.equal(editor.moveMemberTo('m1', drop(9 * 48)), true);
+  const ids = editor.chart.members.map(member => member.id);
+  assert.deepEqual(ids, ['m2','m3','m4','m5','m6','m7','m8','m9','m10','m1','m11','m12']);
+  assert.equal(ids[keyFor('1').member], 'm2');
+  assert.equal(ids[keyFor('0').member], 'm1');
+  assert.equal(editorModule.memberHint(ids.indexOf('m1')), '0');
+  assert.equal(editor.currentMember, 'm12');
+  assert.deepEqual(editor.chart.events, start.events);
+  assert.equal(editor.undo(), true);
+  assert.equal(editor.chart, start);
+  assert.equal(editor.canUndo, false);
+  assert.equal(editor.redo(), true);
+  for (const invalid of [-1, 12, NaN, 1.5, null, 9]) assert.equal(editor.moveMemberTo('m1', invalid), false);
+  assert.ok(editor.press(keyFor('0'), 10));
+  assert.equal(editor.moveMemberTo('m1', 1), false);
+  assert.equal(editor.release(keyFor('0'), 11), 1);
+  assert.deepEqual(editor.chart.events[1].members, ['m1']);
+});
+
 test('members past the ninth record with 0 and with P for the current member', () => {
   const { memberHint } = editorModule;
   const editor = new CheerEditor(newChart(songQuery, 'Fixture Maker'));

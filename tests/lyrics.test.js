@@ -570,3 +570,12 @@ test('lookupLRCLIB stops when aborted and reports a failed network', async () =>
   assert.equal(result.outcome, 'instrumental');
   assert.equal(result.record, quiet);
 });
+
+test('overlappingLines names every lyric line a text repeats', () => {
+  const lines = ['青い海を渡る合成', '星空ミライショウ!', '白い雲が流れる合成', 'ミライショウ!'];
+  assert.deepEqual(lyrics.overlappingLines('ミライショウ！', lines), [1, 3]);
+  assert.deepEqual(lyrics.overlappingLines('オー！ハイ！', lines), []);
+  assert.deepEqual(lyrics.overlappingLines('备注里抄了白い雲が流れ', lines, { literal: false }), [2]);
+  assert.deepEqual(lyrics.overlappingLines(undefined, lines), []);
+  assert.deepEqual(lyrics.overlappingLines('ミライショウ！', [{ text: '星空ミライショウ!' }]), [0]);
+});

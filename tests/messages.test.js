@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { issueMessage, issuePlace, isWarning, SENTENCE_CODES } = require('../lib/messages');
+const { issueMessage, issueSentence, issuePlace, isWarning, SENTENCE_CODES } = require('../lib/messages');
 
 test('every error and warning code in the spec has a sentence', () => {
   const spec = fs.readFileSync(path.join(__dirname, '..', 'spec', 'README.md'), 'utf8');
@@ -29,4 +29,13 @@ test('places are named in words', () => {
   assert.equal(issueMessage({ code: 'tooManyVideos', path: 'videos' }), '对时视频太多了，最多 4 个。');
   assert.equal(isWarning({ code: 'unknownPlatform' }), true);
   assert.equal(isWarning({ code: 'videoStart' }), false);
+});
+
+test('a lyric overlap says how to fix it where it was found', () => {
+  assert.match(issueMessage({ code: 'lyricOverlap', path: 'events[28].text' }), /^第 29 条应援：.*跟唱这一句/);
+  assert.match(issueMessage({ code: 'lyricOverlap', path: 'events[0].readings' }), /^第 1 条应援：读音/);
+  
+  assert.match(issueMessage({ code: 'lyricOverlap', path: 'credits.note' }), /^制作说明/);
+  assert.equal(issueSentence({ code: 'textRequired', path: 'events[2].text' }), '请填写文字。');
+  assert.equal(isWarning({ code: 'lyricOverlap' }), true);
 });

@@ -3359,10 +3359,58 @@ function renderIssues() {
   $('issues-bar').dataset.state = errors ? 'error' : state.issues.length ? 'warning' : 'ok';
   if (!state.issues.length) { list.append(h('li', { class: 'ok' }, '格式检查通过。')); return; }
   for (const found of state.issues) {
-    const index = eventIndexOf(found.path);
-    list.append(h('li', { class: found.error ? 'error' : 'warning' }, M.issueMessage(found),
-      index !== null && chart().events[index] ? h('button', { type: 'button', onclick: () => { state.selected = index; renderTimeline(); renderSelected(); revealSelectedTab(); } }, '查看') : null));
+    const { index, where, sentence, detail } = issueParts(found, chart());
+    const parts = [
+      where ? h('span', { class: 'issue-where' }, where) : null,
+      h('span', { class: 'issue-what' }, sentence),
+      detail ? h('span', { class: 'issue-detail' }, detail) : null,
+    ];
+    list.append(h('li', { class: found.error ? 'error' : 'warning' }, index === null ? parts
+      : h('button', { type: 'button', class: 'issue-row', onclick: () => openIssue(index) }, ...parts, h('span', { class: 'issue-go', 'aria-hidden': 'true' }, '›'))));
   }
+}
+
+// 提示像 IDE 的报错列表那样写明位置与内容——第几条、几分几秒、哪一段、写了什么、撞上哪句歌词，
+// 点整行跳过去。
+const clip = (text, limit = 40) => ([...text].length > limit ? [...text].slice(0, limit).join('') + '…' : text);
+function issueParts(found, source) {
+  const sentence = M.issueSentence(found);
+  let index = eventIndexOf(found.path);
+  const event = index === null ? undefined : source.events[index];
+  if (!event) {
+    index = null;
+    if (found.code === 'lyricOverlap' && (found.path || '').startsWith('credits.note')) {
+      return { index, where: '制作说明', sentence, detail: lyricHit(source.credits.note, { literal: false }) };
+    }
+    return { index, where: M.issuePlace(found), sentence, detail: '' };
+  }
+  const where = `第 ${index + 1} 条 · ${formatTime(playbackTime(event.start))} · ${describe(event)}`;
+  const shown = event.echo ? '跟唱这一句' : typeof event.text === 'string' && event.text ? `「${clip(event.text)}」` : '';
+  const hit = found.code === 'lyricOverlap' && /\.text$/.test(found.path) ? lyricHit(event.text, undefined, event.start) : '';
+  return { index, where, sentence, detail: [shown, hit].filter(Boolean).join(' · ') };
+}
+
+/** “撞上歌词 2:31.7「…」” for the loaded lyric line a text repeats (the one nearest `near`, a cheer time), or ''. */
+function lyricHit(text, options, near) {
+  const lines = state.lyrics ? state.lyrics.lines : [];
+  const found = L.overlappingLines(text, lines.map(line => line.text), options);
+  if (!found.length) return '';
+  const distance = i => (Number.isFinite(near) && Number.isFinite(lines[i].start) ? Math.abs(lines[i].start - near) : Infinity);
+  const i = found.reduce((best, next) => (distance(next) < distance(best) ? next : best));
+  const line = lines[i];
+  const at = Number.isFinite(line.start) ? formatTime(line.start) : `第 ${i + 1} 行`;
+  return `撞上歌词 ${at}「${clip(line.text)}」`;
+}
+
+// “查看”除了改选中项，还收起盖着“这一条”的检查列表、把时间轴滚到这一条：只改选中项看起来像没反应。
+function openIssue(index) {
+  state.selected = index;
+  state.fresh = index;
+  $('issues-bar').open = false;
+  renderTimeline();
+  renderSelected();
+  revealSelectedTab({ focus: true });
+  $('timeline').querySelector(`.tag[data-event="${index}"]`)?.scrollIntoView({ block: 'center' });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3815,7 +3863,10 @@ function renderShare() {
   const outcome = E.shareOutcome(prepared, lyricTexts(), $('share-confirm').checked);
   $('share-confirm-row').hidden = outcome.kind !== 'unchecked' && !$('share-confirm').checked;
   let message = '', mode = null;
-  if (outcome.kind === 'blocked') message = '还不能分享：' + outcome.issues.slice(0, 3).map(M.issueMessage).join(' ');
+  if (outcome.kind === 'blocked') message = '还不能分享：' + outcome.issues.slice(0, 3).map(found => {
+    const { where, sentence, detail } = issueParts(found, prepared);
+    return `${where ? where + '：' : ''}${sentence}${detail ? `（${detail}）` : ''}`;
+  }).join(' ') + (outcome.issues.length > 3 ? ` 另有 ${outcome.issues.length - 3} 处，见左侧检查列表。` : '');
   else if (outcome.kind === 'unchecked') message = '没有加载带时间的歌词，无法核对文件里有没有歌词原文。确认没有后勾选上面的选项。';
   else if (outcome.kind === 'noteOnly') { message = '转载他人的成谱需要开放许可或原作者同意。目前可以分享来源说明。'; mode = 'note'; }
   else if (outcome.kind === 'file') {

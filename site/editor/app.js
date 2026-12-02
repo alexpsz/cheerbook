@@ -3879,7 +3879,9 @@ function startWordTap() {
   if (segment) phoneSeg('sticks');
   state.wordTap = { index, words: cheer.words(event.text).length, presses: [], grid: state.grid, spans: lyricSpans, expectedStart,
     segment, origin: origin && origin !== document.body ? origin : null, originFocus: origin && origin.dataset ? origin.dataset.focus || null : null };
-  if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid));
+  // 其他应援的起点也算进起播参照，前奏里连续的 MIX 也能先听到上一句。
+  const cueStarts = chart().events.filter((other, at) => at !== index).map(other => playbackTime(other.start));
+  if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid, cueStarts));
   if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
   status(root.dataset.phone ? '每喊一个词点一下“记下这个词”，记完自动结束，也可以点“提前结束”。' : '每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
   renderWordTap(true);

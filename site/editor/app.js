@@ -1594,6 +1594,17 @@ function syncLineButtons() {
   if (state.loop && $('line-loop').disabled) setLoop(null);
 }
 
+/** How far the song has played, for a phone's progress bar (the stylesheet draws it; a computer keeps the browser's own). */
+let seekFilled = '';
+function seekFill() {
+  const node = $('seek');
+  const max = Number(node.max);
+  const fill = max > 0 ? Math.min(100, Math.max(0, Number(node.value) / max * 100)).toFixed(1) + '%' : '0%';
+  if (fill === seekFilled) return;
+  seekFilled = fill;
+  node.style.setProperty('--seek-fill', fill);
+}
+
 function syncPlayLabel() {
   const hand = manual();
   const label = !transport.paused ? '暂停' : hand ? (hand.phase === 'standby' ? '开始' : '继续') : '播放';
@@ -1642,6 +1653,7 @@ function frame(force = false, { reposition = true } = {}) {
   const pos = position();
   $('clock').textContent = formatTime(pos);
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
+  seekFill();
   // Before the song starts in a video its time is negative: cheers at 0 s wait, the countdown runs.
   renderBand(transport.kind === 'video' ? transport.songTime() : pos);
   renderBeatDot(pos);
@@ -2316,7 +2328,8 @@ function renderBand(pos) {
 function fitBand(band) {
   band.style.removeProperty('font-size');
   if (root.dataset.mode !== 'watch') return;
-  for (const size of ['--size-lyric', '--size-title', '--size-body']) {
+  // A phone's band starts smaller and has less room beside a player in landscape: it only steps down.
+  for (const size of root.dataset.phone ? ['--size-body', '--size-small'] : ['--size-lyric', '--size-title', '--size-body']) {
     if (band.scrollHeight <= band.clientHeight + 1) break;
     band.style.fontSize = `var(${size})`;
   }
@@ -3694,7 +3707,7 @@ function wire() {
   $('pick-audio').addEventListener('click', pickAudio);
   $('audio-file').addEventListener('change', e => { loadAudio(e.target.files[0]); e.target.value = ''; });
   $('play').addEventListener('click', togglePlay);
-  $('seek').addEventListener('input', e => seek(Number(e.target.value)));
+  $('seek').addEventListener('input', e => { seek(Number(e.target.value)); seekFill(); });
   $('rate-menu').addEventListener('click', event => {
     const choice = event.target.closest('button');
     if (!choice) return;
@@ -3741,6 +3754,7 @@ function wire() {
   $('line-loop').addEventListener('click', toggleLoop);
   $('phone-edit').addEventListener('click', () => { chosenMode.set('edit'); setMode(false); });
   $('phone-timing').addEventListener('click', () => $('timing-toggle').click());
+  $('phone-lyrics-load').addEventListener('click', () => $('open-lyrics').click());
   $('phone-empty-make').addEventListener('click', () => { chosenMode.set('edit'); showPhoneEmpty(false); $('welcome').querySelector('button')?.focus(); });
   // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
   $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
@@ -4190,6 +4204,15 @@ function wireMenu(menu, button, { up = false } = {}) {
       Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: fit.height + 'px' });
       return;
     }
+    // A phone's "⋯" rises from the bottom as a sheet, clear of the player (lib/lyricsview.js sheetBox).
+    const sheet = root.dataset.phone && menu.id === 'more-menu' ? V.sheetBox({ width, height: window.innerHeight }, $('video-frame').getBoundingClientRect()) : null;
+    if (sheet) {
+      menu.dataset.sheet = 'on';
+      Object.assign(menu.style, { left: sheet.left + 'px', right: sheet.right + 'px', top: 'auto', bottom: '0px', maxHeight: sheet.maxHeight + 'px' });
+      return;
+    }
+    delete menu.dataset.sheet;
+    menu.style.right = '';
     const left = Math.max(8, Math.min(width - menuWidth - 8, at.right - menuWidth));
     menu.style.left = left + 'px';
     const frame = $('video-frame').getBoundingClientRect();

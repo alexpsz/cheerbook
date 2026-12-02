@@ -3,7 +3,7 @@
 
 <section class="ed-toolbar" aria-label="工具栏">
   <div class="ed-topline">
-    <a id="phone-back" class="phone-back" href="/" aria-label="返回浏览应援"><span aria-hidden="true">‹</span></a>
+    <a id="phone-back" class="phone-back" href="/" aria-label="返回浏览应援"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
     <button type="button" id="song-summary" class="song-summary" aria-expanded="false" aria-controls="song-fields" aria-describedby="song-summary-hint"><span id="song-summary-text">未填歌名</span></button>
     <span id="song-summary-hint" class="visually-hidden">点按编辑歌名、艺人和时长</span>
     <p id="status" class="ed-status" role="status" aria-live="polite"></p>
@@ -18,7 +18,7 @@
         <button type="button" id="mode-watch" role="radio" aria-checked="false" tabindex="-1">观看</button>
       </div>
       <button type="button" id="phone-edit" class="phone-edit">制作</button>
-      <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span></button>
+      <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
       <button type="button" id="open-share" class="primary" aria-label="分享 / 投稿" data-edit-only>分享<span> / 投稿…</span></button>
     </div>
   </div>
@@ -49,14 +49,14 @@
     <div class="menu-group menu-display" role="group" aria-label="显示">
       <div class="menu-choice" role="group" aria-labelledby="cue-display-title">
         <span class="menu-choice-title" id="cue-display-title">观看时</span>
-        <label><input type="checkbox" id="show-band"> 应援栏</label>
-        <label><input type="checkbox" id="show-below"> 歌词下方</label>
+        <label><input type="checkbox" id="show-band"><span class="ph-check" aria-hidden="true"></span> 应援栏</label>
+        <label><input type="checkbox" id="show-below"><span class="ph-check" aria-hidden="true"></span> 歌词下方</label>
       </div>
       <div class="menu-choice" role="group" aria-labelledby="mix-display-title">
         <span class="menu-choice-title" id="mix-display-title">MIX</span>
-        <label><input type="checkbox" id="show-original"> 原文</label>
-        <label><input type="checkbox" id="show-kana"> 平假名</label>
-        <label><input type="checkbox" id="show-romaji"> 罗马音</label>
+        <label><input type="checkbox" id="show-original"><span class="ph-check" aria-hidden="true"></span> 原文</label>
+        <label><input type="checkbox" id="show-kana"><span class="ph-check" aria-hidden="true"></span> 平假名</label>
+        <label><input type="checkbox" id="show-romaji"><span class="ph-check" aria-hidden="true"></span> 罗马音</label>
       </div>
     </div>
     <nav class="menu-group phone-nav" id="phone-nav" aria-label="网站">
@@ -266,6 +266,7 @@
   <section class="ed-lyrics card" aria-labelledby="timeline-title">
     <h2 id="timeline-title" class="visually-hidden">歌词与应援</h2>
     <p id="watch-note" class="timeline-empty" hidden>应援文件不含歌词。可以在“更多”里点“加载歌词…”查找或导入，也可以直接看下面按时间排列的应援。</p>
+    <p id="phone-lyrics" class="phone-lyrics"><span>没有歌词</span><button type="button" id="phone-lyrics-load">加载歌词…</button></p>
     <ol id="timeline" class="timeline" aria-label="歌词与应援，按时间排列"></ol>
     <p id="timeline-empty" class="timeline-empty">还没有歌词。没有歌词也可以打点，应援会按时间列在这里。</p>
     <div id="word-tap-prompt" class="word-tap" role="group" aria-labelledby="word-tap-title" hidden>
@@ -286,10 +287,10 @@
 <section class="ed-dock" aria-label="播放与打点">
   <div id="band" class="band" aria-live="off"></div>
   <div class="transport">
-    <button type="button" id="line-prev" class="line-step" aria-label="上一句" title="上一句"><span aria-hidden="true">⏮</span></button>
-    <button type="button" id="play" class="play" aria-keyshortcuts="Space" aria-describedby="source" aria-label="播放" title="播放" disabled><span id="play-icon" aria-hidden="true">▶</span></button>
-    <button type="button" id="line-next" class="line-step" aria-label="下一句" title="下一句"><span aria-hidden="true">⏭</span></button>
-    <button type="button" id="line-loop" class="line-step" aria-label="重复这一段" title="重复这一段" aria-pressed="false"><span aria-hidden="true">↻</span></button>
+    <button type="button" id="line-loop" class="line-step" aria-label="重复这一段" title="重复这一段" aria-pressed="false"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.5 3.5 19.5 6.5 16.5 9.5"/><path d="M4.5 11.5v-.5a4.5 4.5 0 0 1 4.5-4.5h10.5"/><path d="M7.5 20.5 4.5 17.5 7.5 14.5"/><path d="M19.5 12.5v.5a4.5 4.5 0 0 1-4.5 4.5H4.5"/></svg></button>
+    <button type="button" id="line-prev" class="line-step" aria-label="上一句" title="上一句"><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="6" width="2.2" height="12" rx="1.1"/><path d="M18.5 7.1v9.8a1 1 0 0 1-1.53.85l-7.9-4.9a1 1 0 0 1 0-1.7l7.9-4.9a1 1 0 0 1 1.53.85Z"/></svg></button>
+    <button type="button" id="play" class="play" aria-keyshortcuts="Space" aria-describedby="source" aria-label="播放" title="播放" disabled><span id="play-icon" aria-hidden="true">▶</span><svg class="ph-icon ph-fill ph-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.9v12.2a1.2 1.2 0 0 0 1.8 1.03l10-6.1a1.2 1.2 0 0 0 0-2.06l-10-6.1A1.2 1.2 0 0 0 8 5.9Z"/></svg><svg class="ph-icon ph-fill ph-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="3.8" height="14" rx="1.3"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.3"/></svg></button>
+    <button type="button" id="line-next" class="line-step" aria-label="下一句" title="下一句"><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="16.8" y="6" width="2.2" height="12" rx="1.1"/><path d="M5.5 7.1v9.8a1 1 0 0 0 1.53.85l7.9-4.9a1 1 0 0 0 0-1.7l-7.9-4.9A1 1 0 0 0 5.5 7.1Z"/></svg></button>
     <span id="source" class="source" hidden></span>
     <button type="button" id="source-silent" class="source-switch" hidden title="不用这个音频，改由页面自己计时（没有声音）">切回无声</button>
     <div class="play-progress">

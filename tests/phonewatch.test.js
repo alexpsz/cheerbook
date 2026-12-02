@@ -90,3 +90,32 @@ test('what a phone opens in; a computer keeps its own rules', () => {
   assert.equal(V.entryMode({ phone: true, hasContent: false }), 'empty');
   assert.equal(V.entryMode(), null);
 });
+
+test('"⋯" on a phone: a sheet under a player in portrait, beside it in landscape, never over it', () => {
+  const portrait = { width: 393, height: 660 };
+  const above = { left: 0, top: 48, right: 393, bottom: 269, width: 393, height: 221 };
+  assert.deepEqual(V.sheetBox(portrait, above), { left: 0, right: 0, maxHeight: 383 });
+  // No player: the whole height but a margin at the top.
+  assert.deepEqual(V.sheetBox(portrait, null), { left: 0, right: 0, maxHeight: 612 });
+  assert.deepEqual(V.sheetBox(portrait, { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }), { left: 0, right: 0, maxHeight: 612 });
+  // Landscape: the side away from the player, the full height.
+  const landscape = { width: 852, height: 393 };
+  assert.deepEqual(V.sheetBox(landscape, { left: 59, top: 0, right: 471, bottom: 232, width: 412, height: 232 }), { left: 479, right: 0, maxHeight: 345 });
+  assert.deepEqual(V.sheetBox(landscape, { left: 381, top: 0, right: 793, bottom: 232, width: 412, height: 232 }), { left: 0, right: 479, maxHeight: 345 });
+  // Too little room under the player: null, and the caller places an ordinary menu.
+  assert.equal(V.sheetBox({ width: 393, height: 400 }, above), null);
+  // Whatever it returns keeps clear of the player.
+  for (const [viewport, frame] of [[portrait, above], [landscape, { left: 59, top: 0, right: 471, bottom: 232, width: 412, height: 232 }]]) {
+    const box = V.sheetBox(viewport, frame);
+    const sheet = { left: box.left, right: viewport.width - box.right, top: viewport.height - box.maxHeight, bottom: viewport.height };
+    const overlaps = sheet.left < frame.right && sheet.right > frame.left && sheet.top < frame.bottom && sheet.bottom > frame.top;
+    assert.equal(overlaps, false);
+  }
+});
+
+test('"⋯" sheet: a player running past the bottom leaves no room; the least room is enough', () => {
+  assert.equal(V.sheetBox({ width: 393, height: 660 }, { left: 0, top: 400, right: 393, bottom: 900, width: 393, height: 500 }), null);
+  const frame = { left: 0, top: 48, right: 393, bottom: 492, width: 393, height: 444 };
+  assert.deepEqual(V.sheetBox({ width: 393, height: 660 }, frame), { left: 0, right: 0, maxHeight: 160 });
+  assert.equal(V.sheetBox({ width: 393, height: 659 }, frame), null);
+});

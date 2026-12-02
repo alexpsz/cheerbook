@@ -307,3 +307,266 @@ test('fromLRCLIB reads the fields the editor uses', () => {
   const reply = lyrics.fromLRCLIB(record({}));
   assert.deepEqual(lyrics.parseLRC(reply.synced).lines, [{ start: 1, text: 'Paper lanterns rise' }]);
 });
+
+// Looking up in more spellings. Groups and songs below are invented ("=PETAL", "≠ORBIT", "≒DRIFT").
+
+test('lrclibTitleVariants: as typed, NFKC, without version notes, without quotes', () => {
+  assert.deepEqual(lyrics.lrclibTitleVariants(' Paper Lantern！ '), ['Paper Lantern！', 'Paper Lantern!']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('Paper Lantern (Short ver.)'), ['Paper Lantern (Short ver.)', 'Paper Lantern']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('紙灯籠（Full Size）[Live]'), ['紙灯籠（Full Size）[Live]', '紙灯籠(Full Size)[Live]', '紙灯籠']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('紙灯籠〜夜の部〜'), ['紙灯籠〜夜の部〜', '紙灯籠']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('Paper Lantern - From Studio Session'), ['Paper Lantern - From Studio Session', 'Paper Lantern']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('「紙灯籠の歌」'), ['「紙灯籠の歌」', '紙灯籠の歌']);
+  // A dash that does not name a version, or a title that is only a note, stays.
+  assert.deepEqual(lyrics.lrclibTitleVariants('Paper - Lantern'), ['Paper - Lantern']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('(Untitled)'), ['(Untitled)']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('Lantern (a (b) c)'), ['Lantern (a (b) c)', 'Lantern']);
+  for (const blank of ['', '  ', null, undefined, 7]) assert.deepEqual(lyrics.lrclibTitleVariants(blank), []);
+});
+
+test('lrclibArtistVariants: width, reading in brackets, symbols spelled out', () => {
+  assert.deepEqual(lyrics.lrclibArtistVariants('=PETAL'), ['=PETAL', 'Equal PETAL']);
+  assert.deepEqual(lyrics.lrclibArtistVariants('＝PETAL'), ['＝PETAL', '=PETAL', 'Equal PETAL']);
+  assert.deepEqual(lyrics.lrclibArtistVariants('≠ORBIT'), ['≠ORBIT', 'Not Equal ORBIT']);
+  assert.deepEqual(lyrics.lrclibArtistVariants('≒DRIFT'), ['≒DRIFT', 'Nearly Equal DRIFT']);
+  assert.deepEqual(lyrics.lrclibArtistVariants('=PETAL (イコールペタル)'), ['=PETAL (イコールペタル)', '=PETAL', 'Equal PETAL']);
+  assert.deepEqual(lyrics.lrclibArtistVariants('Fixture Unit'), ['Fixture Unit']);
+  assert.deepEqual(lyrics.lrclibArtistVariants(' '), []);
+});
+
+const song = { title: '紙灯籠', artist: '≒DRIFT', duration: 240 };
+
+test('matchLRCLIB accepts other spellings of the same song and keeps covers apart', () => {
+  const spelled = record({ trackName: '紙灯籠', artistName: 'nearly-equal-drift', duration: 241 });
+  const words = record({ trackName: '紙灯籠 (Short ver.)', artistName: 'Nearly Equal DRIFT', duration: 239, syncedLyrics: null });
+  const joint = record({ trackName: '紙灯籠', artistName: '≠ORBIT, ≒DRIFT', duration: 240 });
+  const reading = record({ trackName: '紙灯籠', artistName: '≒DRIFT (ニアリーイコールドリフト)', duration: 242 });
+  const cover = record({ trackName: '紙灯籠', artistName: 'Other Unit', duration: 240 });
+  const live = record({ trackName: '紙灯籠 (Live)', artistName: '≒DRIFT', duration: 300 });
+  const karaoke = record({ trackName: '紙灯籠 (Instrumental)', artistName: '≒DRIFT', duration: 240 });
+  const other = record({ trackName: '別の歌', artistName: '≒DRIFT', duration: 240 });
+  const result = lyrics.matchLRCLIB([karaoke, other, live, cover, words, spelled, joint, reading], song);
+  assert.equal(result.best, joint);
+  assert.deepEqual(result.matches, [joint, spelled, reading]);
+  // Same title only without its note: offered, never taken as the song.
+  assert.deepEqual(result.near, [cover, words]);
+  // A title that asks for the instrumental may match one.
+  assert.equal(lyrics.matchLRCLIB([karaoke], { ...song, title: '紙灯籠 (Instrumental)' }).best, karaoke);
+  // Without a duration the length is not compared.
+  const plainLive = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 300 });
+  assert.deepEqual(lyrics.matchLRCLIB([plainLive, other], { title: '紙灯籠', artist: '≒DRIFT' }).matches, [plainLive]);
+  // Different parts of a title are different songs; words merely containing "ver" or "live" are not notes.
+  const part = { title: 'Lantern (Part 2)', artist: 'Fixture Unit', duration: 200 };
+  assert.deepEqual(lyrics.matchLRCLIB([record({ trackName: 'Lantern (Part 1)' })], part).matches, []);
+  assert.deepEqual(lyrics.lrclibTitleVariants('Lantern - Forever'), ['Lantern - Forever']);
+  assert.deepEqual(lyrics.lrclibTitleVariants('Lantern - Delivery'), ['Lantern - Delivery']);
+  // The user's artist is not split: "A & B" is not "A", "B feat. A" is not "A"; a record credited to several artists is.
+  const lantern = fields => record({ trackName: 'Lantern', duration: 200, ...fields });
+  for (const artist of ['Fixture & Unit', 'Unit feat. Fixture', 'Fixture and the Band', 'Fixture x Unit']) {
+    assert.deepEqual(lyrics.matchLRCLIB([lantern({ artistName: 'Fixture' })], { title: 'Lantern', artist, duration: 200 }).matches, [], artist);
+  }
+  assert.equal(lyrics.matchLRCLIB([lantern({ artistName: 'Other & Fixture' })], { title: 'Lantern', artist: 'Fixture', duration: 200 }).best.artistName, 'Other & Fixture');
+  for (const odd of [null, 'x', {}]) assert.deepEqual(lyrics.matchLRCLIB(odd, song), { best: null, matches: [], near: [] });
+  assert.deepEqual(lyrics.matchLRCLIB([spelled], { ...song, title: ' ' }), { best: null, matches: [], near: [] });
+});
+
+test('lrclibQueries: exact lookup, search with artist, title spellings, spelled-out artist', () => {
+  const urls = lyrics.lrclibQueries({ title: '紙灯籠！ (Short ver.)', artist: '≒DRIFT', duration: 240.4 }).map(step => `${step.kind} ${decodeURIComponent(step.url)}`);
+  assert.deepEqual(urls, [
+    'get https://lrclib.net/api/get?track_name=紙灯籠！ (Short ver.)&artist_name=≒DRIFT&duration=240',
+    'search https://lrclib.net/api/search?track_name=紙灯籠！ (Short ver.)&artist_name=≒DRIFT',
+    'search https://lrclib.net/api/search?track_name=紙灯籠！ (Short ver.)',
+    'get https://lrclib.net/api/get?track_name=紙灯籠!&artist_name=Nearly Equal DRIFT&duration=240',
+    'search https://lrclib.net/api/search?track_name=紙灯籠!',
+  ]);
+  // Without a duration: searches only. Without a title: nothing.
+  assert.deepEqual(lyrics.lrclibQueries({ title: '紙灯籠', artist: 'Fixture Unit' }).map(step => step.kind), ['search', 'search']);
+  assert.deepEqual(lyrics.lrclibQueries({ title: '', artist: 'x', duration: 200 }), []);
+  // Only the title, artist and duration are sent; LRCLIB folds width, so the NFKC spelling is not searched twice.
+  for (const step of lyrics.lrclibQueries({ title: 'ＡＢＣ', artist: 'x', duration: 200 })) {
+    assert.match(step.url, /^https:\/\/lrclib\.net\/api\/(get|search)\?track_name=[^&]+(&artist_name=[^&]+)?(&duration=\d+)?$/);
+  }
+  assert.equal(lyrics.lrclibQueries({ title: 'ＡＢＣ', artist: 'x', duration: 200 }).length, 3);
+});
+
+test('retryAfter reads seconds or an HTTP date', () => {
+  assert.equal(lyrics.retryAfter('3'), 3);
+  assert.equal(lyrics.retryAfter(' 1.5 '), 1.5);
+  assert.equal(lyrics.retryAfter('Wed, 02 Dec 2026 00:00:10 GMT', Date.parse('Wed, 02 Dec 2026 00:00:00 GMT')), 10);
+  assert.equal(lyrics.retryAfter('Wed, 02 Dec 2026 00:00:00 GMT', Date.parse('Wed, 02 Dec 2026 00:01:00 GMT')), 0);
+  for (const odd of [null, '', 'soon', 5]) assert.equal(lyrics.retryAfter(odd), null);
+});
+
+/** A fake LRCLIB: `routes` maps an address prefix to replies (functions or values), used in order. */
+function fakeLRCLIB(routes) {
+  const calls = [], sleeps = [];
+  const fetch = async (url, init) => {
+    calls.push({ url: decodeURIComponent(url), init });
+    const key = Object.keys(routes).find(prefix => decodeURIComponent(url).startsWith(prefix));
+    const queue = key ? routes[key] : [];
+    const next = queue.length > 1 ? queue.shift() : queue[0];
+    const reply = typeof next === 'function' ? next(init) : next;
+    if (reply instanceof Error) throw reply;
+    const { status = 200, body = [], headers = {} } = reply || { status: 404, body: { name: 'TrackNotFound' } };
+    return { ok: status >= 200 && status < 300, status, headers: { get: name => headers[name] ?? null }, json: async () => body };
+  };
+  const sleep = async ms => { sleeps.push(ms); };
+  return { calls, sleeps, io: { fetch, sleep, random: () => 0.5 } };
+}
+const GET = 'https://lrclib.net/api/get?';
+const SEARCH = 'https://lrclib.net/api/search?';
+
+test('lookupLRCLIB stops at the first synced match and sends the client header', async () => {
+  const hit = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 240 });
+  const lrclib = fakeLRCLIB({ [GET]: [{ body: hit }] });
+  const result = await lyrics.lookupLRCLIB(song, { ...lrclib.io, options: { credentials: 'omit' } });
+  assert.deepEqual(result, { outcome: 'found', record: hit, candidates: [], requests: 1 });
+  assert.equal(lrclib.calls.length, 1);
+  assert.deepEqual(lrclib.calls[0].init.headers, { 'Lrclib-Client': 'CheerBook-editor/1' });
+  assert.equal(lrclib.calls[0].init.credentials, 'omit');
+  assert.deepEqual(lrclib.sleeps, []);
+});
+
+test('lookupLRCLIB tries the spellings in order, pausing between requests', async () => {
+  const spelled = record({ trackName: '紙灯籠', artistName: 'Nearly Equal DRIFT', duration: 241 });
+  const lrclib = fakeLRCLIB({
+    [GET]: [{ status: 404, body: {} }],
+    [`${SEARCH}track_name=紙灯籠&artist_name`]: [{ body: [] }],
+    [`${SEARCH}track_name=紙灯籠`]: [{ body: [record({ artistName: 'Other' }), spelled] }],
+  });
+  const result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'found');
+  assert.equal(result.record, spelled);
+  assert.deepEqual(lrclib.calls.map(c => c.url.split('?')[0].split('/').pop()), ['get', 'search', 'search']);
+  assert.deepEqual(lrclib.sleeps, [lyrics.LRCLIB_PAUSE, lyrics.LRCLIB_PAUSE]);
+});
+
+test('lookupLRCLIB keeps a plain match but goes on for a synced one', async () => {
+  const plain = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 240, syncedLyrics: null });
+  const lrclib = fakeLRCLIB({ [GET]: [{ body: plain }], [SEARCH]: [{ body: [] }] });
+  const result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'found');
+  assert.equal(result.record, plain);
+  assert.equal(result.requests, 4);
+});
+
+test('lookupLRCLIB offers same-title records when no artist spelling matches', async () => {
+  const cover = record({ trackName: '紙灯籠', artistName: 'ニアリーイコールドリフト', duration: 240 });
+  const lrclib = fakeLRCLIB({ [GET]: [{ status: 404, body: {} }], [SEARCH]: [{ body: [cover] }] });
+  const result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'candidates');
+  assert.deepEqual(result.candidates.map(c => c.record), [cover]);
+  assert.equal(result.record, null);
+});
+
+test('lookupLRCLIB without a duration lists the same song first, then the old search, then other artists', async () => {
+  const noLength = { title: '紙灯籠', artist: '≒DRIFT' };
+  const loose = record({ trackName: 'Another Song', artistName: '≒DRIFT' });
+  const same = record({ trackName: '紙灯籠', artistName: 'nearly-equal-drift', duration: 250 });
+  const other = record({ trackName: '紙灯籠', artistName: 'Other Unit', duration: 210 });
+  const lrclib = fakeLRCLIB({ [`${SEARCH}track_name=紙灯籠&artist_name`]: [{ body: [loose] }], [SEARCH]: [{ body: [other, same] }] });
+  const result = await lyrics.lookupLRCLIB(noLength, lrclib.io);
+  assert.equal(result.outcome, 'candidates');
+  assert.deepEqual(result.candidates.map(c => c.record), [same, loose, other]);
+  assert.ok(lrclib.calls.every(c => !c.url.startsWith(GET)));
+});
+
+test('lookupLRCLIB stops at the request cap', async () => {
+  const lrclib = fakeLRCLIB({ [GET]: [{ status: 404, body: {} }], [SEARCH]: [{ body: [] }] });
+  const result = await lyrics.lookupLRCLIB({ title: '紙灯籠 (Short ver.)', artist: '≒DRIFT (ニアリー)', duration: 240 }, { ...lrclib.io, maxRequests: 3 });
+  assert.equal(result.outcome, 'none');
+  assert.equal(result.requests, 3);
+  assert.equal(lrclib.calls.length, 3);
+  // The default cap holds for the longest plan.
+  const steps = lyrics.lrclibQueries({ title: '「紙灯籠！」 (Short ver.)', artist: '＝DRIFT (イコール)', duration: 240 });
+  assert.ok(steps.length <= lyrics.LRCLIB_MAX_REQUESTS, `${steps.length} steps`);
+});
+
+test('lookupLRCLIB waits out a 429 once, with jitter, and gives up on a long wait or a second refusal', async () => {
+  const hit = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 240 });
+  const limited = { status: 429, headers: { 'Retry-After': '2' }, body: { name: 'RateLimitExceeded' } };
+  let lrclib = fakeLRCLIB({ [GET]: [limited, { body: hit }] });
+  let result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'found');
+  assert.equal(result.requests, 2);
+  assert.deepEqual(lrclib.sleeps, [2300]);
+
+  lrclib = fakeLRCLIB({ [GET]: [limited, limited] });
+  result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'busy');
+  assert.equal(lrclib.calls.length, 2);
+
+  lrclib = fakeLRCLIB({ [GET]: [{ status: 429, headers: { 'Retry-After': '60' } }] });
+  result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'busy');
+  assert.equal(lrclib.calls.length, 1);
+  assert.deepEqual(lrclib.sleeps, []);
+
+  // A 503 without Retry-After waits a second.
+  lrclib = fakeLRCLIB({ [GET]: [{ status: 503 }, { body: hit }] });
+  result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'found');
+  assert.deepEqual(lrclib.sleeps, [1150]);
+});
+
+test('lookupLRCLIB: a rejected exact reply, a plain-only gap rule, Retry-After 0, abort while waiting', async () => {
+  // /api/get answering with another song is not taken.
+  const wrong = record({ trackName: '別の歌', artistName: '≒DRIFT', duration: 240 });
+  let lrclib = fakeLRCLIB({ [GET]: [{ body: wrong }], [SEARCH]: [{ body: [] }] });
+  assert.equal((await lyrics.lookupLRCLIB(song, lrclib.io)).outcome, 'none');
+  // Among plain matches the closer length wins, whatever order they came in.
+  const far = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 242.5, syncedLyrics: null });
+  const close = record({ trackName: '紙灯籠', artistName: 'Nearly Equal DRIFT', duration: 240.2, syncedLyrics: null });
+  lrclib = fakeLRCLIB({ [GET]: [{ body: far }], [SEARCH]: [{ body: [close] }] });
+  assert.equal((await lyrics.lookupLRCLIB(song, lrclib.io)).record, close);
+  // Retry-After: 0 still waits the usual pause.
+  const hit = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 240 });
+  lrclib = fakeLRCLIB({ [GET]: [{ status: 429, headers: { 'Retry-After': '0' } }, { body: hit }] });
+  assert.equal((await lyrics.lookupLRCLIB(song, lrclib.io)).outcome, 'found');
+  assert.deepEqual(lrclib.sleeps, [Math.ceil(lyrics.LRCLIB_PAUSE * 1.15)]);
+  // Aborted during the pause between requests: nothing more is sent.
+  const controller = new AbortController();
+  lrclib = fakeLRCLIB({ [GET]: [{ status: 404, body: {} }], [SEARCH]: [{ body: [] }] });
+  const result = await lyrics.lookupLRCLIB(song, { ...lrclib.io, signal: controller.signal, sleep: async () => { controller.abort(); } });
+  assert.equal(result.outcome, 'aborted');
+  assert.equal(lrclib.calls.length, 1);
+  // A plain-less match without the instrumental mark, then a failed network: not called instrumental.
+  const empty = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 240, plainLyrics: null, syncedLyrics: null });
+  lrclib = fakeLRCLIB({ [GET]: [{ body: empty }], [SEARCH]: [new TypeError('x')] });
+  assert.equal((await lyrics.lookupLRCLIB(song, lrclib.io)).outcome, 'offline');
+});
+
+test('lookupLRCLIB without a duration keeps this song first even when only its plain lyrics exist', async () => {
+  const plain = record({ trackName: '紙灯籠', artistName: '≒DRIFT', syncedLyrics: null });
+  const other = record({ trackName: '紙灯籠', artistName: 'Other Unit' });
+  const lrclib = fakeLRCLIB({ [`${SEARCH}track_name=紙灯籠&artist_name`]: [{ body: [] }], [SEARCH]: [{ body: [other, plain] }] });
+  const result = await lyrics.lookupLRCLIB({ title: '紙灯籠', artist: '≒DRIFT' }, lrclib.io);
+  assert.deepEqual(result.candidates.map(c => c.record), [plain, other]);
+});
+
+test('lookupLRCLIB stops when aborted and reports a failed network', async () => {
+  const controller = new AbortController();
+  let lrclib = fakeLRCLIB({ [GET]: [() => { controller.abort(); return { status: 404, body: {} }; }], [SEARCH]: [{ body: [] }] });
+  let result = await lyrics.lookupLRCLIB(song, { ...lrclib.io, signal: controller.signal });
+  assert.equal(result.outcome, 'aborted');
+  assert.equal(lrclib.calls.length, 1);
+  assert.equal(lrclib.calls[0].init.signal, controller.signal);
+
+  lrclib = fakeLRCLIB({ [GET]: [new TypeError('Failed to fetch')] });
+  result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'offline');
+  assert.equal(lrclib.calls.length, 1);
+
+  // What was found before the network failed is kept.
+  const cover = record({ trackName: '紙灯籠', artistName: 'Other Unit', duration: 240 });
+  lrclib = fakeLRCLIB({ [GET]: [{ status: 404, body: {} }], [`${SEARCH}track_name=紙灯籠&artist_name`]: [{ body: [cover] }], [SEARCH]: [new TypeError('x')] });
+  result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'candidates');
+
+  // An instrumental mark with nothing better.
+  const quiet = record({ trackName: '紙灯籠', artistName: '≒DRIFT', duration: 240, instrumental: true, plainLyrics: null, syncedLyrics: null });
+  lrclib = fakeLRCLIB({ [GET]: [{ body: quiet }], [SEARCH]: [{ body: [] }] });
+  result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.outcome, 'instrumental');
+  assert.equal(result.record, quiet);
+});

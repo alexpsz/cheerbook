@@ -4473,6 +4473,8 @@ function wire() {
   });
   // Import.
   $('open-import').addEventListener('click', () => $('cheer-file').click());
+  // 顶栏的常用入口转给“更多”里的同名项，行为只有一处定义。
+  for (const quick of document.querySelectorAll('.quick-actions [data-proxy]')) quick.addEventListener('click', () => $(quick.dataset.proxy).click());
   $('cheer-file').addEventListener('change', async e => { const file = e.target.files[0]; if (file) importCheer(new Uint8Array(await file.arrayBuffer()), `“${file.name}”`); e.target.value = ''; });
   // More.
   $('open-more').addEventListener('click', () => { syncSongFields(); $('more-dialog').showModal(); });

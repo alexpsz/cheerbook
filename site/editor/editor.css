@@ -58,6 +58,12 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .ed-song[hidden] { display: none; }
 .ed-song input { min-width: 14em; }
 .history-actions, .mode-switch { display: inline-flex; align-items: center; gap: 0.125rem; }
+.quick-actions { display: inline-flex; align-items: center; gap: 0.125rem; }
+.editor .quick-actions button { border-color: transparent; background: transparent; color: var(--cb-muted); }
+.editor .quick-actions button:hover:not(:disabled) { color: var(--cb-text); }
+/* 窄窗口放不下时只留在“更多”里，不挤压歌名与状态；手机版式不显示。 */
+@container toolbar (max-width: 62rem) { .quick-actions { display: none; } }
+#editor[data-phone] .quick-actions { display: none; }
 .mode-switch { padding: 0.25rem; border-radius: var(--cb-radius-group); background: var(--cb-canvas); }
 .ed-actions { display: flex; flex: none; flex-wrap: nowrap; white-space: nowrap; align-items: center; justify-content: flex-end; gap: 0.25rem 0.75rem; max-width: 100%; margin-left: auto; }
 /* Messages share the toolbar's line, cut short when long (the whole text on hover, and read out). */

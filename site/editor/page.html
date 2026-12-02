@@ -8,6 +8,12 @@
     <span id="song-summary-hint" class="visually-hidden">点按编辑歌名、艺人和时长</span>
     <p id="status" class="ed-status" role="status" aria-live="polite"></p>
     <div class="ed-actions" role="group" aria-label="操作">
+      <!-- 电脑版顶栏空白处直接放常用素材入口；“更多”里照旧保留，窄窗口与手机隐藏。 -->
+      <div class="quick-actions" role="group" aria-label="常用">
+        <button type="button" data-proxy="open-video">视频链接…</button>
+        <button type="button" data-proxy="open-lyrics">加载歌词…</button>
+        <button type="button" data-proxy="open-import">导入应援…</button>
+      </div>
       <div class="history-actions" role="group" aria-label="编辑历史" data-edit-only>
         <button type="button" id="undo" class="icon" aria-label="撤销" title="撤销（⌘Z / Ctrl+Z）" aria-keyshortcuts="Control+Z Meta+Z"><span>↶</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 4 9l5 5M4 9h9a6 6 0 0 1 0 12"/></svg></button>
         <button type="button" id="redo" class="icon" aria-label="重做" title="重做（⇧⌘Z / Ctrl+Shift+Z）" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"><span>↷</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 4 5 5-5 5m5-5h-9a6 6 0 0 0 0 12"/></svg></button>

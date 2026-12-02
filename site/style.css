@@ -27,19 +27,11 @@ nav.site a[aria-current="page"], nav.site a:hover { color: var(--text); }
 main { padding: 32px 0 56px; }
 .hero h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.01em; }
 .hero p { color: var(--muted); font-size: 1.08rem; max-width: 46em; margin: 0 0 8px; }
-.stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 8px; padding: 0; list-style: none; }
-.stats li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 18px; min-width: 120px; box-shadow: var(--shadow-panel); }
-.stats strong { display: block; font-size: 1.6rem; line-height: 1.2; }
-.stats span { color: var(--muted); font-size: 0.9rem; }
 
 section { margin-top: 40px; }
 h2 { font-size: 1.35rem; margin: 0 0 12px; letter-spacing: -0.01em; }
 h3 { font-size: 1.1rem; margin: 0 0 6px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: var(--shadow-panel); }
-.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.grid .card p { margin: 0; color: var(--muted); }
-ol.steps { margin: 0; padding-left: 1.4em; }
-ol.steps li { margin: 4px 0; }
 
 .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
 .filter label { font-weight: 600; }
@@ -47,12 +39,9 @@ ol.steps li { margin: 4px 0; }
 #filter-status { color: var(--muted); font-size: 0.92rem; }
 .artist { margin-top: 20px; }
 .artist > h3 { font-size: 1.05rem; color: var(--muted); font-weight: 600; }
-.artist > h3, .song h4, .files span, .chant, .romaji, dl.facts dd { overflow-wrap: anywhere; }
+.artist > h3, .song h4, .chant, .romaji, dl.facts dd { overflow-wrap: anywhere; }
 .songs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .song h4 { margin: 0 0 6px; font-size: 1.05rem; }
-.files { list-style: none; margin: 0; padding: 0; }
-.files li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 6px 0; border-top: 1px dashed var(--line); }
-.files li:first-child { border-top: 0; }
 .meta { color: var(--muted); font-size: 0.92rem; }
 .actions { margin-left: auto; display: flex; gap: 14px; }
 .empty { text-align: center; padding: 28px 20px; }
@@ -83,83 +72,7 @@ a.button:hover { background: color-mix(in srgb, var(--accent-fill) 88%, black); 
 .mix-head h4 { margin: 0; }
 .song .chant { font-size: 1.05rem; }
 
-/* Browse: one card per cheer file. The cover area keeps one shape whether or not covers are on, so
-   nothing moves when they load; without covers it shows a tint and the title's first character. */
-.browse-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
-.browse-bar .filter { flex: 1 1 320px; margin-bottom: 0; }
-.browse-note { margin: 0 0 16px; }
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px 16px; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); }
-.tile { display: flex; flex-direction: column; min-width: 0; }
-.cover { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); color: var(--text); text-decoration: none; border: 1px solid var(--line); }
-.cover:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: var(--radius); }
-.poster { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.6rem; font-weight: 700; line-height: 1; color: color-mix(in srgb, var(--text) 30%, transparent); }
-.tone-0 { background: color-mix(in srgb, #EA6C81 16%, var(--surface)); }
-.tone-1 { background: color-mix(in srgb, #F0A35E 16%, var(--surface)); }
-.tone-2 { background: color-mix(in srgb, #63B39A 16%, var(--surface)); }
-.tone-3 { background: color-mix(in srgb, #5E9BE0 16%, var(--surface)); }
-.tone-4 { background: color-mix(in srgb, #A07BD6 16%, var(--surface)); }
-.tone-5 { background: color-mix(in srgb, #8E9098 16%, var(--surface)); }
-.cover img.thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.25s var(--ease); }
-.cover.has-thumb img.thumb { opacity: 1; }
-.cover.has-thumb .poster { visibility: hidden; }
-.chip { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; font-weight: 600; line-height: 1.5; padding: 1px 9px; border-radius: 999px; background: var(--material-strong); color: var(--muted); }
-.chip.play { color: var(--text); }
-.chip.play::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 6px; border-style: solid; border-width: 0.3em 0 0.3em 0.52em; border-color: transparent transparent transparent currentColor; vertical-align: 0.05em; }
-.cover:hover .chip.play { background: var(--accent-fill); color: var(--on-accent); }
-.tile-body { padding: 10px 2px 0; min-width: 0; }
-.tile-body h3 { font-size: 1rem; line-height: 1.4; margin: 0 0 2px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.byline { margin: 0; font-size: 0.92rem; overflow-wrap: anywhere; }
-.tile-body .meta { margin: 0; font-size: 0.85rem; line-height: 1.55; overflow-wrap: anywhere; }
-.also { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
-.also a { white-space: nowrap; }
-.also a[hidden] + .sep { display: none; }
-details.more { margin-top: 4px; font-size: 0.85rem; }
-details.more summary { color: var(--muted); cursor: pointer; width: fit-content; }
-details.more summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-details.more[open] > :not(summary) { margin-top: 4px; }
-details.more .actions { margin: 4px 0 0; flex-wrap: wrap; gap: 4px 12px; }
-
-/* The covers switch and its confirmation. */
-.switch { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 0.95rem; color: var(--text); background: none; border: 0; padding: 4px 2px; cursor: pointer; }
-.switch .knob { position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--line-strong); transition: background-color 0.2s var(--ease); flex: none; }
-.switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.2s var(--ease); }
-.switch[aria-checked="true"] .knob { background: var(--accent-fill); }
-.switch[aria-checked="true"] .knob::after { transform: translateX(14px); }
-.switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
-#covers-dialog { max-width: min(420px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px 22px 18px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-sheet); }
-#covers-dialog::backdrop { background: rgba(0, 0, 0, 0.32); }
-#covers-dialog h3 { margin: 0 0 6px; }
-#covers-dialog p { margin: 0 0 16px; color: var(--muted); }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.dialog-actions button { font: inherit; font-weight: 600; color: var(--text); background: var(--surface-2); border: 1px solid transparent; border-radius: var(--radius-sm); padding: 6px 16px; cursor: pointer; }
-.dialog-actions button.primary { background: var(--accent-fill); color: var(--on-accent); }
-.dialog-actions button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .cover img.thumb, .switch .knob, .switch .knob::after { transition: none; }
-}
-@media (prefers-contrast: more) {
-  .cover { border-color: var(--line-strong); }
-  .poster { color: var(--muted); }
-  .chip { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); }
-  .switch .knob { outline: 1px solid var(--text); }
-}
-@media (forced-colors: active) {
-  .switch .knob { border: 1px solid ButtonText; }
-  .switch[aria-checked="true"] .knob { background: Highlight; }
-  .chip { border: 1px solid CanvasText; }
-  .dialog-actions button { border: 1px solid ButtonBorder; }
-}
-@media (max-width: 560px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
-  .poster { font-size: 2rem; }
-}
-.tile-body .fact { white-space: nowrap; }
-
-/* Pages other than the home page and the editor. Rules that touch shared elements are scoped to the page's
-   <body> class (layout()'s `page`); the rest use class names only these pages print. Either way nothing here
-   can move the home page or the editor. The same sizes, radii and greys as the home page; one quiet
-   button style beside the coral one, after MyPick's official-button. */
+/* Shared controls for the MIX library and informational pages. The home page has its own stylesheet. */
 a.button.quiet { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); box-shadow: none; padding: 7px 15px; }
 a.button.quiet:hover { background: color-mix(in srgb, var(--surface) 88%, var(--bg)); border-color: color-mix(in srgb, var(--text) 28%, transparent); }
 @media (prefers-reduced-motion: no-preference) {

@@ -5,6 +5,8 @@
   --cb-canvas: #F5F5F7;
   --cb-paper: #FFFFFF;
   --cb-material: rgba(255, 255, 255, 0.78);
+  /* 原生模态的遮罩让纸面与后面的目录拉开层次，两端各自保留页面轮廓。 */
+  --cb-scrim: rgb(0 0 0 / 32%);
   --cb-text: #1D1D1F;
   --cb-muted: #6E6E73;
   --cb-line: rgba(29, 29, 31, 0.10);
@@ -12,6 +14,16 @@
   --cb-accent: #B8324D;
   --cb-accent-fill: #EA6C81;
   --cb-on-accent: #1D1D1F;
+  /* 开关须同时分得清白钮、轨道和周围的纸面；浅色的品牌轨道稍深于主按钮。 */
+  --cb-switch-off: #838791;
+  --cb-switch-on: color-mix(in srgb, var(--cb-accent-fill) 80%, var(--cb-accent));
+  --cb-switch-thumb: #FFFFFF;
+  --cb-shadow-thumb: 0 1px 2px rgb(0 0 0 / 14%);
+  /* 封面用成对的纸色与墨色，歌名首字和唱片纹路在两套外观里保有同一层次。 */
+  --cb-cover-rose: #ECDCE0;
+  --cb-cover-rose-ink: #784959;
+  --cb-cover-blue: #D6E2EA;
+  --cb-cover-blue-ink: #3D586B;
   --cb-focus: #0071E3;
   --cb-error: #D70015;
   --cb-success: #248A3D;
@@ -120,12 +132,19 @@
     --cb-canvas: #101114;
     --cb-paper: #1A1C20;
     --cb-material: rgba(24, 26, 30, 0.82);
+    --cb-scrim: rgb(0 0 0 / 56%);
     --cb-text: #F5F5F7;
     --cb-muted: #A6AAB4;
     --cb-line: rgba(255, 255, 255, 0.13);
     --cb-line-strong: rgba(255, 255, 255, 0.24);
     --cb-accent: #FF8FA3;
     --cb-on-accent: #141519;
+    --cb-switch-off: #6A6E7B;
+    --cb-switch-on: color-mix(in srgb, var(--cb-accent-fill) 90%, var(--cb-canvas));
+    --cb-cover-rose: #46323E;
+    --cb-cover-rose-ink: #E6C5CC;
+    --cb-cover-blue: #293C48;
+    --cb-cover-blue-ink: #BFD8E5;
     --cb-focus: #4DA3FF;
     --cb-error: #FF453A;
     --cb-success: #30D158;
@@ -145,6 +164,8 @@
 @media (prefers-contrast: more) {
   :root {
     --cb-muted: #424247;
+    --cb-switch-on: var(--cb-accent);
+    --cb-switch-off: #60646E;
     --cb-line: rgba(29, 29, 31, 0.38);
     --cb-line-strong: rgba(29, 29, 31, 0.6);
     --legacy-selected-line: currentColor;
@@ -158,6 +179,9 @@
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
     --cb-muted: #D4D7E0;
+    /* 增强对比时白钮与两种轨道仍须分得开。 */
+    --cb-switch-on: #D95572;
+    --cb-switch-off: #737985;
     --cb-line: rgba(255, 255, 255, 0.38);
     --cb-line-strong: rgba(255, 255, 255, 0.6);
     --legacy-embed-muted: #A6AAB4;

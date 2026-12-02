@@ -104,13 +104,20 @@ function showCovers(on) {
     img.width = 320;
     img.height = 180;
     img.referrerPolicy = 'no-referrer';
-    img.sizes = '(max-width: 560px) 100vw, 320px';
+    // The lazy image uses the rendered 16:9 cover width, even after resizing or rotating.
+    // Older browsers get an estimate for the one-, two- and multi-column layouts.
+    img.sizes = 'auto, (max-width: 540px) 100vw, (max-width: 900px) 50vw, 33vw';
     // A video without a cover gets YouTube's small grey stand-in (120 px wide): keep the placeholder instead.
     img.addEventListener('load', () => {
+      if (!img.isConnected) return; // A request can finish after the visitor switches covers off.
       if (img.naturalWidth < 160) img.remove();
       else cover.classList.add('has-thumb');
     });
-    img.addEventListener('error', () => { img.remove(); cover.classList.remove('has-thumb'); });
+    img.addEventListener('error', () => {
+      if (!img.isConnected) return;
+      img.remove();
+      cover.classList.remove('has-thumb');
+    });
     img.srcset = image.srcset;
     img.src = image.src;
     cover.prepend(img);
@@ -118,18 +125,21 @@ function showCovers(on) {
 }
 
 if (toggle && dialog && tiles.length) {
-  toggle.hidden = false;
   showCovers(B.coversOn(local.get(B.COVERS_KEY)));
+  toggle.hidden = false;
+  const chooseCovers = on => {
+    const stored = B.coverPreference(on);
+    if (stored === null) local.remove(B.COVERS_KEY);
+    else local.set(B.COVERS_KEY, stored);
+    showCovers(on);
+  };
   toggle.addEventListener('click', () => {
-    if (toggle.getAttribute('aria-checked') === 'true') {
-      local.remove(B.COVERS_KEY);
-      showCovers(false);
-    } else dialog.showModal();
+    if (toggle.getAttribute('aria-checked') === 'true') chooseCovers(false);
+    else dialog.showModal();
   });
   document.getElementById('covers-confirm').addEventListener('click', () => {
-    local.set(B.COVERS_KEY, B.COVERS_ON);
     dialog.close();
-    showCovers(true);
+    chooseCovers(true);
   });
   document.getElementById('covers-cancel').addEventListener('click', () => dialog.close());
   // Escape closes it too; either way the focus goes back to the switch.

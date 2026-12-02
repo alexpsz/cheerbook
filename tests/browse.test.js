@@ -74,7 +74,17 @@ test('covers come only from YouTube’s image host, built from a checked id', ()
 
 test('covers are on only for the exact stored value', () => {
   assert.equal(B.coversOn('on'), true);
-  for (const value of [null, undefined, '', 'true', 'ON', '1', true]) assert.equal(B.coversOn(value), false, String(value));
+  for (const value of [null, undefined, '', 'off', 'true', 'ON', '1', true]) assert.equal(B.coversOn(value), false, String(value));
+});
+
+test('a fresh browser starts with covers off, remembers consent and forgets it when switched off', () => {
+  assert.equal(B.coversOn(null), false);
+  const confirmed = B.coverPreference(true);
+  assert.equal(confirmed, 'on');
+  assert.equal(B.coversOn(confirmed), true);
+  const disabled = B.coverPreference(false);
+  assert.equal(disabled, null);
+  assert.equal(B.coversOn(disabled), false);
 });
 
 test('a click’s intent opens exactly that video of exactly that file, once and soon', () => {

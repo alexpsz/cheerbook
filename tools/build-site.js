@@ -38,6 +38,12 @@ const clock = seconds => { const total = Math.round(seconds); return `${Math.flo
 // page only (site/style.css), so restyling it cannot move the home page or the editor.
 function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '' }) {
   const nav = [['/', '浏览应援', 'home'], ['/editor/', '制作应援', 'editor'], ['/mix/', 'MIX', 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', '投稿', ''], [REPO, 'GitHub', '']];
+  // Only the baseline page opts into the new components. Loading both foundations
+  // would let broad legacy selectors (such as body, h2 and a:focus-visible) style it as well.
+  const home = current === 'home';
+  const sheets = home ? ['/components.css', '/home.css'] : ['/style.css', ...styles];
+  const footerLinks = [['/privacy/', '隐私说明'], [REPO + '/blob/main/docs/takedown.md', '下架请求'], [REPO, '源代码'], [LIVEGLOW, '映场 Liveglow']]
+    .map(([url, label]) => `<a href="${escapeHTML(url)}">${label}</a>`).join(home ? '<span aria-hidden="true"> · </span>' : ' · ');
   return `<!doctype html>
 <html lang="zh-Hans">
 <head>
@@ -48,8 +54,7 @@ function layout({ title, description, current, body, scripts = [{ src: '/app.js'
 <meta name="description" content="${escapeHTML(description)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/style.css">
-${styles.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).join('\n')}
+${sheets.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).join('\n')}
 ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML(script.src)}"></script>` : `<script src="${escapeHTML(script.src)}" defer></script>`).join('\n')}
 </head>
 <body${page ? ` class="${escapeHTML(page)}"` : ''}>
@@ -63,7 +68,8 @@ ${body}
 </div></main>
 <footer class="site"><div class="wrap">
 <p>CheerBook 是社区维护的应援时间轴库，不隶属于任何偶像组合、事务所或音乐平台；文件不含歌词。</p>
-<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。<a href="/privacy/">隐私说明</a> · <a href="${REPO}/blob/main/docs/takedown.md">下架请求</a> · <a href="${REPO}">源代码</a> · <a href="${LIVEGLOW}">映场 Liveglow</a></p>
+<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。${home ? '' : footerLinks}</p>
+${home ? `<nav class="actions" aria-label="站点信息">${footerLinks}</nav>` : ''}
 </div></footer>
 </body>
 </html>
@@ -80,9 +86,6 @@ function firstGlyph(text) {
   for (const { segment } of new Intl.Segmenter('und', { granularity: 'grapheme' }).segment(value)) return segment;
   return '♪';
 }
-/** One of six placeholder tints, fixed per file so the grid does not reshuffle between builds. */
-const tone = file => crypto.createHash('sha256').update(file).digest()[0] % 6;
-
 function licenseLabel(entry) {
   if (entry.license) return LICENSE_NAMES[entry.license] || entry.license;
   return '按原作者同意的条件（见投稿说明）';
@@ -110,9 +113,13 @@ function tileHTML(entry) {
   const search = plainUserText([entry.song.artist, entry.song.title, ...entry.authors].join(' '));
   const first = videos[0];
   const labels = B.videoLabels(videos);
-  const cover = first
-    ? `<a class="cover tone-${tone(entry.path)}" href="${plain}" data-video="0" aria-label="${escapeHTML(`${title}，播放 ${labels[0]}`)}"><span class="poster" aria-hidden="true">${escapeHTML(firstGlyph(title))}</span><span class="chip play" data-chip>${escapeHTML(labels[0])}</span></a>`
-    : `<a class="cover tone-${tone(entry.path)}" href="${plain}" aria-label="${escapeHTML(`${title}，打开应援（无视频）`)}"><span class="poster" aria-hidden="true">${escapeHTML(firstGlyph(title))}</span><span class="chip">无视频</span></a>`;
+  // Keep the same printed sleeve across searches and builds; separate editions may have different tints.
+  const edition = crypto.createHash('sha256').update(title + '\0' + entry.path).digest().readUInt32BE(0);
+  const palette = edition % 2 ? 'blue' : 'rose';
+  const coverLabel = first ? `${title}，播放 ${labels[0]}` : `${title}，打开应援（无视频）`;
+  const cover = `<a class="cover" href="${plain}"${first ? ' data-video="0"' : ''} aria-label="${escapeHTML(coverLabel)}">
+<span class="poster" data-palette="${palette}" aria-hidden="true"><span class="initial">${escapeHTML(firstGlyph(title))}</span></span>
+<span class="chip badge${first ? ' play' : ''}"${first ? ' data-chip' : ''}>${first ? escapeHTML(labels[0]) : '无视频'}</span></a>`;
   // With one video the list starts hidden: the page shows it when the cover plays the listener's own choice.
   const others = videos.length
     ? `<p class="also"${videos.length === 1 ? ' hidden' : ''}>其他视频：${videos.map((video, i) => `<a href="${plain}" data-video="${i}" aria-label="${escapeHTML(`${title}，播放 ${labels[i]}`)}"${i === 0 ? ' hidden' : ''}>${escapeHTML(labels[i])}</a>`).join('<span class="sep">、</span>')}</p>`
@@ -123,10 +130,11 @@ function tileHTML(entry) {
   return `<li class="tile" data-search="${escapeHTML(search)}" ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
 ${cover}
 <div class="tile-body">
-<h3>${userText(entry.song.title)}</h3>
-<p class="byline">${userText(entry.song.artist)} · ${userText(entry.authors.join('、'))}</p>
+<div class="tile-heading"><h3>${userText(entry.song.title)}</h3>
+<p class="byline">${userText(entry.song.artist)} · ${userText(entry.authors.join('、'))}</p></div>
 <p class="meta">${facts}</p>
-${others}<details class="more"><summary>更多</summary>
+<details class="more"><summary aria-label="${escapeHTML(`${title}，更多`)}" title="更多"><span class="visually-hidden">更多</span></summary>
+${others}
 ${entry.note ? `<p class="meta">说明：${userText(entry.note)}</p>` : ''}${videos.length ? '<p class="meta">视频由投稿者提供，未经核对。</p>' : ''}${referenceLinks(entry.references)}
 <p class="actions">${videos.length ? `<a href="${plain}">只看应援</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
 </details>
@@ -139,39 +147,40 @@ function homePage(entries, library, mixRecords) {
   const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
   const withVideos = listed.some(entry => entry.videos && entry.videos.length);
   const browse = entries.length === 0
-    ? `<div class="card empty"><p>还没有投稿。第一份应援可以由你来做。</p><p><a href="${REPO}/blob/main/CONTRIBUTING.md">阅读投稿指南</a></p></div>`
-    : `<div class="browse-bar"><div class="filter" hidden><label for="filter">搜索</label><input id="filter" type="search" placeholder="艺人、歌名或作者" autocomplete="off" data-unit="份应援"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${withVideos ? '<button type="button" class="switch" id="covers" role="switch" aria-checked="false" hidden><span class="knob" aria-hidden="true"></span>视频封面</button>' : ''}</div>
-${withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : ''}
+    ? `<div class="group empty"><p>还没有投稿。第一份应援可以由你来做。</p><p><a href="${REPO}/blob/main/CONTRIBUTING.md">阅读投稿指南</a></p></div>`
+    : `<div class="browse-bar"><div class="filter" hidden><label for="filter">搜索</label><input class="field" id="filter" type="search" placeholder="艺人、歌名或作者" autocomplete="off" data-unit="份应援"><span id="filter-status" role="status" aria-live="polite"></span></div>
+${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>视频封面</button>` : ''}</div>
 <ul class="tiles">
 ${listed.map(tileHTML).join('\n')}
 </ul>
-${withVideos ? `<dialog id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
-<h3 id="covers-dialog-title">显示视频封面？</h3>
+${withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : ''}
+${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
+<h2 id="covers-dialog-title">显示视频封面？</h2>
 <p id="covers-dialog-text">封面将从 YouTube 加载，YouTube 能看到你的网络地址。</p>
-<div class="dialog-actions"><button type="button" id="covers-cancel">取消</button><button type="button" class="primary" id="covers-confirm">显示封面</button></div>
+<div class="dialog-actions"><button type="button" class="button" id="covers-cancel" autofocus>取消</button><button type="button" class="button primary" id="covers-confirm">显示封面</button></div>
 </dialog>` : ''}`;
   const body = `<div class="hero">
-<h1>偶像歌曲的应援本，大家一起写。</h1>
+<div class="hero-copy"><h1><span>偶像歌曲的应援本，</span><span>大家一起写。</span></h1>
 <p>什么时候喊 MIX、喊 call，哪位成员在唱，什么时候举灯——CheerBook 把这些按秒记在 <code>.cheer.json</code> 文件里。社区通过 Pull Request 收录，大家都可以按各文件的许可下载使用。文件只有时间轴，不含歌词。</p>
+</div>
+<p class="cta"><a class="button primary" href="/editor/">在网页上制作应援</a><span class="meta">选一首本地歌曲边听边点，没有音频也能按歌词做；音频不会上传。</span></p>
+</div>
+<section class="catalog" aria-labelledby="browse"><h2 id="browse">浏览应援</h2>
+${browse}
 <ul class="stats" aria-label="收录情况">
 <li><strong>${entries.length}</strong><span>份应援</span></li>
 <li><strong>${songCount}</strong><span>首歌</span></li>
 <li><strong>${library.entries.length}</strong><span>条通用 MIX</span></li>
 <li><strong>${mixRecords.length}</strong><span>条艺人专属 MIX</span></li>
 </ul>
-<p class="cta"><a class="button" href="/editor/">在网页上制作应援</a><span class="meta">选一首本地歌曲边听边点，没有音频也能按歌词做；音频不会上传。</span></p>
-</div>
-<section aria-labelledby="browse"><h2 id="browse">浏览应援</h2>
-${browse}
 </section>
 <section aria-labelledby="use"><h2 id="use">怎样使用</h2>
-<div class="grid">
-<div class="card"><h3>在网页上</h3><ol class="steps"><li>打开<a href="/editor/">制作应援</a>，选择本地音频；没有音频就填上时长或在线查歌词。</li><li>加载歌词，按住成员按钮或数字键边听边点，或从通用 MIX 一点插入。</li><li>保存到本机，或直接投稿到 CheerBook。</li></ol></div>
-<div class="card"><h3>在映场中</h3><ol class="steps"><li>点应援文件旁的“在映场中打开”，在支持社区应援的版本中预览并确认导入。</li><li>使用较早版本时，可以下载文件，在<a href="${LIVEGLOW}">映场</a>“正在播放”侧栏的“应援”标签点“导入…”。</li><li>播放到匹配的录音时，MIX 与 call 会跟着歌词出现。</li></ol></div>
-<div class="card"><h3>投稿</h3><p>可以发布自己整理的应援版本，参考视频可选填。文件只收录应援内容，不含歌曲唱词。在<a href="/editor/">制作页</a>选择免账号投稿，送出后可凭链接查看进度。也可以按<a href="${REPO}/blob/main/CONTRIBUTING.md">投稿指南</a>自行在 GitHub 提交。</p></div>
-<div class="card"><h3>MIX</h3><p><a href="/mix/">MIX 页</a>收录通用 MIX 与各位艺人的专属 MIX。你可以<a href="/editor/mix/?type=proposal">提议通用 MIX</a>，审核后并入内置库；也可以<a href="/editor/mix/?type=artist">投稿艺人专属 MIX</a>，制作这位艺人的歌时就能一点插入。</p></div>
-<div class="card"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
+<div class="guide group">
+<div class="group-row"><h3>在网页上</h3><ol class="steps"><li>打开<a href="/editor/">制作应援</a>，选择本地音频；没有音频就填上时长或在线查歌词。</li><li>加载歌词，按住成员按钮或数字键边听边点，或从通用 MIX 一点插入。</li><li>保存到本机，或直接投稿到 CheerBook。</li></ol></div>
+<div class="group-row"><h3>在映场中</h3><ol class="steps"><li>点应援文件旁的“在映场中打开”，在支持社区应援的版本中预览并确认导入。</li><li>使用较早版本时，可以下载文件，在<a href="${LIVEGLOW}">映场</a>“正在播放”侧栏的“应援”标签点“导入…”。</li><li>播放到匹配的录音时，MIX 与 call 会跟着歌词出现。</li></ol></div>
+<div class="group-row"><h3>投稿</h3><p>可以发布自己整理的应援版本，参考视频可选填。文件只收录应援内容，不含歌曲唱词。在<a href="/editor/">制作页</a>选择免账号投稿，送出后可凭链接查看进度。也可以按<a href="${REPO}/blob/main/CONTRIBUTING.md">投稿指南</a>自行在 GitHub 提交。</p></div>
+<div class="group-row"><h3>MIX</h3><p><a href="/mix/">MIX 页</a>收录通用 MIX 与各位艺人的专属 MIX。你可以<a href="/editor/mix/?type=proposal">提议通用 MIX</a>，审核后并入内置库；也可以<a href="/editor/mix/?type=artist">投稿艺人专属 MIX</a>，制作这位艺人的歌时就能一点插入。</p></div>
+<div class="group-row"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
 </div>
 </section>`;
   return layout({ title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body,
@@ -295,7 +304,7 @@ function mixFormPage(markup) {
 }
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|style|app|browse|browse-lib)\.(?:js|css))\1/g;
+const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|components|home|style|app|browse|browse-lib)\.(?:js|css))\1/g;
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
@@ -466,7 +475,8 @@ function buildSite(root, output) {
   // The home page's script gets only the two modules it uses, not the editor's whole bundle.
   const browseBundle = bundleLib(read, ['browse.js', 'video.js']);
   hash.update('\0browse-lib.js\0').update(browseBundle);
-  for (const file of ['tokens.css', 'style.css', 'app.js', 'browse.js', ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
+  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'style.css', 'app.js', 'browse.js'];
+  for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
   const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
   const write = (file, content) => {
@@ -510,7 +520,7 @@ function buildSite(root, output) {
     mixes: artistMixes,
   }, null, 2) + '\n');
   for (const file of ['cheer.schema.json', 'mix-library.json']) write('spec/' + file, read('spec/' + file));
-  for (const file of ['tokens.css', 'style.css', 'app.js', 'browse.js', 'favicon.svg']) write(file, read('site/' + file));
+  for (const file of [...sharedAssets, 'favicon.svg']) write(file, read('site/' + file));
   return { entries: entries.length, mixes: mixRecords.length };
 }
 

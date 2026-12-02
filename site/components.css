@@ -1,0 +1,178 @@
+/* 用到组件的页面才加载组件层。每个触点的可见反馈都落在它自己的热区。 */
+:focus-visible {
+  outline: var(--cb-focus-width) solid var(--cb-focus);
+  outline-offset: var(--cb-focus-offset);
+}
+[hidden] { display: none !important; }
+
+.button,
+.switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cb-space-2);
+  min-inline-size: var(--cb-hit);
+  min-block-size: var(--cb-hit);
+  max-inline-size: 100%;
+  padding: var(--cb-space-2) var(--cb-space-4);
+  border: var(--cb-border-width) solid var(--cb-line-strong);
+  border-radius: var(--cb-radius-control);
+  background: var(--cb-paper);
+  color: var(--cb-text);
+  font: inherit;
+  font-weight: var(--cb-weight-control);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.button.primary {
+  border-color: transparent;
+  background-color: var(--cb-accent-fill);
+  color: var(--cb-on-accent);
+  font-weight: var(--cb-weight-emphasis);
+}
+.switch {
+  border: 0;
+  background-color: transparent;
+  padding-inline: var(--cb-space-2);
+}
+.switch .knob {
+  --switch-height: 1.75rem;
+  --switch-travel: 1.125rem;
+  display: block;
+  position: relative;
+  flex: none;
+  inline-size: calc(var(--switch-height) + var(--switch-travel));
+  block-size: var(--switch-height);
+  border-radius: var(--cb-radius-pill);
+  background-color: var(--cb-switch-off);
+  transition: background-color var(--cb-motion-fast) var(--cb-ease);
+}
+.switch[aria-checked="true"] .knob { background-color: var(--cb-switch-on); }
+/* 两端留同样的内边距。圆钮即使在强制颜色下也能仅凭位置表达开关状态。 */
+.switch .knob::after {
+  content: "";
+  position: absolute;
+  inset-block: .1875rem;
+  inset-inline-start: .1875rem;
+  aspect-ratio: 1;
+  border-radius: var(--cb-radius-circle);
+  background-color: var(--cb-switch-thumb);
+  box-shadow: var(--cb-shadow-thumb);
+  transition: transform var(--cb-motion-fast) var(--cb-ease);
+}
+.switch[aria-checked="true"] .knob::after { transform: translateX(var(--switch-travel)); }
+.switch:dir(rtl)[aria-checked="true"] .knob::after { transform: translateX(calc(-1 * var(--switch-travel))); }
+
+@media (hover: hover) {
+  .button:hover:where(:not(:disabled, [aria-disabled="true"])),
+  .switch:hover:where(:not(:disabled, [aria-disabled="true"])) .knob {
+    background-image: linear-gradient(var(--cb-hover), var(--cb-hover));
+  }
+}
+.button:active:where(:not(:disabled, [aria-disabled="true"])),
+.switch:active:where(:not(:disabled, [aria-disabled="true"])) .knob {
+  background-image: linear-gradient(var(--cb-press), var(--cb-press));
+}
+:is(.button, .switch, .field):is(:disabled, [aria-disabled="true"]) {
+  opacity: var(--cb-disabled-opacity);
+  cursor: default;
+}
+
+input.field:is([type="text"], [type="number"], [type="search"]) {
+  min-inline-size: 0;
+  min-block-size: var(--cb-hit);
+  inline-size: 100%;
+  padding: var(--cb-space-2) var(--cb-space-3);
+  border: var(--cb-border-width) solid var(--cb-line-strong);
+  border-radius: var(--cb-radius-control);
+  background-color: var(--cb-paper);
+  color: var(--cb-text);
+  font: inherit;
+  font-size: var(--cb-type-input);
+}
+.field::placeholder { color: var(--cb-muted); opacity: 1; }
+
+.group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: var(--cb-border-width) solid var(--cb-line);
+  border-radius: var(--cb-radius-group);
+  background: var(--cb-paper);
+}
+.group-row {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: var(--cb-hit);
+  padding: var(--cb-space-4);
+}
+/* 筛选后的第一条也在组顶；分隔线只出现在两个可见行之间。 */
+.group-row:not([hidden]) ~ .group-row:not([hidden])::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: var(--cb-space-4);
+  border-block-start: var(--cb-border-width) solid var(--cb-line);
+  pointer-events: none;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cb-space-1);
+  max-inline-size: 100%;
+  padding: var(--cb-space-1) var(--cb-space-2);
+  border-radius: var(--cb-radius-pill);
+  background-color: var(--cb-canvas);
+  color: var(--cb-text);
+  font-size: var(--cb-type-caption);
+  font-weight: var(--cb-weight-control);
+  line-height: var(--cb-leading-title);
+  overflow-wrap: anywhere;
+}
+
+dialog.dialog {
+  inline-size: min(25rem, calc(100% - 2 * var(--cb-space-4)));
+  max-inline-size: none;
+  max-block-size: calc(100% - 2 * var(--cb-space-4));
+  max-block-size: calc(100dvh - 2 * var(--cb-space-4));
+  padding: var(--cb-space-4);
+  border: var(--cb-border-width) solid var(--cb-line-strong);
+  border-radius: var(--cb-radius-panel);
+  background: var(--cb-paper);
+  color: var(--cb-text);
+  box-shadow: var(--cb-shadow-sheet);
+}
+dialog.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-3);
+}
+dialog.dialog::backdrop { background: var(--cb-scrim); }
+.dialog > :is(h2, h3) {
+  margin: 0;
+  font-size: var(--cb-type-title);
+  font-weight: var(--cb-weight-emphasis);
+  line-height: var(--cb-leading-title);
+}
+.dialog > p { margin: 0; min-block-size: 1lh; overflow-y: auto; color: var(--cb-muted); }
+.dialog .dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--cb-space-2);
+  margin-block-start: var(--cb-space-1);
+}
+/* 极矮窗口仍能滚到所有操作；通常只有说明段滚动，标题和按钮可一直看见。 */
+.dialog > :is(h2, h3, .dialog-actions) { flex: none; }
+
+@media (forced-colors: active) {
+  .button { border-color: ButtonText; }
+  .switch .knob { forced-color-adjust: none; background-color: GrayText; }
+  .switch .knob::after { background-color: Canvas; box-shadow: none; }
+  .switch[aria-checked="true"] .knob { background-color: Highlight; }
+  .switch[aria-checked="true"] .knob::after { background-color: HighlightText; }
+  .group, dialog.dialog { border-color: CanvasText; }
+  :focus-visible { outline-color: Highlight; }
+}

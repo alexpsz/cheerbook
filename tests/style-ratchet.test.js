@@ -136,6 +136,24 @@ test('public roles require coverage on the reading branch even when optional com
   assert.equal(result.errors[0].value, 'var(--cb-night, currentColor)');
 });
 
+test('migrated sheets use public design roles and can still inherit component layout data', () => {
+  const sheets = {
+    [tokens]: ':root {--cb-paper:white; --bg:var(--cb-paper); --legacy-paint:var(--cb-paper);}',
+    'site/style.css': 'section {background:var(--bg); color:var(--legacy-paint);}',
+    'site/components.css': '.group {--row-gap:.5rem; color:var(--cb-paper); gap:var(--row-gap);}',
+    'site/home.css': '.group article {gap:var(--row-gap); background:var(--cb-paper);}',
+  };
+  const valid = scan(sheets);
+  assert.deepEqual(valid.errors, []);
+  assert.deepEqual(valid.entries, []);
+  for (const file of ['site/components.css', 'site/home.css']) {
+    const extra = '@media (prefers-color-scheme: dark) {article {--local:var(--legacy-paint); color:var(--local); background:var(--cb-paper, var(--bg));}}';
+    const invalid = scan({ ...sheets, [file]: sheets[file] + extra });
+    assert.deepEqual(invalid.errors.map(e => [e.file, e.property]), [[file, '--local'], [file, 'background']]);
+    assert.deepEqual(invalid.entries, []);
+  }
+});
+
 test('rewriting the inventory together with the CSS cannot grow a historical allowance', () => {
   const before = audit('p {font-size:12px;}').entries;
   const more = audit('p {font-size:12px;font-size:12px;} i {border-radius:5px;}').entries;

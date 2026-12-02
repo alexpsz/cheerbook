@@ -7,10 +7,14 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const tokenFile = 'site/tokens.css';
 const baselineFile = path.join(__dirname, 'style-baseline.json');
+// Migrated surfaces consume the public design vocabulary. Legacy pages keep their
+// original aliases until their own migration; per-component layout data is still local.
+const publicConsumers = new Set(['site/components.css', 'site/home.css']);
 
 // The standalone submission document has its own stylesheet. Two sheets used by different
 // documents cannot supply one another's variables. Unlisted new sheets see the tokens and themselves.
 const imports = {
+  'site/home.css': ['site/components.css'],
   'site/editor/editor.css': ['site/style.css'],
   'site/editor/mix.css': ['site/style.css', 'site/editor/editor.css'],
 };
@@ -313,7 +317,11 @@ function scan(files, scripts = {}, markup = {}) {
   }
 
   for (const r of records) {
-    for (const ref of r.refs) if (!available(r, ref)) errors.push({ ...r, reason: `${ref.name} 在此作用域缺少定义` });
+    for (const ref of r.refs) {
+      if (publicConsumers.has(r.file) && tokenNames.has(ref.name) && !ref.name.startsWith('--cb-')) {
+        errors.push({ ...r, reason: `${ref.name} 是兼容令牌，已迁移的样式表请引用对应的 --cb-* 公共令牌` });
+      } else if (!available(r, ref)) errors.push({ ...r, reason: `${ref.name} 在此作用域缺少定义` });
+    }
     if (r.file === tokenFile) continue;
     const globalDefinition = r.property.startsWith('--') && alternatives(r.selector).some(selector => /^(?:html|:root|body)$/.test(selector));
     if (globalDefinition || tokenNames.has(r.property) || r.property.startsWith('--cb-')) errors.push({ ...r, reason: '设计令牌只可在 site/tokens.css 中定义或覆盖' });

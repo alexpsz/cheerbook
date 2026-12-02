@@ -22,6 +22,11 @@ function makeRepo(files) {
   return root;
 }
 
+// Each searchable record is a complete library entry, independently of its presentation.
+function entryRows(home) {
+  return home.match(/<li\b(?=[^>]*\bdata-search=)[^>]*>[\s\S]*?<\/li>/g) || [];
+}
+
 function chart(song, author) {
   return {
     format: 'liveglow-cheer', version: 1, song,
@@ -71,8 +76,12 @@ test('the home page escapes the production note on its own cheer entry', () => {
   const out = path.join(root, '_site');
   buildSite(root, out);
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  assert.match(home, /<p class="byline"><bdi>合成组合<\/bdi> · <bdi>甲<\/bdi><\/p>[^]*?<p class="meta">说明：<bdi>合成&lt;甲&gt; &amp; 乙<\/bdi><\/p>/);
-  assert.equal(home.split('说明：').length - 1, 1);
+  const entries = entryRows(home);
+  assert.equal(entries.length, 2);
+  const escaped = '合成&lt;甲&gt; &amp; 乙';
+  const owner = entries.find(entry => entry.includes('<bdi>甲</bdi>'));
+  assert.ok(owner?.includes(escaped), 'the escaped note belongs to its submitting author');
+  assert.equal(home.split(escaped).length - 1, 1);
   assert.ok(!home.includes(withNote.credits.note));
 });
 
@@ -84,27 +93,47 @@ test('a card with videos names their sites and plays one, with no address or req
   const out = path.join(root, '_site');
   buildSite(root, out);
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  const tiles = home.match(/<li class="tile"[^]*?<\/li>/g);
+  const tiles = entryRows(home);
   assert.equal(tiles.length, 2);
   // The first video in the file is the one a click plays; the others stay a click away.
   const link = '/editor/?cheer=' + encodeURIComponent(href('cheers/合成组合/合成曲目/a.cheer.json'));
-  assert.ok(tiles[0].includes(`<a class="cover tone-`), tiles[0]);
-  assert.match(tiles[0], new RegExp(`<a class="cover tone-[0-5]" href="${link.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" data-video="0" aria-label="合成曲目，播放 Bilibili P2">`));
-  assert.match(tiles[0], /<span class="chip play" data-chip>Bilibili P2<\/span>/);
-  assert.match(tiles[0], /其他视频：<a [^>]*data-video="0"[^>]* hidden>Bilibili P2<\/a><span class="sep">、<\/span><a [^>]*data-video="1"[^>]*>YouTube · MV<\/a>/);
+  const videoLinks = [...tiles[0].matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .filter(([, attributes]) => /\bdata-video=/.test(attributes));
+  const actions = videoLinks.map(([, attributes]) => ({
+    video: Number(attributes.match(/\bdata-video="(\d+)"/)[1]),
+    href: attributes.match(/\bhref="([^"]+)"/)[1],
+    hidden: /\shidden\b/.test(attributes),
+  }));
+  assert.deepEqual(actions, [
+    { video: 0, href: link, hidden: false }, // Cover action.
+    { video: 0, href: link, hidden: true },  // Available in the alternatives when the cover changes.
+    { video: 1, href: link, hidden: false },
+  ]);
+  // Only the cover plays a video before disclosure. Keep every alternate, including the
+  // current one, in the native details so a change of playback history can reveal it.
+  const disclosure = tiles[0].match(/<details\b[^>]*>([\s\S]*?)<\/details>/)[0];
+  const videoIndices = markup => [...markup.matchAll(/<a\b[^>]*\bdata-video="(\d+)"/g)].map(match => Number(match[1]));
+  assert.deepEqual(videoIndices(tiles[0].replace(disclosure, '')), [0]);
+  assert.deepEqual(videoIndices(disclosure), [0, 1]);
+  assert.match(videoLinks[0][1], /aria-label="合成曲目，播放 Bilibili P2"/);
+  assert.match(videoLinks[0][2], /\bdata-chip[^>]*>Bilibili P2</);
+  assert.equal(videoLinks.find(([, attributes]) => attributes.includes('data-video="1"'))[2], 'YouTube · MV');
   assert.match(tiles[0], /视频由投稿者提供，未经核对/);
   // The ids are only data for the page's script, already reduced to the format's fields.
   const data = JSON.parse(tiles[0].match(/data-videos="([^"]*)"/)[1].replace(/&quot;/g, '"'));
   assert.deepEqual(data, [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }]);
   // A file without videos is listed the same way, as a plain link, with nothing to play.
-  assert.match(tiles[1], /<span class="chip">无视频<\/span>/);
+  assert.ok(tiles[1].includes('无视频'));
   assert.doesNotMatch(tiles[1], /data-video|data-videos/);
   // No address of a video site or its images, no image at all of another site, no player; the covers
   // switch starts off and hidden, and its confirmation is in the page.
   for (const text of ['youtube.com/watch', 'youtube.com/embed', 'bilibili.com', 'ytimg', 'hdslb', '<iframe']) assert.ok(!home.includes(text), text);
   assert.doesNotMatch(home, /<img(?![^>]*src="\/favicon\.svg")/);
-  assert.match(home, /<button type="button" class="switch" id="covers" role="switch" aria-checked="false" hidden>/);
-  assert.match(home, /<dialog id="covers-dialog"[^]*从 YouTube 加载[^]*网络地址[^]*<\/dialog>/);
+  const toggle = home.match(/<button\b[^>]*\bid="covers"[^>]*>/)[0];
+  assert.match(toggle, /role="switch"/);
+  assert.match(toggle, /aria-checked="false"/);
+  assert.match(toggle, /\shidden\b/);
+  assert.match(home, /<dialog\b[^>]*\bid="covers-dialog"[^>]*>[\s\S]*从 YouTube 加载[\s\S]*网络地址[\s\S]*<\/dialog>/);
   assert.match(home, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
   const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));
   assert.deepEqual(index.cheers.map(entry => entry.videoPlatforms ?? null), [['bilibili', 'youtube'], null]);
@@ -209,7 +238,7 @@ test('one artist and one song per folder, whatever the case or spacing the files
   buildSite(root, out);
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   // One card per file, but one artist and one song in the count.
-  assert.equal((home.match(/<li class="tile"/g) || []).length, 2);
+  assert.equal(entryRows(home).length, 2);
   assert.match(home, /<li><strong>2<\/strong><span>份应援<\/span><\/li>\n<li><strong>1<\/strong><span>首歌<\/span><\/li>/);
 });
 
@@ -227,7 +256,8 @@ test('the search box is hidden until the script shows it, and the 404 page marks
   const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
   const out = path.join(root, '_site');
   buildSite(root, out);
-  assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), /<div class="filter" hidden>/);
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  assert.match(home, /<div\b[^>]*\shidden\b[^>]*>\s*<label\b[^>]*for="filter"/);
   assert.doesNotMatch(fs.readFileSync(path.join(out, '404.html'), 'utf8'), /aria-current/);
   assert.match(fs.readFileSync(path.join(out, 'mix/index.html'), 'utf8'), /<a href="\/mix\/" aria-current="page">/);
 });
@@ -374,18 +404,25 @@ test('every page and script asks for the scripts and styles of its own build, by
     .map(file => [file, fs.readFileSync(path.join(out, file), 'utf8')]);
   const versions = new Set();
   let named = 0;
+  const dedicated = {
+    'index.html': ['/components.css', '/home.css'],
+    'editor/index.html': ['/style.css', '/editor/editor.css'],
+    'editor/mix/index.html': ['/style.css', '/editor/editor.css', '/editor/mix.css'],
+    'submit/index.html': ['/submit/embed.css'],
+  };
   for (const [file, text] of texts) {
     if (file.endsWith('.html')) {
       const sheets = pageLinks(text, 'https://example.com/' + file)
         .filter(link => link.rel.includes('stylesheet')).map(link => link.url);
-      assert.equal(sheets[0]?.pathname, '/tokens.css', file);
-      assert.equal(sheets.filter(sheet => sheet.pathname === '/tokens.css').length, 1, file);
+      assert.deepEqual(sheets.map(sheet => sheet.pathname), ['/tokens.css', ...(dedicated[file] || ['/style.css'])], file);
       for (const sheet of sheets) {
+        assert.ok(fs.existsSync(path.join(out, sheet.pathname)), sheet.pathname);
+        versions.add(sheet.search);
         assert.equal(sheet.origin, 'https://example.com', file);
         assert.match(sheet.searchParams.get('v') || '', /^[0-9a-f]{10}$/, file);
       }
     }
-    // Any quoted address of one of this site's scripts or styles, with or without a version.
+    // The generated scripts can refer to other versioned resources as well.
     for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|style|app|browse|browse-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
       assert.ok(version, `${file} names ${address} without a version`);
       versions.add(version);
@@ -409,14 +446,16 @@ test('every page and script asks for the scripts and styles of its own build, by
   buildSite(root, changed);
   const changedPage = fs.readFileSync(path.join(changed, 'editor', 'index.html'), 'utf8');
   assert.ok(!changedPage.includes(version));
-  // A token-only edit must invalidate the styles URLs on every page, including the bare embed.
+  // Every published stylesheet participates in the same build version, including assets used only on the home page.
   const readVersions = () => texts.filter(([file]) => file.endsWith('.html')).flatMap(([file]) =>
     pageLinks(fs.readFileSync(path.join(changed, file), 'utf8'), 'https://example.com/' + file)
       .filter(link => link.rel.includes('stylesheet')).map(link => link.url.searchParams.get('v')));
-  const previousVersions = new Set(readVersions());
-  fs.appendFileSync(path.join(root, 'site', 'tokens.css'), '\n/* changed */\n');
-  buildSite(root, changed);
-  const updatedVersions = new Set(readVersions());
-  assert.equal(updatedVersions.size, 1);
-  for (const hash of updatedVersions) assert.ok(hash && !previousVersions.has(hash));
+  for (const stylesheet of ['tokens.css', 'components.css', 'home.css']) {
+    const previousVersions = new Set(readVersions());
+    fs.appendFileSync(path.join(root, 'site', stylesheet), '\n/* changed */\n');
+    buildSite(root, changed);
+    const updatedVersions = new Set(readVersions());
+    assert.equal(updatedVersions.size, 1, stylesheet);
+    for (const hash of updatedVersions) assert.ok(hash && !previousVersions.has(hash), stylesheet);
+  }
 });

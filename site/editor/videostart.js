@@ -28,6 +28,16 @@ export function formatSignedStart(seconds) {
 }
 
 /**
+ * The start typed into the edit field. The field opens with the start to a tenth of a second
+ * (`shown`); a start kept to the millisecond (2.125, say) would be rounded by reading that text
+ * back, so Enter on the text as it opened keeps `start` exactly. Anything else is read as typed.
+ */
+export function typedStart(text, shown, start) {
+  if (typeof shown === 'string' && String(text ?? '').trim() === shown.trim() && Number.isFinite(start)) return start;
+  return parseSignedStart(text);
+}
+
+/**
  * Which of the start's actions apply: "归零" when the start is not 0 already; "恢复文件起点" when the cheer
  * file gives this video a start (not 0) other than the one in use.
  */

@@ -16,6 +16,23 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
   const emit = name => { for (const listener of listeners[name]) listener(); };
   let kind = 'none';
   let video = null, videoOffset = 0;
+  // A player's position is its last report carried forward on the page's clock; when the video
+  // runs a little behind that clock (a stall it does not report, a busy or background page), the
+  // next report lands a moment back. While playing, such a step back is held where it was until
+  // the video catches up, so the time shown never runs backwards: across a line's start it made
+  // the highlight flick between the two rows. Only what is drawn is held (`shownPosition`,
+  // `shownSongTime`); what is recorded reads the player as it is. A step back as large as a jump
+  // (the players report those as 'seeked' from 0.35 s, youtube.js and bilibili-bridge.js), a seek,
+  // or a pause lets it go.
+  const HOLD_BACK = 0.35;
+  let held = null;
+  const videoTime = () => {
+    const at = video.position();
+    if (video.paused) { held = null; return at; }
+    if (held !== null && at < held && held - at < HOLD_BACK) return held;
+    held = at;
+    return at;
+  };
   // Where the song's 0 s may be in a video, as a cheer file may say (spec/README.md §3.6).
   const clampOffset = offset => (Number.isFinite(offset) ? Math.min(Math.max(offset, -7200), 86400) : 0);
   const silent = { duration: 0, base: 0, startedAt: null, rate: 1, timer: null };
@@ -56,6 +73,10 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
     },
     /** The song's time: as `position()`, except that before the song starts in a video it is negative. */
     songTime() { return kind === 'video' ? video.position() - videoOffset : this.position(); },
+    /** As `position()`, for drawing: while a video plays it never steps back a little. */
+    shownPosition() { return kind === 'video' ? Math.max(0, videoTime() - videoOffset) : this.position(); },
+    /** As `songTime()`, for drawing. */
+    shownSongTime() { return kind === 'video' ? videoTime() - videoOffset : this.position(); },
     /** The source's own length in seconds, or 0 when it has none yet. */
     duration() {
       if (kind === 'audio') return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
@@ -72,6 +93,7 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
       if (kind === 'video' && !video.paused) video.pause();
       hold();
       video = null;
+      held = null;
       kind = 'audio';
       // The audio picks up where the silent clock was, when that is inside the file.
       if (from !== null && from > 0 && Number.isFinite(audio.duration) && from < audio.duration) audio.currentTime = from;
@@ -91,6 +113,7 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
       if (kind === 'audio' && !audio.paused) audio.pause();
       if (kind === 'video' && !video.paused) video.pause();
       video = null;
+      held = null;
       const wasPlaying = kind === 'silent' && silent.startedAt !== null;
       kind = 'silent';
       silent.duration = length;
@@ -111,16 +134,21 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
       hold();
       kind = 'video';
       video = player;
+      held = null;
       videoOffset = clampOffset(offset);
       if (wasPlaying) emit('pause');
     },
     /** Where the song starts in the video, in seconds; the position the editor sees moves with it. */
     get videoOffset() { return videoOffset; },
-    setVideoOffset(offset) { videoOffset = clampOffset(offset); if (kind === 'video') emit('seeked'); },
+    setVideoOffset(offset) { videoOffset = clampOffset(offset); held = null; if (kind === 'video') emit('seeked'); },
     /** The video's own position, whatever the offset. */
     videoPosition() { return kind === 'video' ? video.position() : 0; },
     /** The video player says it started, stopped, ended or jumped. */
-    notify(name) { if (kind === 'video' && listeners[name]) emit(name); },
+    notify(name) {
+      if (kind !== 'video' || !listeners[name]) return;
+      if (name === 'seeked' || name === 'pause' || name === 'ended') held = null;
+      emit(name);
+    },
 
     /** Resolves once playing; rejects as the audio element does when the browser refuses. */
     play() {
@@ -143,7 +171,7 @@ export function createTransport(audio, { now = () => performance.now() / 1000, s
     },
     seek(to) {
       if (kind === 'audio') { audio.currentTime = Math.min(Math.max(0, to), this.duration()); return; }
-      if (kind === 'video') { video.seek(Math.max(0, Math.max(0, Number.isFinite(to) ? to : 0) + videoOffset)); return; }
+      if (kind === 'video') { held = null; video.seek(Math.max(0, Math.max(0, Number.isFinite(to) ? to : 0) + videoOffset)); return; }
       if (kind !== 'silent') return;
       const playing = silent.startedAt !== null;
       silent.base = Math.min(Math.max(0, Number.isFinite(to) ? to : 0), silent.duration);

@@ -441,8 +441,10 @@ function buildSite(root, output) {
   // Proposals are not published, so one that cannot be accepted does not stop the site.
   const problems = checked.problems.filter(found => !found.file.startsWith(PROPOSALS_DIR + '/'));
   if (problems.length) {
-    // The messages are already quoted safely (lib/library.js), so the build log can show them.
-    const list = problems.map(found => `${found.file}：${found.message}`.replace(/[\x00-\x1F]/g, ' ')).join('\n');
+    // The messages are already quoted safely (lib/library.js); the file names are a submitter's too.
+    // As tools/check.js does for line breaks: nothing here can break a line or begin a workflow command in a CI log.
+    const list = problems.map(found => `${found.file}：${found.message}`
+      .replace(/[\x00-\x1F\x7F\x85\u2028\u2029]/g, ' ').replace(/##\[/g, '##\\u005b')).join('\n');
     throw new Error(`有 ${problems.length} 个问题，网站没有生成：\n${list}`);
   }
   // Every file the site copies must be a real file inside the repository, never a symbolic link.

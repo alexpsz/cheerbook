@@ -5,3 +5,4 @@ _site/
 .dev.vars*
 .env*
 *.pem
+.local/

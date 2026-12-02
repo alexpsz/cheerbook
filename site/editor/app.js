@@ -3632,6 +3632,18 @@ function wire() {
   });
   // Dialogs: the cancel buttons only close, so Enter in a field never submits "取消".
   for (const button of document.querySelectorAll('dialog button[data-close]')) button.addEventListener('click', () => button.closest('dialog').close('cancel'));
+  // A press and a release both on a dialog's backdrop close it, as Esc does; a drag that began inside
+  // (selecting text) or a click made from the keyboard does not.
+  for (const dialog of document.querySelectorAll('dialog')) {
+    let pressedOutside = false;
+    const outside = event => {
+      if (event.target !== dialog) return false;
+      const box = dialog.getBoundingClientRect();
+      return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    };
+    dialog.addEventListener('pointerdown', event => { pressedOutside = outside(event); });
+    dialog.addEventListener('click', event => { if (pressedOutside && outside(event)) dialog.close('cancel'); pressedOutside = false; });
+  }
   // Lyrics.
   $('open-lyrics').addEventListener('click', openLyrics);
   $('lyrics-file-button').addEventListener('click', () => $('lyrics-file').click());

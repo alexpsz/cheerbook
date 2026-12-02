@@ -31,11 +31,14 @@ function challengeAPI() {
 export function setupSubmission($, prepare) {
   const panel = $('submission-panel'), name = $('submission-name'), contact = $('submission-contact');
   const rights = $('submission-rights'), message = $('submission-status'), send = $('submission-send');
-  const retry = $('submission-retry'), receipt = $('submission-receipt');
+  const retry = $('submission-retry'), receipt = $('submission-receipt'), done = $('submission-done');
   let generation = 0, widget = null, api = null, token = '', sending = false, submitted = false;
 
   function update() {
     send.disabled = sending || submitted || !name.value.trim() || !rights.checked || !token;
+    // Once the submission exists there is nothing left to send: the way out takes its place.
+    send.hidden = submitted;
+    done.hidden = !submitted;
   }
 
   function clearWidget() {
@@ -95,6 +98,7 @@ export function setupSubmission($, prepare) {
     receipt.removeAttribute('href');
     $('share-submit').setAttribute('aria-expanded', 'false');
     rights.checked = false;
+    update();
   }
 
   function open(defaultName) {

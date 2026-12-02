@@ -67,6 +67,9 @@ test('sends only the prepared chart, revision and confirmed public form fields o
   const payload = JSON.parse(f.requests[1].options.body);
   assert.deepEqual(payload, { ...f.prepared, nickname: '合成昵称', contact: 'https://example.com/test', token: 'fixture-token', rightsConfirmed: true });
   assert.equal(f.$('submission-receipt').href, 'https://github.com/alexpsz/cheerbook/pull/17');
+  // Nothing is left to send: the button that closes the dialog takes the send button's place.
+  assert.equal(f.$('submission-send').hidden, true);
+  assert.equal(f.$('submission-done').hidden, false);
   assert.equal(f.$('submission-send').disabled, true);
   assert.equal(f.requests.length, 2);
 });

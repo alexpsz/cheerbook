@@ -844,6 +844,18 @@ test('a legacy video height survives a refresh in a shorter window', () => {
   assert.equal(fresh.get('vsplitter').getAttribute('aria-valuenow'), '250');
 });
 
+test('a dialog focuses its text field as it opens on a computer, never on a phone', () => {
+  for (const phone of [false, true]) {
+    const { get, run, root, document } = editor();
+    if (phone) root.dataset.phone = 'tall';
+    get('paste-dialog').showModal = () => {};
+    get('paste-result').textContent = 'x';
+    document.activeElement = null;
+    run('openPasteDialog()');
+    assert.equal(document.activeElement, phone ? null : get('paste-text'));
+  }
+});
+
 test('a closed video retains the same link and alignment, including after dismissing the offer', () => {
   const { get, run, video, transport } = editor();
   video('youtube');

@@ -149,6 +149,13 @@ function syncMixHint() {
   $('mix-hint').textContent = root.dataset.phone ? (state.grid ? '点一下插入，对齐到下一拍。' : '点一下插入到当前位置。') : desktopMixHint;
 }
 
+/** Focuses a dialog's text field as it opens, on a computer only (see syncPhone). */
+function focusField(input, { select = false } = {}) {
+  if (root.dataset.phone || !input) return;
+  input.focus();
+  if (select) input.select();
+}
+
 /** data-phone: "tall" (portrait) or "wide" (landscape) on a phone-sized screen, absent otherwise. Whether it changed. */
 function syncPhone() {
   const value = phoneLayout && phoneLayout.matches ? (window.innerWidth > window.innerHeight ? 'wide' : 'tall') : null;
@@ -162,6 +169,21 @@ function syncPhone() {
   for (const [button, title] of shortcutTitles) {
     const touchTitle = button.id === 'tap-tempo' ? '跟着节奏连点 8 下' : button.getAttribute('aria-label');
     button.title = root.dataset.phone ? touchTitle : title;
+  }
+  // A phone's dialog opens with focus on itself: a text field focused at once would raise the
+  // on-screen keyboard over half the sheet before anything is chosen. A computer focuses the first field.
+  // Not every browser honours autofocus on the dialog itself: whatever showModal focused gives way
+  // to the dialog in the same task, before the keyboard comes up.
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.toggleAttribute('autofocus', !!value);
+    if (value) dialog.tabIndex = -1; else dialog.removeAttribute('tabindex');
+    if (!value || dialog.showModal.phoneFocus) continue;
+    const showModal = dialog.showModal;
+    dialog.showModal = function () {
+      showModal.call(this);
+      if (root.dataset.phone) this.focus({ preventScroll: true });
+    };
+    dialog.showModal.phoneFocus = true;
   }
   $('paste-intro').textContent = root.dataset.phone ? '映场已复制应援文件，在下方粘贴即可载入。网页不会主动读取剪贴板。' : desktopPasteIntro;
   syncMixHint();
@@ -564,7 +586,7 @@ function openVideoDialog() {
   $('video-start').value = '';
   renderVideoDialog();
   $('video-dialog').showModal();
-  $('video-link').focus();
+  focusField($('video-link'));
 }
 
 /**
@@ -578,8 +600,7 @@ function changeBilibiliStart() {
   $('video-start').value = video.start ? formatClock(video.start) : '';
   renderVideoDialog();
   $('video-dialog').showModal();
-  $('video-start').focus();
-  $('video-start').select();
+  focusField($('video-start'), { select: true });
 }
 
 /** Reads the pasted link and says what it is; returns it when it is one this page can load. */
@@ -1945,7 +1966,7 @@ function nameCall(pattern, row) {
     insertNameCall(pattern, row, member, sung, input.value.trim());
   };
   $('shout-dialog').showModal();
-  input.select();
+  focusField(input, { select: true });
 }
 
 function insertNameCall(pattern, row, member, sung, shout) {
@@ -2746,7 +2767,7 @@ function openRename(id) {
   $('rename-dialog').dataset.member = id;
   $('rename-dialog').showModal();
   const first = $('rename-choices').querySelector('button');
-  if (first) first.focus(); else $('rename-name').select();
+  if (first) first.focus(); else focusField($('rename-name'), { select: true });
 }
 
 /** 换成现场喊法…: every member the built-in lists can rename, in one step; two forms wait for the user's pick. */
@@ -2768,8 +2789,7 @@ function openCallNames() {
   }
   countCallNames();
   $('callnames-dialog').showModal();
-  const first = list.querySelector('input');
-  if (first) first.focus();
+  focusField(list.querySelector('input'));
 }
 
 /** The confirm button says how many will be renamed, and waits while none is picked. */
@@ -3303,7 +3323,7 @@ function openPasteDialog() {
   $('paste-text').value = '';
   $('paste-result').textContent = '';
   $('paste-dialog').showModal();
-  $('paste-text').focus();
+  focusField($('paste-text'));
 }
 
 function loadPasted(text) {

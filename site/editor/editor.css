@@ -1619,3 +1619,5 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-ph-seg] #selected-editor .danger {
   flex: 0 0 100%; min-height: 44px; border-color: transparent; background: transparent; color: var(--record);
 }
+/* A phone dialog takes focus itself as it opens (app.js syncPhone): no ring around the whole sheet. */
+#editor[data-phone] dialog:focus { outline: none; }

@@ -429,8 +429,8 @@
       "src": "64caafe0"
     },
     "site.privacy.description": {
-      "text": "What CheerBook stores, when it connects to LRCLIB, Cloudflare Turnstile, YouTube, and Bilibili, and the video thumbnail switch on the home page.",
-      "src": "93cc09c3"
+      "text": "What CheerBook stores, when it connects to LRCLIB, Cloudflare Turnstile, YouTube, Bilibili, and niconico, and the video thumbnail switch on the home page.",
+      "src": "46ee28a3"
     },
     "site.privacy.heading": {
       "text": "Privacy",
@@ -491,6 +491,10 @@
     "site.privacy.thirdBilibili": {
       "text": "<strong>Bilibili</strong>: Bilibili's embedded player loads only after you paste a Bilibili link in the editor and click \"Load video\". Normally CheerBook can't read its playback info. If you install this site's Bilibili auto-follow script yourself, the page uses that script to read the player's progress, duration, and playback state in your browser so the calls can follow the video; this data never leaves your browser. CheerBook doesn't send your calls to Bilibili.",
       "src": "4611be35"
+    },
+    "site.privacy.thirdNiconico": {
+      "text": "<strong>niconico</strong>: niconico's embedded player (embed.nicovideo.jp) loads only after you paste a niconico link in the editor and click \"Load video\". CheerBook only reads the playback position, duration, and playback state through the player's messaging interface, so the calls can follow the video. It doesn't read, collect, or store your niconico account info or watch history, and doesn't send your call guide to niconico. niconico's player may store or access cookies or similar technologies on your device.",
+      "src": "3a1007c9"
     },
     "site.privacy.thirdCovers": {
       "text": "<strong>Video thumbnails</strong> (\"Browse calls\" on the home page): off by default, so the home page connects to no video sites. Only after you turn on the \"Video thumbnails\" switch and confirm does the page load thumbnails for call guides with YouTube videos from YouTube's image server (i.ytimg.com). YouTube can see your IP address, browser info, and the thumbnails requested, but not anything else you do on this site. Bilibili videos don't show thumbnails. This choice is kept only in this browser; click the switch again to turn it off, and thumbnails stop loading.",
@@ -727,6 +731,22 @@
     "site.takedown.handleResult": {
       "text": "The outcome is posted as a reply on the original request. The authoritative version of these rules is the <rules>takedown policy</rules> on GitHub.",
       "src": "51fa787b"
+    },
+    "site.langFilter.label": {
+      "text": "Content language",
+      "src": "ce3665c9"
+    },
+    "site.langFilter.all": {
+      "text": "All languages ({count})",
+      "src": "0d80af04"
+    },
+    "site.langFilter.option": {
+      "text": "{language} ({count})",
+      "src": "c2532fef"
+    },
+    "site.langFilter.unlabeled": {
+      "text": "Not labeled ({count})",
+      "src": "c09faeab"
     }
   }
 }

@@ -1,0 +1,356 @@
+{
+  "meta": {
+    "locale": "ko",
+    "status": "machine"
+  },
+  "messages": {
+    "takedown.page.title": {
+      "text": "게시 중단 요청·수정 요청 · CheerBook",
+      "src": "5db0e6ee"
+    },
+    "takedown.page.description": {
+      "text": "GitHub 계정 없이 게시 중단 요청이나 수정 요청을 보낼 수 있어요. 제출하면 사이트가 GitHub에 공개 이슈를 만들고, 관리자는 게시 중단 요청을 7일 안에 처리해요. 먼저 게시를 중단하고, 그다음에 사실을 확인해요.",
+      "src": "c7d0fb04"
+    },
+    "takedown.page.heading": {
+      "text": "게시 중단 요청·수정 요청",
+      "src": "166ecee4"
+    },
+    "takedown.page.lead": {
+      "text": "GitHub 계정이 필요 없어요. 제출하면 사이트가 대신 GitHub에 공개 이슈를 만들고, 관리자가 그곳에서 처리하고 답변해요.",
+      "src": "80f869f5"
+    },
+    "takedown.notes.takedownTitle": {
+      "text": "게시 중단 요청:",
+      "src": "d452bd74"
+    },
+    "takedown.notes.takedown": {
+      "text": "파일이 내 권리를 침해하거나, 동의 없이 내 작품을 옮겨 온 경우예요. 관리자가 7일 안에 처리하며, 먼저 게시를 중단하고 그다음에 사실을 확인해요. 자세한 내용은 다음을 참고하세요:",
+      "src": "54200fdc"
+    },
+    "takedown.notes.rules": {
+      "text": "게시 중단 규칙",
+      "src": "f923afdb"
+    },
+    "takedown.notes.erratumTitle": {
+      "text": "수정 요청:",
+      "src": "96166fa7"
+    },
+    "takedown.notes.erratum": {
+      "text": "파일 내용에 오류가 있는 경우예요. 예를 들어 타이밍이 맞지 않거나, 곡 정보나 크레딧이 잘못 적혀 있는 경우요.",
+      "src": "71cf563e"
+    },
+    "takedown.notes.publicTitle": {
+      "text": "내용이 공개돼요:",
+      "src": "349663ce"
+    },
+    "takedown.notes.public": {
+      "text": "입력한 내용은 그대로 GitHub에 공개되어 누구나 볼 수 있어요. 이메일, 휴대폰 번호, 주소, 신분증 번호 같은 개인 정보는 적지 마세요. 비공개로 연락하고 싶다면 아래의 해당 항목에 체크하면 돼요.",
+      "src": "4bf1e0e9"
+    },
+    "takedown.form.noscript": {
+      "text": "이 양식은 JavaScript를 켜야 제출할 수 있어요. 다음을 직접 이용할 수도 있어요:",
+      "src": "0d1c863a"
+    },
+    "takedown.form.githubLead": {
+      "text": "GitHub 계정이 있나요? 다음 양식을 직접 작성할 수도 있어요:",
+      "src": "2447a1d6"
+    },
+    "takedown.form.github": {
+      "text": "GitHub의 게시 중단 요청 양식",
+      "src": "9947747f"
+    },
+    "takedown.form.kind": {
+      "text": "요청 종류",
+      "src": "5a741068"
+    },
+    "takedown.form.kindTakedown": {
+      "text": "게시 중단 요청",
+      "src": "c499cb56"
+    },
+    "takedown.form.kindErratum": {
+      "text": "수정 요청",
+      "src": "8922fe1f"
+    },
+    "takedown.form.files": {
+      "text": "해당 파일",
+      "src": "04fc734b"
+    },
+    "takedown.form.filesHint": {
+      "text": "한 줄에 하나씩, 최대 20줄까지 적어 주세요. 홈에서 해당 카드의 '더 보기'에 있는 'GitHub' 파일 링크를 복사해도 돼요. 만들기 페이지 메뉴에서 이 페이지를 열었다면 열려 있던 파일이 자동으로 채워져요. 파일 경로를 직접 적어도 돼요.",
+      "src": "b8bc458a"
+    },
+    "takedown.form.relation": {
+      "text": "이 내용과 나의 관계",
+      "src": "e8b2e856"
+    },
+    "takedown.form.relationChoose": {
+      "text": "선택하세요",
+      "src": "da590a8f"
+    },
+    "takedown.form.submitterTip": {
+      "text": "직접 제출한 파일을 고치고 싶을 뿐이라면, 만들기 페이지에서 그 파일을 열고 '라이브러리의 원본 파일 수정'을 선택하는 편이 더 빨라요. 편집 키가 있으면 '원작성자 본인'으로도 표시돼요.",
+      "src": "283cdb6b"
+    },
+    "takedown.form.submitterEditor": {
+      "text": "만들기 페이지로 가기",
+      "src": "fde2cebf"
+    },
+    "takedown.form.reason": {
+      "text": "설명과 이유",
+      "src": "f0c69a55"
+    },
+    "takedown.form.reasonHintTakedown": {
+      "text": "어떤 작품이나 어떤 권리에 관한 것인지 설명해 주세요. 원작 링크를 함께 적으면 확인하기 쉬워요. 개인 정보는 적지 마세요.",
+      "src": "c813f70d"
+    },
+    "takedown.form.reasonHintErratum": {
+      "text": "어디가 잘못됐고 어떻게 고쳐야 하는지 설명해 주세요. 구체적인 시간을 적으면 더 좋아요.",
+      "src": "3acf5a19"
+    },
+    "takedown.form.contact": {
+      "text": "공개 연락처(선택)",
+      "src": "ef2adef9"
+    },
+    "takedown.form.contactHint": {
+      "text": "공개 홈페이지 주소(https://로 시작) 또는 X 계정(@사용자 이름)만 쓸 수 있으며, 이슈에 공개적으로 표시돼요. 이메일이나 휴대폰 번호는 적지 마세요.",
+      "src": "92251fc4"
+    },
+    "takedown.form.private": {
+      "text": "비공개로 연락하고 싶어요(관리자가 공개 이슈에 연락 방법을 답변해요)",
+      "src": "b9710ff5"
+    },
+    "takedown.form.confirm": {
+      "text": "적은 내용이 사실임을 확인하며, 위 내용이 GitHub에 공개적으로 표시된다는 것을 알고 있어요.",
+      "src": "2382c989"
+    },
+    "takedown.form.send": {
+      "text": "제출하고 공개 이슈 만들기",
+      "src": "904160e3"
+    },
+    "takedown.form.retry": {
+      "text": "사람 확인 다시 불러오기",
+      "src": "d10da924"
+    },
+    "takedown.relation.rightsHolder": {
+      "text": "곡, 안무 또는 공식 응원법의 권리자(또는 대리인)",
+      "src": "60475804"
+    },
+    "takedown.relation.sourceAuthor": {
+      "text": "참고한 콜표, 영상 등 자료의 원작성자",
+      "src": "3ae14cd0"
+    },
+    "takedown.relation.videoRightsHolder": {
+      "text": "파일에 첨부된 싱크 영상의 권리자(영상에 한함)",
+      "src": "eb5ec5d8"
+    },
+    "takedown.relation.submitter": {
+      "text": "이 파일을 제출한 본인",
+      "src": "30176f85"
+    },
+    "takedown.relation.reader": {
+      "text": "일반 독자 또는 이용자",
+      "src": "525eef22"
+    },
+    "takedown.relation.other": {
+      "text": "기타",
+      "src": "d2909f16"
+    },
+    "takedown.check.files": {
+      "text": "해당 파일의 주소나 경로를 적어 주세요(한 줄에 하나씩, 최대 20줄, 총 2000자).",
+      "src": "0ec87c2e"
+    },
+    "takedown.check.relation": {
+      "text": "이 내용과 나의 관계를 선택하세요.",
+      "src": "535f2e81"
+    },
+    "takedown.check.reason": {
+      "text": "설명과 이유를 적어 주세요.",
+      "src": "6159f532"
+    },
+    "takedown.check.contact": {
+      "text": "공개 연락처는 https://로 시작하는 홈페이지 주소나 X 계정(@사용자 이름)만 쓸 수 있어요. 비워 둬도 돼요.",
+      "src": "6f975ad2"
+    },
+    "takedown.check.confirm": {
+      "text": "공개 확인란에 먼저 체크한 뒤 제출하세요.",
+      "src": "eb0056fa"
+    },
+    "takedown.check.challenge": {
+      "text": "사람 확인을 먼저 마친 뒤 제출하세요.",
+      "src": "eccb56d6"
+    },
+    "takedown.status.loading": {
+      "text": "사람 확인을 불러오는 중…",
+      "src": "1d5756f3"
+    },
+    "takedown.status.verify": {
+      "text": "사람 확인을 마친 뒤 제출하세요.",
+      "src": "07499358"
+    },
+    "takedown.status.verified": {
+      "text": "사람 확인을 통과했어요. 제출할 수 있어요.",
+      "src": "aa94db6a"
+    },
+    "takedown.status.expired": {
+      "text": "사람 확인이 만료됐어요. '사람 확인 다시 불러오기'를 누르세요.",
+      "src": "869dfc42"
+    },
+    "takedown.status.timeout": {
+      "text": "사람 확인 시간이 초과됐어요. '사람 확인 다시 불러오기'를 누르세요.",
+      "src": "990022c1"
+    },
+    "takedown.status.failed": {
+      "text": "사람 확인을 통과하지 못했어요. '사람 확인 다시 불러오기'를 누르세요.",
+      "src": "2f28b626"
+    },
+    "takedown.status.unavailable": {
+      "text": "지금은 계정 없이 제출할 수 없어요. '사람 확인 다시 불러오기'를 눌러 다시 시도하거나, 아래 GitHub 양식을 이용하세요.",
+      "src": "d0c30e30"
+    },
+    "takedown.status.sending": {
+      "text": "공개 이슈를 만드는 중…",
+      "src": "fe612a7f"
+    },
+    "takedown.status.unknown": {
+      "text": "네트워크 문제로 제출됐는지 아직 확인할 수 없어요. 입력한 내용은 그대로 남아 있으니, 사람 확인을 다시 마친 뒤 다시 시도하세요.",
+      "src": "331f0606"
+    },
+    "takedown.status.noLink": {
+      "text": "이슈 링크를 받지 못해 제출됐는지 아직 확인할 수 없어요. 입력한 내용은 그대로 남아 있으니, 잠시 후 다시 시도하세요.",
+      "src": "716d4d35"
+    },
+    "takedown.status.failedGeneric": {
+      "text": "제출하지 못했어요. 입력한 내용은 그대로 남아 있으니, 다시 확인을 거친 뒤 시도하세요.",
+      "src": "8914e1b1"
+    },
+    "takedown.done.title": {
+      "text": "제출했고 공개 이슈를 만들었어요",
+      "src": "ddd98cc7"
+    },
+    "takedown.done.link": {
+      "text": "공개 이슈 #{number} 보기(GitHub)",
+      "src": "b7815718"
+    },
+    "takedown.done.addressLabel": {
+      "text": "공개 이슈의 전체 링크",
+      "src": "90827928"
+    },
+    "takedown.done.save": {
+      "text": "이 링크를 꼭 복사해서 저장하세요. GitHub 계정을 쓰지 않았기 때문에 답변 알림을 받을 수 없어요. 관리자의 답변과 처리 결과는 모두 그 페이지에 적혀요.",
+      "src": "91f97d34"
+    },
+    "takedown.done.copy": {
+      "text": "이슈 링크 복사",
+      "src": "ab85874c"
+    },
+    "takedown.done.copied": {
+      "text": "링크를 복사했어요. 메모나 즐겨찾기에 저장하세요.",
+      "src": "e6aafb68"
+    },
+    "takedown.done.again": {
+      "text": "하나 더 제출하기",
+      "src": "1e01067a"
+    },
+    "takedown.worker.method": {
+      "text": "제출 요청에 문제가 있어요. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "src": "e856f12f"
+    },
+    "takedown.worker.notConfigured": {
+      "text": "계정 없이 제출하는 기능이 아직 열리지 않았어요. 아래 GitHub 양식을 이용하세요.",
+      "src": "f0b7291c"
+    },
+    "takedown.worker.origin": {
+      "text": "이 사이트의 게시 중단·수정 요청 페이지에서 직접 제출하세요.",
+      "src": "c89beca8"
+    },
+    "takedown.worker.contentType": {
+      "text": "제출 데이터 형식에 문제가 있어요. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "src": "0d05c95a"
+    },
+    "takedown.worker.clientAddress": {
+      "text": "요청 출처를 확인할 수 없어요. 프록시를 끄거나 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "src": "9bb2de82"
+    },
+    "takedown.worker.rateLimited": {
+      "text": "너무 자주 제출했어요. 1분 뒤에 다시 시도하세요(입력한 내용은 그대로 남아 있어요).",
+      "src": "92434e7e"
+    },
+    "takedown.worker.bodyTooLarge": {
+      "text": "입력한 내용이 너무 길어요. 줄인 뒤 제출하세요.",
+      "src": "e8e9bfeb"
+    },
+    "takedown.worker.bodyMissing": {
+      "text": "제출 내용을 받지 못했어요. 다시 확인을 거친 뒤 시도하세요.",
+      "src": "bef194bf"
+    },
+    "takedown.worker.invalidJSON": {
+      "text": "제출 내용을 해석할 수 없어요. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "src": "b66ea74b"
+    },
+    "takedown.worker.invalidBody": {
+      "text": "제출 내용이 완전하지 않아요. 페이지를 새로 고친 뒤 다시 시도하세요.",
+      "src": "6a902736"
+    },
+    "takedown.worker.reportKind": {
+      "text": "요청 종류(게시 중단 요청 또는 수정 요청)를 선택하세요.",
+      "src": "505e0d44"
+    },
+    "takedown.worker.reportFiles": {
+      "text": "해당 파일의 주소나 경로를 적어 주세요(한 줄에 하나씩, 최대 20줄, 총 2000자).",
+      "src": "0ec87c2e"
+    },
+    "takedown.worker.reportRelation": {
+      "text": "이 내용과 나의 관계를 선택하세요.",
+      "src": "535f2e81"
+    },
+    "takedown.worker.reportReason": {
+      "text": "설명과 이유를 적어 주세요(최대 4000자).",
+      "src": "44fe7316"
+    },
+    "takedown.worker.reportContact": {
+      "text": "공개 연락처는 https://로 시작하는 홈페이지 주소나 X 계정(@사용자 이름)만 쓸 수 있어요. 비워 둬도 돼요.",
+      "src": "6f975ad2"
+    },
+    "takedown.worker.reportConfirm": {
+      "text": "공개 확인란에 먼저 체크한 뒤 제출하세요.",
+      "src": "eb0056fa"
+    },
+    "takedown.worker.challengeMissing": {
+      "text": "사람 확인을 먼저 마친 뒤 제출하세요.",
+      "src": "eccb56d6"
+    },
+    "takedown.worker.challengeUnavailable": {
+      "text": "사람 확인 서비스를 지금 쓸 수 없어요. 잠시 후 다시 시도하거나, 아래 GitHub 양식을 이용하세요.",
+      "src": "9530db25"
+    },
+    "takedown.worker.challengeFailed": {
+      "text": "사람 확인을 통과하지 못했거나 만료됐어요. 다시 확인을 거친 뒤 시도하세요.",
+      "src": "5446892c"
+    },
+    "takedown.worker.appNotReady": {
+      "text": "대신 제출해 주는 서비스를 지금 쓸 수 없어요. 아래 GitHub 양식을 이용하거나, 잠시 후 다시 시도하세요.",
+      "src": "7ae26a4e"
+    },
+    "takedown.worker.issuesPermissionMissing": {
+      "text": "대신 제출해 주는 서비스가 지금 이슈를 만들 수 없어요. 아래 GitHub 양식을 이용하거나, 잠시 후 다시 시도하세요.",
+      "src": "736031bd"
+    },
+    "takedown.worker.issuesDisabled": {
+      "text": "저장소에서 이슈가 잠시 꺼져 있어 대신 제출할 수 없어요. 잠시 후 다시 시도하세요.",
+      "src": "138a7f70"
+    },
+    "takedown.worker.githubFailed": {
+      "text": "GitHub가 지금 응답하지 않아요. 입력한 내용은 그대로 남아 있으니, 잠시 후 다시 시도하세요.",
+      "src": "17df57eb"
+    },
+    "takedown.worker.unavailable": {
+      "text": "서비스를 지금 쓸 수 없어요. 입력한 내용은 그대로 남아 있으니, 잠시 후 다시 시도하세요.",
+      "src": "635b27ab"
+    },
+    "takedown.done.copyFailed": {
+      "text": "자동으로 복사하지 못했어요. 위에 전체 링크를 표시하고 선택해 두었으니 직접 복사하세요.",
+      "src": "a946e570"
+    }
+  }
+}

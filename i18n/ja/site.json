@@ -421,8 +421,8 @@
       "src": "64caafe0"
     },
     "site.privacy.description": {
-      "text": "CheerBookが何を保存するか、いつLRCLIB、Cloudflare Turnstile、YouTube、Bilibiliに接続するか、トップページの動画サムネイルのスイッチについて。",
-      "src": "93cc09c3"
+      "text": "CheerBookが何を保存するか、いつLRCLIB、Cloudflare Turnstile、YouTube、Bilibili、niconicoに接続するか、トップページの動画サムネイルのスイッチについて。",
+      "src": "46ee28a3"
     },
     "site.privacy.heading": {
       "text": "プライバシーについて",
@@ -483,6 +483,10 @@
     "site.privacy.thirdBilibili": {
       "text": "<strong>Bilibili</strong>：作成ページでBilibiliのリンクを貼って「動画を読み込む」を押したときだけ、Bilibiliの埋め込みプレーヤーを読み込みます。通常、CheerBookはその再生情報を読み取れません。本サイトのBilibili自動追従スクリプトを自分でインストールした場合は、ページがそのスクリプトを通じてブラウザ内でプレーヤーの再生位置、長さ、再生状態を読み取り、コールを動画に合わせるのに使います。このデータはあなたのブラウザの外には出ません。CheerBookがBilibiliにコールの内容を送ることはありません。",
       "src": "4611be35"
+    },
+    "site.privacy.thirdNiconico": {
+      "text": "<strong>niconico</strong>：作成ページでniconicoのリンクを貼って「動画を読み込む」を押したあとで初めて、niconicoの埋め込みプレーヤー（embed.nicovideo.jp）を読み込みます。CheerBookはプレーヤーのメッセージ機能を通じて再生位置、長さ、再生状態だけを読み取り、コールを動画に合わせるのに使います。niconicoのアカウント情報や視聴履歴を読み取ったり、収集・保存したりすることはなく、コールの内容をniconicoに送ることもありません。niconicoのプレーヤーは、あなたの端末でCookieや類似の技術を使うことがあります。",
+      "src": "3a1007c9"
     },
     "site.privacy.thirdCovers": {
       "text": "<strong>動画のサムネイル</strong>（トップページの「コール表を見る」）：デフォルトはオフで、トップページはどの動画サイトにも接続しません。「動画のサムネイル」スイッチをオンにして確認したあとで初めて、YouTubeの画像サーバー（i.ytimg.com）からYouTube動画付きのコール表のサムネイルを読み込みます。YouTubeにはあなたのIPアドレス、ブラウザの情報、要求したサムネイルが見えますが、本サイトでのほかの操作は見えません。Bilibiliの動画はサムネイルを表示しません。この選択はこのブラウザにだけ記録されます。もう一度スイッチを押せばオフになり、オフにするとサムネイルは読み込まれなくなります。",
@@ -719,6 +723,22 @@
     "site.takedown.handleResult": {
       "text": "対応結果は元の依頼に返信します。ルールの正本はGitHub上の<rules>掲載取り下げルール</rules>です。",
       "src": "51fa787b"
+    },
+    "site.langFilter.label": {
+      "text": "コンテンツの言語",
+      "src": "ce3665c9"
+    },
+    "site.langFilter.all": {
+      "text": "すべての言語（{count}）",
+      "src": "0d80af04"
+    },
+    "site.langFilter.option": {
+      "text": "{language}（{count}）",
+      "src": "c2532fef"
+    },
+    "site.langFilter.unlabeled": {
+      "text": "未指定（{count}）",
+      "src": "c09faeab"
     }
   }
 }

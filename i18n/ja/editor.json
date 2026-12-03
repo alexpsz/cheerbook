@@ -38,6 +38,264 @@
       "text": "ペンライト",
       "src": "f1836504"
     },
+    "editor.calltable.open": {
+      "text": "テキストから取り込む…",
+      "src": "3bac0926"
+    },
+    "editor.calltable.title": {
+      "text": "テキストから取り込む",
+      "src": "35869e8d"
+    },
+    "editor.calltable.intro": {
+      "text": "「歌詞＋カッコ内のコール」形式のテキストを貼り付けてください。例：「歌詞（ハイ！）」「【間奏】MIX」。歌詞は位置を探すのにだけ使い、コール表ファイルには書き込まれず、アップロードもされません。",
+      "src": "a907ec29"
+    },
+    "editor.calltable.lyricsReady": {
+      "text": "タイム付きの歌詞を読み込み済みです。歌詞から対応する位置を推定します。",
+      "src": "378c431d"
+    },
+    "editor.calltable.lyricsMissing": {
+      "text": "タイム付きの歌詞がまだありません。今取り込むと、項目は順番に仮配置されるので、取り込んだあとで時間を調整してください。先に歌詞を読み込めば時間を自動で推定でき、貼り付けた内容は消えません。",
+      "src": "a2bc28f7"
+    },
+    "editor.calltable.loadLyrics": {
+      "text": "歌詞を読み込む…",
+      "src": "a9d503d1"
+    },
+    "editor.calltable.field": {
+      "text": "テキスト",
+      "src": "4c45a879"
+    },
+    "editor.calltable.placeholder": {
+      "text": "【イントロ】MIX\n歌詞（ハイ！）\n（せーの）歌詞\n歌詞（一緒に）",
+      "src": "3829e5ff"
+    },
+    "editor.calltable.previewLabel": {
+      "text": "認識結果",
+      "src": "71fb8ae9"
+    },
+    "editor.calltable.summary": {
+      "text": {
+        "other": "{count}件を認識しました：{parts}。"
+      },
+      "src": "75c6a968"
+    },
+    "editor.calltable.separator": {
+      "text": "、",
+      "src": "ad9464da"
+    },
+    "editor.calltable.count.placed": {
+      "text": {
+        "other": "{count}件は時間を推定済み"
+      },
+      "src": "744d151e"
+    },
+    "editor.calltable.count.arranged": {
+      "text": {
+        "other": "{count}件は順番に仮配置"
+      },
+      "src": "3f954c53"
+    },
+    "editor.calltable.count.skipped": {
+      "text": {
+        "other": "{count}件は取り込まない"
+      },
+      "src": "0bf92246"
+    },
+    "editor.calltable.append": {
+      "text": {
+        "other": "今ある{count}件の後ろに追加します。既存の内容は消えず、取り消せます。"
+      },
+      "src": "214f2819"
+    },
+    "editor.calltable.empty": {
+      "text": "コールが見つかりませんでした。コールはカッコ内に書くか（例：「歌詞（ハイ！）」）、MIX名だけを1行に書いてください（例：「【間奏】MIX」）。",
+      "src": "c4c15b25"
+    },
+    "editor.calltable.tooLarge": {
+      "text": "テキストが長さの上限を超えています。何回かに分けて取り込んでください。",
+      "src": "a24d8ece"
+    },
+    "editor.calltable.tooBig": {
+      "text": "これらの項目を加えるとコール表ファイルが512 KiBの上限を超え、保存したあとで開けなくなります。何回かに分けて取り込むか、先に既存の項目を減らしてください。",
+      "src": "347e2c4f"
+    },
+    "editor.calltable.tooMany": {
+      "text": {
+        "other": "{count}件を取り込めますが、このコール表にはあと{room}件しか追加できません（上限{limit}件）。減らしてから取り込んでください。"
+      },
+      "src": "05b09061"
+    },
+    "editor.calltable.full": {
+      "text": "このコール表はすでに{limit}件あり、これ以上追加できません。先に既存の項目をいくつか削除してください。",
+      "src": "4c4cc7cf"
+    },
+    "editor.calltable.more": {
+      "text": {
+        "other": "ほかに{count}件は表示していませんが、そのうち取り込めるものは一緒に取り込みます。"
+      },
+      "src": "d583bc1d"
+    },
+    "editor.calltable.line": {
+      "text": "{line}行目",
+      "src": "7e6b5672"
+    },
+    "editor.calltable.where.arranged": {
+      "text": "{time}に仮配置",
+      "src": "77dc6635"
+    },
+    "editor.calltable.where.arrangedOnly": {
+      "text": "仮配置",
+      "src": "9693df1d"
+    },
+    "editor.calltable.where.skipped": {
+      "text": "取り込まない",
+      "src": "8a362956"
+    },
+    "editor.calltable.kind.mix": {
+      "text": "MIX",
+      "src": "a45a4955"
+    },
+    "editor.calltable.kind.call": {
+      "text": "コール",
+      "src": "d6e645b7"
+    },
+    "editor.calltable.kind.note": {
+      "text": "メモ",
+      "src": "f56c6c82"
+    },
+    "editor.calltable.kind.part": {
+      "text": "パート",
+      "src": "10ff0c9d"
+    },
+    "editor.calltable.kind.echo": {
+      "text": "一緒に歌う",
+      "src": "0d3f46b0"
+    },
+    "editor.calltable.note.standardMix": {
+      "text": "「MIX」とだけ書かれているので、スタンダードMIXとして取り込みます。確認してください",
+      "src": "b0e72a75"
+    },
+    "editor.calltable.note.unknownMix": {
+      "text": "MIXライブラリにない名前なので、原文のまま取り込みます",
+      "src": "cd814758"
+    },
+    "editor.calltable.note.namePlaceholder": {
+      "text": "名前の仮置きがあります。取り込んだあとでメンバーの名前に変えてください",
+      "src": "cc79d230"
+    },
+    "editor.calltable.note.note": {
+      "text": "「メモ」として取り込みます。確認してください",
+      "src": "34d02f79"
+    },
+    "editor.calltable.note.needsMember": {
+      "text": "{{name}}の名前枠があるため取り込みません。「MIX」一覧でメンバーを選んでから挿入できます",
+      "src": "7bc34147"
+    },
+    "editor.calltable.note.tooLong": {
+      "text": "{limit}文字の上限を超えるため取り込みません",
+      "src": "9c897c8f"
+    },
+    "editor.calltable.problemsTitle": {
+      "text": {
+        "other": "確認が必要な行（{count}）"
+      },
+      "src": "89f59f3f"
+    },
+    "editor.calltable.issue.unclosedBracket": {
+      "text": "{line}行目：カッコが閉じていません。閉じていない部分は歌詞として扱います。",
+      "src": "3b124088"
+    },
+    "editor.calltable.issue.unmatchedClose": {
+      "text": "{line}行目：閉じカッコが1つ多いです。",
+      "src": "3862ebe2"
+    },
+    "editor.calltable.issue.emptyCue": {
+      "text": "{line}行目：カッコの中が空なので、スキップしました。",
+      "src": "256be3e9"
+    },
+    "editor.calltable.issue.echoWithoutLyric": {
+      "text": "{line}行目：「一緒に歌う」は歌詞と同じ行に書く必要があります。単独の行はスキップしました。",
+      "src": "f22cae8f"
+    },
+    "editor.calltable.issue.badTime": {
+      "text": "{line}行目：時間の書き方が正しくないため、この時間は無視しました。",
+      "src": "ce838b60"
+    },
+    "editor.calltable.issue.lineTooLong": {
+      "text": "{line}行目：この行は長すぎるので、スキップしました。",
+      "src": "d89a9e04"
+    },
+    "editor.calltable.issue.repeatCapped": {
+      "text": "{line}行目：繰り返しの回数が多すぎるため、最初の{limit}回だけ取り込みます。",
+      "src": "c5b77ce8"
+    },
+    "editor.calltable.problemsMore": {
+      "text": {
+        "other": "ほかに{count}か所は表示していません。"
+      },
+      "src": "0e07330a"
+    },
+    "editor.calltable.issue.lyricNotFound": {
+      "text": {
+        "other": "{count}行は読み込んだ歌詞の中に見つからないため、順番に仮配置します。行番号：{lines}"
+      },
+      "src": "c0d5bf9b"
+    },
+    "editor.calltable.lineSeparator": {
+      "text": "、",
+      "src": "c4a40ea8"
+    },
+    "editor.calltable.linesMore": {
+      "text": "{lines}など",
+      "src": "db38533a"
+    },
+    "editor.calltable.cancel": {
+      "text": "キャンセル",
+      "src": "2cd0f3be"
+    },
+    "editor.calltable.import": {
+      "text": "取り込む",
+      "src": "576d81bb"
+    },
+    "editor.calltable.importCount": {
+      "text": {
+        "other": "{count}件を取り込む"
+      },
+      "src": "4c124313"
+    },
+    "editor.calltable.imported": {
+      "text": {
+        "other": "{count}件を取り込みました（うち{arranged}件は仮配置）。再生して確認してください。取り消せます。"
+      },
+      "src": "945a6c73"
+    },
+    "editor.calltable.importedAll": {
+      "text": {
+        "other": "{count}件を取り込みました。再生して確認してください。取り消せます。"
+      },
+      "src": "31fda500"
+    },
+    "editor.calltable.note.pastEnd": {
+      "text": "曲の長さを超えているため取り込みません。先に曲の長さか、この行の時間を確認してください",
+      "src": "537fec23"
+    },
+    "editor.calltable.note.noRoom": {
+      "text": "曲の最後に収まらないため取り込みません。先に曲の長さを確認してください",
+      "src": "dee88927"
+    },
+    "editor.calltable.note.moved": {
+      "text": "オフセットで0秒より前になるため、先頭に移動しました",
+      "src": "77a16527"
+    },
+    "editor.calltable.withMembers": {
+      "text": "{text}（{names}）",
+      "src": "7119a22c"
+    },
+    "editor.calltable.nameSeparator": {
+      "text": "・",
+      "src": "2a21905f"
+    },
     "editor.toolbar.label": {
       "text": "ツールバー",
       "src": "3166d8af"
@@ -143,8 +401,8 @@
       "src": "0b5dd269"
     },
     "editor.welcome.videoText": {
-      "text": "：YouTubeかBilibiliのURLをそのまま貼り付けて、動画を見ながらコール表を作ります。",
-      "src": "f94807da"
+      "text": "：YouTube、Bilibili、niconicoのURLをそのまま貼り付けて、動画を見ながらコール表を作ります。",
+      "src": "700b0e08"
     },
     "editor.welcome.lyrics": {
       "text": "歌詞だけで作る",
@@ -1077,48 +1335,48 @@
       "src": "0ec8d2aa"
     },
     "editor.status.video.youtubeFirstLine": {
-      "text": "YouTube動画を読み込みました。最初の歌詞を歌い始めたら「{mark}」を押してください。",
-      "src": "96403615"
+      "text": "{platform}の動画を読み込みました。最初の歌詞を歌い始めたら「{mark}」を押してください。",
+      "src": "7e841a01"
     },
     "editor.status.video.youtubeFirstLineCollapsed": {
-      "text": "YouTube動画を読み込みました。最初の歌詞を歌い始めたら、動画の下の開始位置スイッチにある「{mark}」を押してください。",
-      "src": "662d3c0b"
+      "text": "{platform}の動画を読み込みました。最初の歌詞を歌い始めたら、動画の下の開始位置スイッチにある「{mark}」を押してください。",
+      "src": "f5ed3bd9"
     },
     "editor.status.video.youtubeLongFirstLine": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。最初の歌詞を歌い始めたら「{mark}」を押してください。"
+        "other": "{platform}の動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。最初の歌詞を歌い始めたら「{mark}」を押してください。"
       },
-      "src": "74a541b0"
+      "src": "c21c6268"
     },
     "editor.status.video.youtubeLongFirstLineCollapsed": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。最初の歌詞を歌い始めたら、動画の下の開始位置スイッチにある「{mark}」を押してください。"
+        "other": "{platform}の動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。最初の歌詞を歌い始めたら、動画の下の開始位置スイッチにある「{mark}」を押してください。"
       },
-      "src": "2a813888"
+      "src": "a7826703"
     },
     "editor.status.video.youtubeLongSongStart": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。曲が鳴り始めるところまで再生して「{mark}」を押してください。"
+        "other": "{platform}の動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。曲が鳴り始めるところまで再生して「{mark}」を押してください。"
       },
-      "src": "c4b47a07"
+      "src": "3207b02b"
     },
     "editor.status.video.youtubeLongSongStartCollapsed": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。曲が鳴り始めるところまで再生して、動画の下の開始位置スイッチにある「{mark}」を押してください。"
+        "other": "{platform}の動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。曲が鳴り始めるところまで再生して、動画の下の開始位置スイッチにある「{mark}」を押してください。"
       },
-      "src": "24efd762"
+      "src": "27f87fc7"
     },
     "editor.status.video.youtubeMarked": {
-      "text": "YouTube動画を読み込みました（{start}）。",
-      "src": "1e1bd030"
+      "text": "{platform}の動画を読み込みました（{start}）。",
+      "src": "07bc6929"
     },
     "editor.status.video.youtubeSongStart": {
-      "text": "YouTube動画を読み込みました。冒頭が曲でない場合は、曲が鳴り始めるところまで再生して「{mark}」を押してください。",
-      "src": "7132410f"
+      "text": "{platform}の動画を読み込みました。冒頭が曲でない場合は、曲が鳴り始めるところまで再生して「{mark}」を押してください。",
+      "src": "f8a670b3"
     },
     "editor.status.video.youtubeSongStartCollapsed": {
-      "text": "YouTube動画を読み込みました。冒頭が曲でない場合は、曲が鳴り始めるところまで再生して、動画の下の開始位置スイッチにある「{mark}」を押してください。",
-      "src": "3e95ca52"
+      "text": "{platform}の動画を読み込みました。冒頭が曲でない場合は、曲が鳴り始めるところまで再生して、動画の下の開始位置スイッチにある「{mark}」を押してください。",
+      "src": "50a450d1"
     },
     "editor.status.video.zeroed": {
       "text": "曲の開始位置を0に戻しました。動画の0:00が曲の0:00です。",
@@ -2821,8 +3079,8 @@
       "src": "97f18dbc"
     },
     "editor.video.dialog.linkPlaceholder": {
-      "text": "YouTubeかBilibiliのページURLをそのまま貼り付け",
-      "src": "90b7eb12"
+      "text": "YouTube、Bilibili、niconicoのページURLをそのまま貼り付け",
+      "src": "679691e3"
     },
     "editor.video.dialog.start": {
       "text": "動画内の曲の開始位置（任意）",
@@ -2937,8 +3195,8 @@
       "src": "fd2d1312"
     },
     "editor.video.dialog.unknownLink": {
-      "text": "このリンクを認識できません。今はYouTubeとBilibiliのリンクだけに対応していて、b23.tvのような短縮URLは使えません。先にブラウザで動画を開き、アドレスバーの完全なURLをコピーしてください。ほかのサイトの動画は、下の「手動同期に切り替える」を使ってください。",
-      "src": "943ecf40"
+      "text": "このリンクを認識できません。今はYouTube、Bilibili、niconicoのリンクだけに対応していて、b23.tvのような短縮URLは使えません。先にブラウザで動画を開き、アドレスバーの完全なURLをコピーしてください。ほかのサイトの動画は、下の「手動同期に切り替える」を使ってください。",
+      "src": "1ac328b8"
     },
     "editor.video.dialog.invalidStart": {
       "text": "曲の開始位置は「分:秒」で入力してください（例：1:23）。空欄の場合、このコール表に添付された同じ動画は合わせ済みの開始位置で、ほかの動画は頭から読み込みます。",
@@ -3808,6 +4066,10 @@
       "text": "編集キー・このブラウザに保存済み（開いて表示・コピー）",
       "src": "734352a0"
     },
+    "editor.key.summaryPage": {
+      "text": "編集キー・ブラウザには保存されておらず、このページでのみ有効（ページを閉じる前に開いてコピー）",
+      "src": "1e540268"
+    },
     "editor.key.intro": {
       "text": "初めて投稿するとき、このブラウザが編集キーを自動で作成します。以後、同じブラウザで自分が投稿したファイルを修正すると、投稿記録に「元の作者本人」と表示され、管理人がレビューしやすくなります。キーがない、または一致しなくても投稿はできますが、この表示は付きません。修正はすべて引き続き管理人が手作業で掲載します。",
       "src": "69722fbf"
@@ -3883,6 +4145,112 @@
     "editor.key.result.unavailable": {
       "text": "編集キーのサービスが一時的に利用できないため、今回はキーの登録も照合もしていません。投稿は通常どおり提出され、管理人のレビューを待っています。",
       "src": "23adaae5"
+    },
+    "editor.key.result.unknown": {
+      "text": "投稿はすでにありますが、今はキーの照合結果を読み取れません。PRを確認してください。",
+      "src": "2dae684a"
+    },
+    "editor.key.result.pageOnly": {
+      "text": "このキーはブラウザに保存されておらず、ページを閉じるとなくなります。ページを閉じる前に「キーをコピー」を押して保存してください。",
+      "src": "9ff140a8"
+    },
+    "editor.mix.gap.intro": {
+      "text": "イントロ",
+      "src": "e51b863f"
+    },
+    "editor.mix.gap.interlude": {
+      "text": "間奏",
+      "src": "f1de3712"
+    },
+    "editor.mix.gap.chorusLead": {
+      "text": "サビ前のつなぎ",
+      "src": "4be39f70"
+    },
+    "editor.mix.gap.outro": {
+      "text": "アウトロ",
+      "src": "4e229c3e"
+    },
+    "editor.mix.confidence.high": {
+      "text": "確度・高",
+      "src": "434e1719"
+    },
+    "editor.mix.confidence.medium": {
+      "text": "確度・中",
+      "src": "14268af3"
+    },
+    "editor.mix.confidence.gapOnly": {
+      "text": "空きのみ表示",
+      "src": "28ed2af8"
+    },
+    "editor.mix.summaryBars": {
+      "text": {
+        "other": "{title} · {span} · {count}小節"
+      },
+      "src": "a5071ea7"
+    },
+    "editor.mix.summarySeconds": {
+      "text": {
+        "other": "{title} · {span} · {count}秒"
+      },
+      "src": "cf0f5840"
+    },
+    "editor.timeline.gapSeconds": {
+      "text": {
+        "other": "{name} · {count}秒"
+      },
+      "src": "6daf66c0"
+    },
+    "editor.cover.failed": {
+      "text": "動画を読み込めませんでした",
+      "src": "67f9aa8d"
+    },
+    "editor.cover.retry": {
+      "text": "再試行",
+      "src": "b8784c8d"
+    },
+    "editor.cover.open": {
+      "text": "YouTubeで開く",
+      "src": "722e023a"
+    },
+    "editor.cover.loading": {
+      "text": "YouTubeに接続中…",
+      "src": "40aae09c"
+    },
+    "editor.niconico.frameTitle": {
+      "text": "niconico動画",
+      "src": "8bd94451"
+    },
+    "editor.niconico.playBlocked": {
+      "text": "ブラウザが再生をブロックしました。先に動画の画面内で一度再生を押すと、下の再生ボタンが使えるようになります。",
+      "src": "1a9bb746"
+    },
+    "editor.niconico.consent": {
+      "text": "「動画を読み込む」を押すとniconicoに接続し、相手にはあなたのIPアドレスと見ている動画が見えます。CheerBookがコールの内容を相手に送ることはありません。動画リンクと開始位置はデフォルトでこのブラウザにだけ保存され、「このコール表に添付」を押したときだけ、共有・投稿時にファイルと一緒に公開されます。ページはniconicoの埋め込みプレーヤーから再生位置、長さ、再生状態を読み取り、コールを動画に合わせるのに使います。niconicoのプレーヤーは1倍速のみです。詳しくは",
+      "src": "6a0d7f00"
+    },
+    "editor.niconico.privacyLink": {
+      "text": "プライバシーについて",
+      "src": "9d06d61e"
+    },
+    "editor.niconico.end": {
+      "text": "をご覧ください。",
+      "src": "eb0d5884"
+    },
+    "editor.niconico.help": {
+      "text": "コールはniconicoの再生位置についていきます。動画の再生・一時停止・シークはどれも使えます。niconicoのプレーヤーは速度を変えられず、再生速度は1×に固定です。動画が曲の途中から始まる場合は、開始位置にマイナスを入力できます。",
+      "src": "c53623d6"
+    },
+    "editor.niconico.switched": {
+      "text": "プレーヤーで別の動画に切り替わったため、コールは追従していません。「再試行」で元の動画を読み込み直すか、別の動画にしてください。",
+      "src": "8661a2ef"
+    },
+    "editor.niconico.recognized": {
+      "text": "認識しました：niconico動画（ページが動画の再生位置に自動で追従します）。",
+      "src": "eae99ca5"
+    },
+    "editor.niconico.connecting": {
+      "text": "niconicoに接続中…",
+      "src": "78ce0526"
     }
   }
 }

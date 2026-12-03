@@ -204,13 +204,37 @@
       "text": "新しいLiveglowで作られたファイルです（バージョン{detail}）。アップデートしてから開いてください。",
       "src": "7e465445"
     },
+    "messages.issue.unusableVideo": {
+      "text": "この動画の項目は使えません。形式が正しくありません（{detail}）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
+      "src": "ff393193"
+    },
+    "messages.issue.unusableVideo.duplicateVideo": {
+      "text": "この動画の項目は使えません。同じ動画が2回書かれているので、片方を削除してください。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
+      "src": "785e23bb"
+    },
+    "messages.issue.unusableVideo.videoID": {
+      "text": "この動画の項目は使えません。IDが正しくありません。niconicoはsm、so、nmのあとに1〜12桁の数字で、先頭は0以外です（例：sm9）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
+      "src": "912f31a0"
+    },
+    "messages.issue.unusableVideo.videoKind": {
+      "text": "この動画の項目は使えません。動画の種類が正しくありません。選び直してください。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
+      "src": "052f8dd6"
+    },
+    "messages.issue.unusableVideo.videoPage": {
+      "text": "この動画の項目は使えません。パート番号（P）はBilibili専用で、niconico動画には書きません。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
+      "src": "1a940692"
+    },
+    "messages.issue.unusableVideo.videoStart": {
+      "text": "この動画の項目は使えません。曲の開始位置が範囲外です（動画の−2時間から24時間の間）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
+      "src": "9ab35979"
+    },
     "messages.issue.url": {
       "text": "リンクは「http://」か「https://」で始まる有効なURLにしてください。",
       "src": "fbbdac96"
     },
     "messages.issue.videoID": {
-      "text": "動画IDが正しくありません。YouTubeは11文字のID、BilibiliはBVで始まるIDです。",
-      "src": "2dfcd843"
+      "text": "動画IDが正しくありません。YouTubeは11文字のID、BilibiliはBVで始まるID、niconicoはsm、so、nmのあとに1〜12桁の数字で、先頭は0以外です（例：sm9）。",
+      "src": "83bf4ad6"
     },
     "messages.issue.videoKind": {
       "text": "動画の種類が正しくありません。選び直してください。",

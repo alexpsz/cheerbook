@@ -204,13 +204,37 @@
       "text": "This file was made with a newer version of Liveglow (format version {detail}). Update, then open it again.",
       "src": "7e465445"
     },
+    "messages.issue.unusableVideo": {
+      "text": "This video entry can't be used: it's not in the right format ({detail}). The video was skipped and the timeline opens as usual. Fix it and attach the video again, or delete it.",
+      "src": "ff393193"
+    },
+    "messages.issue.unusableVideo.duplicateVideo": {
+      "text": "This video entry can't be used: the same video is listed twice; delete one. The video was skipped and the timeline opens as usual. Fix it and attach the video again, or delete it.",
+      "src": "785e23bb"
+    },
+    "messages.issue.unusableVideo.videoID": {
+      "text": "This video entry can't be used: the ID is wrong. niconico IDs are sm, so, or nm followed by 1 to 12 digits, not starting with 0 (like sm9). The video was skipped and the timeline opens as usual. Fix it and attach the video again, or delete it.",
+      "src": "912f31a0"
+    },
+    "messages.issue.unusableVideo.videoKind": {
+      "text": "This video entry can't be used: the video type is wrong; choose it again. The video was skipped and the timeline opens as usual. Fix it and attach the video again, or delete it.",
+      "src": "052f8dd6"
+    },
+    "messages.issue.unusableVideo.videoPage": {
+      "text": "This video entry can't be used: part numbers are only for Bilibili, so niconico videos don't have one. The video was skipped and the timeline opens as usual. Fix it and attach the video again, or delete it.",
+      "src": "1a940692"
+    },
+    "messages.issue.unusableVideo.videoStart": {
+      "text": "This video entry can't be used: the song start is out of range (it must be between −2 hours and 24 hours into the video). The video was skipped and the timeline opens as usual. Fix it and attach the video again, or delete it.",
+      "src": "9ab35979"
+    },
     "messages.issue.url": {
       "text": "Links need to start with http:// or https:// and be a valid URL.",
       "src": "fbbdac96"
     },
     "messages.issue.videoID": {
-      "text": "The video ID isn't valid: YouTube IDs are 11 characters, and Bilibili IDs start with BV.",
-      "src": "2dfcd843"
+      "text": "The video ID isn't valid: YouTube IDs are 11 characters, Bilibili IDs start with BV, and niconico IDs are sm, so, or nm followed by 1 to 12 digits, not starting with 0 (like sm9).",
+      "src": "83bf4ad6"
     },
     "messages.issue.videoKind": {
       "text": "The video type isn't valid. Choose it again.",

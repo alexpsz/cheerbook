@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "locale": "ja",
+    "status": "machine"
+  },
+  "messages": {
+    "embed.title": {
+      "text": "{title} · {artist}のコール · CheerBook",
+      "src": "efa5fc9b"
+    },
+    "embed.by": {
+      "text": "コール：",
+      "src": "b632aa7d"
+    },
+    "embed.listSeparator": {
+      "text": "、",
+      "src": "c4a40ea8"
+    },
+    "embed.play": {
+      "text": "再生",
+      "src": "c3396195"
+    },
+    "embed.pause": {
+      "text": "一時停止",
+      "src": "8d12fc0d"
+    },
+    "embed.seek": {
+      "text": "再生位置",
+      "src": "cbc1b88e"
+    },
+    "embed.now": {
+      "text": "今",
+      "src": "43584f37"
+    },
+    "embed.next": {
+      "text": "次",
+      "src": "a52d704c"
+    },
+    "embed.jump": {
+      "text": "{time}へ移動",
+      "src": "1b1c2f5e"
+    },
+    "embed.silent": {
+      "text": "ここにはコールのタイムラインだけがあり、音楽は流れません。自分のプレーヤーに合わせて「再生」を押してください。",
+      "src": "c46512cd"
+    },
+    "embed.events": {
+      "text": "コールのタイムライン",
+      "src": "8ef09d9b"
+    },
+    "embed.empty": {
+      "text": "このコール表にはまだ何も入っていません。",
+      "src": "a696dccb"
+    },
+    "embed.kind.mix": {
+      "text": "MIX",
+      "src": "a45a4955"
+    },
+    "embed.kind.call": {
+      "text": "コール",
+      "src": "d6e645b7"
+    },
+    "embed.kind.part": {
+      "text": "パート",
+      "src": "10ff0c9d"
+    },
+    "embed.kind.note": {
+      "text": "メモ",
+      "src": "f56c6c82"
+    },
+    "embed.kind.echo": {
+      "text": "一緒に歌う",
+      "src": "0d3f46b0"
+    },
+    "embed.permission.original": {
+      "text": "個人版",
+      "src": "ac9d3bc7"
+    },
+    "embed.permission.open-license": {
+      "text": "オープンライセンス",
+      "src": "912e9c48"
+    },
+    "embed.permission.consented": {
+      "text": "原作者の許可を得て転載",
+      "src": "7805e97d"
+    },
+    "embed.license.consented": {
+      "text": "原作者が許可した条件に従う",
+      "src": "7e9fc032"
+    },
+    "embed.brand": {
+      "text": "CheerBook",
+      "src": "a9763c2b"
+    },
+    "embed.open": {
+      "text": "CheerBookで開く",
+      "src": "50c5bcac"
+    },
+    "embed.download": {
+      "text": "ファイルをダウンロード",
+      "src": "3926d1bb"
+    },
+    "embed.share": {
+      "text": "埋め込み",
+      "src": "00a0cf27"
+    },
+    "embed.code.title": {
+      "text": "自分のサイトに埋め込む",
+      "src": "03b91a66"
+    },
+    "embed.code.hint": {
+      "text": "下のコードを自分のWebページのHTMLに貼り付けると、ページ内にこのコール表を表示できます。埋め込んだページは見るだけで、投稿や編集はできず、ほかのサイトの内容も読み込みません。",
+      "src": "c9674424"
+    },
+    "embed.code.label": {
+      "text": "埋め込みコード",
+      "src": "06ffe576"
+    },
+    "embed.code.copy": {
+      "text": "コードをコピー",
+      "src": "420c20dd"
+    },
+    "embed.code.copied": {
+      "text": "コピーしました",
+      "src": "8f6f8d97"
+    },
+    "embed.code.frameTitle": {
+      "text": "{title}（{artist}）のコール · CheerBook",
+      "src": "660fc5da"
+    },
+    "embed.cueTitle": {
+      "text": "{label}：{text}",
+      "src": "8b84ce6c"
+    }
+  }
+}

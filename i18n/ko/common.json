@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "locale": "ko",
+    "status": "machine"
+  },
+  "messages": {
+    "common.skip": {
+      "text": "본문으로 건너뛰기",
+      "src": "bf95a4da"
+    },
+    "common.brand": {
+      "text": "CheerBook",
+      "src": "a9763c2b"
+    },
+    "common.nav.label": {
+      "text": "주 메뉴",
+      "src": "9bae6804"
+    },
+    "common.nav.browse": {
+      "text": "응원법 둘러보기",
+      "src": "bb7cf9ba"
+    },
+    "common.nav.make": {
+      "text": "응원법 만들기",
+      "src": "4bdc743c"
+    },
+    "common.nav.mix": {
+      "text": "MIX",
+      "src": "a45a4955"
+    },
+    "common.nav.contribute": {
+      "text": "제출",
+      "src": "d627c377"
+    },
+    "common.nav.github": {
+      "text": "GitHub",
+      "src": "f911e414"
+    },
+    "common.footer.about": {
+      "text": "CheerBook은 커뮤니티가 관리하는 응원법 타임라인 라이브러리로, 어떤 아이돌 그룹, 소속사, 음악 플랫폼과도 관계가 없어요. 파일에는 가사가 들어 있지 않아요.",
+      "src": "3a262945"
+    },
+    "common.footer.licenses": {
+      "text": "코드는 GPL-3.0-only, 형식 설명과 내장 MIX 라이브러리는 CC0이에요. 제출된 파일은 각 파일의 라이선스를 따라요(직접 제작은 기본 CC BY 4.0).",
+      "src": "8b009b59"
+    },
+    "common.footer.label": {
+      "text": "사이트 정보",
+      "src": "a719b867"
+    },
+    "common.footer.privacy": {
+      "text": "개인정보 안내",
+      "src": "9d06d61e"
+    },
+    "common.footer.takedown": {
+      "text": "게시 중단 요청",
+      "src": "c499cb56"
+    },
+    "common.footer.source": {
+      "text": "소스 코드",
+      "src": "606a4e58"
+    },
+    "common.footer.liveglow": {
+      "text": "Liveglow",
+      "src": "c8e263fb"
+    },
+    "common.locale.label": {
+      "text": "언어",
+      "src": "9f6fee1a"
+    },
+    "common.locale.auto": {
+      "text": "자동",
+      "src": "7eb336e4"
+    },
+    "common.locale.autoNote": {
+      "text": "브라우저 설정 따름: {language}",
+      "src": "42ef8326"
+    },
+    "common.list.separator": {
+      "text": ", ",
+      "src": "c4a40ea8"
+    }
+  }
+}

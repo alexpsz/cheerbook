@@ -38,6 +38,277 @@
       "text": "Raise penlights",
       "src": "f1836504"
     },
+    "editor.calltable.open": {
+      "text": "Import text table…",
+      "src": "3bac0926"
+    },
+    "editor.calltable.title": {
+      "text": "Import text table",
+      "src": "35869e8d"
+    },
+    "editor.calltable.intro": {
+      "text": "Paste a text table of lyrics with calls in brackets, like \"lyrics (ハイ!)\" or \"【間奏】MIX\". The lyrics are only used to find positions; they're never written to the cheer file or uploaded.",
+      "src": "a907ec29"
+    },
+    "editor.calltable.lyricsReady": {
+      "text": "Timed lyrics are loaded, so positions will be estimated from them.",
+      "src": "378c431d"
+    },
+    "editor.calltable.lyricsMissing": {
+      "text": "No timed lyrics yet: if you import now, items are placed in order as a rough draft and you adjust the timings afterward. Load lyrics first to estimate timings automatically; what you've pasted won't be lost.",
+      "src": "a2bc28f7"
+    },
+    "editor.calltable.loadLyrics": {
+      "text": "Load lyrics…",
+      "src": "a9d503d1"
+    },
+    "editor.calltable.field": {
+      "text": "Text table",
+      "src": "4c45a879"
+    },
+    "editor.calltable.placeholder": {
+      "text": "【イントロ】MIX\nlyrics（ハイ！）\n（せーの）lyrics\nlyrics（一緒に）",
+      "src": "3829e5ff"
+    },
+    "editor.calltable.previewLabel": {
+      "text": "Detected items",
+      "src": "71fb8ae9"
+    },
+    "editor.calltable.summary": {
+      "text": {
+        "one": "Found {count} item: {parts}.",
+        "other": "Found {count} items: {parts}."
+      },
+      "src": "75c6a968"
+    },
+    "editor.calltable.separator": {
+      "text": ", ",
+      "src": "ad9464da"
+    },
+    "editor.calltable.count.placed": {
+      "text": {
+        "one": "{count} timed from lyrics",
+        "other": "{count} timed from lyrics"
+      },
+      "src": "744d151e"
+    },
+    "editor.calltable.count.arranged": {
+      "text": {
+        "one": "{count} placed in order",
+        "other": "{count} placed in order"
+      },
+      "src": "3f954c53"
+    },
+    "editor.calltable.count.skipped": {
+      "text": {
+        "one": "{count} won't be imported",
+        "other": "{count} won't be imported"
+      },
+      "src": "0bf92246"
+    },
+    "editor.calltable.append": {
+      "text": {
+        "one": "They'll be added after the {count} existing item. Nothing already there is removed, and you can undo.",
+        "other": "They'll be added after the {count} existing items. Nothing already there is removed, and you can undo."
+      },
+      "src": "214f2819"
+    },
+    "editor.calltable.empty": {
+      "text": "No calls found. Put calls in brackets, like \"lyrics (ハイ!)\", or write a MIX name on its own line, like \"【間奏】MIX\".",
+      "src": "c4c15b25"
+    },
+    "editor.calltable.tooLarge": {
+      "text": "The text table is over the length limit. Import it in parts.",
+      "src": "a24d8ece"
+    },
+    "editor.calltable.tooBig": {
+      "text": "With these items, the cheer file would go over the 512 KiB limit and couldn't be opened again after saving. Import in parts, or delete some existing items first.",
+      "src": "347e2c4f"
+    },
+    "editor.calltable.tooMany": {
+      "text": {
+        "one": "{count} item can be imported, but this call guide only has room for {room} more (limit {limit}). Delete some, then import.",
+        "other": "{count} items can be imported, but this call guide only has room for {room} more (limit {limit}). Delete some, then import."
+      },
+      "src": "05b09061"
+    },
+    "editor.calltable.full": {
+      "text": "This call guide already has {limit} items and can't take more. Delete some existing items first.",
+      "src": "4c4cc7cf"
+    },
+    "editor.calltable.more": {
+      "text": {
+        "one": "{count} more item isn't listed; it'll be imported too if it can be.",
+        "other": "{count} more items aren't listed; any that can be imported will be imported too."
+      },
+      "src": "d583bc1d"
+    },
+    "editor.calltable.line": {
+      "text": "Line {line}",
+      "src": "7e6b5672"
+    },
+    "editor.calltable.where.arranged": {
+      "text": "Placed at {time}",
+      "src": "77dc6635"
+    },
+    "editor.calltable.where.arrangedOnly": {
+      "text": "Placed in order",
+      "src": "9693df1d"
+    },
+    "editor.calltable.where.skipped": {
+      "text": "Not imported",
+      "src": "8a362956"
+    },
+    "editor.calltable.kind.mix": {
+      "text": "MIX",
+      "src": "a45a4955"
+    },
+    "editor.calltable.kind.call": {
+      "text": "Call",
+      "src": "d6e645b7"
+    },
+    "editor.calltable.kind.note": {
+      "text": "Cue",
+      "src": "f56c6c82"
+    },
+    "editor.calltable.kind.part": {
+      "text": "Part",
+      "src": "10ff0c9d"
+    },
+    "editor.calltable.kind.echo": {
+      "text": "Sing-along",
+      "src": "0d3f46b0"
+    },
+    "editor.calltable.note.standardMix": {
+      "text": "Only \"MIX\" was written, so it's imported as スタンダードMIX. Double-check it",
+      "src": "b0e72a75"
+    },
+    "editor.calltable.note.unknownMix": {
+      "text": "Not in the MIX library, so it's imported as written",
+      "src": "cd814758"
+    },
+    "editor.calltable.note.namePlaceholder": {
+      "text": "Has a name placeholder. After importing, change it to the member's name",
+      "src": "cc79d230"
+    },
+    "editor.calltable.note.note": {
+      "text": "Imported as a cue. Double-check it",
+      "src": "34d02f79"
+    },
+    "editor.calltable.note.needsMember": {
+      "text": "Has a {{name}} slot, so it won't be imported. Pick a member in the \"MIX\" list, then insert it",
+      "src": "7bc34147"
+    },
+    "editor.calltable.note.tooLong": {
+      "text": "Over the {limit}-character limit, so it won't be imported",
+      "src": "9c897c8f"
+    },
+    "editor.calltable.problemsTitle": {
+      "text": {
+        "one": "Line to check ({count})",
+        "other": "Lines to check ({count})"
+      },
+      "src": "89f59f3f"
+    },
+    "editor.calltable.issue.unclosedBracket": {
+      "text": "Line {line}: a bracket isn't closed. The unclosed part is treated as lyrics.",
+      "src": "3b124088"
+    },
+    "editor.calltable.issue.unmatchedClose": {
+      "text": "Line {line}: there's an extra closing bracket.",
+      "src": "3862ebe2"
+    },
+    "editor.calltable.issue.emptyCue": {
+      "text": "Line {line}: the brackets are empty, so it was skipped.",
+      "src": "256be3e9"
+    },
+    "editor.calltable.issue.echoWithoutLyric": {
+      "text": "Line {line}: a sing-along has to be on the same line as its lyrics. It was on its own line, so it was skipped.",
+      "src": "f22cae8f"
+    },
+    "editor.calltable.issue.badTime": {
+      "text": "Line {line}: the time isn't written correctly, so it was ignored.",
+      "src": "ce838b60"
+    },
+    "editor.calltable.issue.lineTooLong": {
+      "text": "Line {line}: this line is too long, so it was skipped.",
+      "src": "d89a9e04"
+    },
+    "editor.calltable.issue.repeatCapped": {
+      "text": "Line {line}: too many repeats, so only the first {limit} are imported.",
+      "src": "c5b77ce8"
+    },
+    "editor.calltable.problemsMore": {
+      "text": {
+        "one": "{count} more isn't listed.",
+        "other": "{count} more aren't listed."
+      },
+      "src": "0e07330a"
+    },
+    "editor.calltable.issue.lyricNotFound": {
+      "text": {
+        "one": "{count} line wasn't found in the loaded lyrics and will be placed in order. Line: {lines}",
+        "other": "{count} lines weren't found in the loaded lyrics and will be placed in order. Lines: {lines}"
+      },
+      "src": "c0d5bf9b"
+    },
+    "editor.calltable.lineSeparator": {
+      "text": ", ",
+      "src": "c4a40ea8"
+    },
+    "editor.calltable.linesMore": {
+      "text": "{lines}, and more",
+      "src": "db38533a"
+    },
+    "editor.calltable.cancel": {
+      "text": "Cancel",
+      "src": "2cd0f3be"
+    },
+    "editor.calltable.import": {
+      "text": "Import",
+      "src": "576d81bb"
+    },
+    "editor.calltable.importCount": {
+      "text": {
+        "one": "Import {count} item",
+        "other": "Import {count} items"
+      },
+      "src": "4c124313"
+    },
+    "editor.calltable.imported": {
+      "text": {
+        "one": "Imported {count} item ({arranged} placed in order). Play it back to check; you can undo.",
+        "other": "Imported {count} items ({arranged} placed in order). Play it back to check; you can undo."
+      },
+      "src": "945a6c73"
+    },
+    "editor.calltable.importedAll": {
+      "text": {
+        "one": "Imported {count} item. Play it back to check; you can undo.",
+        "other": "Imported {count} items. Play it back to check; you can undo."
+      },
+      "src": "31fda500"
+    },
+    "editor.calltable.note.pastEnd": {
+      "text": "Past the end of the song, so it won't be imported. Check the song length or this line's time first",
+      "src": "537fec23"
+    },
+    "editor.calltable.note.noRoom": {
+      "text": "No room left at the end of the song, so it won't be imported. Check the song length first",
+      "src": "dee88927"
+    },
+    "editor.calltable.note.moved": {
+      "text": "The offset would put it before 0 seconds, so it was moved to the start",
+      "src": "77a16527"
+    },
+    "editor.calltable.withMembers": {
+      "text": "{text} ({names})",
+      "src": "7119a22c"
+    },
+    "editor.calltable.nameSeparator": {
+      "text": "・",
+      "src": "2a21905f"
+    },
     "editor.toolbar.label": {
       "text": "Toolbar",
       "src": "3166d8af"
@@ -143,8 +414,8 @@
       "src": "0b5dd269"
     },
     "editor.welcome.videoText": {
-      "text": ": paste a full YouTube or Bilibili link and make a call guide while you watch.",
-      "src": "f94807da"
+      "text": ": paste a full YouTube, Bilibili, or niconico link and make a call guide while you watch.",
+      "src": "700b0e08"
     },
     "editor.welcome.lyrics": {
       "text": "Lyrics only",
@@ -1094,52 +1365,52 @@
       "src": "0ec8d2aa"
     },
     "editor.status.video.youtubeFirstLine": {
-      "text": "YouTube video loaded. Click \"{mark}\" when the first line is sung.",
-      "src": "96403615"
+      "text": "{platform} video loaded. Click \"{mark}\" when the first line is sung.",
+      "src": "7e841a01"
     },
     "editor.status.video.youtubeFirstLineCollapsed": {
-      "text": "YouTube video loaded. When the first line is sung, click \"{mark}\" in the start toggle below the video.",
-      "src": "662d3c0b"
+      "text": "{platform} video loaded. When the first line is sung, click \"{mark}\" in the start toggle below the video.",
+      "src": "f5ed3bd9"
     },
     "editor.status.video.youtubeLongFirstLine": {
       "text": {
-        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): click \"{mark}\" when the first line is sung.",
-        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): click \"{mark}\" when the first line is sung."
+        "one": "{platform} video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): click \"{mark}\" when the first line is sung.",
+        "other": "{platform} video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): click \"{mark}\" when the first line is sung."
       },
-      "src": "74a541b0"
+      "src": "c21c6268"
     },
     "editor.status.video.youtubeLongFirstLineCollapsed": {
       "text": {
-        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): when the first line is sung, click \"{mark}\" in the start toggle below the video.",
-        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): when the first line is sung, click \"{mark}\" in the start toggle below the video."
+        "one": "{platform} video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): when the first line is sung, click \"{mark}\" in the start toggle below the video.",
+        "other": "{platform} video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): when the first line is sung, click \"{mark}\" in the start toggle below the video."
       },
-      "src": "2a813888"
+      "src": "a7826703"
     },
     "editor.status.video.youtubeLongSongStart": {
       "text": {
-        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\".",
-        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\"."
+        "one": "{platform} video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\".",
+        "other": "{platform} video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\"."
       },
-      "src": "c4b47a07"
+      "src": "3207b02b"
     },
     "editor.status.video.youtubeLongSongStartCollapsed": {
       "text": {
-        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\" in the start toggle below the video.",
-        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\" in the start toggle below the video."
+        "one": "{platform} video loaded (about {count} second longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\" in the start toggle below the video.",
+        "other": "{platform} video loaded (about {count} seconds longer than the recording used for timing, so it may have a video intro): play to where the song starts and click \"{mark}\" in the start toggle below the video."
       },
-      "src": "24efd762"
+      "src": "27f87fc7"
     },
     "editor.status.video.youtubeMarked": {
-      "text": "YouTube video loaded ({start}).",
-      "src": "1e1bd030"
+      "text": "{platform} video loaded ({start}).",
+      "src": "07bc6929"
     },
     "editor.status.video.youtubeSongStart": {
-      "text": "YouTube video loaded. If it doesn't open with the song, play to where the song starts and click \"{mark}\".",
-      "src": "7132410f"
+      "text": "{platform} video loaded. If it doesn't open with the song, play to where the song starts and click \"{mark}\".",
+      "src": "f8a670b3"
     },
     "editor.status.video.youtubeSongStartCollapsed": {
-      "text": "YouTube video loaded. If it doesn't open with the song, play to where the song starts and click \"{mark}\" in the start toggle below the video.",
-      "src": "3e95ca52"
+      "text": "{platform} video loaded. If it doesn't open with the song, play to where the song starts and click \"{mark}\" in the start toggle below the video.",
+      "src": "50a450d1"
     },
     "editor.status.video.zeroed": {
       "text": "Song start reset to zero: 0:00 in the video is 0:00 in the song.",
@@ -2876,8 +3147,8 @@
       "src": "97f18dbc"
     },
     "editor.video.dialog.linkPlaceholder": {
-      "text": "Paste the full YouTube or Bilibili page URL",
-      "src": "90b7eb12"
+      "text": "Paste the full YouTube, Bilibili, or niconico page URL",
+      "src": "679691e3"
     },
     "editor.video.dialog.start": {
       "text": "Song start in the video (optional)",
@@ -2992,8 +3263,8 @@
       "src": "fd2d1312"
     },
     "editor.video.dialog.unknownLink": {
-      "text": "Can't recognize this link. Only YouTube and Bilibili links work for now, not short links like b23.tv. Open the video in your browser first, then copy the full link from the address bar. For other sources, click \"Sync manually instead\" below.",
-      "src": "943ecf40"
+      "text": "Can't recognize this link. Only YouTube, Bilibili, and niconico links work for now, not short links like b23.tv. Open the video in your browser first, then copy the full link from the address bar. For other sources, click \"Sync manually instead\" below.",
+      "src": "1ac328b8"
     },
     "editor.video.dialog.invalidStart": {
       "text": "Enter the song start as min:sec, e.g. 1:23. If you leave it blank, a video already attached to this call guide loads at its synced start, and other videos load from the beginning.",
@@ -3873,6 +4144,10 @@
       "text": "Edit key · Saved in this browser (open to view or copy)",
       "src": "734352a0"
     },
+    "editor.key.summaryPage": {
+      "text": "Edit key · Not saved in the browser, only valid on this page (open it and copy before closing the page)",
+      "src": "1e540268"
+    },
     "editor.key.intro": {
       "text": "On your first submission, this browser automatically creates a key. Later, when you edit files you submitted from the same browser, the submission record is marked \"original creator\" to help maintainers review. Without a key, or with a key that doesn't match, you can still submit; it just won't be marked. Every edit is still merged manually by a maintainer.",
       "src": "69722fbf"
@@ -3948,6 +4223,115 @@
     "editor.key.result.unavailable": {
       "text": "The edit key service is temporarily unavailable, so no key was registered or checked this time. Your submission went through as usual and is waiting for maintainer review.",
       "src": "23adaae5"
+    },
+    "editor.key.result.unknown": {
+      "text": "The submission already exists, but the edit key check result can't be read right now. See the pull request.",
+      "src": "2dae684a"
+    },
+    "editor.key.result.pageOnly": {
+      "text": "This key isn't saved in your browser and will be lost when you close the page. Click \"Copy key\" to save it before closing.",
+      "src": "9ff140a8"
+    },
+    "editor.mix.gap.intro": {
+      "text": "Intro",
+      "src": "e51b863f"
+    },
+    "editor.mix.gap.interlude": {
+      "text": "Interlude",
+      "src": "f1de3712"
+    },
+    "editor.mix.gap.chorusLead": {
+      "text": "Lead-in to chorus",
+      "src": "4be39f70"
+    },
+    "editor.mix.gap.outro": {
+      "text": "Outro",
+      "src": "4e229c3e"
+    },
+    "editor.mix.confidence.high": {
+      "text": "Strong match",
+      "src": "434e1719"
+    },
+    "editor.mix.confidence.medium": {
+      "text": "Possible match",
+      "src": "14268af3"
+    },
+    "editor.mix.confidence.gapOnly": {
+      "text": "Gap only",
+      "src": "28ed2af8"
+    },
+    "editor.mix.summaryBars": {
+      "text": {
+        "one": "{title} · {span} · {count} bar",
+        "other": "{title} · {span} · {count} bars"
+      },
+      "src": "a5071ea7"
+    },
+    "editor.mix.summarySeconds": {
+      "text": {
+        "one": "{title} · {span} · {count} s",
+        "other": "{title} · {span} · {count} s"
+      },
+      "src": "cf0f5840"
+    },
+    "editor.timeline.gapSeconds": {
+      "text": {
+        "one": "{name} · {count} s",
+        "other": "{name} · {count} s"
+      },
+      "src": "6daf66c0"
+    },
+    "editor.cover.failed": {
+      "text": "Video failed to load",
+      "src": "67f9aa8d"
+    },
+    "editor.cover.retry": {
+      "text": "Retry",
+      "src": "b8784c8d"
+    },
+    "editor.cover.open": {
+      "text": "Open on YouTube",
+      "src": "722e023a"
+    },
+    "editor.cover.loading": {
+      "text": "Connecting to YouTube…",
+      "src": "40aae09c"
+    },
+    "editor.niconico.frameTitle": {
+      "text": "niconico video",
+      "src": "8bd94451"
+    },
+    "editor.niconico.playBlocked": {
+      "text": "Your browser blocked playback. Click play in the video itself once, and then the play button at the bottom will work.",
+      "src": "1a9bb746"
+    },
+    "editor.niconico.consent": {
+      "text": "When you click \"Load video\", the page connects to niconico, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to niconico. The video link and start are saved only in this browser by default; they're made public with the file when you share/submit only after you click \"Attach to this call guide\". The page reads the playback position, duration, and playback state through niconico's embedded player so the calls can follow the video. niconico's player only plays at 1× speed. See the",
+      "src": "6a0d7f00"
+    },
+    "editor.niconico.privacyLink": {
+      "text": "privacy notice",
+      "src": "9d06d61e"
+    },
+    "editor.niconico.end": {
+      "text": ".",
+      "src": "eb0d5884"
+    },
+    "editor.niconico.help": {
+      "text": "The calls follow niconico's playback, so you can play, pause, and seek in the video. niconico's player can't change speed, so playback is fixed at 1×. If the video starts partway into the song, the start can be negative.",
+      "src": "c53623d6"
+    },
+    "editor.niconico.switched": {
+      "text": "The player switched to a different video, so the calls stopped following it. Click \"Retry\" to reload the original video, or use a different video.",
+      "src": "8661a2ef"
+    },
+    "editor.niconico.recognized": {
+      "text": "Recognized: niconico video (the page follows the video's playback automatically).",
+      "src": "eae99ca5"
+    },
+    "editor.niconico.connecting": {
+      "text": "Connecting to niconico…",
+      "src": "78ce0526"
     }
   }
 }

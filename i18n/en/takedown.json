@@ -77,8 +77,8 @@
       "src": "04fc734b"
     },
     "takedown.form.filesHint": {
-      "text": "Paste the call guide's URL (from your browser's address bar when it's open) or its file path, one per line, up to 20 lines.",
-      "src": "18aa4749"
+      "text": "One per line, up to 20 lines. You can copy the \"GitHub\" file link from \"More\" on the matching card on the home page; if you opened this page from the editor's menu, the open file is already filled in. You can also enter file paths directly.",
+      "src": "b8bc458a"
     },
     "takedown.form.relation": {
       "text": "Your connection to this content",
@@ -232,6 +232,10 @@
       "text": "View public issue #{number} (GitHub)",
       "src": "b7815718"
     },
+    "takedown.done.addressLabel": {
+      "text": "Full link to the public issue",
+      "src": "90827928"
+    },
     "takedown.done.save": {
       "text": "Be sure to copy and save this link. Since you didn't use a GitHub account, you won't get reply notifications; the maintainer's replies and the outcome will all be posted on that page.",
       "src": "91f97d34"
@@ -345,8 +349,8 @@
       "src": "635b27ab"
     },
     "takedown.done.copyFailed": {
-      "text": "Couldn't copy automatically. The link is selected; copy it yourself.",
-      "src": "c1e25197"
+      "text": "Couldn't copy automatically. The full link is shown and selected above; copy it yourself.",
+      "src": "a946e570"
     }
   }
 }

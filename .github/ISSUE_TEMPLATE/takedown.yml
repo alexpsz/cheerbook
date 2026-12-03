@@ -1,35 +1,44 @@
-name: 下架请求
-description: 权利人、原作者或投稿者请求下架应援文件（7 天内处理，先下架再核实）
-title: "下架请求："
+name: 下架请求 / 削除依頼 / Takedown request / 삭제 요청
+description: 权利人、原作者或投稿者请求下架应援文件（7 天内处理，先下架再核实）。Rights holders, original authors or contributors ask to remove a cheer file (handled within 7 days, removed first and checked afterwards).
+title: "下架请求 / Takedown: "
 labels: ["takedown"]
 body:
   - type: markdown
     attributes:
       value: |
-        请按[下架规则](https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md)填写。不需要提供身份证件、住址等个人信息。
+        **可以用任何语言填写。** 规则见[下架请求](https://cheerbook.kozueginko.com/takedown/)。不需要提供身份证件、住址等个人信息。
+
+        **どの言語で書いても構いません。** ルール：[削除依頼](https://cheerbook.kozueginko.com/ja/takedown/)。身分証や住所などの個人情報は不要です。
+
+        **You may write in any language.** Rules: [takedown requests](https://cheerbook.kozueginko.com/en/takedown/). No ID, address or other personal information is needed.
+
+        **어떤 언어로 작성해도 됩니다.** 규칙: [삭제 요청](https://cheerbook.kozueginko.com/ko/takedown/). 신분증이나 주소 같은 개인정보는 필요하지 않습니다.
+
+        中文版为正本：[docs/takedown.md](https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md)。The Chinese rules decide.
   - type: textarea
     id: files
     attributes:
-      label: 要下架的文件
-      description: 文件路径或链接，可以写多个。
+      label: 要下架的文件 / 削除するファイル / Files to remove / 삭제할 파일
+      description: 文件路径或链接，可以写多个。 / ファイルのパスかリンク（複数可）。 / File paths or links; more than one is fine. / 파일 경로나 링크 (여러 개 가능).
       placeholder: cheers/艺人/歌名/文件名.cheer.json
     validations:
       required: true
   - type: dropdown
     id: relation
     attributes:
-      label: 你与这些内容的关系
+      label: 你与这些内容的关系 / 内容との関係 / Your relation to the content / 내용과의 관계
       options:
-        - 歌曲、编舞或官方应援法的权利人（或代理人）
-        - 文件所依据的 call 表、视频等材料的原作者
-        - 文件的投稿者（撤回自己的文件）
-        - 其他
+        - '权利人：歌曲、编舞或官方应援法（或代理人） / 権利者：楽曲・振付・公式応援法（代理人を含む） / Rights holder of the song, choreography or official cheer (or agent) / 권리자: 곡·안무·공식 응원법 (대리인 포함)'
+        - '原作者：文件所依据的 call 表、视频等材料 / 原作者：ファイルの元になったコール表・動画など / Original author of a call guide, video or other material the file is based on / 원작자: 파일의 바탕이 된 콜 표·영상 등'
+        - 附带视频的权利人（只针对视频） / 添付動画の権利者（動画のみ） / Rights holder of an attached video (the video only) / 첨부 영상의 권리자 (영상만 해당)
+        - 投稿者本人（撤回自己的文件） / 投稿者本人（自分のファイルの取り下げ） / Contributor of the file (withdrawing it) / 투고자 본인 (자기 파일 철회)
+        - 其他 / その他 / Other / 기타
     validations:
       required: true
   - type: textarea
     id: reason
     attributes:
-      label: 理由
-      description: 例如它转自你的哪份作品（附链接更好）。
+      label: 理由 / 理由 / Reason / 이유
+      description: '例如它转自你的哪份作品（附链接更好）。 / 例：あなたのどの作品から転載されたか（リンクがあると助かります）。 / For example, which of your works it was taken from (a link helps). / 예: 당신의 어느 작품에서 가져왔는지 (링크가 있으면 좋습니다).'
     validations:
       required: true

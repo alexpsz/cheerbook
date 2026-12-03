@@ -5,8 +5,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
+const I18N = require('../tools/i18n');
 
-function form({ configured = true, replies = [], lang = 'zh-Hans' } = {}) {
+const ROOT = path.join(__dirname, '..');
+const lib = { i18n: require('../lib/i18n'), messages: require('../lib/messages') };
+// The words the editor page loads before its scripts (/i18n/editor.<locale>.js).
+const zhWords = () => ({ locale: 'zh-Hans', messages: I18N.flatten(I18N.loadCatalogs(ROOT), 'zh-Hans', I18N.BUNDLES.editor) });
+
+function form({ configured = true, replies = [], lang = 'zh-Hans', words = zhWords() } = {}) {
   const elements = new Map(), requests = [], widgets = [], removed = [];
   function $(id) {
     if (!elements.has(id)) elements.set(id, {
@@ -22,7 +28,7 @@ function form({ configured = true, replies = [], lang = 'zh-Hans' } = {}) {
     window: { turnstile: {
       render(_element, options) { widgets.push(options); return widgets.length - 1; },
       remove(id) { removed.push(id); },
-    } }, AbortSignal,
+    } }, AbortSignal, lib, console, CB_MESSAGES: words,
     fetch: async (url, options) => {
       requests.push({ url, options });
       if (url.endsWith('/config')) return { ok: configured, json: async () => ({ siteKey: 'test-only' }) };
@@ -30,10 +36,11 @@ function form({ configured = true, replies = [], lang = 'zh-Hans' } = {}) {
     },
   };
   const source = fs.readFileSync(path.join(__dirname, '../site/editor/submission.js'), 'utf8');
-  vm.runInNewContext(source.replace('export function setupSubmission', 'function setupSubmission'), context);
+  assert.ok(source.includes("import lib from '/editor/lib.js';"));
+  vm.runInNewContext(source.replace("import lib from '/editor/lib.js';", '').replace('export function setupSubmission', 'function setupSubmission').replace('export const FALLBACK', 'var FALLBACK'), context);
   const target = { path: 'cheers/组合/合成曲/署名.cheer.json', sha256: 'a'.repeat(64) };
   const prepared = { chart: '{"events":[]}', target };
-  return { $, requests, widgets, removed, prepared, ...context.setupSubmission($, () => prepared) };
+  return { $, requests, widgets, removed, prepared, FALLBACK: context.FALLBACK, ...context.setupSubmission($, () => prepared) };
 }
 
 const settled = () => new Promise(resolve => setImmediate(resolve));
@@ -147,3 +154,78 @@ test('the request names the page’s language when it is one of the four, and no
     assert.equal(Object.hasOwn(payload, 'locale'), expected !== undefined, lang);
   }
 });
+
+test('the panel speaks the page’s words; a refusal is said by its code, and the challenge in the page’s language', async () => {
+  // Chinese: the same sentences as before.
+  let f = form({ replies: [{ ok: false, json: async () => ({ error: '投稿次数过多，请一分钟后再试。', code: 'rateLimited' }) }] });
+  f.open('合成昵称');
+  assert.equal(f.$('submission-status').textContent, '正在加载人机验证…');
+  await settled();
+  assert.equal(f.$('submission-status').textContent, '请完成人机验证。');
+  assert.equal(f.widgets[0].language, 'zh-cn');
+  f.widgets[0].callback('fixture-token');
+  assert.equal(f.$('submission-status').textContent, '已完成人机验证。');
+  f.$('submission-rights').checked = true;
+  f.$('submission-rights').input();
+  await f.$('submission-send').click();
+  assert.equal(f.$('submission-status').textContent, '投稿次数过多，请一分钟后再试。');
+  assert.equal(f.$('submission-history').items[0].textContent, '合成昵称：投稿次数过多，请一分钟后再试。');
+
+  // Another language (synthetic words): its own sentences for the code, the issue and the panel.
+  const zh = zhWords().messages;
+  const words = { locale: 'ja', messages: { ...zh,
+    'messages.submit.challenge': '合成：認証してください。',
+    'messages.submit.entryResult': '{label} — {reason}',
+    'messages.worker.rateLimited': '合成：投稿が多すぎます。',
+    'messages.issue.songTitle': '合成：曲名がありません。',
+  } };
+  const issue = { error: '缺少歌名。', code: 'issue', issue: { code: 'songTitle', path: 'song.title' } };
+  const unknown = { error: '合成的新拒绝。', code: 'somethingNew' };
+  f = form({ lang: 'ja', words, replies: [
+    { ok: false, json: async () => ({ error: '投稿次数过多，请一分钟后再试。', code: 'rateLimited' }) },
+    { ok: false, json: async () => issue },
+    { ok: false, json: async () => unknown },
+  ] });
+  f.open('合成昵称');
+  await settled();
+  assert.equal(f.$('submission-status').textContent, '合成：認証してください。');
+  assert.equal(f.widgets[0].language, 'ja');
+  for (const [i, expected] of [[0, '合成：投稿が多すぎます。'], [1, '合成：曲名がありません。'], [2, '合成的新拒绝。']]) {
+    f.widgets[i].callback('fixture-token');
+    f.$('submission-rights').checked = true;
+    f.$('submission-rights').input();
+    await f.$('submission-send').click();
+    assert.equal(f.$('submission-status').textContent, expected);
+    assert.equal(f.$('submission-history').items[0].textContent, '合成昵称 — ' + expected);
+    await f.$('submission-retry').click();
+    await settled();
+  }
+});
+
+test('without the page’s words the panel still speaks Chinese, and its fallback is the catalog word for word', async () => {
+  const zh = zhWords().messages;
+  let f = form({ words: undefined, replies: [{ ok: false, json: async () => ({ code: 'somethingNew' }) }, { ok: false, json: async () => ({ error: '投稿次数过多，请一分钟后再试。', code: 'rateLimited' }) }] });
+  for (const [key, text] of Object.entries(f.FALLBACK)) assert.equal(text, zh[key], key);
+  assert.deepEqual(Object.keys(f.FALLBACK).sort(), Object.keys(zh).filter(key => key.startsWith('messages.submit.')).sort());
+  f.open('合成昵称');
+  assert.equal(f.$('submission-status').textContent, '正在加载人机验证…');
+  await settled();
+  assert.equal(f.$('submission-status').textContent, '请完成人机验证。');
+  for (const [i, expected] of [[0, '投稿失败，请稍后重试。'], [1, '投稿次数过多，请一分钟后再试。']]) {
+    f.widgets[i].callback('fixture-token');
+    f.$('submission-rights').checked = true;
+    f.$('submission-rights').input();
+    await f.$('submission-send').click();
+    assert.equal(f.$('submission-status').textContent, expected);
+    assert.equal(f.$('submission-history').items[0].textContent, '合成昵称：' + expected);
+    await f.$('submission-retry').click();
+    await settled();
+  }
+  // A language whose words lack a panel sentence says that one in Chinese.
+  f = form({ lang: 'ja', words: { locale: 'ja', messages: { 'messages.submit.loading': '合成：読み込み中…' } } });
+  f.open('合成昵称');
+  assert.equal(f.$('submission-status').textContent, '合成：読み込み中…');
+  await settled();
+  assert.equal(f.$('submission-status').textContent, '请完成人机验证。');
+});
+

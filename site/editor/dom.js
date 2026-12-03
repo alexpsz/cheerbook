@@ -78,11 +78,11 @@ export function backUpDraft(store, { save, record, draftKey, backupKey }) {
  * promise. A draft with nothing unsaved is replaced as it is and the backup slot is left alone, so
  * an earlier backup is not overwritten by a file opened and left unchanged. True to go on.
  */
-export function confirmReplace({ unsaved, action, ask, backUp }) {
+export function confirmReplace({ unsaved, action, t, ask, backUp }) {
   if (!unsaved) return true;
-  if (!ask(`当前草稿还没有保存到本机，${action}会替换它。会先为它留一份备份。要继续吗？`)) return false;
+  if (!ask(t('editor.draft.confirmReplace', { action }))) return false;
   if (backUp()) return true;
-  return ask(`没能为当前草稿留备份（浏览器存储已满或被禁用），${action}后它就找不回来了。仍要继续吗？`);
+  return ask(t('editor.draft.confirmWithoutBackup', { action }));
 }
 
 /** True while the keyboard belongs to a text field, a menu or a dialog rather than the editor. */

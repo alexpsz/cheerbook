@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '../site/editor/page.html'), 'utf8');
+const { editorSource, t } = require('./fixtures/editor-words');
+const html = editorSource('page.html');
 const css = fs.readFileSync(path.join(__dirname, '../site/editor/editor.css'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '../site/editor/app.js'), 'utf8');
 const button = id => (html.match(new RegExp(`<button[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</button>`)) || [''])[0];
@@ -120,7 +121,7 @@ const makingCSS = css.split('/* Phone making */')[1];
 test('recording gestures, context menu suppression and quiet recording feedback are phone-scoped', () => {
   assert.match(app, /if \(root\.dataset\.phone\) \{[^}]*?setPointerCapture\(event\.pointerId\)/s);
   assert.match(app, /addEventListener\('contextmenu', event => \{\s*if \(root\.dataset\.phone && event\.target\.closest\('\.stick'\)\) event\.preventDefault\(\)/);
-  assert.match(app, /status\(`正在记录[^\n]+brief: !!root\.dataset\.phone/);
+  assert.match(app, /status\(t\('editor\.status\.recording\.started'[^\n]+brief: !!root\.dataset\.phone/);
   const rules = makingRule('#editor[data-phone][data-mode="edit"] #sticks');
   assert.doesNotMatch(rules, /touch-action/);
   assert.match(makingRule('#editor[data-phone][data-mode="edit"] #sticks .stick'), /touch-action: none/);
@@ -236,9 +237,11 @@ test('word-tap buttons retain desktop text and hide only the shortcut on phones'
   assert.equal(rules.length, 1);
   assert.equal(rules[0][1].trim(), '#editor[data-phone] .kbd-hint');
   assert.match(rules[0][2], /display: none/);
-  for (const cue of ['该喊第一个词时按空格', '提前结束并保存（T）', '听到“嘀”就按一下空格或这个按钮（共 8 下）…']) {
-    assert.ok(app.split('\n').some(line => line.includes("root.dataset.phone ? '") && line.includes(" : '" + cue + "'")), cue);
-  }
+  assert.ok(app.includes("t(root.dataset.phone ? 'editor.wordTap.waitPhone' : 'editor.wordTap.waitDesktop')"));
+  assert.ok(app.includes("t(root.dataset.phone ? 'editor.wordTap.saveEarly' : 'editor.wordTap.saveEarlyWithKey')"));
+  assert.ok(app.includes("t(root.dataset.phone ? 'editor.calibrate.phoneHint' : 'editor.calibrate.desktopHint', { count })"));
+  assert.equal(t('editor.calibrate.phoneHint', { count: 8 }), '听到“嘀”就点一下这个按钮，共 8 下。');
+  assert.equal(t('editor.calibrate.desktopHint', { count: 8 }), '听到“嘀”就按一下空格或这个按钮（共 8 下）…');
   assert.match(app, /row\.kind === 'gap' \? gapLabel\(row\) : formatTime\(row\.start\)/);
 });
 

@@ -16,20 +16,34 @@ const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const B = require('../lib/browse');
 const T = require('./i18n');
 const I = require('../lib/i18n');
+const P = require('./build-pages');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
 // The site's own address, for canonical links, hreflang and the sitemap (lib/handoff.js and worker/index.js name the same).
 const SITE_ORIGIN = 'https://cheerbook.kozueginko.com';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
-const PERMISSIONS = { original: '个人版本', 'open-license': '开放许可', consented: '作者同意转载' };
 const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Text contributors wrote: bidirectional controls removed (they could make one name look like
 // another), escaped, and isolated with <bdi> so it cannot reorder the text around it.
 const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
-const userText = value => `<bdi>${escapeHTML(String(value).replace(BIDI_CONTROLS, ''))}</bdi>`;
+// Text with kana is marked Japanese and text with Hangul Korean, for the fonts and line breaking
+// of that language whatever the page's; names and chants (`name`) are never machine-translated (translate="no"),
+// notes are left to the browser's translator (data-user-content on their container).
+const KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/u;
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/u;
+const HAN = /\p{Script=Han}/gu;
+const count = (text, pattern) => (text.match(new RegExp(pattern.source, 'gu')) || []).length;
+// Kana marks Japanese only when there is at least half as much of it as of Han: a Chinese title quoting one
+// Japanese word stays Chinese.
+const contentLang = value => (HANGUL.test(value) ? ' lang="ko"' : KANA.test(value) && 2 * count(value, KANA) >= count(value, HAN) ? ' lang="ja"' : '');
+function userText(value, { name = false } = {}) {
+  const text = String(value).replace(BIDI_CONTROLS, '');
+  return `<bdi${contentLang(text)}${name ? ' translate="no"' : ''}>${escapeHTML(text)}</bdi>`;
+}
+const nameText = value => userText(value, { name: true });
 const plainUserText = value => String(value).replace(BIDI_CONTROLS, '');
 /** A site path with every segment percent-encoded, for href attributes. */
 const href = file => '/' + file.split('/').map(encodeURIComponent).join('/');
@@ -54,21 +68,23 @@ function localeMenu({ t, locale, locales, pathname }) {
 
 // The site a page belongs to: `t` its words, `locale` its language, `locales` every language
 // the site is built in. Every page function takes it first and passes it on here.
-// - `locale` sets <html lang> and the language of every link to another page (lib/i18n.js localePath).
+// - `locale` sets <html lang> and the language of every link to another page (lib/i18n.js localePath), or
+//   `to(target)` does: the page in this language where it exists, else in Chinese (buildSite).
 // - `pathname` (the page's Chinese address) gives its canonical link, and hreflang when the site has
 //   several languages; `indexable: false` (404) gives neither, and /locale.js never moves it.
 // - `bundle`: the page's words for its scripts, /i18n/<bundle>.<locale>.js, run before them.
 // - `head`: more links before the stylesheets. `blocking`: classic scripts that must run before anything
 //   is drawn, first in <head>, ahead of the stylesheets; /locale.js is always the first.
-function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '', head = '', blocking = [] }) {
-  const to = target => I.localePath(locale, target);
+function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = null, pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '', head = '', blocking = [] }) {
+  const to = link || (target => I.localePath(locale, target));
   const listed = indexable && pathname !== null;
   blocking = [{ src: '/locale.js', data: { locale, locales: (listed ? locales : [locale]).join(' ') } }, ...blocking];
-  head = (listed ? alternateLinks(pathname, locale, locales) : '') + head;
+  head = (listed ? alternateLinks(pathname, locale, locales) + socialCard({ t, title, description, pathname, locale, locales }) : '') + head;
+  if (scripts.some(script => script.src === '/app.js')) scripts = [{ src: '/i18n-lib.js' }, ...scripts];
   if (bundle && scripts.length) scripts = [{ src: `/i18n/${bundle}.${locale}.js` }, ...scripts];
-  const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', t('common.nav.contribute'), ''], [REPO, t('common.nav.github'), '']];
+  const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [to('/guide/'), t('common.nav.contribute'), 'guide'], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [REPO + '/blob/main/docs/takedown.md', t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/report/'), t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
     .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="${escapeHTML(locale)}">
@@ -106,26 +122,51 @@ ${footerNote}
 // A file's videos. The page names each by site and kind; ids sit only in a data attribute for the
 // page's script (lib/browse.js). Nothing is fetched from a video site for the page: covers come only after
 // the visitor turns them on, and a click on a card is the visitor's choice to load that video.
-const VIDEO_TERMS = `<a href="https://www.youtube.com/t/terms" rel="noreferrer">YouTube 服务条款</a>`;
+const YOUTUBE_TERMS = 'https://www.youtube.com/t/terms';
+/** A link for a word with tags (`rich`): `<a href="…">` around what the tag holds. */
+const anchor = (url, attributes = '') => inner => `<a href="${escapeHTML(url)}"${attributes}>${inner}</a>`;
 /** The first character a reader sees in a title, for the placeholder where a cover would be. */
 function firstGlyph(text) {
   const value = plainUserText(text).trim();
   for (const { segment } of new Intl.Segmenter('und', { granularity: 'grapheme' }).segment(value)) return segment;
   return '♪';
 }
-function licenseLabel(entry) {
+// Keys named one by one, so the catalog check (tools/i18n.js usedKeys) sees each of them.
+const PERMISSION_KEYS = { original: 'site.permission.original', 'open-license': 'site.permission.openLicense', consented: 'site.permission.consented' };
+const VIDEO_KIND_KEYS = { mv: 'site.video.kind.mv', audio: 'site.video.kind.audio', performance: 'site.video.kind.performance', live: 'site.video.kind.live', other: 'site.video.kind.other' };
+const POSITION_KEYS = { intro: 'site.mix.position.intro', afterMix: 'site.mix.position.afterMix', interlude: 'site.mix.position.interlude', chorusLead: 'site.mix.position.chorusLead', outro: 'site.mix.position.outro', verse: 'site.mix.position.verse' };
+const permissionLabel = ({ t }, permission) => (PERMISSION_KEYS[permission] ? t(PERMISSION_KEYS[permission]) : permission);
+/** The names of the video kinds in the page's language, for lib/browse.js videoLabels. */
+const videoKinds = ({ t }) => Object.fromEntries(Object.entries(VIDEO_KIND_KEYS).map(([kind, key]) => [kind, t(key)]));
+function licenseLabel({ t }, entry) {
   if (entry.license) return LICENSE_NAMES[entry.license] || entry.license;
-  return '按原作者同意的条件（见投稿说明）';
+  return t('site.license.consented');
 }
+/**
+ * A file's authors (`credits.authors`, each `{ name, url? }`), each name a link to the page the author gave
+ * (credit sends readers to the author). Only web addresses are links; `ugc nofollow`: the
+ * address is the contributor's, not the site's recommendation. Without the file's list, the index's names.
+ */
+function authorsHTML(site, authors, names) {
+  const list = Array.isArray(authors) && authors.length ? authors : names.map(name => ({ name }));
+  return joinList(site, list.map(author => {
+    const name = nameText(author.name);
+    let url = null;
+    try { url = typeof author.url === 'string' && /^https?:$/.test(new URL(author.url).protocol) ? author.url : null; } catch { url = null; }
+    return url ? `<a href="${escapeHTML(url)}" rel="noreferrer nofollow ugc">${name}</a>` : name;
+  }));
+}
+/** Pieces of HTML joined the way the page's language lists things (、 in Chinese and Japanese). */
+const joinList = ({ t }, items) => items.join(escapeHTML(t('common.list.separator')));
 
 // Native disclosures expose their expanded state and keyboard behaviour without page script.
-function mixSources(label, links, date = '') {
+function mixSources(site, label, links, date = '') {
   if (!links.length) return '';
   const items = links.map(link => `<li>${link}</li>`).join('');
-  return `<details class="sources"><summary>${label}</summary><ul>${items}</ul>${date ? `<p>（${escapeHTML(date)} 读取）</p>` : ''}</details>`;
+  return `<details class="sources"><summary>${label}</summary><ul>${items}</ul>${date ? `<p>${escapeHTML(site.t('site.mix.retrieved', { date }))}</p>` : ''}</details>`;
 }
 
-function referenceLinks(items, collapsible = false) {
+function referenceLinks(site, items, collapsible = false) {
   if (!Array.isArray(items)) return '';
   const links = [];
   for (const reference of items) {
@@ -134,98 +175,106 @@ function referenceLinks(items, collapsible = false) {
       links.push(`<a href="${escapeHTML(reference.url)}" rel="noreferrer">${userText(label)}</a>`);
     } else if (reference.title) links.push(userText(reference.title));
   }
-  if (collapsible) return mixSources('参考资料', links);
-  return links.length ? `<span class="meta">参考资料：${links.join('、')}</span>` : '';
+  if (collapsible) return mixSources(site, escapeHTML(site.t('site.references.title')), links);
+  return links.length ? `<span class="meta" data-user-content>${escapeHTML(site.t('site.references.label'))}${joinList(site, links)}</span>` : '';
 }
 
 // One card per cheer file, in path order (artist folder, then song folder, then file), so no-video cheers
 // stay where they always were. A card with videos plays one with a click (site/browse.js); without the
 // script it is a plain link to the editor, which then asks before loading a video.
-function tileHTML(entry) {
+function tileHTML(site, entry) {
+  const { t, to } = site;
   const videos = entry.videos || [];
   const title = plainUserText(entry.song.title);
-  const plain = `/editor/?cheer=${encodeURIComponent(href(entry.path))}`;
+  const plain = to(`/editor/?cheer=${encodeURIComponent(href(entry.path))}`);
   const search = plainUserText([entry.song.artist, entry.song.title, ...entry.authors].join(' '));
   const first = videos[0];
-  const labels = B.videoLabels(videos);
+  const labels = B.videoLabels(videos, videoKinds(site));
   // Keep the same printed sleeve across searches and builds; separate editions may have different tints.
   const edition = crypto.createHash('sha256').update(title + '\0' + entry.path).digest().readUInt32BE(0);
   const palette = edition % 2 ? 'blue' : 'rose';
-  const coverLabel = first ? `${title}，播放 ${labels[0]}` : `${title}，打开应援（无视频）`;
+  const coverLabel = first ? t('site.tile.coverPlay', { title, video: labels[0] }) : t('site.tile.coverNoVideo', { title });
   const cover = `<a class="cover" href="${plain}"${first ? ' data-video="0"' : ''} aria-label="${escapeHTML(coverLabel)}">
-<span class="poster" data-palette="${palette}" aria-hidden="true"><span class="initial">${escapeHTML(firstGlyph(title))}</span></span>
-<span class="chip badge${first ? ' play' : ''}"${first ? ' data-chip' : ''}>${first ? escapeHTML(labels[0]) : '无视频'}</span></a>`;
+<span class="poster" data-palette="${palette}" aria-hidden="true"><span class="initial" translate="no">${escapeHTML(firstGlyph(title))}</span></span>
+<span class="chip badge${first ? ' play' : ''}"${first ? ' data-chip' : ''}>${escapeHTML(first ? labels[0] : t('site.tile.noVideo'))}</span></a>`;
   // With one video the list starts hidden: the page shows it when the cover plays the listener's own choice.
+  const separator = `<span class="sep">${escapeHTML(t('common.list.separator'))}</span>`;
   const others = videos.length
-    ? `<p class="also"${videos.length === 1 ? ' hidden' : ''}>其他视频：${videos.map((video, i) => `<a href="${plain}" data-video="${i}" aria-label="${escapeHTML(`${title}，播放 ${labels[i]}`)}"${i === 0 ? ' hidden' : ''}>${escapeHTML(labels[i])}</a>`).join('<span class="sep">、</span>')}</p>`
+    ? `<p class="also"${videos.length === 1 ? ' hidden' : ''}>${escapeHTML(t('site.tile.otherVideos'))}${videos.map((video, i) => `<a href="${plain}" data-video="${i}" aria-label="${escapeHTML(t('site.tile.coverPlay', { title, video: labels[i] }))}"${i === 0 ? ' hidden' : ''}>${escapeHTML(labels[i])}</a>`).join(separator)}</p>`
     : '';
   // Each fact stays on one line ("CC BY 4.0" never breaks); the line breaks between them.
-  const facts = [PERMISSIONS[entry.permission] || entry.permission, clock(entry.song.duration), `${entry.events} 处标记`, licenseLabel(entry)]
+  const facts = [permissionLabel(site, entry.permission), clock(entry.song.duration), t('site.tile.marks', { count: entry.events }), licenseLabel(site, entry)]
     .map(fact => `<span class="fact">${escapeHTML(fact)}</span>`).join(' · ');
+  const more = t('site.tile.moreShort');
   return `<li class="tile" data-search="${escapeHTML(search)}" ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
 ${cover}
 <div class="tile-body">
-<div class="tile-heading"><h3>${userText(entry.song.title)}</h3>
-<p class="byline">${userText(entry.song.artist)} · ${userText(entry.authors.join('、'))}</p></div>
+<div class="tile-heading"><h3>${nameText(entry.song.title)}</h3>
+<p class="byline">${nameText(entry.song.artist)} · ${authorsHTML(site, entry.credits, entry.authors)}</p></div>
 <p class="meta">${facts}</p>
-<details class="more"><summary aria-label="${escapeHTML(`${title}，更多`)}" title="更多"><span class="visually-hidden">更多</span></summary>
+<details class="more"><summary aria-label="${escapeHTML(t('site.tile.more', { title }))}" title="${escapeHTML(more)}"><span class="visually-hidden">${escapeHTML(more)}</span></summary>
 ${others}
-${entry.note ? `<p class="meta">说明：${userText(entry.note)}</p>` : ''}${videos.length ? '<p class="meta">视频由投稿者提供，未经核对。</p>' : ''}${referenceLinks(entry.references)}
-<p class="actions">${videos.length ? `<a href="${plain}">只看应援</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
+${entry.note ? `<p class="meta" data-user-content>${escapeHTML(t('site.tile.noteLabel'))}${userText(entry.note)}</p>` : ''}${videos.length ? `<p class="meta">${escapeHTML(t('site.tile.videosUnchecked'))}</p>` : ''}${referenceLinks(site, entry.references)}
+<p class="actions">${videos.length ? `<a href="${plain}">${escapeHTML(t('site.tile.watchOnly'))}</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a><a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
 </details>
 </div>
 </li>`;
 }
 
-function homePage(site, entries, library, mixRecords) {
-  const { t } = site;
+function homePage(site, { entries, library, mixRecords }) {
+  const { t, rich, to } = site;
   const songCount = new Set(entries.map(entry => entry.path.split('/').slice(1, 3).join('/').toLowerCase())).size;
   const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
   const withVideos = listed.some(entry => entry.videos && entry.videos.length);
+  const guide = to('/guide/');
   const browse = entries.length === 0
-    ? `<div class="group empty"><p>还没有投稿。第一份应援可以由你来做。</p><p><a href="${REPO}/blob/main/CONTRIBUTING.md">阅读投稿指南</a></p></div>`
-    : `<div class="browse-bar"><div class="filter" hidden><label for="filter">搜索</label><input class="field" id="filter" type="search" placeholder="艺人、歌名或作者" autocomplete="off" data-unit="份应援"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>视频封面</button>` : ''}</div>
+    ? `<div class="group empty"><p>${escapeHTML(t('site.home.empty'))}</p><p><a href="${escapeHTML(guide)}">${escapeHTML(t('site.home.emptyGuide'))}</a></p></div>`
+    : `<div class="browse-bar"><div class="filter" hidden><label for="filter">${escapeHTML(t('site.filter.label'))}</label><input class="field" id="filter" type="search" placeholder="${escapeHTML(t('site.home.filterPlaceholder'))}" autocomplete="off" data-found="site.filter.foundCheers"><span id="filter-status" role="status" aria-live="polite"></span></div>
+${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>${escapeHTML(t('site.home.covers'))}</button>` : ''}</div>
 <ul class="tiles">
-${listed.map(tileHTML).join('\n')}
+${listed.map(entry => tileHTML(site, entry)).join('\n')}
 </ul>
 ${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
-<h2 id="covers-dialog-title">显示视频封面？</h2>
-<p id="covers-dialog-text">封面将从 YouTube 加载，YouTube 能看到你的网络地址。</p>
-<div class="dialog-actions"><button type="button" class="button" id="covers-cancel" autofocus>取消</button><button type="button" class="button primary" id="covers-confirm">显示封面</button></div>
+<h2 id="covers-dialog-title">${escapeHTML(t('site.home.coversDialogTitle'))}</h2>
+<p id="covers-dialog-text">${escapeHTML(t('site.home.coversDialogText'))}</p>
+<div class="dialog-actions"><button type="button" class="button" id="covers-cancel" autofocus>${escapeHTML(t('site.home.coversCancel'))}</button><button type="button" class="button primary" id="covers-confirm">${escapeHTML(t('site.home.coversConfirm'))}</button></div>
 </dialog>` : ''}`;
+  const code = inner => `<code>${inner}</code>`;
+  const editor = anchor(to('/editor/'));
+  const stat = (count, key) => `<li><strong>${count}</strong><span>${escapeHTML(t(key, { count }))}</span></li>`;
   const body = `<div class="hero">
-<div class="hero-copy"><h1><span>偶像歌曲的应援本，</span><span>大家一起写。</span></h1>
-<p>什么时候喊 MIX、喊 call，哪位成员在唱，什么时候举灯——CheerBook 把这些按秒记在 <code>.cheer.json</code> 文件里。社区通过 Pull Request 收录，大家都可以按各文件的许可下载使用。文件只有时间轴，不含歌词。</p>
+<div class="hero-copy"><h1><span>${escapeHTML(t('site.home.heroLine1'))}</span><span>${escapeHTML(t('site.home.heroLine2'))}</span></h1>
+<p>${rich('site.home.heroText', { code })}</p>
 </div>
-<p class="cta"><a class="button primary" href="/editor/">在网页上制作应援</a><span class="meta">选一首本地歌曲边听边点，没有音频也能按歌词做；音频不会上传。</span></p>
+<p class="cta"><a class="button primary" href="${escapeHTML(to('/editor/'))}">${escapeHTML(t('site.home.cta'))}</a><span class="meta">${escapeHTML(t('site.home.ctaNote'))}</span></p>
 </div>
-<section class="catalog" aria-labelledby="browse"><div class="catalog-heading"><h2 id="browse">浏览应援</h2>
-<ul class="stats" aria-label="收录情况">
-<li><strong>${entries.length}</strong><span>份应援</span></li>
-<li><strong>${songCount}</strong><span>首歌</span></li>
-<li><strong>${library.entries.length}</strong><span>条通用 MIX</span></li>
-<li><strong>${mixRecords.length}</strong><span>条艺人专属 MIX</span></li>
+<section class="catalog" aria-labelledby="browse"><div class="catalog-heading"><h2 id="browse">${escapeHTML(t('site.home.browseHeading'))}</h2>
+<ul class="stats" aria-label="${escapeHTML(t('site.home.statsLabel'))}">
+${stat(entries.length, 'site.home.stat.cheers')}
+${stat(songCount, 'site.home.stat.songs')}
+${stat(library.entries.length, 'site.home.stat.mixes')}
+${stat(mixRecords.length, 'site.home.stat.artistMixes')}
 </ul></div>
 ${browse}
 </section>
-<section aria-labelledby="use"><h2 id="use">怎样使用</h2>
+<section aria-labelledby="use"><h2 id="use">${escapeHTML(t('site.home.useHeading'))}</h2>
 <div class="guide group">
-<div class="group-row"><h3>在网页上</h3><ol class="steps"><li>打开<a href="/editor/">制作应援</a>，选择本地音频；没有音频就填上时长或在线查歌词。</li><li>加载歌词，按住成员按钮或数字键边听边点，或从通用 MIX 一点插入。</li><li>保存到本机，或直接投稿到 CheerBook。</li></ol></div>
-<div class="group-row"><h3>在映场中</h3><ol class="steps"><li>点应援文件旁的“在映场中打开”，在支持社区应援的版本中预览并确认导入。</li><li>使用较早版本时，可以下载文件，在<a href="${LIVEGLOW}">映场</a>“正在播放”侧栏的“应援”标签点“导入…”。</li><li>播放到匹配的录音时，MIX 与 call 会跟着歌词出现。</li></ol></div>
-<div class="group-row"><h3>投稿</h3><p>可以发布自己整理的应援版本，参考视频可选填。文件只收录应援内容，不含歌曲唱词。在<a href="/editor/">制作页</a>选择免账号投稿，送出后可凭链接查看进度。也可以按<a href="${REPO}/blob/main/CONTRIBUTING.md">投稿指南</a>自行在 GitHub 提交。</p></div>
-<div class="group-row"><h3>MIX</h3><p><a href="/mix/">MIX 页</a>收录通用 MIX 与各位艺人的专属 MIX。你可以<a href="/editor/mix/?type=proposal">提议通用 MIX</a>，审核后并入内置库；也可以<a href="/editor/mix/?type=artist">投稿艺人专属 MIX</a>，制作这位艺人的歌时就能一点插入。</p></div>
-<div class="group-row"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
+<div class="group-row"><h3>${escapeHTML(t('site.home.webTitle'))}</h3><ol class="steps"><li>${rich('site.home.webStep1', { editor })}</li><li>${rich('site.home.webStep2')}</li><li>${rich('site.home.webStep3')}</li></ol></div>
+<div class="group-row"><h3>${escapeHTML(t('site.home.appTitle'))}</h3><ol class="steps"><li>${rich('site.home.appStep1')}</li><li>${rich('site.home.appStep2', { liveglow: anchor(LIVEGLOW) })}</li><li>${rich('site.home.appStep3')}</li></ol></div>
+<div class="group-row"><h3>${escapeHTML(t('site.home.contributeTitle'))}</h3><p>${rich('site.home.contributeText', { editor, guide: anchor(guide) })}</p></div>
+<div class="group-row"><h3>${escapeHTML(t('site.home.mixTitle'))}</h3><p>${rich('site.home.mixText', { mix: anchor(to('/mix/')), proposal: anchor(to('/editor/mix/?type=proposal')), artist: anchor(to('/editor/mix/?type=artist')) })}</p></div>
+<div class="group-row"><h3>${escapeHTML(t('site.home.devTitle'))}</h3><p>${rich('site.home.devText', { spec: anchor(`${REPO}/blob/main/spec/README.md`), index: anchor('/index.json'), schema: anchor('/spec/cheer.schema.json'), library: anchor('/spec/mix-library.json'), artists: anchor('/mix/artists.json') })}</p></div>
 </div>
 </section>`;
-  return layout({ ...site, pathname: '/', bundle: 'site', title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body, page: 'home-page',
-    footerNote: withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : '',
+  return layout({ ...site, title: t('site.home.title'), description: t('site.home.description'), current: 'home', body, page: 'home-page',
+    footerNote: withVideos ? `<p class="meta browse-note">${rich('site.home.videoNote', { terms: anchor(YOUTUBE_TERMS, ' rel="noreferrer"'), privacy: anchor(to('/privacy/')) })}</p>` : '',
     scripts: [{ src: '/app.js' }, { src: '/browse.js', module: true }] });
 }
 
-function artistMixSection(mixRecords) {
+function artistMixSection(site, mixRecords) {
+  const { t, to } = site;
   if (!mixRecords.length) {
-    return `<div class="group empty"><p>还没有艺人专属 MIX。某个组合自己的口号、某首歌固定的 call，都可以投稿。</p></div>`;
+    return `<div class="group empty"><p>${escapeHTML(t('site.mix.artistEmpty'))}</p></div>`;
   }
   // Grouped by folder, which already folds case and spacing, as on the home page.
   const artists = new Map();
@@ -235,114 +284,205 @@ function artistMixSection(mixRecords) {
     artist.items.push(record);
     artists.set(folder, artist);
   }
-  return `<div class="filter" hidden><label for="filter">搜索</label><input class="field" id="filter" type="search" placeholder="艺人、歌名、名称或作者" autocomplete="off" data-unit="条 MIX"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${userText(artist.name)}</h3><ul class="mix-grid">
+  return `<div class="filter" hidden><label for="filter">${escapeHTML(t('site.filter.label'))}</label><input class="field" id="filter" type="search" placeholder="${escapeHTML(t('site.mix.filterPlaceholder'))}" autocomplete="off" data-found="site.filter.foundMixes"><span id="filter-status" role="status" aria-live="polite"></span></div>
+${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${nameText(artist.name)}</h3><ul class="mix-grid">
 ${artist.items.map(record => {
     const search = plainUserText([record.artist, record.name, record.text, ...(record.songs || []), ...record.authors].join(' '));
     const file = record.path.split('/').map(encodeURIComponent).join('/');
-    return `<li class="group mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${userText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
-<p class="chant">${userText(record.text)}</p>
-<p class="meta">${record.songs ? `只用于：${record.songs.map(userText).join('、')}` : '用于这位艺人的所有歌'} · ${userText(record.authors.join('、'))} · ${escapeHTML(PERMISSIONS[record.permission] || record.permission)} · ${escapeHTML(licenseLabel(record))}</p>
-${referenceLinks(record.references, true)}
-<p class="actions"><a href="/editor/mix/?mix=${encodeURIComponent(href(record.path))}">在网页中编辑</a><a href="${href(record.path)}" download>下载</a><a href="${REPO}/blob/main/${file}">GitHub</a></p></li>`;
+    return `<li class="group mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${nameText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
+<p class="chant">${nameText(record.text)}</p>
+<p class="meta">${record.songs ? `${escapeHTML(t('site.mix.onlyFor'))}${joinList(site, record.songs.map(nameText))}` : escapeHTML(t('site.mix.allSongs'))} · ${authorsHTML(site, record.credits, record.authors)} · ${escapeHTML(permissionLabel(site, record.permission))} · ${escapeHTML(licenseLabel(site, record))}</p>
+${referenceLinks(site, record.references, true)}
+<p class="actions"><a href="${escapeHTML(to(`/editor/mix/?mix=${encodeURIComponent(href(record.path))}`))}">${escapeHTML(t('site.mix.editInWeb'))}</a><a href="${href(record.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${REPO}/blob/main/${file}">GitHub</a></p></li>`;
   }).join('\n')}
 </ul></div>`).join('\n')}`;
 }
 
-function mixPage(site, library, mixRecords) {
-  const { t } = site;
+/**
+ * A built-in entry's note or reading note (spec/mix-library.json, written in Chinese) in the page's language:
+ * the website's own translation (i18n/<locale>/mix-library.json, `mixLibrary.entry.<id>.<field>`) when there
+ * is one for the Chinese as it is now; else the Chinese, marked as such (a missing or outdated
+ * translation only warns).
+ */
+function libraryNote(site, entry, field) {
+  const chinese = entry[field];
+  if (site.locale === I.SOURCE_LOCALE) return escapeHTML(chinese);
+  const translated = site.mixNotes && site.mixNotes(entry.id, field, chinese);
+  if (translated) return escapeHTML(translated);
+  return `<span lang="${I.SOURCE_LOCALE}">${escapeHTML(chinese)}</span> <span class="meta">${escapeHTML(site.t('site.mix.originalNote'))}</span>`;
+}
+
+function mixPage(site, { library, listedMixes: mixRecords }) {
+  const { t, rich, to } = site;
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
+  const bars = ([low, high]) => t('site.mix.bars', { count: high, bars: low === high ? low : `${low}–${high}` });
   // Entry ids get a prefix so they can never clash with the page's own ids.
   // Name, kind and length on one line; the chant and its romaji; then the quieter facts.
   const items = library.entries.map(entry => `<article class="group mix-card" id="mix-${escapeHTML(entry.id)}">
-<header class="mix-head"><h3 lang="ja">${escapeHTML(entry.name)}</h3><span class="badge">${entry.kind === 'call' ? 'CALL' : 'MIX'}</span><span class="bars">约 ${entry.bars[0] === entry.bars[1] ? entry.bars[0] : `${entry.bars[0]}–${entry.bars[1]}`} 小节</span></header>
-<p class="chant" lang="ja">${escapeHTML(entry.text)}</p>
-<p class="romaji" lang="ja-Latn">${escapeHTML(entry.romaji)}</p>
+<header class="mix-head"><h3 lang="ja" translate="no">${escapeHTML(entry.name)}</h3><span class="badge">${entry.kind === 'call' ? 'CALL' : 'MIX'}</span><span class="bars">${escapeHTML(bars(entry.bars))}</span></header>
+<p class="chant" lang="ja" translate="no">${escapeHTML(entry.text)}</p>
+<p class="romaji" lang="ja-Latn" translate="no">${escapeHTML(entry.romaji)}</p>
 <dl class="facts">
-${entry.positions.length ? `<dt>常见位置</dt><dd>${entry.positions.map(position => escapeHTML(POSITIONS[position] || position)).join('、')}</dd>` : ''}
-${entry.note ? `<dt>说明</dt><dd>${escapeHTML(entry.note)}</dd>` : ''}
-${entry.readingNote ? `<dt>读音</dt><dd>${escapeHTML(entry.readingNote)}</dd>` : ''}
+${entry.positions.length ? `<dt>${escapeHTML(t('site.mix.positions'))}</dt><dd>${joinList(site, entry.positions.map(position => escapeHTML(POSITION_KEYS[position] ? t(POSITION_KEYS[position]) : position)))}</dd>` : ''}
+${entry.note ? `<dt>${escapeHTML(t('site.mix.note'))}</dt><dd>${libraryNote(site, entry, 'note')}</dd>` : ''}
+${entry.readingNote ? `<dt>${escapeHTML(t('site.mix.readingNote'))}</dt><dd>${libraryNote(site, entry, 'readingNote')}</dd>` : ''}
 </dl>
-${mixSources('核对来源', entry.sources.map(code => `<a href="${escapeHTML(library.sources[code])}">${escapeHTML(host(library.sources[code]))}</a>`), entry.retrieved || library.retrieved)}
+${mixSources(site, escapeHTML(t('site.mix.sources')), entry.sources.map(code => `<a href="${escapeHTML(library.sources[code])}">${escapeHTML(host(library.sources[code]))}</a>`), entry.retrieved || library.retrieved)}
 </article>`).join('\n');
   // Each kind keeps its own way in beside its own heading, so the page has no row of equal buttons.
   const body = `<div class="hero">
 <h1>MIX</h1>
-<p>偶像现场的 MIX 与 call。<code>{name}</code> 处填入成员名字。</p>
-<nav class="jump" aria-label="跳到"><a href="#builtin">通用 MIX <span>${library.entries.length}</span></a><a href="#artists">艺人专属 MIX <span>${mixRecords.length}</span></a></nav>
+<p>${rich('site.mix.intro', { code: inner => `<code>${inner}</code>` })}</p>
+<nav class="jump" aria-label="${escapeHTML(t('site.mix.jumpLabel'))}"><a href="#builtin">${escapeHTML(t('site.mix.builtin'))} <span>${library.entries.length}</span></a><a href="#artists">${escapeHTML(t('site.mix.artists'))} <span>${mixRecords.length}</span></a></nav>
 </div>
-<section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">通用 MIX</h2>
-<p class="meta">在多个相互独立的公开来源中核对为通用的口号，按“${escapeHTML(library.credit)}”署名，以 CC0 公开，映场内置同一份库。提议一律人工审核。机器可读：<a href="/spec/mix-library.json">mix-library.json</a></p></div>
-<a class="button" href="/editor/mix/?type=proposal">提议通用 MIX</a></div>
+<section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">${escapeHTML(t('site.mix.builtin'))}</h2>
+<p class="meta">${rich('site.mix.builtinText', { json: anchor('/spec/mix-library.json'), credit: inner => (site.locale === I.SOURCE_LOCALE ? inner : `<span lang="${I.SOURCE_LOCALE}" translate="no">${inner}</span>`) }, { credit: library.credit })}</p></div>
+<a class="button" href="${escapeHTML(to('/editor/mix/?type=proposal'))}">${escapeHTML(t('site.mix.propose'))}</a></div>
 <div class="mix-grid">
 ${items}
 </div>
 </section>
-<section aria-labelledby="artists"><div class="section-head"><div><h2 id="artists">艺人专属 MIX</h2>
-<p class="meta">用于某个组合或某首歌，制作这位艺人的歌时编辑器会提供并推荐。可以投稿自己整理的版本，新增的通过检查后自动收录。机器可读：<a href="/mix/artists.json">artists.json</a></p></div>
-<a class="button" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a></div>
-${artistMixSection(mixRecords)}
+<section aria-labelledby="artists"><div class="section-head"><div><h2 id="artists">${escapeHTML(t('site.mix.artists'))}</h2>
+<p class="meta">${rich('site.mix.artistsText', { json: anchor('/mix/artists.json') })}</p></div>
+<a class="button" href="${escapeHTML(to('/editor/mix/?type=artist'))}">${escapeHTML(t('site.mix.submitArtist'))}</a></div>
+${artistMixSection(site, mixRecords)}
 </section>`;
-  return layout({ ...site, pathname: '/mix/', bundle: 'site', title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
+  return layout({ ...site, title: t('site.mix.title'), description: t('site.mix.description'), current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
 }
 
 function notFoundPage(site) {
-  const { t } = site;
-  const body = `<div class="hero"><h1>${escapeHTML(t('site.notFound.title'))}</h1><p>${escapeHTML(t('site.notFound.text'))}</p><p class="actions"><a class="button primary" href="/">${escapeHTML(t('site.notFound.home'))}</a><a class="button" href="/mix/">${escapeHTML(t('site.notFound.mix'))}</a></p></div>`;
-  return layout({ ...site, pathname: '/404.html', indexable: false, bundle: 'site', title: `${t('site.notFound.title')} · ${t('common.brand')}`, description: t('site.notFound.description'), current: '', body, page: 'p-404', styles: ['/information.css'] });
+  const { t, to } = site;
+  const body = `<div class="hero"><h1>${escapeHTML(t('site.notFound.title'))}</h1><p>${escapeHTML(t('site.notFound.text'))}</p><p class="actions"><a class="button primary" href="${escapeHTML(to('/'))}">${escapeHTML(t('site.notFound.home'))}</a><a class="button" href="${escapeHTML(to('/mix/'))}">${escapeHTML(t('site.notFound.mix'))}</a></p></div>`;
+  return layout({ ...site, title: `${t('site.notFound.title')} · ${t('common.brand')}`, description: t('site.notFound.description'), current: '', body, page: 'p-404', styles: ['/information.css'] });
 }
 
 // What the site keeps, and which other services it reaches and when. Loading a YouTube video
 // uses YouTube API Services, whose terms ask for this page: that the site says so, links YouTube's
 // terms and Google's privacy policy, and tells what it does with user information (nothing).
 function privacyPage(site) {
-  const body = `<div class="hero"><h1>隐私说明</h1><p>CheerBook 不设访问统计，不放广告，没有账号系统。下面写明网站保存什么，以及什么时候会连接别的服务。</p></div>
-<section aria-labelledby="privacy-local"><h2 id="privacy-local">留在你浏览器里的</h2>
-<ul>
-<li>你选择的音频只在浏览器里播放和分析节拍，不会上传。</li>
-<li>你加载的歌词只用来对时间和显示，不会上传，也不会写进应援文件。</li>
-<li>草稿、显示设置，以及你贴过的视频链接和对时位置，保存在这个浏览器的本地存储里。想清掉，在浏览器里清除本站的数据即可。只有你点了“附带到这份应援”，视频的平台、编号和歌曲起点才会写进应援文件。</li>
-<li>首页“视频封面”开关打开时，这个选择记在本地存储里；关掉即删除。在首页点带视频的卡片时，要加载哪支视频会在这个标签页的会话存储里留存片刻，制作页读到后立即删除。</li>
-<li>从映场带到制作页的草稿放在网址的“#”之后，浏览器不会把这部分内容发送给本站服务器；页面读取后会立即从地址栏清除，但浏览器的浏览历史仍可能记下完整网址（开启历史同步时也会随之同步）。草稿过大时，映场会改为复制到剪贴板，由你手动粘贴进来，网页不会主动读取剪贴板。</li>
-</ul></section>
-<section aria-labelledby="privacy-third"><h2 id="privacy-third">会连接的其他服务</h2>
-<p>和访问任何网站一样，被连接的一方能看到你的网络地址。下面每一项都只在你做了对应的操作之后才会连接。</p>
-<ul>
-<li><strong>LRCLIB</strong>（lrclib.net，公开的歌词库）：点“在线查找”时，发送歌名、艺人，以及已知的歌曲时长。免账号投稿时，服务端也会用歌曲信息向它查询，核对文件里没有歌词原文。</li>
-<li><strong>Cloudflare Turnstile</strong>：打开“免账号投稿”时加载，用来确认不是自动程序；投稿接口按来源网络地址限流。</li>
-<li><strong>YouTube</strong>：在制作页贴了 YouTube 链接并点“加载视频”之后，才会加载 YouTube 的播放器。这一功能通过 YouTube API 服务（YouTube IFrame Player API）实现：使用它即表示你同意受 <a href="https://www.youtube.com/t/terms">YouTube 服务条款</a>约束；YouTube 如何处理你的信息，见 <a href="http://www.google.com/policies/privacy">Google 隐私权政策</a>。CheerBook 只从播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 YouTube 账号信息或观看记录，也不会把你的应援内容发给 YouTube。YouTube 的播放器可能在你的设备上存取 Cookie 或类似技术。</li>
-<li><strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。通常 CheerBook 读不到它的播放信息；如果你自行安装了本站的 Bilibili 自动跟随脚本，页面会通过该脚本在你的浏览器里读取播放器的进度、时长和播放状态，用来让应援跟着视频走，这些数据不离开你的浏览器。CheerBook 不向哔哩哔哩发送应援内容。</li>
-<li><strong>视频封面</strong>（首页“浏览应援”）：默认关闭，首页不连接任何视频网站。你打开“视频封面”开关并确认后，页面才从 YouTube 的图片服务器（i.ytimg.com）加载带 YouTube 视频的应援的封面图；YouTube 能看到你的网络地址、浏览器信息和所请求的封面，但看不到你在本站的其他操作。Bilibili 视频不显示封面。这个选择只记在这个浏览器里；再点一次开关即可关闭，关闭后不再加载封面。</li>
-</ul>
-<p>打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。在首页点带视频的卡片，视同你点了那支视频的“加载视频”：进入制作页后直接连接那个视频网站。这只对你在本站首页的那次点击有效，不写进网址；别人发给你的链接、复制或刷新的网址，打开后仍要你点“加载视频”。</p>
-<p>网站由 Cloudflare 托管，托管方会像任何网站的服务器一样处理访问请求。</p></section>
-<section aria-labelledby="privacy-public"><h2 id="privacy-public">投稿后公开的</h2>
-<p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
-<section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
-<p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
-  return layout({ ...site, pathname: '/privacy/', page: 'p-doc', styles: ['/information.css'], title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
+  const { t, rich, to } = site;
+  const strong = inner => `<strong>${inner}</strong>`;
+  const list = keys => `<ul>\n${keys.map(([key, tags]) => `<li>${rich(key, { strong, ...tags })}</li>`).join('\n')}\n</ul>`;
+  const body = `<div class="hero"><h1>${escapeHTML(t('site.privacy.heading'))}</h1>${referenceNote(site)}<p>${escapeHTML(t('site.privacy.intro'))}</p></div>
+<section aria-labelledby="privacy-local"><h2 id="privacy-local">${escapeHTML(t('site.privacy.localHeading'))}</h2>
+${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localEditKey'], ['site.privacy.localCovers'], ['site.privacy.localHandoff']])}</section>
+<section aria-labelledby="privacy-third"><h2 id="privacy-third">${escapeHTML(t('site.privacy.thirdHeading'))}</h2>
+<p>${escapeHTML(t('site.privacy.thirdIntro'))}</p>
+${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('http://www.google.com/policies/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdCovers']])}
+<p>${escapeHTML(t('site.privacy.thirdVideos'))}</p>
+<p>${escapeHTML(t('site.privacy.thirdHost'))}</p></section>
+<section aria-labelledby="privacy-public"><h2 id="privacy-public">${escapeHTML(t('site.privacy.publicHeading'))}</h2>
+<p>${rich('site.privacy.publicText', { takedown: anchor(to('/report/')) })}</p></section>
+<section aria-labelledby="privacy-contact"><h2 id="privacy-contact">${escapeHTML(t('site.privacy.contactHeading'))}</h2>
+<p>${rich('site.privacy.contactText', { github: anchor(`${REPO}/issues`) })}</p></section>`;
+  return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t('site.privacy.title'), description: t('site.privacy.description'), current: '', body, scripts: [] });
 }
 
-function editorPage(site, markup) {
-  return layout({ ...site, pathname: '/editor/', bundle: 'editor',
-    title: '制作应援 · CheerBook 应援本', current: 'editor', body: T.renderTemplate(markup, site.t), wide: true, viewportFit: true,
-    description: '在浏览器里边听本地歌曲边打应援：歌词卷轴、应援棒打点、通用 MIX、节拍分析与智能推荐，即时检查格式；音频不会上传。',
+// Rules and policies are Chinese first: every other language says it is a reference translation and
+// links the Chinese page, which decides.
+function referenceNote(site) {
+  if (site.locale === I.SOURCE_LOCALE) return '';
+  return `<p class="meta doc-note">${site.rich('site.doc.referenceNote', { source: anchor(site.pathname, ` hreflang="${I.SOURCE_LOCALE}" lang="${I.SOURCE_LOCALE}" data-locale-stay`) })}</p>`;
+}
+/** A page of rules (guide, takedown): sections of a heading and paragraphs or a list, each item a word with tags. */
+function rulesPage(site, { keys, current = '', sections, tags = {} }) {
+  const { t, rich } = site;
+  const strong = inner => `<strong>${inner}</strong>`;
+  const block = part => (Array.isArray(part)
+    ? `<ul>\n${part.map(key => `<li>${rich(key, { strong, ...tags })}</li>`).join('\n')}\n</ul>`
+    : `<p>${rich(part, { strong, ...tags })}</p>`);
+  const body = `<div class="hero"><h1>${escapeHTML(t(keys.heading))}</h1>${referenceNote(site)}${sections.intro ? `<p>${rich(sections.intro, tags)}</p>` : ''}</div>
+${sections.list.map(([id, heading, ...parts]) => `<section aria-labelledby="${id}"><h2 id="${id}">${escapeHTML(t(heading))}</h2>
+${parts.map(block).join('\n')}</section>`).join('\n')}`;
+  return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t(keys.title), description: t(keys.description), current, body, scripts: [] });
+}
+
+// What contributors need to read, in the site's languages; CONTRIBUTING.md stays the full rules.
+function guidePage(site) {
+  const { to } = site;
+  return rulesPage(site, {
+    keys: { heading: 'site.guide.heading', title: 'site.guide.title', description: 'site.guide.description' }, current: 'guide',
+    tags: { editor: anchor(to('/editor/')), contributing: anchor(`${REPO}/blob/main/CONTRIBUTING.md`), takedown: anchor(to('/takedown/')), mixform: anchor(to('/editor/mix/')) },
+    sections: {
+      intro: 'site.guide.intro',
+      list: [
+        ['guide-what', 'site.guide.whatHeading', ['site.guide.whatOriginal', 'site.guide.whatRepost', 'site.guide.whatOfficial', 'site.guide.whatNoLyrics', 'site.guide.whatCredit', 'site.guide.whatVideos']],
+        ['guide-how', 'site.guide.howHeading', 'site.guide.howEditor', 'site.guide.howLiveglow', 'site.guide.howGithub'],
+        ['guide-license', 'site.guide.licenseHeading', 'site.guide.licenseText'],
+        ['guide-review', 'site.guide.reviewHeading', ['site.guide.reviewNew', 'site.guide.reviewEdit', 'site.guide.reviewMix'], 'site.guide.reviewAfter'],
+        ['guide-update', 'site.guide.updateHeading', 'site.guide.updateText'],
+        ['guide-mix', 'site.guide.mixHeading', 'site.guide.mixText'],
+      ],
+    },
+  });
+}
+
+// docs/takedown.md on the site, so rights holders who do not read Chinese can ask; a request
+// may be written in any language.
+const TAKEDOWN_ISSUE = `${REPO}/issues/new?template=takedown.yml`;
+function takedownPage(site) {
+  return rulesPage(site, {
+    keys: { heading: 'site.takedown.heading', title: 'site.takedown.title', description: 'site.takedown.description' },
+    tags: { issue: anchor(TAKEDOWN_ISSUE), rules: anchor(`${REPO}/blob/main/docs/takedown.md`) },
+    sections: {
+      intro: 'site.takedown.intro',
+      list: [
+        ['takedown-who', 'site.takedown.whoHeading', ['site.takedown.whoRights', 'site.takedown.whoAuthor', 'site.takedown.whoVideo', 'site.takedown.whoSubmitter']],
+        ['takedown-how', 'site.takedown.howHeading', 'site.takedown.howText', ['site.takedown.howFiles', 'site.takedown.howRelation', 'site.takedown.howReason'], 'site.takedown.howLanguage'],
+        ['takedown-handle', 'site.takedown.handleHeading', ['site.takedown.handleFirst', 'site.takedown.handleRestore', 'site.takedown.handleVideo', 'site.takedown.handleHistory'], 'site.takedown.handleResult'],
+      ],
+    },
+  });
+}
+
+function editorPage(site, { editorMarkup }) {
+  return layout({ ...site,
+    title: site.t('site.pages.editor.title'), current: 'editor', body: T.renderTemplate(editorMarkup, site.t), wide: true, viewportFit: true,
+    description: site.t('site.pages.editor.description'),
     scripts: [{ src: '/editor/app.js', module: true }], styles: ['/editor/editor.css'],
   });
 }
 
 // The MIX form lives under /editor/ for the editor's policy: it reads this site's MIX library and
 // the artist MIX being edited.
-function mixFormPage(site, markup) {
-  return layout({ ...site, pathname: '/editor/mix/', bundle: 'mix-form',
-    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: T.renderTemplate(markup, site.t), page: 'p-mixform',
-    description: '提议一条通用 MIX，或投稿某位艺人的专属 MIX：填写口号、读音与小节数，即时检查，一键打开 GitHub 投稿。',
+function mixFormPage(site, { mixFormMarkup }) {
+  return layout({ ...site,
+    title: site.t('site.pages.mixForm.title'), current: 'mix', body: T.renderTemplate(mixFormMarkup, site.t), page: 'p-mixform',
+    description: site.t('site.pages.mixForm.description'),
     scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/mix.css'],
   });
 }
 
+// A page template names this site's pages by their Chinese address; each language's copy links to its own.
+const localLinks = (html, to) => html.replace(/href="(\/(?:editor|mix|privacy|guide|takedown|report)\/[^"]*)"/g, (whole, pathname) => `href="${escapeHTML(to(pathname))}"`);
+
+// Takedown requests and corrections without a GitHub account: the form posts to the submission
+// service, which opens the issue (worker/reports.js). Its script and style live in site/report/.
+function reportPage(site, { reportMarkup }) {
+  return layout({ ...site, title: site.t('takedown.page.title'), description: site.t('takedown.page.description'),
+    current: '', body: localLinks(T.renderTemplate(reportMarkup, site.t), site.to), page: 'p-doc p-report', styles: ['/information.css', '/report/report.css'],
+    scripts: [{ src: '/report/report.js', module: true }] });
+}
+
+// Every page the site writes in each of its languages, in one list, so a new page is one entry:
+// `pathname` its Chinese address (the others put /ja/, /en/, /ko/ in front), `file` where it is written for
+// Chinese, `bundle` the words its scripts read (/i18n/<bundle>.<locale>.js), `indexable: false` never listed
+// (no canonical, hreflang, menu or sitemap entry), `when(data)` written only when it holds, `render(site, data)`
+// the page. A page is written in a language only when every word it and its scripts use is there (see buildSite).
+const PAGES = [
+  { pathname: '/', file: 'index.html', bundle: 'site', render: homePage },
+  { pathname: '/mix/', file: 'mix/index.html', bundle: 'site', render: mixPage },
+  { pathname: '/editor/', file: 'editor/index.html', bundle: 'editor', render: editorPage },
+  { pathname: '/editor/mix/', file: 'editor/mix/index.html', bundle: 'mix-form', when: data => data.mixFormMarkup !== null, render: mixFormPage },
+  { pathname: '/privacy/', file: 'privacy/index.html', bundle: null, render: privacyPage },
+  { pathname: '/guide/', file: 'guide/index.html', bundle: null, render: guidePage },
+  { pathname: '/takedown/', file: 'takedown/index.html', bundle: null, render: takedownPage },
+  { pathname: '/report/', file: 'report/index.html', bundle: 'takedown', when: data => data.reportMarkup !== null, render: reportPage },
+  { pathname: '/404.html', file: '404.html', bundle: 'site', indexable: false, render: notFoundPage },
+];
+
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|locale)\.(?:js|css)/.source;
+const ASSET_PATH = /\/(?:(?:editor|submit|report)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|works|app|browse|browse-lib|i18n-lib|locale)\.(?:js|css)/.source;
 const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
@@ -423,6 +563,8 @@ const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.clou
 // (lib/browse.js COVER_ORIGINS), which its script asks for only after the visitor turns covers on.
 const SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const HOME_CSP = SITE_CSP.replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
+// The takedown and correction form (/report/) runs the challenge and posts to this site.
+const REPORT_CSP = SITE_CSP.replace("script-src 'self';", "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self';");
 // The headers every file gets, and those of the data files other players and tools read.
 const COMMON_HEADERS = `/*
   Content-Security-Policy: ${SITE_CSP}
@@ -454,7 +596,7 @@ const COMMON_HEADERS = `/*
 // The pages whose policy is not SITE_CSP, each in every language the site is built in, named
 // one by one: no `/ja/*` pattern, whose overlap with `!` removals is easy to get wrong. `/submit/` is
 // Liveglow's and exists in Chinese only.
-const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP]];
+const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP], ['/report/', REPORT_CSP]];
 const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
 // Cloudflare Pages reads at most 100 rules from _headers, and ignores a line over 2,000 characters
 // (developers.cloudflare.com/pages/configuration/headers/). A rule is one URL block with all its header
@@ -499,10 +641,22 @@ function alternateLinks(pathname, locale, locales) {
   }
   return lines.map(line => line + '\n').join('');
 }
-/** sitemap.xml: every listed page in every language, each with its other languages (xhtml:link) when there are any. */
-function sitemap(pathnames, locales) {
+// Social cards: the page's own title and description in its language, and which other languages it is in.
+// No image yet; each language is to get its own.
+const OG_LOCALES = { 'zh-Hans': 'zh_CN', ja: 'ja_JP', en: 'en_US', ko: 'ko_KR' };
+function socialCard({ t, title, description, pathname, locale, locales }) {
+  const meta = (attribute, key, value) => `<meta ${attribute}="${key}" content="${escapeHTML(value)}">\n`;
+  return meta('property', 'og:type', 'website') + meta('property', 'og:site_name', t('common.brand')) + meta('property', 'og:title', title)
+    + meta('property', 'og:description', description) + meta('property', 'og:url', absolute(I.localePath(locale, pathname)))
+    + meta('property', 'og:locale', OG_LOCALES[locale]) + locales.filter(other => other !== locale).map(other => meta('property', 'og:locale:alternate', OG_LOCALES[other])).join('')
+    + meta('name', 'twitter:card', 'summary');
+}
+/** sitemap.xml: every listed page in every language it is in (`locales`, or `locales(pathname)` page by page),
+ *  each with its other languages (xhtml:link) when there are any. */
+function sitemap(pathnames, localesOf) {
   const urls = [];
   for (const pathname of pathnames) {
+    const locales = typeof localesOf === 'function' ? localesOf(pathname) : localesOf;
     for (const locale of locales) {
       const links = locales.length > 1
         ? [...locales.map(other => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[other]}" href="${escapeHTML(absolute(I.localePath(other, pathname)))}"/>`),
@@ -514,8 +668,125 @@ function sitemap(pathnames, locales) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
+// A word a page needs and its language does not have yet. Only this, and never any other error, keeps a
+// page out of a language: anything else still stops the build.
+class MissingWord extends Error {
+  constructor(locale, key, problem = '缺少词条') { super(`${locale} ${problem} ${key}`); this.key = key; }
+}
+// The words the site bundle's scripts (site/app.js, site/browse.js) read: the rest of `site.*` is only written into
+// the pages, so it is neither sent again with every home page nor waited for before the home page appears.
+const SCRIPT_WORDS = { site: key => /^(?:common\.|site\.(?:filter|tile|video)\.)/.test(key) };
+/** `catalogs` reduced to the words bundle `name`'s scripts read (all of them for a bundle not listed above). */
+function scriptCatalogs(catalogs, name) {
+  const keep = SCRIPT_WORDS[name];
+  if (!keep) return catalogs;
+  return Object.fromEntries(Object.entries(catalogs).map(([locale, files]) => [locale, Object.fromEntries(Object.entries(files)
+    .map(([namespace, file]) => [namespace, { ...file, messages: Object.fromEntries(Object.entries(file.messages || {}).filter(([key]) => keep(key))) }]))]));
+}
+/**
+ * The words of the pages in `locale`: `t(key, params)` and `rich(key, renderers, params)` (lib/i18n.js
+ * richHTML: tags are looked up and the plural form chosen before the parameters go in, so a parameter can
+ * never become a tag). Both throw MissingWord for a word that is not there.
+ */
+function pageWords(catalogs, locale) {
+  const messages = T.flatten(catalogs, locale);
+  const chinese = T.flatten(catalogs, I.SOURCE_LOCALE);
+  const base = T.buildTranslator(catalogs, locale);
+  const need = key => { if (!usableWord(chinese[key], messages[key], locale)) throw new MissingWord(locale, key); };
+  // In another language, a word that cannot be filled in (a parameter the Chinese does not have) keeps the page out
+  // of that language like a missing one, rather than stopping the build for every language (tools/i18n.js
+  // checkCatalogs reports it in npm test; the host builds without the tests).
+  const guard = (key, run) => {
+    try { return run(); } catch (error) {
+      if (locale === I.SOURCE_LOCALE || error instanceof MissingWord) throw error;
+      throw new MissingWord(locale, key, `词条无法填入（${error.message}）`);
+    }
+  };
+  const t = (key, params) => { need(key); return guard(key, () => base(key, params)); };
+  t.locale = locale;
+  t.has = key => base.has(key);
+  t.list = key => { need(key); return base.list(key); };
+  const rich = (key, renderers = {}, params = {}) => {
+    need(key);
+    let template = messages[key];
+    if (I.isPlural(template)) template = template[I.plural(locale, params.count)] ?? template.other;
+    return guard(key, () => I.richHTML(template, renderers, params, { strict: true }));
+  };
+  return { t, rich, messages, usable: key => usableWord(chinese[key], messages[key], locale) };
+}
+/**
+ * Whether `value` (a word as the catalog of `locale` gives it, translations reduced to their text) can stand for
+ * the Chinese `source`: the same shape (text, plural forms with every category `locale` uses, or a list of texts),
+ * nothing empty. A translation kept as `{ src }` without its text, or of another shape, is missing: the page that
+ * needs it, or whose scripts read it, is not written in that language, and no script ever shows a key.
+ */
+function usableWord(source, value, locale) {
+  const text = item => typeof item === 'string' && item.trim() !== '';
+  if (typeof source === 'string') return text(value);
+  if (Array.isArray(source)) return Array.isArray(value) && value.length > 0 && value.every(text);
+  if (I.isPlural(source)) return I.isPlural(value) && I.pluralCategories(locale).every(category => text(value[category]));
+  return value !== undefined && value !== '';
+}
+/** The built-in entries' translated notes in `locale` (i18n/<locale>/mix-library.json): the text for the
+ *  Chinese as it is now, else null (missing, or written for a Chinese note that has changed since). */
+function libraryNotes(catalogs, locale) {
+  const messages = catalogs[locale]?.['mix-library']?.messages || {};
+  return (id, field, chinese) => {
+    const entry = messages[`mixLibrary.entry.${id}.${field}`];
+    const ok = entry && typeof entry === 'object' && typeof entry.text === 'string' && entry.text.trim() && entry.src === T.sourceHash(chinese);
+    return ok ? entry.text : null;
+  };
+}
+
+/**
+ * Writes `pages` (see PAGES) in Chinese and in every other language of `catalogLocales` they can be written in,
+ * and returns `{ written: [{ pathname, indexable, locales }], skipped: ['/ja/mix/（缺少 …）'] }`.
+ * A page is in a language when every word it uses there is in that language's catalog, and so is every word its
+ * scripts read (its bundle, as in Chinese): no page shows a word of another language, and none falls back at run
+ * time. npm test (tools/i18n.js checkCatalogs) still asks every catalog to be complete; this is the safety net for a
+ * build that runs without the tests (the host), so one missing or broken word costs a page, not the site.
+ * Each copy then names exactly the languages its page is in (menu, hreflang, /locale.js), and its links go to
+ * another page in the same language where that page is in it, else to the Chinese page.
+ */
+function writePages(pages, catalogs, catalogLocales, data, write) {
+  const words = Object.fromEntries(catalogLocales.map(locale => [locale, pageWords(catalogs, locale)]));
+  const bundleKeys = name => Object.keys(T.flatten(scriptCatalogs(catalogs, name), I.SOURCE_LOCALE, T.BUNDLES[name]));
+  const site = (page, locale, locales, to = target => I.localePath(locale, target)) => ({
+    t: words[locale].t, rich: words[locale].rich, locale, locales, to, mixNotes: libraryNotes(catalogs, locale),
+    pathname: page.pathname, bundle: page.bundle, indexable: page.indexable !== false,
+  });
+  const exists = new Map(pages.map(page => [page.pathname, new Set([I.SOURCE_LOCALE])]));
+  const skipped = [];
+  for (const locale of catalogLocales.filter(other => other !== I.SOURCE_LOCALE)) {
+    for (const page of pages) {
+      const absent = page.bundle ? bundleKeys(page.bundle).find(key => !words[locale].usable(key)) : undefined;
+      let missing = absent === undefined ? undefined : `缺少 ${absent}`;
+      if (missing === undefined) {
+        try { page.render(site(page, locale, [I.SOURCE_LOCALE, locale]), data); }
+        catch (error) { if (!(error instanceof MissingWord)) throw error; missing = error.message; }
+      }
+      if (missing === undefined) exists.get(page.pathname).add(locale);
+      else skipped.push(`${I.localePath(locale, page.pathname)}（${missing}）`);
+    }
+  }
+  const written = [];
+  for (const page of pages) {
+    const locales = I.LOCALES.filter(locale => exists.get(page.pathname).has(locale));
+    for (const locale of locales) {
+      const to = target => {
+        const known = exists.get(target.replace(/[?#][\s\S]*$/, ''));
+        return known && !known.has(locale) ? target : I.localePath(locale, target);
+      };
+      write(I.localePath(locale, '/' + page.file).slice(1), page.render(site(page, locale, locales, to), data));
+    }
+    written.push({ pathname: page.pathname, indexable: page.indexable !== false, locales });
+  }
+  return { written, skipped };
+}
+
 /** Writes the site into `output`, which must be missing, empty or an earlier build of this tool. */
 const USER_SCRIPT = 'extras/bilibili-sync.user.js';
+const REPORT_FILES = ['report.js', 'report.css'];
 
 function buildSite(root, output) {
   if (fs.existsSync(output)) {
@@ -537,19 +808,13 @@ function buildSite(root, output) {
   // Every file the site copies must be a real file inside the repository, never a symbolic link.
   const read = relative => { regularFile(root, relative); return fs.readFileSync(path.join(root, relative)); };
   const library = JSON.parse(read('spec/mix-library.json').toString('utf8'));
-  // The words of the pages. Chinese only for now; a missing word stops the build.
+  // The words of the pages: Chinese always, and every other language with a catalog, page by page.
   const catalogs = T.loadCatalogs(root);
   for (const file of T.catalogFiles(root)) regularFile(root, file);
   const catalogLocales = I.LOCALES.filter(locale => Object.hasOwn(catalogs, locale));
   if (catalogLocales[0] !== I.SOURCE_LOCALE) throw new Error('缺少 i18n/zh-Hans，网站没有生成。');
-  // The languages this build writes pages in, and the only ones it names: /locale.js, hreflang, the menu,
-  // _headers and the sitemap. A catalog alone never adds a language: naming one without its pages would
-  // send a visitor who chose it to a missing page from every page. For now this build writes Chinese only;
-  // later it writes each page in every language listed here.
-  const locales = [I.SOURCE_LOCALE];
-  const site = { t: T.buildTranslator(catalogs, I.SOURCE_LOCALE), locale: I.SOURCE_LOCALE, locales };
   // The words each page's scripts read, one classic script per bundle and language.
-  const wordFiles = Object.keys(T.BUNDLES).flatMap(name => catalogLocales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(catalogs, name, locale)]));
+  const wordFiles = Object.keys(T.BUNDLES).flatMap(name => catalogLocales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(scriptCatalogs(catalogs, name), name, locale)]));
   // Browsers keep this site's scripts and styles for hours (the host adds that to static files) but
   // fetch a page afresh every time. Right after an update a returning visitor would get the new page
   // with the old scripts, and buttons that do nothing. So every address a page or a script uses for
@@ -558,37 +823,37 @@ function buildSite(root, output) {
   const bundle = bundleLib(read, fs.readdirSync(path.join(root, 'lib')));
   const editorFiles = fs.readdirSync(path.join(root, 'site', 'editor')).sort();
   const hash = crypto.createHash('sha256').update(bundle);
-  // The home page's script gets only the two modules it uses, not the editor's whole bundle.
-  const browseBundle = bundleLib(read, ['browse.js', 'video.js']);
+  // The home page's script gets only the modules it uses (its words through lib/i18n.js), not the editor's whole bundle.
+  const browseBundle = bundleLib(read, ['browse.js', 'video.js', 'i18n.js']);
   hash.update('\0browse-lib.js\0').update(browseBundle);
+  // lib/i18n.js as a classic script for site/app.js, which is not a module: its words are formatted exactly as
+  // the module scripts' are (plural forms, Korean particles, {{ }}), from the one implementation.
+  const i18nLib = `// Generated by tools/build-site.js from lib/i18n.js (GPL-3.0-only); do not edit.\n(function () {\nconst module = { exports: {} };\n${read('lib/i18n.js').toString('utf8')}\nglobalThis.CB_I18N = Object.freeze(module.exports);\n})();\n`;
+  hash.update('\0i18n-lib.js\0').update(i18nLib);
   for (const [file, text] of wordFiles) hash.update('\0' + file + '\0').update(text);
-  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js'];
-  for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
+  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js', ...P.ASSETS];
+  for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css', ...REPORT_FILES.map(name => 'report/' + name)]) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
-  const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
+  const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit|report)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
   const write = (file, content) => {
     fs.mkdirSync(path.dirname(path.join(output, file)), { recursive: true });
     fs.writeFileSync(path.join(output, file), stamped(file) ? stampAssets(content.toString('utf8'), version) : content);
   };
   write(MARKER, 'Generated by tools/build-site.js; the whole folder is replaced on every build.\n');
-  write('404.html', notFoundPage(site));
-  write('privacy/index.html', privacyPage(site));
-  write('editor/index.html', editorPage(site, read('site/editor/page.html').toString('utf8')));
-  if (fs.existsSync(path.join(root, 'site', 'editor', 'mix.html'))) write('editor/mix/index.html', mixFormPage(site, read('site/editor/mix.html').toString('utf8')));
   for (const [file, text] of wordFiles) write(file, text);
   write('editor/lib.js', bundle);
   write('browse-lib.js', browseBundle);
-  const pages = new Set(['page.html', 'mix.html']);
+  write('i18n-lib.js', i18nLib);
+  const templates = new Set(['page.html', 'mix.html']);
   for (const entry of fs.readdirSync(path.join(root, 'site', 'editor'), { withFileTypes: true })) {
-    if (!pages.has(entry.name)) write('editor/' + entry.name, read('site/editor/' + entry.name));
+    if (!templates.has(entry.name)) write('editor/' + entry.name, read('site/editor/' + entry.name));
   }
   // The user script a visitor may install for "Bilibili 自动跟随", as it is in the
   // repository and at a fixed address (no version in it), so script managers can check for updates.
   write(USER_SCRIPT, read('site/' + USER_SCRIPT));
   write('submit/index.html', submitPage());
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
-  write('_headers', headersFor(locales));
-  write('sitemap.xml', sitemap(['/', '/mix/', '/editor/', '/editor/mix/', '/privacy/'], locales));
+  for (const file of REPORT_FILES) write('report/' + file, read('site/report/' + file));
   write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
   const publishFile = record => {
     const bytes = read(record.path);
@@ -597,20 +862,48 @@ function buildSite(root, output) {
   };
   const listedEntries = entries.map(entry => {
     const file = publishFile(entry);
-    return { ...entry, references: file.credits?.references, videos: B.cardVideos(file.videos) };
+    return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos) };
   });
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
-  const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references }));
-  write('index.html', homePage(site, listedEntries, library, mixRecords));
-  write('mix/index.html', mixPage(site, library, listedMixes));
+  const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references, credits: artistMixes[i].credits?.authors }));
   write('mix/artists.json', JSON.stringify({
     format: 'cheerbook-artist-mixes', version: 1,
     description: 'Every artist MIX in CheerBook (mix/artists/), each file\'s content plus its path, for the web editor. Generated by tools/build-site.js.',
     mixes: artistMixes,
   }, null, 2) + '\n');
+
+  // The pages, in every language they can be written in.
+  const template = file => (fs.existsSync(path.join(root, file)) ? read(file).toString('utf8') : null);
+  const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html'), reportMarkup: template('site/report/page.html') };
+  const { written, skipped } = writePages(PAGES.filter(page => !page.when || page.when(data)), catalogs, catalogLocales, data, write);
+  // Song and author pages (tools/build-pages.js), from the files the site publishes, in every language that has all
+  // their words; one missing keeps them out of that language (as writePages does for the fixed pages).
+  const works = P.catalog(entries, new Map(entries.map(entry => [entry.path, JSON.parse(read(entry.path).toString('utf8'))])));
+  const shell = { escapeHTML, href, layout, REPO, SITE_ORIGIN };
+  const workSite = (locale, locales) => {
+    const words = pageWords(catalogs, locale);
+    return { t: words.t, rich: words.rich, locale, locales, to: target => I.localePath(locale, target), mixNotes: libraryNotes(catalogs, locale), bundle: null, indexable: true };
+  };
+  const workLocales = catalogLocales.filter(locale => {
+    if (locale === I.SOURCE_LOCALE) return true;
+    try { P.pages(workSite(locale, [I.SOURCE_LOCALE, locale]), works, shell); return true; } catch (error) {
+      if (!(error instanceof MissingWord)) throw error;
+      skipped.push(`${I.localePath(locale, '/songs/')}、${I.localePath(locale, '/authors/')}（${error.message}）`);
+      return false;
+    }
+  });
+  const workLanguages = I.LOCALES.filter(locale => workLocales.includes(locale));
+  for (const locale of workLanguages) for (const [file, html] of P.pages(workSite(locale, workLanguages), works, shell)) write(file, html);
+  for (const [file, bytes] of P.socialImages(read)) write(file, bytes);
+  // The languages any page is in name the policies of every page in them; a policy for a page a language
+  // lacks is harmless. A catalog alone adds nothing: without its pages a language is named nowhere.
+  write('_headers', headersFor(I.LOCALES.filter(locale => written.some(page => page.locales.includes(locale)))));
+  const localesOf = new Map(written.map(page => [page.pathname, page.locales]));
+  write('sitemap.xml', sitemap([...written.filter(page => page.indexable).map(page => page.pathname), ...P.pagePaths(works)], pathname => localesOf.get(pathname) || workLanguages));
   for (const file of ['cheer.schema.json', 'mix-library.json']) write('spec/' + file, read('spec/' + file));
   for (const file of [...sharedAssets, 'favicon.svg']) write(file, read('site/' + file));
-  return { entries: entries.length, mixes: mixRecords.length };
+  // Pages left out of a language for a missing word, for the command line to name; absent when there are none.
+  return { entries: entries.length, mixes: mixRecords.length, ...(skipped.length ? { skipped } : {}) };
 }
 
 if (require.main === module) {
@@ -620,12 +913,13 @@ if (require.main === module) {
   const positional = args.filter((arg, i) => arg !== '--root' && args[i - 1] !== '--root');
   const output = path.resolve(positional[0] || path.join(root, '_site'));
   try {
-    const { entries, mixes } = buildSite(root, output);
+    const { entries, mixes, skipped = [] } = buildSite(root, output);
     console.log(`网站已生成：${output}（${entries} 份应援，${mixes} 条艺人专属 MIX）。`);
+    if (skipped.length) console.log(`以下页面缺少词条，这次只生成了中文或其他已齐全的语言：\n${skipped.join('\n')}`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };
+module.exports = { REPO, buildSite, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, REPORT_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

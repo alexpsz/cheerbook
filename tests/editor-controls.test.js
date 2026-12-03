@@ -5,11 +5,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = name => fs.readFileSync(path.join(__dirname, '../site/editor', name), 'utf8');
+const { editorSource: source, editorMessages } = require('./fixtures/editor-words');
 const html = source('page.html');
 
 // Run the page's handlers against the controls declared in its HTML. No player, network or timer.
-function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '' } = {}) {
+function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', messages = editorMessages() } = {}) {
   const nodes = new Map();
   const document = new EventTarget();
   for (const tag of html.matchAll(/<[\w-]+\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -59,7 +59,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '' }
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n') },
+    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages') },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash, search, pathname: '/editor/' },
     history: { replaceState(state, title, url) { const [, query = '', fragment = ''] = /^[^?#]*(\?[^#]*)?(#.*)?$/.exec(url); Object.assign(context.location, { search: query, hash: fragment }); } },
@@ -84,6 +84,9 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '' }
       return { width: '288px' };
     },
     requestAnimationFrame() {}, storage,
+    // The Chinese words /i18n/editor.zh-Hans.js gives; a missing one stops the test.
+    CB_MESSAGES: messages,
+    console: { ...console, warn(message) { if (String(message).startsWith('[i18n]')) throw new Error(message); console.warn(message); } },
   });
   const run = code => vm.runInContext(code, context);
   run(source('videostart.js').replace(/^export /gm, ''));
@@ -1165,4 +1168,15 @@ test('the editor asking before leaving calls a language switch off only once the
   const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../site/editor/app.js'), 'utf8');
   const ask = source.slice(source.indexOf("window.addEventListener('beforeunload'"));
   assert.match(ask.slice(0, ask.indexOf('\n  });')), /event\.preventDefault\(\);[\s\S]*if \(leaving\(\)\) setTimeout\(calledOff, 0\);/);
+});
+
+test('the issues panel gives the checks in the page language, places included', () => {
+  const zh = editorMessages();
+  const ja = { locale: 'ja', messages: { ...zh.messages, 'messages.issue.notJSON': '合成：読めません', 'messages.place.member': '合成：メンバー {n}', 'messages.place.join': '{place} / {sentence}' } };
+  const { run } = editor({ messages: ja });
+  const parts = JSON.parse(run(`JSON.stringify(issueParts({ code: 'notJSON', path: 'members[1].name', error: true }, { events: [], credits: {} }))`));
+  assert.deepEqual(parts, { index: null, where: '合成：メンバー 2', sentence: '合成：読めません', detail: '' });
+  assert.equal(run(`issueText({ code: 'notJSON', path: 'members[1].name' })`), '合成：メンバー 2 / 合成：読めません');
+  // A Chinese page keeps the Chinese source sentences.
+  assert.equal(editor().run(`issueText({ code: 'notJSON', path: 'members[1].name' })`), '第 2 位成员：这不是有效的应援文件，内容无法读取。');
 });

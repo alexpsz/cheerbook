@@ -42,6 +42,15 @@ jobs:
       - name: 修改范围
         if: github.event_name == 'pull_request'
         run: git -C target diff -z --no-renames --name-only HEAD^1 HEAD | node base/tools/scope.js --root target
+      - name: 检查测试与基线
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          if [ -f base/tools/check-floor.js ]; then
+            # 与上面的范围检查一样对照合并提交的第一父提交；base.sha 可能不在浅克隆里。
+            node base/tools/check-floor.js --root target --base HEAD^1
+          else
+            echo "基准版本尚未包含守底线检查；合入后从基准版本运行。"
+          fi
       - name: 检查应援文件与 MIX 库
         if: ${{ !cancelled() }}
         run: node base/tools/check.js target

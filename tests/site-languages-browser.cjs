@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { build, serve, youtube, openByEnter, SONG_A } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { desktop, phone } = require('./browser-matrix.cjs');
 const evidence = process.env.LANGUAGE_EVIDENCE_DIR;
 const message = (locale, ns, key) => {
   const value = require('../i18n/' + locale + '/' + ns + '.json').messages[key];
@@ -140,7 +141,7 @@ async function run() {
   try {
     browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
     for (const [locale, wanted, mobile, colorScheme] of [['ja-JP','ja',false,'light'],['ko-KR','ko',true,'dark'],['zh-TW','zh-Hans',true,'light'],['fr-FR','en',false,'dark'],['en-US','en',false,'light']]) {
-      const context = await newLocalContext(browser, origin, { locale, colorScheme, viewport: mobile ? { width:390,height:844 } : {width:1512,height:827}, isMobile:mobile, hasTouch:mobile });
+      const context = await newLocalContext(browser, origin, { locale, colorScheme, viewport: mobile ? phone.portrait : desktop[0], isMobile:mobile, hasTouch:mobile });
 
       await youtube(context);
       await context.addInitScript(() => {

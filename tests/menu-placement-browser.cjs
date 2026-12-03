@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
-const SIZES = [[1512, 827], [1280, 720], [984, 857], [1920, 1080]];
+const { desktop, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const MENUS = [['#more-button', '#more-menu'], ['#video-more-button', '#video-more'], ['#beat-button', '#beat-menu'],
   ['#rate', '#rate-menu'], ['[data-locale-menu] summary', '[data-locale-menu] ul']];
 
@@ -46,6 +46,7 @@ async function menusStayByTheirButtons(page, where) {
     assert.ok(at, `${where}: ${menu} closed itself`);
     assert.ok(at.gap <= 12, `${where}: ${menu} opened ${Math.round(at.gap)}px from its button`);
     assert.ok(at.inside, `${where}: ${menu} runs off the window`);
+    await assertAccessibleNames(page);
     await page.keyboard.press('Escape');
     await page.evaluate(menu => { const details = document.querySelector(menu).closest('details'); if (details) details.open = false; }, menu);
     await page.waitForTimeout(150);
@@ -66,10 +67,11 @@ async function main() {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
     browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
-    for (const [width, height] of SIZES) {
+    for (const { width, height } of desktop) {
       const context = await browser.newContext({ viewport: { width, height } });
       await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
       const page = await context.newPage();
+      const assertNoErrors = watchPageErrors(page);
       page.setDefaultTimeout(8000);
       const asked = [];
       page.on('dialog', dialog => { asked.push(dialog.message()); return dialog.accept(); });
@@ -80,7 +82,7 @@ async function main() {
         await page.waitForTimeout(400);
         await menusStayByTheirButtons(page, `${width}x${height} ${mode}`);
       }
-      if (width !== 1512) { await context.close(); continue; }
+      if (width !== desktop[0].width) { await context.close(); assertNoErrors(); continue; }
 
       // With no backup there is nothing to bring back, so the entry stays out of the menu.
       await page.locator('#mode-edit').evaluate(button => button.click());
@@ -104,6 +106,7 @@ async function main() {
       await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song B');
       assert.equal(asked.length, 0, 'bringing a backup back asks nothing: nothing is lost either way');
       await context.close();
+      assertNoErrors();
     }
     console.log('menu placement and draft backup restore: ok');
   } finally {

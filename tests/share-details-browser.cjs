@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { build, serve } = require('./cover-morph-browser.cjs');
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 async function review(browser, origin, scenario, width = 390) {
@@ -141,7 +141,7 @@ async function run() {
   const server = await serve(out);
   let browser;
   try {
-    browser = await chromium.launch({ channel: 'chrome' });
+    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
     const origin = 'http://127.0.0.1:' + server.address().port;
     for (const width of [390, 1512]) {
       await review(browser, origin, 'update', width);

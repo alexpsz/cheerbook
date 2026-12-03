@@ -45,3 +45,34 @@
 | 更新已有投稿、改名、删除，或涉及通用 MIX | 等原作者或维护者核准后人工合并；通用 MIX 一律人工合并。 |
 
 对照一首歌时，先在网页本地用同一录音试听；投稿后保存 PR 链接。入库后用另一台 Mac 在映场按歌找到、导入并核对首段和后段的 MIX 时点。反馈可直接附 PR 链接、映场构建号与出现问题的时间点。
+
+## 5. 维护：Actions 放行与自动更新投稿分支
+
+### Actions 必须放行 `pull_request_target` 与 `issue_comment`
+
+“投稿审核”（`review-policy.yml`）由 `pull_request_target` 和 `issue_comment` 事件启动。GitHub 自 2026-12-02 起对公开仓库默认拦截这两类事件，须由维护者在仓库 **Settings → Actions → General → Policies**（工作流事件策略）里放行 `pull_request_target` 与 `issue_comment`。
+
+- **失效时的症状**：投稿 PR 的“投稿审核”运行显示 **startup_failure**（启动失败，不能重跑）；`cheerbook/review-policy` 状态一直不出现，“自动合并”等满约 2 分钟后报“审核状态尚未通过”。投稿者看不到报错，新投稿静默堆积在打开的 PR 里。
+- **恢复办法**：先在上述位置放行两类事件。已经启动失败的运行不能重跑，要靠新的 PR 事件重新触发：在该 PR 上转为草稿再标记为可审核（Convert to draft → Ready for review），或推送新提交、点 **Update branch**。“投稿审核”通过后，在 Actions 里重新运行该 PR 最近一次失败的“自动合并”，或等下一次检查自动接上。
+- 每次 GitHub 调整 Actions 默认策略后，用一份测试投稿走一遍“检查 → 投稿审核 → 自动合并”。
+
+### 自动更新投稿分支
+
+审核要求 PR 的基准等于当前 `main`，`main` 的保护也要求分支最新，所以合并一份投稿后，其余投稿会停在“等待原作者或维护者核准”。“更新投稿分支”工作流（`.github/workflows/update-branches.yml`，判定在 `tools/update-branches.js`）替维护者点 **Update branch**：
+
+- **何时运行**：每次“自动合并”结束（作业被跳过的那些不算）、维护者推送或合并到 `main`、每小时一次，也可在 Actions 页面手动运行。
+- **只处理哪些 PR**：投稿服务从本仓库 `submission/` 分支开出的、打开、非草稿、合并到 `main` 的 PR，且全部改动通过与“自动合并”相同的判定（仅新增应援文件或艺人专属 MIX）。维护者自己的 PR、需人工合并的 PR、来自其他仓库（fork）的 PR 一律不碰，落后时由投稿者或维护者点 **Update branch**。审核规则不变，更新后的提交照常经过检查、审核与自动合并。
+- **按顺序**：一次运行最多更新一份，编号小的先；有一份已更新、仍在检查或合并时不更新其他投稿，最多等 30 分钟（从检查开始或 PR 最后变动算起，排队卡住的检查也一样）。合并后由下一次运行接着更新下一份。已更新但 30 分钟后仍未合并的会写进运行日志，请维护者查看它的运行；每小时的运行会跳过它继续排队。
+- **跳过**：与 `main` 冲突的留一条评论（每个提交只留一次）；检查未通过的等投稿者修改；GitHub 拒绝更新时留评论，由维护者手动点 **Update branch**，并改试下一份；若拒绝原因对所有投稿都一样（App 无权写入，或 `main` 改过 `.github/workflows/`，见下），本次运行就此停止，不在每份 PR 上重复留言。
+- **为什么要 App 身份**：用工作流自带的 `GITHUB_TOKEN` 更新分支不会触发新的工作流运行，更新后的提交不会被检查。所以由投稿 GitHub App（就是开投稿 PR 的那个机器人）的身份更新，GitHub 才会像收到新提交一样运行检查与审核。令牌在程序里现取，只限本仓库的 Contents 与 Pull requests，不打印、不传给其他步骤。评论用 `GITHUB_TOKEN`，不触发任何工作流。
+
+**维护者需要在 GitHub 后台做一次的设置**（不做时工作流只在日志里列出待更新的投稿，不更新）：
+
+1. 打开 Settings → Developer settings → GitHub Apps → 投稿 App → **Private keys**，点 Generate a private key，另生成一把专给 Actions 用的私钥（与 Worker 用的那把分开，泄露时可单独撤销）。
+2. 在仓库 Settings → Secrets and variables → Actions：**Secrets** 新建 `CHEERBOOK_APP_PRIVATE_KEY`，内容是整份 PEM（含首尾行）；**Variables** 新建 `CHEERBOOK_APP_ID`，填 App 设置页的 App ID。
+3. App 的权限保持 Contents 与 Pull requests 读写，不加 Workflows 权限。代价是：`main` 改过 `.github/workflows/` 而投稿分支还没有这些改动时，GitHub 不允许 App 更新该分支，工作流会留评论，由维护者手动点 **Update branch**（之后新开的投稿分支已含新工作流，不再受影响）。
+4. 在 Actions 页面手动运行一次“更新投稿分支”，日志应显示“默认分支 main 当前提交 …”，没有报错。
+
+**上线后验证**：同时开两份测试投稿 PR（编造的曲名、组合与成员，只新增 `cheers/` 下的文件）。第一份自动合并后，几分钟内第二份应出现一次由 App 推送的 “Merge branch 'main' into submission/…” 提交，随后“检查”“投稿审核”“自动合并”依次运行并合并。再看“更新投稿分支”的运行日志：第一次写“#… 已更新到最新 main”，第二份合并后的那次写“没有需要更新的投稿”。验证完按下架流程删除两份测试文件。
+
+**失效时**：投稿再次停在“等待原作者或维护者核准”。先看“更新投稿分支”最近的运行日志：写着未配置 `CHEERBOOK_APP_ID`/`CHEERBOOK_APP_PRIVATE_KEY` 就补上设置；HTTP 401/404 多半是私钥被撤销或 App 不再装在本仓库，重新生成私钥并更新 Secret。临时办法始终是在 PR 页面手动点 **Update branch**。

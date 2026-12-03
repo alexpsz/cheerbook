@@ -82,7 +82,7 @@
     },
     "pages.fact.events": {
       "text": {
-        "other": "표시 {count}개"
+        "other": "항목 {count}개"
       },
       "src": "01dee2e8"
     },

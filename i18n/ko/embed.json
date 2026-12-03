@@ -37,7 +37,7 @@
       "src": "a52d704c"
     },
     "embed.jump": {
-      "text": "{time|으로} 이동",
+      "text": "{time} 위치로 이동",
       "src": "1b1c2f5e"
     },
     "embed.silent": {
@@ -85,7 +85,7 @@
       "src": "7805e97d"
     },
     "embed.license.consented": {
-      "text": "원작성자가 허락한 조건에 따름",
+      "text": "원작자가 허락한 조건에 따름",
       "src": "7e9fc032"
     },
     "embed.brand": {

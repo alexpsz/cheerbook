@@ -39,15 +39,15 @@
       "src": "f1836504"
     },
     "editor.calltable.open": {
-      "text": "Import text table…",
+      "text": "Import from text…",
       "src": "3bac0926"
     },
     "editor.calltable.title": {
-      "text": "Import text table",
+      "text": "Import from text",
       "src": "35869e8d"
     },
     "editor.calltable.intro": {
-      "text": "Paste a text table of lyrics with calls in brackets, like \"lyrics (ハイ!)\" or \"【間奏】MIX\". The lyrics are only used to find positions; they're never written to the cheer file or uploaded.",
+      "text": "Paste lyrics with calls in brackets, like \"lyrics (ハイ!)\" or \"【間奏】MIX\". The lyrics are only used to find positions; they're never written to the cheer file or uploaded.",
       "src": "a907ec29"
     },
     "editor.calltable.lyricsReady": {
@@ -63,7 +63,7 @@
       "src": "a9d503d1"
     },
     "editor.calltable.field": {
-      "text": "Text table",
+      "text": "Call text",
       "src": "4c45a879"
     },
     "editor.calltable.placeholder": {
@@ -118,7 +118,7 @@
       "src": "c4c15b25"
     },
     "editor.calltable.tooLarge": {
-      "text": "The text table is over the length limit. Import it in parts.",
+      "text": "The text is over the length limit. Import it in parts.",
       "src": "a24d8ece"
     },
     "editor.calltable.tooBig": {
@@ -148,7 +148,7 @@
       "src": "7e6b5672"
     },
     "editor.calltable.where.arranged": {
-      "text": "Placed at {time}",
+      "text": "Tentatively at {time}",
       "src": "77dc6635"
     },
     "editor.calltable.where.arrangedOnly": {
@@ -306,7 +306,7 @@
       "src": "7119a22c"
     },
     "editor.calltable.nameSeparator": {
-      "text": "・",
+      "text": ", ",
       "src": "2a21905f"
     },
     "editor.toolbar.label": {
@@ -4149,7 +4149,7 @@
       "src": "734352a0"
     },
     "editor.key.summaryPage": {
-      "text": "Edit key · Not saved in the browser, only valid on this page (open it and copy before closing the page)",
+      "text": "Edit key · Not saved in your browser, valid on this page only (open and copy before closing)",
       "src": "1e540268"
     },
     "editor.key.intro": {

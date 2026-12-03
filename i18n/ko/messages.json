@@ -33,7 +33,7 @@
       "src": "4b491f3d"
     },
     "messages.issue.echo": {
-      "text": "'따라 부르기'는 콜에만 쓸 수 있고, 문자를 함께 적을 수 없어요.",
+      "text": "'따라 부르기'는 콜에만 쓸 수 있고, 텍스트를 함께 적을 수 없어요.",
       "src": "96d2396b"
     },
     "messages.issue.eventName": {
@@ -57,7 +57,7 @@
       "src": "901c4573"
     },
     "messages.issue.language": {
-      "text": "내용 언어가 인식할 수 있는 언어 태그(예: ja, ko, zh-Hans, en)로 적혀 있지 않아 무시했어요.",
+      "text": "콘텐츠 언어가 인식할 수 있는 언어 태그(예: ja, ko, zh-Hans, en)로 적혀 있지 않아 무시했어요.",
       "src": "45f4e693"
     },
     "messages.issue.licenseRequired": {
@@ -77,7 +77,7 @@
       "src": "d37af4d6"
     },
     "messages.issue.lyricOverlap.text": {
-      "text": "문자가 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없어요. 가사를 따라 외치는 콜이라면 '이 항목'에서 '이 소절 따라 부르기'에 체크하세요. 그렇지 않다면 다르게 써 주세요.",
+      "text": "텍스트가 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없어요. 가사를 따라 외치는 콜이라면 '이 항목'에서 '이 소절 따라 부르기'에 체크하세요. 그렇지 않다면 다르게 써 주세요.",
       "src": "29374721"
     },
     "messages.issue.lyricsUnchecked": {
@@ -121,7 +121,7 @@
       "src": "73b14808"
     },
     "messages.issue.readings": {
-      "text": "읽는 법이 문자와 맞지 않아 이 항목의 읽는 법을 무시했어요. 문자를 바탕으로 다시 만들어져요.",
+      "text": "읽는 법이 텍스트와 맞지 않아 이 항목의 읽는 법을 무시했어요. 텍스트를 바탕으로 다시 만들어져요.",
       "src": "875a8146"
     },
     "messages.issue.retrievedDate": {
@@ -133,7 +133,7 @@
       "src": "2e6e7335"
     },
     "messages.issue.slotWithoutMember": {
-      "text": "문자에 {{name}} 표기가 있어요. 이 항목에 멤버를 한 명 선택하세요.",
+      "text": "텍스트에 {{name}} 표기가 있어요. 이 항목에 멤버를 한 명 선택하세요.",
       "src": "28dac149"
     },
     "messages.issue.songArtist": {
@@ -153,19 +153,19 @@
       "src": "ceb9d9bb"
     },
     "messages.issue.steps": {
-      "text": "단어별 타이밍이 문자와 맞지 않아요. 박을 다시 배분하세요.",
+      "text": "단어별 타이밍이 텍스트와 맞지 않아요. 박을 다시 배분하세요.",
       "src": "f162c7a2"
     },
     "messages.issue.textForbidden": {
-      "text": "파트에는 문자를 적을 수 없어요. 부르는 가사는 재생할 때 가사에서 표시돼요.",
+      "text": "파트에는 텍스트를 적을 수 없어요. 부르는 가사는 재생할 때 가사에서 표시돼요.",
       "src": "0806a51e"
     },
     "messages.issue.textRequired": {
-      "text": "문자를 적어 주세요.",
+      "text": "텍스트를 적어 주세요.",
       "src": "34015d90"
     },
     "messages.issue.textTooLong": {
-      "text": "문자가 너무 길어요. 최대 {detail}자예요.",
+      "text": "텍스트가 너무 길어요. 최대 {detail}자예요.",
       "src": "4a114a90"
     },
     "messages.issue.tooDeep": {
@@ -189,7 +189,7 @@
       "src": "5d7e35a9"
     },
     "messages.issue.unknownKind": {
-      "text": "이 버전이 모르는 응원 종류({detail})가 있어 건너뛰었어요.",
+      "text": "이 버전이 모르는 응원법 항목 종류({detail})가 있어 건너뛰었어요.",
       "src": "936d61ac"
     },
     "messages.issue.unknownMember": {
@@ -221,7 +221,7 @@
       "src": "052f8dd6"
     },
     "messages.issue.unusableVideo.videoPage": {
-      "text": "이 영상 항목은 쓸 수 없어요. P 번호는 Bilibili에만 쓰며, niconico 영상에는 적지 않아요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
+      "text": "이 영상 항목은 쓸 수 없어요. 파트 번호(P)는 Bilibili에만 쓰며, niconico 영상에는 적지 않아요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
       "src": "1a940692"
     },
     "messages.issue.unusableVideo.videoStart": {
@@ -241,7 +241,7 @@
       "src": "1ffd040d"
     },
     "messages.issue.videoPage": {
-      "text": "P 번호는 Bilibili에만 쓰며, 1에서 1000 사이의 정수여야 해요.",
+      "text": "파트 번호(P)는 Bilibili에만 쓰며, 1에서 1000 사이의 정수여야 해요.",
       "src": "7f1ec753"
     },
     "messages.issue.videoStart": {
@@ -281,15 +281,15 @@
       "src": "60e89d17"
     },
     "messages.submit.challenge": {
-      "text": "사람 확인을 마쳐 주세요.",
+      "text": "봇 방지 확인을 마쳐 주세요.",
       "src": "da28dec1"
     },
     "messages.submit.challengeFailed": {
-      "text": "사람 확인에 실패했어요. 다시 확인하세요.",
+      "text": "봇 방지 확인에 실패했어요. 다시 확인하세요.",
       "src": "02681044"
     },
     "messages.submit.done": {
-      "text": "제출이 만들어졌어요. 링크를 저장해 두면 검사와 검토 진행 상황을 언제든 볼 수 있어요.",
+      "text": "제출이 접수됐어요. 링크를 저장해 두면 검사와 검토 진행 상황을 언제든 볼 수 있어요.",
       "src": "e91957a2"
     },
     "messages.submit.entryResult": {
@@ -301,7 +301,7 @@
       "src": "3a37d30f"
     },
     "messages.submit.expired": {
-      "text": "확인이 만료됐어요. 다시 확인하세요.",
+      "text": "봇 방지 확인이 만료됐어요. 다시 확인하세요.",
       "src": "c2ca776e"
     },
     "messages.submit.failed": {
@@ -309,7 +309,7 @@
       "src": "1c2fd367"
     },
     "messages.submit.loading": {
-      "text": "사람 확인을 불러오는 중…",
+      "text": "봇 방지 확인을 불러오는 중…",
       "src": "1d5756f3"
     },
     "messages.submit.noReceipt": {
@@ -325,7 +325,7 @@
       "src": "ac106a25"
     },
     "messages.submit.timedOut": {
-      "text": "확인 시간이 초과됐어요. 다시 확인하세요.",
+      "text": "봇 방지 확인 시간이 초과됐어요. 다시 확인하세요.",
       "src": "3e390dfd"
     },
     "messages.submit.unavailable": {
@@ -337,7 +337,7 @@
       "src": "7554005e"
     },
     "messages.submit.verified": {
-      "text": "사람 확인을 마쳤어요.",
+      "text": "봇 방지 확인을 마쳤어요.",
       "src": "c0035b70"
     },
     "messages.worker.album": {
@@ -369,7 +369,7 @@
       "src": "1b67d03a"
     },
     "messages.worker.branchBaseMissing": {
-      "text": "기존 제출 브랜치의 기준이 main 브랜치 기록에 없어요.",
+      "text": "기존 제출 브랜치의 기준이 기본 브랜치 기록에 없어요.",
       "src": "293b3892"
     },
     "messages.worker.branchBaseUnverifiable": {
@@ -389,15 +389,15 @@
       "src": "cf105f78"
     },
     "messages.worker.challengeFailed": {
-      "text": "사람 확인을 통과하지 못했거나 만료됐어요. 다시 확인하세요.",
+      "text": "봇 방지 확인을 통과하지 못했거나 만료됐어요. 다시 확인하세요.",
       "src": "045ee348"
     },
     "messages.worker.challengeMissing": {
-      "text": "사람 확인을 마친 뒤 제출하세요.",
+      "text": "봇 방지 확인을 마친 뒤 제출하세요.",
       "src": "19b2fe15"
     },
     "messages.worker.challengeUnavailable": {
-      "text": "사람 확인 서비스를 지금 쓸 수 없어요. 잠시 후 다시 시도하세요.",
+      "text": "봇 방지 확인 서비스를 지금 쓸 수 없어요. 잠시 후 다시 시도하세요.",
       "src": "b942be8d"
     },
     "messages.worker.chartMissing": {
@@ -453,7 +453,7 @@
       "src": "2ad71c7a"
     },
     "messages.worker.lyricsMatch": {
-      "text": "응원법 문자가 이 음원의 참고 가사와 겹쳐요. 가사 원문을 지운 뒤 제출하세요.",
+      "text": "응원법 텍스트가 이 음원의 참고 가사와 겹쳐요. 가사 원문을 지운 뒤 제출하세요.",
       "src": "69f48f70"
     },
     "messages.worker.method": {
@@ -473,11 +473,11 @@
       "src": "5466a060"
     },
     "messages.worker.notShareable": {
-      "text": "이용 허락 상태: {permission}. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작성자의 동의(consented)가 있어야 해요.",
+      "text": "이용 허락 상태: {permission}. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작자의 동의(consented)가 있어야 해요.",
       "src": "8f5eecd6"
     },
     "messages.worker.notShareable.original": {
-      "text": "이용 허락 상태: {permission}. 하지만 출처에 다른 사람의 자료가 있어요. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작성자의 동의(consented)가 있어야 해요.",
+      "text": "이용 허락 상태: {permission}. 하지만 출처에 다른 사람의 자료가 있어요. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작자의 동의(consented)가 있어야 해요.",
       "src": "7c2c4945"
     },
     "messages.worker.origin": {
@@ -525,7 +525,7 @@
       "src": "4bb0e1ad"
     },
     "messages.worker.rightsNotConfirmed": {
-      "text": "제출 이용 허락, 공개 크레딧, 파일에 가사가 없다는 점을 먼저 확인하세요.",
+      "text": "제출 라이선스, 공개 크레딧, 파일에 가사가 없다는 점을 먼저 확인하세요.",
       "src": "0238bdf4"
     },
     "messages.worker.schema": {

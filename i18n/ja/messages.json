@@ -221,7 +221,7 @@
       "src": "052f8dd6"
     },
     "messages.issue.unusableVideo.videoPage": {
-      "text": "この動画の項目は使えません。パート番号（P）はBilibili専用で、niconico動画には書きません。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
+      "text": "この動画の項目は使えません。パート番号（P）はBilibili専用で、niconicoの動画には書きません。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
       "src": "1a940692"
     },
     "messages.issue.unusableVideo.videoStart": {

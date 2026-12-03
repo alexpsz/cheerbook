@@ -5,7 +5,7 @@
   },
   "messages": {
     "editor.toolbar.videoOptions": {
-      "text": "사용할 수 있는 영상 보기",
+      "text": "사용 가능한 영상 보기",
       "src": "a81110fe"
     },
     "editor.toolbar.videoOptionsShort": {
@@ -27,7 +27,7 @@
     "editor.content.quickNotes": {
       "text": [
         "케챠",
-        "클랩",
+        "박수",
         "점프",
         "후리코피",
         "응원봉 들기"
@@ -109,7 +109,7 @@
       "src": "214f2819"
     },
     "editor.calltable.empty": {
-      "text": "응원 내용을 인식하지 못했어요. '가사(ハイ!)'처럼 콜을 괄호 안에 쓰거나, '【間奏】MIX'처럼 MIX 이름을 한 줄에 따로 써 주세요.",
+      "text": "응원법 내용을 인식하지 못했어요. '가사(ハイ!)'처럼 콜을 괄호 안에 쓰거나, '【間奏】MIX'처럼 MIX 이름을 한 줄에 따로 써 주세요.",
       "src": "c4c15b25"
     },
     "editor.calltable.tooLarge": {
@@ -425,7 +425,7 @@
       "src": "c1425c02"
     },
     "editor.welcome.keys": {
-      "text": "멤버 버튼(또는 숫자 키 1–9, 0. 11번째 멤버부터는 현재 멤버로 선택한 뒤 P를 누르고, [와 ]로 현재 멤버를 바꿔요)을 누르고 있으면 파트를 기록하고, M / C / N으로 MIX, 콜, 안내를 기록해요. 왼쪽 'MIX' 패널에서 하나를 누르면 바로 삽입돼요. MIX나 콜을 하나 선택하고 T를 누르면 단어별 탭을 할 수 있어요. 가사는 타이밍을 맞추는 데만 쓰고 응원법 파일에는 들어가지 않아요.",
+      "text": "멤버 버튼(또는 숫자 키 1–9, 0. 11번째 멤버부터는 현재 멤버로 선택한 뒤 P를 누르고 있고, [와 ]로 현재 멤버를 바꿔요)을 누르고 있으면 파트를 기록하고, M / C / N으로 MIX, 콜, 안내를 기록해요. 왼쪽 'MIX' 패널에서 하나를 누르면 바로 삽입돼요. MIX나 콜을 하나 선택하고 T를 누르면 단어별 탭을 할 수 있어요. 가사는 타이밍을 맞추는 데만 쓰고 응원법 파일에는 들어가지 않아요.",
       "src": "77e2c69b"
     },
     "editor.welcome.draft": {
@@ -617,7 +617,7 @@
       "src": "c7c8e2ab"
     },
     "editor.transport.pause": {
-      "text": "일시정지",
+      "text": "일시 정지",
       "src": "8d12fc0d"
     },
     "editor.transport.start": {
@@ -885,7 +885,7 @@
       "src": "276af7a7"
     },
     "editor.status.lyrics.durationEstimated": {
-      "text": "마지막 줄을 기준으로 곡 길이를 {duration|으로} 추정했어요. 위의 '길이'에서 확인해 주세요.",
+      "text": "마지막 줄을 기준으로 곡 길이를 추정했어요({duration}). 위의 '길이'에서 확인해 주세요.",
       "src": "d1d40b4f"
     },
     "editor.status.lyrics.durationSet": {
@@ -1145,11 +1145,11 @@
       "src": "36146873"
     },
     "editor.status.share.editCopied": {
-      "text": "수정한 내용을 클립보드에 복사하고 GitHub에서 원본 파일의 편집 페이지를 열었어요. 전체 선택 후 붙여넣고 페이지 안내에 따라 제출해 주세요. 기존 파일을 수정하려면 원래 작성자나 관리자의 승인이 필요하고, 게시는 관리자가 해요.",
+      "text": "수정한 내용을 클립보드에 복사하고 GitHub에서 원본 파일의 편집 페이지를 열었어요. 전체 선택 후 붙여넣고 페이지 안내에 따라 제출해 주세요. 기존 파일을 수정하려면 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.",
       "src": "7d0a4ba1"
     },
     "editor.status.share.editDownloaded": {
-      "text": "수정한 파일을 다운로드하고 GitHub에서 원본 파일의 편집 페이지를 열었어요. 전체 선택 후 붙여넣고 페이지 안내에 따라 제출해 주세요. 기존 파일을 수정하려면 원래 작성자나 관리자의 승인이 필요하고, 게시는 관리자가 해요.",
+      "text": "수정한 파일을 다운로드하고 GitHub에서 원본 파일의 편집 페이지를 열었어요. 전체 선택 후 붙여넣고 페이지 안내에 따라 제출해 주세요. 기존 파일을 수정하려면 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.",
       "src": "3a94e419"
     },
     "editor.status.share.largeCopied": {
@@ -1211,7 +1211,7 @@
       "src": "032f8db5"
     },
     "editor.status.video.bilibiliMarkFirstLine": {
-      "text": "응원법이 영상을 따라가고 있어요. 첫 줄을 부르기 시작할 때 '{mark}' 버튼을 눌러 주세요. {dropped}",
+      "text": "응원법이 영상을 따라가고 있어요. 첫 소절을 부르기 시작할 때 '{mark}' 버튼을 눌러 주세요. {dropped}",
       "src": "f396fbec"
     },
     "editor.status.video.bilibiliMarkSongStart": {
@@ -1263,7 +1263,7 @@
       "src": "d5de67fa"
     },
     "editor.status.video.firstLineAligned": {
-      "text": "첫 소절에 맞췄어요. 시작점은 {start}예요.",
+      "text": "첫 소절에 맞췄어요. 시작점: {start}.",
       "src": "4372cf81"
     },
     "editor.status.video.invalidStart": {
@@ -1299,7 +1299,7 @@
       "src": "45779ee6"
     },
     "editor.status.video.songStartSet": {
-      "text": "곡 시작점을 {start|으로} 설정했어요.",
+      "text": "곡 시작점을 설정했어요: {start}.",
       "src": "83394b6e"
     },
     "editor.status.video.staleStart": {
@@ -1323,7 +1323,7 @@
       "src": "7ae2ef2d"
     },
     "editor.status.video.startSet": {
-      "text": "시작점을 {start|으로} 설정했어요.",
+      "text": "시작점을 설정했어요: {start}.",
       "src": "f3241893"
     },
     "editor.status.video.startsAfterSong": {
@@ -1403,7 +1403,7 @@
       "src": "ef496ec6"
     },
     "editor.status.words.needDuration": {
-      "text": "단어별 탭을 하려면 먼저 타이밍이 있는 가사를 불러오거나, 길이를 입력하거나, 로컬 음원을 선택해 주세요.",
+      "text": "단어별 탭을 하려면 먼저 타임스탬프가 있는 가사를 불러오거나, 길이를 입력하거나, 기기의 오디오를 선택해 주세요.",
       "src": "e03a449d"
     },
     "editor.status.words.needPlayback": {
@@ -1565,7 +1565,7 @@
       "src": "bf95c5ab"
     },
     "editor.share.note.heading": {
-      "text": "Liveglow 응원법 · 출처 메모",
+      "text": "Liveglow 응원법 · 출처 설명",
       "src": "ae3fbfbb"
     },
     "editor.share.note.song": {
@@ -1581,7 +1581,7 @@
       "src": "c4a40ea8"
     },
     "editor.share.note.permission": {
-      "text": "허락: {permission}(응원법 데이터는 작성자 기기에서만 사용하고, 여기에는 출처만 붙였어요)",
+      "text": "이용 허락: {permission}(응원법 데이터는 작성자 기기에서만 사용하고, 여기에는 출처만 붙였어요)",
       "src": "64703882"
     },
     "editor.share.note.sources": {
@@ -1603,7 +1603,7 @@
       "src": "36aaec30"
     },
     "editor.band.needSource": {
-      "text": "타이밍이 있는 가사를 불러오거나, 길이를 입력하거나, 로컬 음원을 선택하면 재생할 수 있어요.",
+      "text": "타임스탬프가 있는 가사를 불러오거나, 길이를 입력하거나, 기기의 오디오를 선택하면 재생할 수 있어요.",
       "src": "14ba925a"
     },
     "editor.band.upcoming": {
@@ -1679,7 +1679,7 @@
       "src": "f292db22"
     },
     "editor.beat.metronomeReady": {
-      "text": "현재 BPM에 맞춰 박을 쳐요. 삑 소리만 나고 곡은 나오지 않아요.",
+      "text": "현재 BPM에 맞춰 박자를 울려요. 삑 소리만 나고 곡은 나오지 않아요.",
       "src": "f3a13ccc"
     },
     "editor.beat.metronomeUnavailable": {
@@ -1708,7 +1708,7 @@
     },
     "editor.beat.tapProgress": {
       "text": {
-        "other": "계속 탭하세요({count} / 8)"
+        "other": "계속 탭하기({count} / 8)"
       },
       "src": "724bf1fe"
     },
@@ -2025,7 +2025,7 @@
       "src": "cc5124b9"
     },
     "editor.mix.suggestGaps": {
-      "text": "빈자리에 맞게 추천",
+      "text": "빈 구간에 맞게 추천",
       "src": "61149778"
     },
     "editor.mix.suggestSeconds": {
@@ -2089,7 +2089,7 @@
       "src": "c7b24e79"
     },
     "editor.selected.fitEnd": {
-      "text": "가사 빈틈에 맞추기(끝만)",
+      "text": "가사 빈 구간에 맞추기(끝만)",
       "src": "a5c7c0fd"
     },
     "editor.selected.fitEndTitle": {
@@ -2097,7 +2097,7 @@
       "src": "cf8aa287"
     },
     "editor.selected.fitGap": {
-      "text": "가사 빈틈에 맞추기",
+      "text": "가사 빈 구간에 맞추기",
       "src": "e1cf5f54"
     },
     "editor.selected.fitGapTitle": {
@@ -2125,7 +2125,7 @@
       "src": "943bb3b3"
     },
     "editor.selected.needLyrics": {
-      "text": "먼저 타이밍이 있는 가사를 불러와 주세요",
+      "text": "먼저 타임스탬프가 있는 가사를 불러와 주세요",
       "src": "994c2ecf"
     },
     "editor.selected.noMembers": {
@@ -2277,7 +2277,7 @@
       "src": "4bf348f1"
     },
     "editor.timeline.callTag": {
-      "text": "CALL",
+      "text": "콜",
       "src": "86c4446c"
     },
     "editor.timeline.cueLabel": {
@@ -2485,7 +2485,7 @@
       "src": "77d8f1d9"
     },
     "editor.issues.lyricHitUntimed": {
-      "text": "가사와 겹침 「{text}」",
+      "text": "가사와 겹쳐요: '{text}'",
       "src": "ae3abc8e"
     },
     "editor.issues.title": {
@@ -2565,7 +2565,7 @@
       "src": "ded495a1"
     },
     "editor.lyrics.lookupPrivacy": {
-      "text": "'온라인에서 찾기'는 LRCLIB(lrclib.net, 공개 가사 데이터베이스)에 곡명과 아티스트를 보내요(곡 길이를 알면 함께 보내요). 오디오나 응원법 내용은 보내지 않아요. 다른 웹사이트에 접속할 때와 마찬가지로 상대방은 여러분의 IP 주소를 볼 수 있어요.",
+      "text": "'온라인에서 찾기'는 LRCLIB(lrclib.net, 공개 가사 데이터베이스)에 곡명과 아티스트를 보내요(곡 길이가 있으면 함께 보내요). 오디오나 응원법 내용은 보내지 않아요. 다른 웹사이트에 접속할 때와 마찬가지로 상대방은 사용자의 IP 주소를 볼 수 있어요.",
       "src": "64940ff2"
     },
     "editor.lyrics.chooseVersion": {
@@ -2613,11 +2613,11 @@
       "src": "68d81663"
     },
     "editor.lyrics.timed": {
-      "text": "타이밍 있음",
+      "text": "타임스탬프 있음",
       "src": "f7e0e1c4"
     },
     "editor.lyrics.untimed": {
-      "text": "타이밍 없음",
+      "text": "타임스탬프 없음",
       "src": "25b3cd0f"
     },
     "editor.lyrics.duration": {
@@ -2625,11 +2625,11 @@
       "src": "81970665"
     },
     "editor.lyrics.candidateTimed": {
-      "text": "타이밍이 있는 가사({length})를 채워 넣었어요. 확인한 뒤 '이 가사 사용하기'를 눌러 주세요.",
+      "text": "타임스탬프가 있는 가사({length})를 채워 넣었어요. 확인한 뒤 '이 가사 사용하기'를 눌러 주세요.",
       "src": "35fc3d56"
     },
     "editor.lyrics.candidatePlain": {
-      "text": "일반 텍스트 가사(타이밍 없음, {length})를 채워 넣었어요. 줄 단위로 싱크를 맞추는 데는 쓸 수 없어요. 확인한 뒤 '이 가사 사용하기'를 눌러 주세요.",
+      "text": "일반 텍스트 가사(타임스탬프 없음, {length})를 채워 넣었어요. 줄 단위로 싱크를 맞추는 데는 쓸 수 없어요. 확인한 뒤 '이 가사 사용하기'를 눌러 주세요.",
       "src": "4c4afadd"
     },
     "editor.lyrics.candidateSeparator": {
@@ -2687,7 +2687,7 @@
       "src": "033e1be5"
     },
     "editor.lyrics.noTimedMatches": {
-      "text": "타이밍이 있는 가사를 찾지 못했어요. 붙여 넣거나 LRC / 가라오케 자막을 가져올 수 있어요.",
+      "text": "타임스탬프가 있는 가사를 찾지 못했어요. 붙여 넣거나 LRC / 가라오케 자막을 가져올 수 있어요.",
       "src": "75d65d14"
     },
     "editor.lyrics.lookupBusy": {
@@ -2707,11 +2707,11 @@
       "src": "245d1fc0"
     },
     "editor.lyrics.foundTimed": {
-      "text": "타이밍이 있는 가사를 찾았어요. 확인한 뒤 '이 가사 사용하기'를 눌러 주세요.",
+      "text": "타임스탬프가 있는 가사를 찾았어요. 확인한 뒤 '이 가사 사용하기'를 눌러 주세요.",
       "src": "9a431601"
     },
     "editor.lyrics.foundPlain": {
-      "text": "타이밍이 없는 가사만 찾았어요. 타임라인에 표시되지 않고, 싱크나 추천에도 쓸 수 없어요.",
+      "text": "타임스탬프가 없는 가사만 찾았어요. 타임라인에 표시되지 않고, 싱크나 추천에도 쓸 수 없어요.",
       "src": "6d09fecf"
     },
     "editor.video.notice.label": {
@@ -2899,7 +2899,7 @@
       "src": "7f0a0fda"
     },
     "editor.timing.loadLyricsHint": {
-      "text": "타이밍이 있는 가사를 불러오면 첫 소절에 맞출 수 있어요",
+      "text": "타임스탬프가 있는 가사를 불러오면 첫 소절에 맞출 수 있어요",
       "src": "83fed24b"
     },
     "editor.timing.loadLyrics": {
@@ -3095,11 +3095,11 @@
       "src": "d0f2ec67"
     },
     "editor.video.terms.youtubeConsent": {
-      "text": "'영상 불러오기'를 누르면 YouTube에 연결되며, YouTube는 여러분의 IP 주소와 보고 있는 영상을 알 수 있어요. CheerBook은 응원법 내용을 YouTube에 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌렀을 때만 공유 / 제출할 때 파일과 함께 공개돼요. 영상은 YouTube API 서비스로 재생돼요. 불러오면 다음에 동의하는 것으로 봐요: ",
+      "text": "'영상 불러오기'를 누르면 YouTube에 연결되며, YouTube는 사용자의 IP 주소와 보고 있는 영상을 알 수 있어요. CheerBook은 응원법 내용을 YouTube에 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌렀을 때만 공유 / 제출할 때 파일과 함께 공개돼요. 영상은 YouTube API 서비스로 재생돼요. 불러오면 다음에 동의하는 것으로 봐요: ",
       "src": "fed43284"
     },
     "editor.video.terms.youtubePrivacyIntro": {
-      "text": ". YouTube가 여러분의 정보를 처리하는 방식: ",
+      "text": ". YouTube가 정보를 처리하는 방식: ",
       "src": "cd55d524"
     },
     "editor.video.terms.sitePrivacyIntro": {
@@ -3107,7 +3107,7 @@
       "src": "7e8b3d10"
     },
     "editor.video.terms.bilibiliConsent": {
-      "text": "'영상 불러오기'를 누르면 Bilibili에 연결되며, Bilibili는 여러분의 IP 주소와 보고 있는 영상을 알 수 있어요. CheerBook은 응원법 내용을 Bilibili에 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌렀을 때만 공유 / 제출할 때 파일과 함께 공개돼요. 자세한 내용: ",
+      "text": "'영상 불러오기'를 누르면 Bilibili에 연결되며, Bilibili는 사용자의 IP 주소와 보고 있는 영상을 알 수 있어요. CheerBook은 응원법 내용을 Bilibili에 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌렀을 때만 공유 / 제출할 때 파일과 함께 공개돼요. 자세한 내용: ",
       "src": "c63ce399"
     },
     "editor.video.dialog.manualAlternative": {
@@ -3212,7 +3212,7 @@
     },
     "editor.timing.pastEnd": {
       "text": {
-        "other": "이 시점 뒤에 응원 {count}개가 있어요(가장 늦은 것은 {end}). 먼저 삭제하거나 옮긴 다음 길이를 바꿔 주세요."
+        "other": "이 시점 뒤에 응원법 항목 {count}개가 있어요(가장 늦은 것은 {end}). 먼저 삭제하거나 옮긴 다음 길이를 바꿔 주세요."
       },
       "src": "9ef6788e"
     },
@@ -3461,7 +3461,7 @@
       "src": "3fd47edc"
     },
     "editor.more.title": {
-      "text": "설정과 도구",
+      "text": "설정 및 도구",
       "src": "d5d5a425"
     },
     "editor.more.compensation": {
@@ -3641,11 +3641,11 @@
       "src": "6a0898b9"
     },
     "editor.draft.confirmReplace": {
-      "text": "현재 임시 저장본은 아직 이 기기에 저장되지 않았어요. {action|을} 하면 지금 내용이 대체돼요. 먼저 백업을 하나 남겨 둘게요. 계속할까요?",
+      "text": "현재 임시 저장본은 아직 이 기기에 저장되지 않았어요. '{action}' 작업을 진행하면 지금 내용이 대체돼요. 먼저 백업을 하나 남겨 둘게요. 계속할까요?",
       "src": "f8203718"
     },
     "editor.draft.confirmWithoutBackup": {
-      "text": "현재 임시 저장본의 백업을 남기지 못했어요(브라우저 저장 공간이 가득 찼거나 사용할 수 없어요). {action|을} 하면 지금 내용은 다시 찾을 수 없어요. 그래도 계속할까요?",
+      "text": "현재 임시 저장본의 백업을 남기지 못했어요(브라우저 저장 공간이 가득 찼거나 사용할 수 없어요). '{action}' 작업을 진행하면 지금 내용은 다시 찾을 수 없어요. 그래도 계속할까요?",
       "src": "ac612289"
     },
     "editor.shout.callName": {
@@ -3835,7 +3835,7 @@
       "src": "ee9429ba"
     },
     "editor.share.repost": {
-      "text": "다른 사람의 응원법 전체를 옮겨 게시",
+      "text": "다른 사람의 응원법 전체 재게시",
       "src": "3300c279"
     },
     "editor.share.originalLink": {
@@ -3843,7 +3843,7 @@
       "src": "bb4ed6d9"
     },
     "editor.share.consent": {
-      "text": "원작성자가 옮겨 게시하는 것에 동의했나요?",
+      "text": "원작자가 재게시에 동의했나요?",
       "src": "95d82604"
     },
     "editor.share.consentYes": {
@@ -3867,7 +3867,7 @@
       "src": "ee58f97e"
     },
     "editor.share.editApproval": {
-      "text": "이미 제출된 응원법을 수정하려면 원작성자나 관리자의 승인이 필요하고, 병합은 관리자가 해요.",
+      "text": "이미 제출된 응원법을 수정하려면 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.",
       "src": "1054f4f4"
     },
     "editor.share.attachedVideos": {
@@ -3935,7 +3935,7 @@
       "src": "947abb31"
     },
     "editor.share.retry": {
-      "text": "사람 확인 다시 불러오기",
+      "text": "봇 방지 확인 다시 불러오기",
       "src": "d10da924"
     },
     "editor.share.send": {
@@ -3955,11 +3955,11 @@
       "src": "5fe869bf"
     },
     "editor.share.unchecked": {
-      "text": "타이밍이 있는 가사를 불러오지 않아서 파일에 가사 원문이 있는지 확인할 수 없어요. 없는 것을 확인했다면 위 항목에 체크해 주세요.",
+      "text": "타임스탬프가 있는 가사를 불러오지 않아서 파일에 가사 원문이 있는지 확인할 수 없어요. 없는 것을 확인했다면 위 항목에 체크해 주세요.",
       "src": "9822828d"
     },
     "editor.share.noteOnly": {
-      "text": "다른 사람이 완성한 응원법을 옮겨 게시하려면 오픈 라이선스이거나 원작성자의 동의가 있어야 해요. 지금은 출처 설명을 공유할 수 있어요.",
+      "text": "다른 사람이 완성한 응원법을 재게시하려면 오픈 라이선스이거나 원작자의 동의가 있어야 해요. 지금은 출처 설명을 공유할 수 있어요.",
       "src": "8d966310"
     },
     "editor.share.published": {
@@ -3967,7 +3967,7 @@
       "src": "5a8302bf"
     },
     "editor.share.referenced": {
-      "text": "공유할 수 있어요. 나와 원작성자의 크레딧과 링크가 유지돼요. 제출할 때 Pull Request에 원작성자가 동의했다는 설명을 함께 적어 주세요.",
+      "text": "공유할 수 있어요. 나와 원작자의 크레딧과 링크가 유지돼요. 제출할 때 Pull Request에 원작자가 동의했다는 설명을 함께 적어 주세요.",
       "src": "49e594d9"
     },
     "editor.share.downloadNote": {
@@ -4059,7 +4059,7 @@
       "src": "d5cb599e"
     },
     "editor.key.notice": {
-      "text": "이 브라우저는 편집 키를 자동으로 저장해요. 나중에 수정할 때 원작성자 본인임을 표시하는 데 쓰여요. 공용 컴퓨터나 브라우저에서는 제출하지 마세요.",
+      "text": "이 브라우저는 편집 키를 자동으로 저장해요. 나중에 수정할 때 원작자 본인임을 표시하는 데 쓰여요. 공용 컴퓨터나 브라우저에서는 제출하지 마세요.",
       "src": "ed305a11"
     },
     "editor.key.summaryNone": {
@@ -4075,11 +4075,11 @@
       "src": "1e540268"
     },
     "editor.key.intro": {
-      "text": "처음 제출할 때 이 브라우저가 키를 자동으로 만들어요. 나중에 같은 브라우저에서 내가 제출한 파일을 수정하면 제출 기록에 '원작성자 본인'으로 표시되어 관리자가 검토하기 쉬워져요. 키가 없거나 키가 맞지 않아도 제출은 그대로 할 수 있고, 표시만 되지 않아요. 모든 수정은 여전히 관리자가 직접 병합해요.",
+      "text": "처음 제출할 때 이 브라우저가 키를 자동으로 만들어요. 나중에 같은 브라우저에서 내가 제출한 파일을 수정하면 제출 기록에 '원작자 본인'으로 표시되어 관리자가 검토하기 쉬워져요. 키가 없거나 키가 맞지 않아도 제출은 그대로 할 수 있고, 표시만 되지 않아요. 모든 수정은 여전히 관리자가 직접 반영해요.",
       "src": "69722fbf"
     },
     "editor.key.lost": {
-      "text": "키는 이 브라우저에만 있어서 잃어버리면 되찾을 수 없어요. 브라우저 데이터를 지우거나 브라우저나 기기를 바꾸기 전에 먼저 복사해서 보관해 주세요. 다른 사람에게 보내지 마세요. 키를 가진 사람은 누구나 '원작성자 본인' 이름으로 수정을 제출할 수 있어요.",
+      "text": "키는 이 브라우저에만 있어서 잃어버리면 되찾을 수 없어요. 브라우저 데이터를 지우거나 브라우저나 기기를 바꾸기 전에 먼저 복사해서 보관해 주세요. 다른 사람에게 보내지 마세요. 키를 가진 사람은 누구나 '원작자 본인' 이름으로 수정을 제출할 수 있어요.",
       "src": "caf3bb5c"
     },
     "editor.key.none": {
@@ -4135,15 +4135,15 @@
       "src": "8b159c50"
     },
     "editor.key.result.registered": {
-      "text": "이 제출에 편집 키를 등록했어요. 데이터를 지우거나 기기를 바꿔도 잃어버리지 않도록 지금 '키 복사'를 눌러 저장해 주세요. 나중에 이 파일을 수정하면 '원작성자 본인'으로 표시돼요.",
+      "text": "이 제출에 편집 키를 등록했어요. 데이터를 지우거나 기기를 바꿔도 잃어버리지 않도록 지금 '키 복사'를 눌러 저장해 주세요. 나중에 이 파일을 수정하면 '원작자 본인'으로 표시돼요.",
       "src": "b6d3d751"
     },
     "editor.key.result.verified": {
-      "text": "편집 키 확인 완료: 제출 기록에 '원작성자 본인'으로 표시되었고, 관리자가 직접 병합하기를 기다리고 있어요.",
+      "text": "편집 키 확인 완료: 제출 기록에 '원작자 본인'으로 표시되었고, 관리자가 직접 반영하기를 기다리고 있어요.",
       "src": "1bccec1e"
     },
     "editor.key.result.unverified": {
-      "text": "원작성자 본인으로 확인하지 못했어요(키가 맞지 않거나, 이 파일을 제출할 때 키를 등록하지 않았어요). 수정은 평소처럼 제출되었고 관리자 검토를 기다리고 있어요.",
+      "text": "원작자 본인으로 확인하지 못했어요(키가 맞지 않거나, 이 파일을 제출할 때 키를 등록하지 않았어요). 수정은 평소처럼 제출되었고 관리자 검토를 기다리고 있어요.",
       "src": "90d41fe4"
     },
     "editor.key.result.unavailable": {
@@ -4167,7 +4167,7 @@
       "src": "f1de3712"
     },
     "editor.mix.gap.chorusLead": {
-      "text": "프리코러스",
+      "text": "후렴 직전 연결 구간",
       "src": "4be39f70"
     },
     "editor.mix.gap.outro": {
@@ -4175,15 +4175,15 @@
       "src": "4e229c3e"
     },
     "editor.mix.confidence.high": {
-      "text": "확신 높음",
+      "text": "신뢰도 높음",
       "src": "434e1719"
     },
     "editor.mix.confidence.medium": {
-      "text": "확신 보통",
+      "text": "신뢰도 보통",
       "src": "14268af3"
     },
     "editor.mix.confidence.gapOnly": {
-      "text": "빈자리만 표시",
+      "text": "빈 구간만 표시",
       "src": "28ed2af8"
     },
     "editor.mix.summaryBars": {
@@ -4229,7 +4229,7 @@
       "src": "1a9bb746"
     },
     "editor.niconico.consent": {
-      "text": "'영상 불러오기'를 누르면 niconico에 연결되며, niconico는 여러분의 IP 주소와 보고 있는 영상을 볼 수 있어요. CheerBook은 niconico에 응원법 내용을 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌러야만 공유 / 제출할 때 파일과 함께 공개돼요. 페이지는 niconico 임베드 플레이어를 통해 재생 위치, 길이, 재생 상태를 읽어 응원법이 영상을 따라가게 해요. niconico 플레이어는 1배속으로만 재생돼요. 자세한 내용은 ",
+      "text": "'영상 불러오기'를 누르면 niconico에 연결되며, niconico는 사용자의 IP 주소와 보고 있는 영상을 볼 수 있어요. CheerBook은 niconico에 응원법 내용을 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌러야만 공유 / 제출할 때 파일과 함께 공개돼요. 페이지는 niconico 임베드 플레이어를 통해 재생 위치, 길이, 재생 상태를 읽어 응원법이 영상을 따라가게 해요. niconico 플레이어는 1배속으로만 재생돼요. 자세한 내용은 ",
       "src": "6a0d7f00"
     },
     "editor.niconico.privacyLink": {

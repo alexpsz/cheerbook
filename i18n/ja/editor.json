@@ -98,7 +98,7 @@
     },
     "editor.calltable.count.skipped": {
       "text": {
-        "other": "{count}件は取り込まない"
+        "other": "{count}件は取り込み対象外"
       },
       "src": "0bf92246"
     },
@@ -4221,7 +4221,7 @@
       "src": "40aae09c"
     },
     "editor.niconico.frameTitle": {
-      "text": "niconico動画",
+      "text": "niconicoの動画",
       "src": "8bd94451"
     },
     "editor.niconico.playBlocked": {
@@ -4249,7 +4249,7 @@
       "src": "8661a2ef"
     },
     "editor.niconico.recognized": {
-      "text": "認識しました：niconico動画（ページが動画の再生位置に自動で追従します）。",
+      "text": "認識しました：niconicoの動画（ページが動画の再生位置に自動で追従します）。",
       "src": "eae99ca5"
     },
     "editor.niconico.connecting": {

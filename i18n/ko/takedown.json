@@ -25,7 +25,7 @@
       "src": "d452bd74"
     },
     "takedown.notes.takedown": {
-      "text": "파일이 내 권리를 침해하거나, 동의 없이 내 작품을 옮겨 온 경우예요. 관리자가 7일 안에 처리하며, 먼저 게시를 중단하고 그다음에 사실을 확인해요. 자세한 내용은 다음을 참고하세요:",
+      "text": "파일이 내 권리를 침해하거나, 동의 없이 내 작업물을 옮겨 온 경우예요. 관리자가 7일 안에 처리하며, 먼저 게시를 중단하고 그다음에 사실을 확인해요. 자세한 내용은 다음을 참고하세요:",
       "src": "54200fdc"
     },
     "takedown.notes.rules": {
@@ -45,7 +45,7 @@
       "src": "349663ce"
     },
     "takedown.notes.public": {
-      "text": "입력한 내용은 그대로 GitHub에 공개되어 누구나 볼 수 있어요. 이메일, 휴대폰 번호, 주소, 신분증 번호 같은 개인 정보는 적지 마세요. 비공개로 연락하고 싶다면 아래의 해당 항목에 체크하면 돼요.",
+      "text": "입력한 내용은 그대로 GitHub에 공개되어 누구나 볼 수 있어요. 이메일, 연락처(휴대폰 번호 등), 주소, 신분증 번호 같은 개인정보는 적지 마세요. 비공개로 연락하고 싶다면 아래의 해당 항목에 체크하면 돼요.",
       "src": "4bf1e0e9"
     },
     "takedown.form.noscript": {
@@ -89,7 +89,7 @@
       "src": "da590a8f"
     },
     "takedown.form.submitterTip": {
-      "text": "직접 제출한 파일을 고치고 싶을 뿐이라면, 만들기 페이지에서 그 파일을 열고 '라이브러리의 원본 파일 수정'을 선택하는 편이 더 빨라요. 편집 키가 있으면 '원작성자 본인'으로도 표시돼요.",
+      "text": "직접 제출한 파일을 고치고 싶을 뿐이라면, 만들기 페이지에서 그 파일을 열고 '라이브러리의 원본 파일 수정'을 선택하는 편이 더 빨라요. 편집 키가 있으면 '원작자 본인'으로도 표시돼요.",
       "src": "283cdb6b"
     },
     "takedown.form.submitterEditor": {
@@ -101,7 +101,7 @@
       "src": "f0c69a55"
     },
     "takedown.form.reasonHintTakedown": {
-      "text": "어떤 작품이나 어떤 권리에 관한 것인지 설명해 주세요. 원작 링크를 함께 적으면 확인하기 쉬워요. 개인 정보는 적지 마세요.",
+      "text": "어떤 작업물이나 어떤 권리에 관한 것인지 설명해 주세요. 원작 링크를 함께 적으면 확인하기 쉬워요. 개인정보는 적지 마세요.",
       "src": "c813f70d"
     },
     "takedown.form.reasonHintErratum": {
@@ -129,7 +129,7 @@
       "src": "904160e3"
     },
     "takedown.form.retry": {
-      "text": "사람 확인 다시 불러오기",
+      "text": "봇 방지 확인 다시 불러오기",
       "src": "d10da924"
     },
     "takedown.relation.rightsHolder": {
@@ -137,7 +137,7 @@
       "src": "60475804"
     },
     "takedown.relation.sourceAuthor": {
-      "text": "참고한 콜표, 영상 등 자료의 원작성자",
+      "text": "참고한 콜표, 영상 등 자료의 원작자",
       "src": "3ae14cd0"
     },
     "takedown.relation.videoRightsHolder": {
@@ -177,35 +177,35 @@
       "src": "eb0056fa"
     },
     "takedown.check.challenge": {
-      "text": "사람 확인을 먼저 마친 뒤 제출하세요.",
+      "text": "봇 방지 확인을 먼저 마친 뒤 제출하세요.",
       "src": "eccb56d6"
     },
     "takedown.status.loading": {
-      "text": "사람 확인을 불러오는 중…",
+      "text": "봇 방지 확인을 불러오는 중…",
       "src": "1d5756f3"
     },
     "takedown.status.verify": {
-      "text": "사람 확인을 마친 뒤 제출하세요.",
+      "text": "봇 방지 확인을 마친 뒤 제출하세요.",
       "src": "07499358"
     },
     "takedown.status.verified": {
-      "text": "사람 확인을 통과했어요. 제출할 수 있어요.",
+      "text": "봇 방지 확인을 통과했어요. 제출할 수 있어요.",
       "src": "aa94db6a"
     },
     "takedown.status.expired": {
-      "text": "사람 확인이 만료됐어요. '사람 확인 다시 불러오기'를 누르세요.",
+      "text": "봇 방지 확인이 만료됐어요. '봇 방지 확인 다시 불러오기'를 누르세요.",
       "src": "869dfc42"
     },
     "takedown.status.timeout": {
-      "text": "사람 확인 시간이 초과됐어요. '사람 확인 다시 불러오기'를 누르세요.",
+      "text": "봇 방지 확인 시간이 초과됐어요. '봇 방지 확인 다시 불러오기'를 누르세요.",
       "src": "990022c1"
     },
     "takedown.status.failed": {
-      "text": "사람 확인을 통과하지 못했어요. '사람 확인 다시 불러오기'를 누르세요.",
+      "text": "봇 방지 확인을 통과하지 못했어요. '봇 방지 확인 다시 불러오기'를 누르세요.",
       "src": "2f28b626"
     },
     "takedown.status.unavailable": {
-      "text": "지금은 계정 없이 제출할 수 없어요. '사람 확인 다시 불러오기'를 눌러 다시 시도하거나, 아래 GitHub 양식을 이용하세요.",
+      "text": "지금은 계정 없이 제출할 수 없어요. '봇 방지 확인 다시 불러오기'를 눌러 다시 시도하거나, 아래 GitHub 양식을 이용하세요.",
       "src": "d0c30e30"
     },
     "takedown.status.sending": {
@@ -213,7 +213,7 @@
       "src": "fe612a7f"
     },
     "takedown.status.unknown": {
-      "text": "네트워크 문제로 제출됐는지 아직 확인할 수 없어요. 입력한 내용은 그대로 남아 있으니, 사람 확인을 다시 마친 뒤 다시 시도하세요.",
+      "text": "네트워크 문제로 제출됐는지 아직 확인할 수 없어요. 입력한 내용은 그대로 남아 있으니, 봇 방지 확인을 다시 마친 뒤 다시 시도하세요.",
       "src": "331f0606"
     },
     "takedown.status.noLink": {
@@ -317,15 +317,15 @@
       "src": "eb0056fa"
     },
     "takedown.worker.challengeMissing": {
-      "text": "사람 확인을 먼저 마친 뒤 제출하세요.",
+      "text": "봇 방지 확인을 먼저 마친 뒤 제출하세요.",
       "src": "eccb56d6"
     },
     "takedown.worker.challengeUnavailable": {
-      "text": "사람 확인 서비스를 지금 쓸 수 없어요. 잠시 후 다시 시도하거나, 아래 GitHub 양식을 이용하세요.",
+      "text": "봇 방지 확인 서비스를 지금 쓸 수 없어요. 잠시 후 다시 시도하거나, 아래 GitHub 양식을 이용하세요.",
       "src": "9530db25"
     },
     "takedown.worker.challengeFailed": {
-      "text": "사람 확인을 통과하지 못했거나 만료됐어요. 다시 확인을 거친 뒤 시도하세요.",
+      "text": "봇 방지 확인을 통과하지 못했거나 만료됐어요. 다시 확인을 거친 뒤 시도하세요.",
       "src": "5446892c"
     },
     "takedown.worker.appNotReady": {

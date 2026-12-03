@@ -602,3 +602,14 @@ test('lyrics are kept per song: matched by artist and title, newest first, at mo
   assert.equal(lyrics.songLyrics({ a: { text: 5, at: 1 } }, 'a'), '');
   assert.equal(lyrics.songLyrics([], 'a'), '');
 });
+
+test('lyrics restored from a draft are the chart’s when the draft says so, or the LRC’s tags name its song', () => {
+  const song = { title: '合成の歌', artist: 'Test Group' };
+  assert.equal(lyrics.restoredLyricsOwned({ lyricsOwned: true }, null, song), true);
+  assert.equal(lyrics.restoredLyricsOwned({ lyricsOwned: false }, { ti: '合成の歌', ar: 'Test Group' }, song), false);
+  // Older drafts: only tags that name this song count.
+  assert.equal(lyrics.restoredLyricsOwned({}, { ti: '合成 の 歌', ar: 'test group' }, song), true);
+  assert.equal(lyrics.restoredLyricsOwned({}, { ti: '別の歌', ar: 'Test Group' }, song), false);
+  assert.equal(lyrics.restoredLyricsOwned({}, {}, song), false);
+  assert.equal(lyrics.restoredLyricsOwned({}, undefined, song), false);
+});

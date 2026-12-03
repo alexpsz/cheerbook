@@ -245,3 +245,26 @@ test('the start shown, remembered and written for a loaded video is the one its 
   assert.equal(V.loadedSongStart({ mode: 'bilibili', link: bilibili, start: 30 }, 0), 30);
   assert.equal(V.loadedSongStart({ mode: 'external', link: null }, 0), null);
 });
+
+test('a pasted link of the file’s video keeps a start already set, unless it has its own', () => {
+  const file = [{ platform: 'youtube', id: YT, start: 2 }, { platform: 'bilibili', id: BV, page: 2, start: 3 }];
+  const youtube = V.parseVideoLink('https://youtu.be/' + YT), bilibili = V.parseVideoLink(`https://www.bilibili.com/video/${BV}/?p=2`);
+  const other = V.parseVideoLink('https://youtu.be/xx_Fake-Id9');
+  // Newly pasted, no start of its own: the file's start.
+  assert.deepEqual(V.pastedVideoChoice({ link: youtube, fileVideos: file }), { kind: 'file', index: 0 });
+  assert.deepEqual(V.pastedVideoChoice({ link: bilibili, fileVideos: file }), { kind: 'file', index: 1 });
+  // A start typed, a YouTube t=, or the dialog opened to change a loaded Bilibili start: as pasted.
+  assert.deepEqual(V.pastedVideoChoice({ link: bilibili, typedStart: 0, fileVideos: file }), { kind: 'plain' });
+  assert.deepEqual(V.pastedVideoChoice({ link: bilibili, changing: true, fileVideos: file }), { kind: 'plain' });
+  assert.deepEqual(V.pastedVideoChoice({ link: V.parseVideoLink(`https://youtu.be/${YT}?t=30`), fileVideos: file }), { kind: 'plain' });
+  // The listener's own start for that video comes first; a record that is the file's does not.
+  const own = { link: youtube, offset: 0, marked: false, custom: true, v: V.RECORD_VERSION };
+  assert.deepEqual(V.pastedVideoChoice({ link: youtube, saved: own, fileVideos: file }), { kind: 'saved' });
+  assert.deepEqual(V.pastedVideoChoice({ link: youtube, saved: { ...own, custom: false }, fileVideos: file }), { kind: 'file', index: 0 });
+  // An old record that never set a start gives way to the file's.
+  assert.deepEqual(V.pastedVideoChoice({ link: youtube, saved: { link: youtube, offset: 0, marked: false, custom: true }, fileVideos: file }), { kind: 'file', index: 0 });
+  // A video the file does not have: the remembered start for it, else as pasted.
+  assert.deepEqual(V.pastedVideoChoice({ link: other, saved: { link: other, offset: 4, marked: true, custom: true, v: 2 }, fileVideos: file }), { kind: 'saved' });
+  assert.deepEqual(V.pastedVideoChoice({ link: other, saved: own, fileVideos: file }), { kind: 'plain' });
+  assert.deepEqual(V.pastedVideoChoice({ link: other, fileVideos: [] }), { kind: 'plain' });
+});

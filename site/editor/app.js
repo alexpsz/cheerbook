@@ -58,8 +58,11 @@ const state = {
   audioName: '',
   lyrics: null,
   lyricsText: '',
-  // The song the loaded lyrics were loaded for (lib/lyrics.js songLyricsKey); null when not known.
-  lyricsKey: null,
+  // Whether the loaded lyrics are this chart's: kept for its song (lib/lyrics.js songLyricsKey) when another is opened.
+  // False only for lyrics restored from an older draft that may hold another song's.
+  lyricsOwned: true,
+  // The video dialog was opened to change a loaded Bilibili video's start, not to paste a new link.
+  changingStart: false,
   grid: null,
   gridNote: '',
   // The last analysis of the loaded audio, to go back to after tapping or typing a grid.
@@ -296,7 +299,7 @@ const saveDraft = debounce(() => {
 /** The draft as this browser keeps it, from the editor as it is now. */
 function draftRecord() {
   return {
-    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, lyricsKey: state.lyricsKey || '', dirty: state.dirty,
+    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, lyricsOwned: state.lyricsOwned, dirty: state.dirty,
     audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid, savedAt: new Date().toISOString(),
   };
 }
@@ -588,6 +591,7 @@ function collapseVideoOffers(collapsed) {
 }
 
 function openVideoDialog() {
+  state.changingStart = false;
   $('video-link').value = '';
   $('video-start').value = '';
   renderVideoDialog();
@@ -602,6 +606,7 @@ function openVideoDialog() {
 function changeBilibiliStart() {
   const video = state.video;
   if (!video || video.mode !== 'bilibili') return;
+  state.changingStart = true;
   $('video-link').value = VD.videoWatchURL(video.link) || '';
   $('video-start').value = video.start ? formatClock(video.start) : '';
   renderVideoDialog();
@@ -645,20 +650,19 @@ function loadFromDialog() {
   let start = null;
   if (link.platform === 'bilibili' && $('video-start').value.trim()) {
     start = parseStartClock($('video-start').value);
-    if (start === null) { $('video-recognized').textContent = '歌曲起点请按 分:秒 填写，例如 1:23；不填就从头加载。'; return; }
+    if (start === null) { $('video-recognized').textContent = (state.changingStart ? '歌曲起点请按 分:秒 填写，例如 1:23；不填就从头加载。' : '歌曲起点请按 分:秒 填写，例如 1:23；不填时，这份应援附带的同一视频按对好的起点加载，其他视频从头加载。'); return; }
   }
   $('video-dialog').close('load');
-  // 贴进不带起点的 YouTube 链接时，若正是这份应援用过或附带的视频，沿用对好的起点，不从 0 开始。
-  // 本机自定义过的优先。Bilibili 的起点由对话框里的起点框决定，不在此列。
-  if (link.platform === 'youtube' && !link.start) {
-    const key = chartKey(), saved = key ? videoHistory()[key] : null, files = fileVideos();
-    const same = saved && VD.sameVideo(saved.link, link);
-    const fromFile = files.find(entry => VD.sameVideo(entry, link));
-    if (same && (VD.isCustomRecord(saved, files) || !fromFile)) {
-      loadVideo(link, { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true });
-      return;
-    }
-    if (fromFile) { loadFileVideo(fromFile); return; }
+  // 新贴的正是这份应援用过或附带的视频、又没给起点时，沿用对好的起点，不从 0 开始；
+  // 本机自定义过的优先。“改起点”时清空起点框仍是从头加载。
+  const key = chartKey(), files = fileVideos();
+  const choice = VD.pastedVideoChoice({ link, typedStart: start, changing: state.changingStart, saved: key ? videoHistory()[key] : null, fileVideos: files });
+  if (choice.kind === 'file') { loadFileVideo(files[choice.index]); return; }
+  if (choice.kind === 'saved') {
+    const saved = videoHistory()[key];
+    loadVideo(link, link.platform === 'youtube' ? { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true }
+      : { start: Number.isInteger(saved.start) && saved.start > 0 ? saved.start : null, songStart: Number.isFinite(saved.songStart) ? saved.songStart : null });
+    return;
   }
   loadVideo(link, { start });
 }
@@ -3485,25 +3489,21 @@ function parsedLyrics(text) {
 }
 
 /**
- * Keeps the lyrics now loaded for the song they were loaded for (`state.lyricsKey`), so they come back when that
- * song is opened again. Returns whether they are kept: not without a song, or when this browser's storage refuses.
+ * Keeps the lyrics now loaded for this chart's song as it is named now, so they come back when that song is
+ * opened again. Returns 'kept', or why not: 'unknown' (restored lyrics that may be another song's), 'unnamed'
+ * (no title and artist yet), 'refused' (this browser's storage would not take them).
  */
 function keepSongLyrics() {
-  const key = state.lyricsKey;
-  if (!key) return false;
-  return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now()));
+  if (!state.lyricsOwned) return 'unknown';
+  const key = L.songLyricsKey(chart().song);
+  if (!key) return 'unnamed';
+  return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now())) ? 'kept' : 'refused';
 }
-
-/**
- * The song restored lyrics belong to: the one the draft says, or for an older draft the chart's song when the
- * LRC's own title and artist name it (a draft from before lyrics followed the song may hold another song's).
- */
-function restoredLyricsKey(draft, lyrics) {
-  if (typeof draft.lyricsKey === 'string') return draft.lyricsKey || null;
-  const meta = lyrics && lyrics.meta;
-  const named = meta && meta.ti && meta.ar ? L.songLyricsKey({ title: meta.ti, artist: meta.ar }) : null;
-  return named && named === L.songLyricsKey(chart().song) ? named : null;
-}
+const LYRICS_NOT_KEPT = {
+  unknown: '上一首的歌词无法确认属于哪首歌，没有记住，已清除。',
+  unnamed: '上一首没填歌名和歌手，歌词没法记住，已清除。',
+  refused: '上一首的歌词没能存进这个浏览器（存储已满或被禁用），已清除。',
+};
 
 /**
  * Before another song's chart replaces this one: the lyrics now loaded are kept for this song, and the
@@ -3514,18 +3514,17 @@ function lyricsForNextSong(nextSong) {
   const next = L.songLyricsKey(nextSong);
   if (next && state.ed && next === L.songLyricsKey(chart().song)) return '';
   const had = !!state.lyricsText.trim();
-  const kept = had && keepSongLyrics();
+  const kept = had ? keepSongLyrics() : 'kept';
   const text = L.songLyrics(storage.get(LYRICS_KEY), next);
   state.lyricsText = text;
   state.lyrics = parsedLyrics(text);
-  state.lyricsKey = text ? next : null;
+  state.lyricsOwned = true;
   state.suggestions = null;
-  if (text) return '已换上这首歌上次用的歌词。';
-  if (!had) return '';
-  return kept ? '上一首的歌词已记在这个浏览器里，这首歌请另外加载歌词。' : '上一首的歌词没能记在这个浏览器里，已清除。';
+  const before = kept === 'kept' ? (had ? '上一首的歌词已记在这个浏览器里。' : '') : LYRICS_NOT_KEPT[kept];
+  return before + (text ? '已换上这首歌上次用的歌词。' : had ? '这首歌请另外加载歌词。' : '');
 }
 
-function applyLyrics(text, { restoring = false, lyricsKey = null } = {}) {
+function applyLyrics(text, { restoring = false, owned = true } = {}) {
   state.lyricsText = text;
   state.lyrics = parsedLyrics(text);
   const timed = !!state.lyrics && state.lyrics.lines.some(line => Number.isFinite(line.start));
@@ -3549,8 +3548,8 @@ function applyLyrics(text, { restoring = false, lyricsKey = null } = {}) {
   }
   state.lyricsDuration = null;
   state.suggestions = null;
-  // Lyrics loaded now are this song's; restored ones belong to the song the draft says, if any (not stored again).
-  state.lyricsKey = restoring ? lyricsKey : L.songLyricsKey(chart().song);
+  // Lyrics loaded now are this chart's; restored ones are when the draft says so (not stored again on restoring).
+  state.lyricsOwned = restoring ? owned : true;
   if (!restoring) keepSongLyrics();
   changed();
   // "对齐首句" comes and goes with synced lyrics.
@@ -5556,7 +5555,8 @@ async function start() {
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? { bpm: typed.bpm, anchor: typed.anchor, audioName: typed.audioName, duration: typed.duration } : null;
   if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText) {
     state.lyricsText = draft.lyricsText;
-    applyLyrics(draft.lyricsText, { restoring: true, lyricsKey: restoredLyricsKey(draft, parsedLyrics(draft.lyricsText)) });
+    const meta = (parsedLyrics(draft.lyricsText) || {}).meta;
+    applyLyrics(draft.lyricsText, { restoring: true, owned: L.restoredLyricsOwned(draft, meta, chart().song) });
     state.dirty = !!draft.dirty;
   }
   if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`, false, { brief: !draft.audioName });

@@ -62,7 +62,20 @@
 | `credits` | 对象 | 是 | 署名、来源与授权，§3.5 |
 | `submittedBy` | 对象 | 否 | 投稿者公开署名。与作者条目使用相同的 `name`、可选 `url` 及校验规则。原作者仍列在 `credits.authors`；此署名不授予修改权。旧文件可以省略。 |
 | `generator` | 字符串 | 否 | 制作工具名称，最多 64 字 |
+| `language` | 字符串 | 否 | 内容语言：文件里应援文字（事件的 `text` 与 `name`）主要用的语言，写成 BCP 47 语言标签，§3.1.1；缺省为未标明 |
 | `videos` | 数组 | 否 | 播放时可以对照的视频，最多 4 条（含不认识的平台），§3.6；缺省为空 |
+
+#### 3.1.1 内容语言 `language`
+
+- 说的是**应援文字**用哪种语言写，不是歌曲的语言，也不是播放端界面的语言：同一首日语歌，用日语写口号的文件写 `ja`，用中文写的写 `zh-Hans`。混用时写主要的一种。
+- 取值是**可识别的标签**：格式正确（well-formed）的 [BCP 47](https://www.rfc-editor.org/info/bcp47) 语言标签，即 RFC 5646 的 `langtag`，或只有私用部分的 `x-…`；只用 ASCII 字母、数字和连字符 `-`，不区分大小写，最多 64 字；且不区分大小写地比较，同一个变体子标签（如 `1901`）不出现两次，同一个扩展单字符（如 `a`）不出现两次（`x` 之后的私用部分不查）。常用：`ja`、`ko`、`zh-Hans`、`zh-Hant`、`en`。
+- 这是 BCP 47 的一个子集：不识别 RFC 5646 中不规则的旧式标签（如 `i-klingon`）与超过 64 字的标签（如很长的私用标签），也不核对子标签是否在 IANA 注册表里。
+- `cheer.schema.json` 里的 `pattern` 是上面除“不重复”以外的规则（ECMA-262 语义）：**整个字符串**须与它匹配，前后不能多任何字符，包括结尾的换行；用 ICU、Python 等 `$` 会在末尾换行前匹配的正则引擎时，改用 `\z` 或另查结尾。
+- **不是可识别的标签时不拒绝文件**：值写错（如 `ja_JP`、`日本语`、空字符串、重复的变体）或不是字符串（如 `["ja"]`），文件照常读取，给警告 `language`，这个值当作未标明（不显示、不参与筛选）。原因：第 1 版一直允许未知字段，加入本字段以前可能已有文件用同名键存了别的内容，旧读取方都能打开它们；把它们改为无效就是收紧限制（§11）。
+- 会保存文件的读取方重新保存时，把这样的值当作未知字段**原样写回**（§14 第 7 条），不改写、不删除；分享给别人的文件不带它。社区库只收没有警告的文件，所以投稿里的 `language` 必须是可识别的标签。
+- 读取成功后标签按 RFC 5646 §2.1.1 的习惯大小写给出（§6 第 10 步）：全部小写，但在第一个单字符子标签（如 `u`、`x`）之前，首个以外的两字母子标签（地区）大写、四字母子标签（文字）首字母大写，如 `ZH-hant-tw` → `zh-Hant-TW`。比较两个标签时按这个结果比较。
+- 不写或写 `null`：未标明。读取方不得据此猜测语言，也不当作任何一种语言。按语言筛选时建议用 RFC 4647 的基本过滤：选 `zh` 也包含 `zh-Hans`、`zh-Hant`；未标明的文件不归入任何语言。
+- 除上面的格式检查外，它不参与任何规则：时间轴、名字空位、拆词、歌曲匹配与授权都与它无关。
 
 ### 3.2 `song`：时间轴对应的录音
 
@@ -213,14 +226,14 @@
 4. `format` 不是 `"liveglow-cheer"`（含缺失）→ `wrongFormat`。
 5. `version` 缺失、不是数字、是布尔或不是整数 → `malformed`；是其他整数 → `unsupportedVersion`。
 6. 扫描整个文件：任何层级的对象里有歌词键（§10）→ 每个一条 `lyricField`；嵌套超过 8 层 → `tooDeep`（顶层对象为第 0 层，每进入一层对象或数组加一）。
-7. 按 §3 检查结构与类型：缺必填字段、类型不对、枚举值不在列表中（`permission`、`sources[].kind`、`references[].kind`）→ `malformed`（只报第一个）。`videos[].platform` 与 `videos[].kind` 在这一步只检查是字符串。
-8. 跳过不认识种类的事件（§4.4，警告）与不认识平台的视频（§3.6，警告）。
+7. 按 §3 检查结构与类型：缺必填字段、类型不对、枚举值不在列表中（`permission`、`sources[].kind`、`references[].kind`）→ `malformed`（只报第一个）。`videos[].platform` 与 `videos[].kind` 在这一步只检查是字符串；`language` 在这一步不检查。
+8. 跳过不认识种类的事件（§4.4，警告）与不认识平台的视频（§3.6，警告）；`language` 不是可识别的标签时忽略它（§3.1.1，警告）。
 9. 按 §3–§5 检查其余规则，列出全部错误与警告。有任何错误即拒绝。
-10. 读取成功：丢弃对不上的读音，事件排序，`isrc` 归一化。
+10. 读取成功：丢弃对不上的读音，事件排序，`isrc` 归一化，可识别的 `language` 改为习惯大小写（§3.1.1）。
 
 只存在本机的副本（读取方自己保存的文件）除“至少一位作者”外规则相同。
 
-`cheer.schema.json` 能表达第 4–7 步与第 9 步中的大部分规则。以下规则 Schema **无法表达**，读取方须另外实现：文件大小、BOM、重复键、嵌套深度、链接能否解析、成员 id 不重复、事件与空位引用的成员存在、`end − start ≥ 0.05`、`end ≤ duration + 5`、`{name}` 需要成员、`steps` 的个数 / 递增 / 时长内、`readings` 是否对得上（警告）、`retrieved` 是否为真实日期，`original` 而引用他人材料的警告，以及 `videos` 的这几条：条数上限计入不认识的平台、不认识平台的条目只查类型（Schema 只在平台认识时检查编号、分 P、起点与种类）、同一个视频不得写两条。
+`cheer.schema.json` 能表达第 4–7 步与第 9 步中的大部分规则。以下规则 Schema **无法表达**，读取方须另外实现：文件大小、BOM、重复键、嵌套深度、链接能否解析、成员 id 不重复、事件与空位引用的成员存在、`end − start ≥ 0.05`、`end ≤ duration + 5`、`{name}` 需要成员、`steps` 的个数 / 递增 / 时长内、`readings` 是否对得上（警告）、`retrieved` 是否为真实日期，`original` 而引用他人材料的警告，以及 `videos` 的这几条：条数上限计入不认识的平台、不认识平台的条目只查类型（Schema 只在平台认识时检查编号、分 P、起点与种类）、同一个视频不得写两条，以及 `language` 的变体与扩展单字符不重复（§3.1.1）。另外 `language` 上 Schema 比读取器严：Schema 描述的是写对的文件，`language` 不是字符串或不符合 `pattern` 时 Schema 不通过，读取器只给警告并照常读取。
 
 ## 7. 原因代码
 
@@ -285,6 +298,7 @@
 | `readings` | | `events[i].readings` | 读音对不上，已丢弃 |
 | `derivedMarkedOriginal` | | `credits.permission` | 标为原创但来源里有他人材料，只在本机使用 |
 | `unknownPlatform` | 平台名 | `videos[i].platform` | 跳过了不认识的视频平台 |
+| `language` | | `language` | 内容语言不是可识别的标签（§3.1.1），已忽略，当作未标明 |
 
 映场另有两个与文件内容无关、在导入导出时对照当前歌词产生的警告：`lyricOverlap`、`lyricsUnchecked`（§10）。
 
@@ -324,10 +338,11 @@
 ## 11. 版本规则
 
 - `version` 是整数。读取方只认自己支持的版本；遇到更高的版本拒绝读取并提示更新（`unsupportedVersion`），不尝试猜测。
-- 第 1 版之内**只增加可选字段**（`steps`、`readings`、`tapped`、`name`，以及 2026-12 加入的顶层 `videos` 都是这样加入的）：新字段缺省时的行为必须与没有它的旧读取方一致；不改变已有字段的含义，不收紧已有限制，不新增必填字段。新的事件种类也可以在第 1 版内加入，旧读取方会跳过它（§4.4）。
+- 第 1 版之内**只增加可选字段**（`steps`、`readings`、`tapped`、`name`，以及 2026-12 加入的顶层 `videos` 与 `language` 都是这样加入的）：新字段缺省时的行为必须与没有它的旧读取方一致；不改变已有字段的含义，不收紧已有限制，不新增必填字段。新的事件种类也可以在第 1 版内加入，旧读取方会跳过它（§4.4）。
 - 旧文件永远照常读取：没有新字段的文件按缺省行为显示。
 - 未知字段：读取时忽略，但仍受歌词键、重复键与嵌套深度检查。**重新保存或导出时原样保留**（§14 第 7 条），让新文件经旧版播放端保存也不丢内容。新增字段不得使用歌词键作名称。
 - 旧读取方遇到 `videos`：把它当未知字段忽略。不保留未知字段的旧版映场（2026-12 以前的版本）重新保存时会丢掉它，时间轴本身不受影响。
+- 旧读取方遇到 `language`：同样当未知字段忽略，读到的时间轴与没有它时完全相同；保留未知字段的读取方重新保存时原样写回（§14 第 7 条），不保留未知字段的读取方（2026-12 以前的映场与 CheerBook 网页编辑器）重新保存时会丢掉它。`language` 不是歌词键。反过来，加入本字段以前用同名键存了别的值的文件，新读取方照常读取，只给警告（§3.1.1）。
 - 需要改变含义、收紧限制或增加必填项时，升为第 2 版；第 2 版的说明须写明如何读取第 1 版文件。
 
 ## 12. 对照样例
@@ -344,9 +359,10 @@
 | `sharing` | 成功时能否分享：`shareable` 或 `localOnly` |
 | `eventStarts` | 成功时读入的事件（已跳过不认识的种类、已排序）的 `start` |
 | `isrc` | 成功时归一化后的 ISRC（只在相关样例中给出） |
+| `language` | 成功时按习惯大小写给出的内容语言（§3.1.1）；文件没有内容语言时不给出 |
 | `schema` | 只用 `cheer.schema.json` 校验是否通过；`null` 表示文件不是 JSON。用于检查 Schema 本身，不代替第 6 节的完整规则 |
 
-`errors` 与 `warnings` 按集合比较，不比较顺序。实现须让每个样例的 `valid`、`errors` / `warnings`、`sharing` 与 `eventStarts` 都与清单一致；对照测试为映场的 [`CheerSpecTests.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Tests/MiraStageHostTests/CheerSpecTests.swift)（Swift 读取器）与 [`tests/cheer-spec.test.js`](https://github.com/alexpsz/liveglow/blob/main/tests/cheer-spec.test.js)（Schema），以及 CheerBook 的 [`tests/cheer.test.js`](https://github.com/alexpsz/cheerbook/blob/main/tests/cheer.test.js)（JavaScript 读取器）。
+`errors` 与 `warnings` 按集合比较，不比较顺序。实现须让每个样例的 `valid`、`errors` / `warnings`、`sharing`、`eventStarts`，以及给出时的 `isrc` 与 `language` 都与清单一致；对照测试为映场的 [`CheerSpecTests.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Tests/MiraStageHostTests/CheerSpecTests.swift)（Swift 读取器）与 [`tests/cheer-spec.test.js`](https://github.com/alexpsz/liveglow/blob/main/tests/cheer-spec.test.js)（Schema），以及 CheerBook 的 [`tests/cheer.test.js`](https://github.com/alexpsz/cheerbook/blob/main/tests/cheer.test.js)（JavaScript 读取器）。
 
 样例只用合成内容：曲名、组合、成员、作者与口号都是编造的，链接只用 `example.com`，不含任何真实歌词或账号数据。
 
@@ -394,6 +410,6 @@
 4. **链接与 ISRC**：链接以 `http://` 或 `https://`（大小写不限）开头且能解析为 URL 即可（§3.5）；ISRC 只接受 ASCII 字母数字，去掉连字符与空白后把 ASCII 字母转大写，剩下任何非 ASCII 字符即无效（§3.2）。样例：`valid/link-forms`、`invalid/link-unparseable`、`invalid/link-bad-port`、`valid/isrc-spaced`、`invalid/isrc-non-ascii`。
 5. **重复键与 BOM**：写文件不得有重复键；读到重复键即无效（`duplicateKey`）。JSON 解析器通常不报重复键（`JSON.parse` 取最后一个），读取方须在解析前另行检测：键按转义还原后的码位比较，报文件中第一个重复。读取前去掉开头的 UTF-8 BOM。样例：`invalid/duplicate-key-root`、`invalid/duplicate-key-escaped`、`valid/bom-prefixed`。
 6. **事件编号与上限**：问题里的 `events[i]` 一律按文件中的原始顺序编号，被跳过的未知种类也占位；2000 条上限计入全部事件。样例：`invalid/unknown-kind-then-error`、`invalid/too-many-events-with-unknown`。
-7. **重新保存保留未知字段**：读取方重新保存或导出一个读进来的文件时，原样保留它不认识的内容：顶层与每个已知对象（`song`、成员、事件、`readings`、`credits`、作者、来源、参考资料、`submittedBy`、视频）里的未知键，不认识种类的事件（§4.4），以及不认识平台的视频（§3.6）。“原样”指值不变：键的顺序、缩进与数字写法可以按写出方的规则重排（映场按键名排序，`1.0` 写成 `1`），超出双精度的数字可能失去精度；未知键的值是 `null` 时照样写出，已知可选字段的 `null` 仍等同不写（§3），写出时省略；写 `[]` 的可选数组与不写相同，写出时也可以省略。歌词键、重复键与嵌套深度的检查照旧，但保留下来的文字没有经过内容层的歌词核对（§10 第 2 条），所以**分享给别人的文件**（导出分享、投稿）只写本规格里的字段，不带保留的未知内容；社区投稿服务也只收这些字段。映场照此实现（本机保存保留，分享导出不带）；CheerBook 网页编辑器目前只写它认识的字段（含 `videos`）。不认识种类的事件与起止相同的已知事件之间保持文件中的先后。已知局限：同一对象里两个只差 Unicode 规范等价写法的未知键（如预组合的“é”与“e”加 U+0301），按 §6 第 3 步是两个不同的键，但映场重新保存后只剩其中一个；这只影响未知字段，样例不收这种情况。样例：`valid/unknown-fields-saved`（映场读入再保存逐字节不变）。
+7. **重新保存保留未知字段**：读取方重新保存或导出一个读进来的文件时，原样保留它不认识的内容：顶层与每个已知对象（`song`、成员、事件、`readings`、`credits`、作者、来源、参考资料、`submittedBy`、视频）里的未知键，不认识种类的事件（§4.4），以及不认识平台的视频（§3.6）。“原样”指值不变：键的顺序、缩进与数字写法可以按写出方的规则重排（映场按键名排序，`1.0` 写成 `1`），超出双精度的数字可能失去精度；未知键的值是 `null` 时照样写出，已知可选字段的 `null` 仍等同不写（§3），写出时省略；写 `[]` 的可选数组与不写相同，写出时也可以省略。歌词键、重复键与嵌套深度的检查照旧，但保留下来的文字没有经过内容层的歌词核对（§10 第 2 条），所以**分享给别人的文件**（导出分享、投稿）只写本规格里的字段，不带保留的未知内容；社区投稿服务也只收这些字段。会保存文件的读取方都应这样做，至少保留不认识的顶层字段。映场照此实现（本机保存保留，分享导出不带）；CheerBook 网页编辑器保留不认识的顶层字段与不可识别的 `language` 值（保存到本机、交给映场的草稿），已知对象里的未知键、不认识种类的事件与不认识平台的视频仍不保留。不认识种类的事件与起止相同的已知事件之间保持文件中的先后。已知局限：同一对象里两个只差 Unicode 规范等价写法的未知键（如预组合的“é”与“e”加 U+0301），按 §6 第 3 步是两个不同的键，但映场重新保存后只剩其中一个；这只影响未知字段，样例不收这种情况。样例：`valid/unknown-fields-saved`（映场读入再保存逐字节不变）。
 
 仍需注意的一点：“能解析为 URL”由各平台的 URL 解析器判断（映场为 Foundation `URL(string:)`，网页为 WHATWG `new URL()`），两者对极少数畸形链接（如只有 `https://`、主机名中带反斜杠）结论不同；样例只收两者一致的情况。

@@ -28,6 +28,22 @@ function durationMs(token) {
   return value ? Number(value[1]) * (value[2] === 's' ? 1000 : 1) : 0;
 }
 
+// The page's words (/i18n/site.<locale>.js, loaded before this script). A plural message is chosen
+// by `count` the way lib/i18n.js chooses it; this classic script has only `{name}` and `{{`/`}}` to fill.
+function word(key, params = {}, words = globalThis.CB_MESSAGES) {
+  const messages = (words && words.messages) || {};
+  let text = Object.prototype.hasOwnProperty.call(messages, key) ? messages[key] : key;
+  if (text && typeof text === 'object') {
+    const form = new Intl.PluralRules(words.locale || 'zh-Hans').select(Number(params.count));
+    text = typeof text[form] === 'string' ? text[form] : text.other;
+  }
+  return String(text).replace(/\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name) => {
+    if (whole === '{{') return '{';
+    if (whole === '}}') return '}';
+    return Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : whole;
+  });
+}
+
 function filterCatalog() {
   const input = document.getElementById('filter');
   if (!input) return;
@@ -64,7 +80,8 @@ function filterCatalog() {
   input.addEventListener('input', () => {
     const query = fold(input.value.trim());
     const matches = songs.filter((song, i) => keys[i].includes(query));
-    const message = query === '' ? '' : matches.length ? `找到 ${matches.length} ${input.dataset.unit || '首歌'}` : '没有找到，换个关键词试试';
+    // The input names its own count message (data-found), so each page counts what it lists.
+    const message = query === '' ? '' : matches.length ? word(input.dataset.found, { count: matches.length }) : word('site.filter.none');
     if (matches.length === visible.length && matches.every((song, i) => song === visible[i]) && status.textContent === message) return;
 
     const style = getComputedStyle(document.documentElement);
@@ -110,6 +127,6 @@ function filterCatalog() {
 }
 
 // Keep the geometry used by the classic browser script directly testable without another asset.
-if (typeof module !== 'undefined' && module.exports) module.exports = { nearbyCards, durationMs };
+if (typeof module !== 'undefined' && module.exports) module.exports = { nearbyCards, durationMs, word };
 // Not while /locale.js is moving the visitor to this page in their language.
 else if (globalThis.__cbRedirecting !== true) filterCatalog();

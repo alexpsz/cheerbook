@@ -21,6 +21,7 @@
     "common.footer.liveglow": "映场 Liveglow",
     "common.locale.label": "语言",
     "common.locale.auto": "自动",
-    "common.locale.autoNote": "跟随浏览器：{language}"
+    "common.locale.autoNote": "跟随浏览器：{language}",
+    "common.list.separator": "、"
   }
 }

@@ -8,10 +8,12 @@
 // Addresses (URL rules). Each address depends on its own key only,
 // never on which other songs or names the library holds, so a link once shared keeps working however the
 // library grows (as long as the song or name is still in it).
-// - A song is one song folder of cheers/: <artist folder>/<song folder>, compared as a case-insensitive
-//   disk does (`fold`: macOS and Windows; "ẞ" = "ß"). Its address is /songs/<artist>/<song>/, each
-//   segment made from the folded folder name (so "Group" and "group" are the same address).
-// - An author is one name, trimmed and NFC (`authorKey`); the page shows it as the first file by path
+// - A song is one song folder of cheers/: <artist folder>/<song folder>, as the community library tells
+//   songs apart (lib/paths.js nameKey: "Group" and "group" are one song, "ß" and "ẞ" two). Its address is
+//   /songs/<artist>/<song>/, each segment made from that key; segments are then compared as a
+//   case-insensitive disk does (`fold`, which also takes "ẞ" for "ß"), so "ẞ" gets a hash and "ss" not.
+// - An author is one name, trimmed of the format's blank characters (zero-width spaces too) and NFC
+//   (`authorKey`); the page shows it as the first file by path
 //   writes it. Two files with the same name are one page; CheerBook does not check who is behind a name,
 //   and the page says so. Its address is /authors/<segment>/, made from the name as written.
 // - A segment is plain, the text itself, only when the text is already one: written in lower case (as
@@ -19,7 +21,8 @@
 //   (CON, LPT1.log …), not ending like a file (.html) and not ending like a hashed segment (-0123abcd).
 //   Distinct plain keys therefore have distinct plain segments. Every other text gets its slug, "-" and
 //   the first 8 hex digits of the SHA-256 of its key: "Alexpsz" → "Alexpsz-…", "笑って フラジール" →
-//   "笑って-フラジール-…". A reserved name also gets "_" in front, so no segment is ever reserved.
+//   "笑って-フラジール-…". A reserved name also gets "_" in front, so no segment is ever reserved; a text
+//   with nothing left after the slug gets "id-<hash>", never a bare hash a plain name could spell.
 // - slug: NFC; invisible format and control characters dropped; whitespace and the characters that are
 //   awkward in a path or an address (/ \ : * ? " < > | # % & +) become "-", runs of "-" fold to one, and
 //   "-" or "." at either end go. Letters of every script and their case stay. At most 120 UTF-8 bytes
@@ -30,7 +33,8 @@
 //   or control character is not shown.
 const crypto = require('node:crypto');
 const I = require('../lib/i18n');
-const { RESERVED } = require('../lib/paths');
+const { RESERVED, nameKey } = require('../lib/paths');
+const { trimmed } = require('../lib/cheer');
 
 const SLUG_BYTES = 120;
 const AWKWARD = /[\s/\\:*?"<>|#%&+]+/gu;
@@ -42,8 +46,8 @@ const shortHash = text => crypto.createHash('sha256').update(text).digest('hex')
 // How two addresses compare on a case-insensitive disk. Folding down, up and down again also makes
 // "ẞ" and "ß" one name (both "ss"), as APFS does; lib/paths.js nameKey stops one step short of that.
 const fold = text => String(text).normalize('NFC').toLowerCase().toUpperCase().toLowerCase();
-/** The key of an author name: what the library compares, trimmed and NFC. */
-const authorKey = name => String(name).normalize('NFC').trim();
+/** The key of an author name: trimmed of the format's blank characters (spec/README.md, lib/cheer.js trimmed), NFC. */
+const authorKey = name => trimmed(String(name)).normalize('NFC');
 
 /** `text` as a slug, and whether it was cut to fit. */
 function slugPart(text) {
@@ -69,7 +73,8 @@ function segment(text, key) {
   if (plain) return slug;
   const hash = shortHash(key);
   const base = RESERVED.test(slug) ? '_' + slug : slug;
-  return base ? `${base}-${hash}` : hash;
+  // A text with nothing left still gets a word before its hash, so it never looks like a plain name ("732c4e97").
+  return `${base || 'id'}-${hash}`;
 }
 
 /** Stops the build if two different keys got one address (only a hash collision can do that). */
@@ -101,8 +106,9 @@ function catalog(entries, files) {
   const songs = new Map();
   for (const entry of sorted) {
     const [, artist, song] = entry.path.split('/');
-    const key = fold(artist + '/' + song);
-    if (!songs.has(key)) songs.set(key, { key, segments: [segment(fold(artist), fold(artist)), segment(fold(song), key)], entries: [] });
+    // A song is what the library calls one (lib/paths.js nameKey); its address is made from that key.
+    const key = nameKey(artist + '/' + song);
+    if (!songs.has(key)) songs.set(key, { key, segments: [segment(nameKey(artist), nameKey(artist)), segment(nameKey(song), key)], entries: [] });
     songs.get(key).entries.push(entry);
   }
   const authors = new Map();
@@ -128,6 +134,17 @@ function catalog(entries, files) {
   unique(songList);
   unique(authorList);
   return { songs: songList, authors: authorList, files };
+}
+
+/**
+ * The pages of one cheer file, for its card on the home page: { song, authors } with Chinese addresses;
+ * `authors` maps each credited name, as the file writes it, to its page.
+ */
+function entryPages(library, entry) {
+  const song = library.songs.find(page => page.entries.some(other => other.path === entry.path));
+  const credited = library.files.get(entry.path)?.credits?.authors || [];
+  const byKey = new Map(library.authors.map(author => [author.key, author.pathname]));
+  return { song: song?.pathname ?? null, authors: new Map(credited.map(author => [author.name, byKey.get(authorKey(author.name))]).filter(([, page]) => page)) };
 }
 
 /** The Chinese addresses of every song and author page, for the sitemap. */
@@ -275,4 +292,4 @@ ${works}
   return out;
 }
 
-module.exports = { ASSETS, catalog, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, langOf, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };
+module.exports = { ASSETS, catalog, entryPages, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, langOf, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };

@@ -209,10 +209,56 @@ test('explicit revisions require original digest and keep prior authors, no acci
     assert.equal(r.status, status, JSON.stringify(await r.json()));
     if (status !== 201) assert.ok(!u.state.ref);
     else {
-      assert.equal(u.state.content.submittedBy.url, 'https://x.com/Synthetic');
+      // The original credit stays; the one who sent the change is named in the pull request only.
+      assert.deepEqual(u.state.content.submittedBy, { name: '第一次投稿者' });
       assert.equal(u.state.content.credits.authors[0].name, '时间轴作者');
+      assert.equal(u.state.pr.title, '修改应援时间轴（免账号投稿）');
+      const lines = u.state.pr.body.split('\n');
+      assert.ok(lines.includes('修改者的公开昵称') && lines.includes('    投稿昵称') && lines.includes('    https://x.com/Synthetic'), u.state.pr.body);
+      assert.ok(lines.includes('文件保留的原署名') && lines.includes('    第一次投稿者'), u.state.pr.body);
     }
   }
+});
+
+test('a change keeps the original file’s credit exactly, and never takes one from the chart it was sent with', async () => {
+  const { handle } = await worker;
+  const run = async (original, sent) => {
+    const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
+    const u = upstream({ original });
+    const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), u.fetcher);
+    assert.deepEqual(u.state.errors, []);
+    assert.equal(r.status, 201, JSON.stringify(await r.clone().json()));
+    return u.state;
+  };
+  // The original credit, link and all, whatever the sent chart claims.
+  const credited = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者', url: 'https://example.com/original' } });
+  let state = await run(credited, { ...chart('合成口号'), submittedBy: { name: '冒名', url: 'https://example.com/forged' } });
+  assert.deepEqual(state.content.submittedBy, { name: '原投稿者', url: 'https://example.com/original' });
+  assert.deepEqual(state.content.events, [{ kind: 'call', start: 9, end: 10, text: '合成口号' }]);
+  assert.doesNotMatch(state.pr.body, /冒名|forged/);
+  // An original sent in by pull request has no credit: the change adds none, neither the sender's nor the chart's.
+  state = await run(JSON.stringify(chart()), { ...chart('合成口号'), submittedBy: { name: '冒名' } });
+  assert.equal(Object.hasOwn(state.content, 'submittedBy'), false);
+  assert.ok(state.pr.body.split('\n').includes('原文件没有投稿署名，修改后也不写入。'), state.pr.body);
+  assert.match(state.pr.body, /投稿昵称/);
+  // A new file is still credited to its submitter, as before.
+  const u = upstream();
+  assert.equal((await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), submittedBy: { name: '冒名' } }) }), env(), u.fetcher)).status, 201);
+  assert.deepEqual(u.state.content.submittedBy, { name: '投稿昵称', url: 'https://example.com/profile' });
+});
+
+test('a retried change finds the same branch, so it is not sent twice', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
+  const u = upstream({ original, interrupt: true });
+  const data = { ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target };
+  assert.equal((await handle(request(data), env(), u.fetcher)).status, 502);
+  const r = await handle(request(data), env(), u.fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.equal(r.status, 201);
+  assert.equal(u.state.calls.filter(call => call.endsWith('/git/refs')).length, 2);
+  assert.deepEqual(u.state.content.submittedBy, { name: '原投稿者' });
 });
 
 test('ref survives interrupted PR creation and advances on main without duplicate PR', async () => {

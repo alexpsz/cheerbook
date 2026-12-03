@@ -55,7 +55,7 @@ function refuse(problem, bytes) {
     const issue = (found[1] === 'format' ? parsed.errors : parsed.warnings)?.find(item => item.code === found[2]);
     if (issue) reject(422, 'issue', problem.message, { issue: issueOf(issue) });
   }
-  reject(422, problem.code, problem.message);
+  reject(422, problem.code, problem.message, problem.params ? { params: problem.params } : {});
 }
 // The language the submitter used the page in, written into the pull request for the maintainer.
 const LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
@@ -87,15 +87,36 @@ export function submission(input) {
   if (unsafe) reject(422, 'pathUnsafe', '只能投稿到这首歌的 cheers 路径。');
   const original = library.checkFile(path, bytes);
   if (original.problems.length) refuse(original.problems[0], bytes);
-  chart.submittedBy = submittedBy;
-  const content = JSON.stringify(chart, null, 2) + '\n';
+  const locale = LOCALES.includes(input.locale) ? input.locale : null;
+  const expected = target?.sha256 ?? null;
+  // A new file is signed by its submitter. A changed file keeps the credit it already has:
+  // whoever sends the change is named in the pull request only, and whatever credit the sent chart
+  // carries is dropped. The original credit is read once the original is fetched (openPull), and
+  // `content` until then is the change without any credit, which also names the submission's branch.
+  if (expected) return { path, content: signed(chart, path, null), sign: by => signed(chart, path, by), chart: parsed.chart, submittedBy, expected, locale };
+  return { path, content: signed(chart, path, submittedBy), chart: parsed.chart, submittedBy, expected, locale };
+}
+
+/** The file as published: `chart` credited to `by` (none when null), checked again in full. */
+export function signed(chart, path, by) {
+  const copy = { ...chart };
+  if (by) copy.submittedBy = by;
+  else delete copy.submittedBy;
+  const content = JSON.stringify(copy, null, 2) + '\n';
   const enriched = encoder.encode(content);
   if (enriched.length > cheer.MAX_BYTES) reject(413, 'signedTooLarge', '附上公开署名后的应援文件超过 512 KiB，请缩小文件。');
-  if (!validateSchema(chart)) reject(422, 'submitterSchema', '公开署名不符合应援文件格式。');
+  if (!validateSchema(copy)) reject(422, 'submitterSchema', '公开署名不符合应援文件格式。');
   const validated = library.checkFile(path, enriched);
   if (validated.problems.length) refuse(validated.problems[0], enriched);
-  const locale = LOCALES.includes(input.locale) ? input.locale : null;
-  return { path, content, chart: parsed.chart, submittedBy, expected: target?.sha256 ?? null, locale };
+  return content;
+}
+
+/** The public credit of a file in the library (its `submittedBy`: a name and maybe a link), or null when it has none. */
+export function creditOf(bytes) {
+  let value;
+  try { value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '')).submittedBy; } catch { return null; }
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || typeof value.name !== 'string') return null;
+  return typeof value.url === 'string' ? { name: value.name, url: value.url } : { name: value.name };
 }
 
 export async function compareLyrics(chart, fetcher) {

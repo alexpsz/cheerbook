@@ -1,6 +1,7 @@
 import { createHash, sign } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { reject } from './common.js';
+import { creditOf } from './chart.js';
 
 const API = 'https://api.github.com';
 const REPO = '/repos/alexpsz/cheerbook';
@@ -73,7 +74,10 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
   } else if (file.status !== 404) {
     reject(409, 'fileExists', '同名文件已经存在。如需修改，请从社区打开该文件并选择「修改原文件」。');
   }
-  const change = [{ path: sub.path, mode: '100644', type: 'blob', content: sub.content }];
+  // A changed file keeps the credit the original carries, or none; the original is the one just verified.
+  const credit = sub.expected ? creditOf(Buffer.from(file.data.content, 'base64')) : null;
+  const content = sub.expected ? sub.sign(credit) : sub.content;
+  const change = [{ path: sub.path, mode: '100644', type: 'blob', content }];
   const treeOn = async sha => (await call(REPO + '/git/trees', { base_tree: sha, tree: change })).data;
   const tree = await treeOn(baseTree);
   if (!hex.test(tree?.sha) || tree.sha === baseTree) reject(409, 'unchanged', '文件与当前版本相同，无需再次提交。');
@@ -107,9 +111,11 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
   const draft = lyricStatus === 'unchecked';
   const title = sub.expected ? '修改应援时间轴（免账号投稿）' : '新增应援时间轴（免账号投稿）';
   const body = [
-    '这份时间轴由网页制作页代为提交。投稿者自报的公开资料仅用于署名和联系。',
-    '', '公开昵称', '', '    ' + sub.submittedBy.name,
+    sub.expected ? '这份修改由网页制作页代为提交。修改者自报的公开资料只记在本页，用于联系，不写进文件。' :
+      '这份时间轴由网页制作页代为提交。投稿者自报的公开资料仅用于署名和联系。',
+    '', sub.expected ? '修改者的公开昵称' : '公开昵称', '', '    ' + sub.submittedBy.name,
     ...(sub.submittedBy.url ? ['', '公开联系方式', '', '    ' + sub.submittedBy.url] : []),
+    ...(sub.expected ? (credit ? ['', '文件保留的原署名', '', '    ' + credit.name.replace(/[\r\n]/g, ' ')] : ['', '原文件没有投稿署名，修改后也不写入。']) : []),
     '', '文件路径', '', '    ' + sub.path.replace(/[\r\n]/g, ' '),
     ...(sub.locale ? ['', '投稿者语言：' + sub.locale] : []),
     '', '投稿者已确认内容与分享授权，并同意公开这些信息。',

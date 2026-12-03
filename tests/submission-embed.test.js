@@ -16,7 +16,7 @@ const settled = () => new Promise(resolve => setImmediate(resolve));
 const success = { ok: true, json: async () => ({ url: 'https://github.com/alexpsz/cheerbook/pull/17' }) };
 const confirmed = { chart: '{"events":[]}', nickname: ' 合成昵称 ', contact: '', rightsConfirmed: true };
 
-function page({ host = true, configured = true, replies = [], broken = '' } = {}) {
+function page({ host = true, configured = true, replies = [], broken = '', modules = null } = {}) {
   const messages = [], requests = [], widgets = [], removed = [];
   const standalone = { hidden: true }, challenge = {};
   let answer, refuse;
@@ -45,7 +45,12 @@ function page({ host = true, configured = true, replies = [], broken = '' } = {}
       return reply;
     },
   };
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/submit/embed.js'), 'utf8'), context);
+  // `modules` answers the page's import('/editor/lib.js') (vm runs no dynamic import without a flag);
+  // without it the import fails, as a page without the bundle would.
+  const source = fs.readFileSync(path.join(ROOT, 'site/submit/embed.js'), 'utf8');
+  assert.equal(source.split("import('/editor/lib.js')").length, 2);
+  context.importLib = specifier => (modules ? modules(specifier) : Promise.reject(new Error('no bundle')));
+  vm.runInNewContext(source.replace("import('/editor/lib.js')", "importLib('/editor/lib.js')"), context);
   const states = () => messages.filter(message => message.type === 'state').map(message => message.state);
   return { messages, requests, widgets, removed, standalone, states, confirm: value => answer(value), close: () => refuse(new Error('closed')) };
 }
@@ -190,4 +195,47 @@ test('the site serves the embedded page bare, with its own policy and no inline 
   assert.match(EMBED_CSP, /^default-src 'none'; script-src 'self' https:\/\/challenges\.cloudflare\.com; frame-src https:\/\/challenges\.cloudflare\.com; style-src 'self'; connect-src 'self';/);
   assert.match(EMBED_CSP, /frame-ancestors 'none'$/);
   assert.doesNotMatch(EMBED_CSP, /unsafe|lrclib|\*/);
+});
+
+// The editor's bundle as the page imports it: lib/messages.js under the name the bundle gives it.
+const libBundle = (() => {
+  let loaded;
+  return () => (loaded ||= (async () => {
+    const { pathToFileURL } = require('node:url');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cb-embed-lib-'));
+    const file = path.join(dir, 'lib.mjs');
+    fs.writeFileSync(file, `import messages from ${JSON.stringify(pathToFileURL(path.join(ROOT, 'lib/messages.js')).href)};\nexport default { messages };\n`);
+    return import(pathToFileURL(file).href);
+  })());
+})();
+const failure = async p => {
+  for (let i = 0; i < 50 && p.messages.at(-1)?.type !== 'failure'; i++) await settled();
+  return p.messages.at(-1);
+};
+
+test('a format issue is said as the editor says it; other refusals keep the service’s Chinese sentence', async () => {
+  const issue = { error: '格式检查未通过：songTitle，位置 "song.title"。规则见 spec/README.md §7。', code: 'issue', issue: { code: 'textTooLong', path: 'events[2].text', detail: 60 } };
+  const imported = [];
+  const modules = async specifier => { imported.push(specifier); return libBundle(); };
+  let p = page({ replies: [{ ok: false, json: async () => issue }], modules });
+  await settled();
+  // The challenge is asked for in the page's language.
+  assert.equal(p.widgets[0].language, 'zh-cn');
+  p.widgets[0].callback('fixture-token');
+  p.confirm(confirmed);
+  assert.deepEqual(await failure(p), { type: 'failure', message: '第 3 条应援：文字太长了，最多 60 个字。' });
+  assert.deepEqual(imported, ['/editor/lib.js']);
+  // Another code does not need the bundle: the service's sentence, as before.
+  p = page({ replies: [{ ok: false, json: async () => ({ error: '投稿次数过多，请一分钟后再试。', code: 'rateLimited' }) }], modules });
+  await settled();
+  p.widgets[0].callback('fixture-token');
+  p.confirm(confirmed);
+  assert.deepEqual(await failure(p), { type: 'failure', message: '投稿次数过多，请一分钟后再试。' });
+  assert.equal(imported.length, 1);
+  // When the bundle cannot be loaded, an issue is still said, in the service's words.
+  p = page({ replies: [{ ok: false, json: async () => issue }] });
+  await settled();
+  p.widgets[0].callback('fixture-token');
+  p.confirm(confirmed);
+  assert.deepEqual(await failure(p), { type: 'failure', message: issue.error });
 });

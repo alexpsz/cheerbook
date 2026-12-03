@@ -162,3 +162,15 @@ test('日文、韩文不带分隔符的署名行不算演唱，以这些字开�
   // A long line after the label is a sung line that happens to start with it, not a name.
   assert.equal(VD.isSungText('作詞 ' + 'あ'.repeat(60), {}), true);
 });
+
+test('一个署名词加空格开头的短句照常算演唱；明确的署名形式仍跳过', () => {
+  for (const line of ['작곡 수업은 끝났어', '작곡 해볼까', '작곡 시작해', '作詞 あなたへ', '作曲　夢を描く', '编曲 我们的故事']) {
+    assert.equal(VD.isSungText(line, {}), true, line);
+  }
+  for (const line of ['作曲 Saku', '作词 某某', '编曲 ヒャダイン', '（作曲 合成）', '作詞・作曲 合成', '편곡 by 홍길동', '작사 홍길동']) {
+    assert.equal(VD.isSungText(line, {}), false, line);
+  }
+  // The first sung line is the Korean line at 3 s, not the next one: aligning on it gives the right start.
+  const lyrics = { lines: [{ start: 3, text: '작곡 수업은 끝났어' }, { start: 8, text: '다음 줄' }], meta: {} };
+  assert.equal(VD.firstSungLine(lyrics).start, 3);
+});

@@ -3,5 +3,7 @@
     "locale": "zh-Hans",
     "status": "reviewed"
   },
-  "messages": {}
+  "messages": {
+    "messages.place.join": "{place}：{sentence}"
+  }
 }

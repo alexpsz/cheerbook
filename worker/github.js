@@ -22,7 +22,7 @@ function github(fetcher, token) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (accepted.includes(result.status)) return { status: result.status };
-    if (!result.ok) reject(502, 'GitHub 暂时无法处理投稿，请稍后再试。');
+    if (!result.ok) reject(502, 'githubFailed', 'GitHub 暂时无法处理投稿，请稍后再试。');
     return { status: result.status, data: await result.json() };
   };
 }
@@ -36,7 +36,7 @@ async function installationToken(env, fetcher) {
   const { data } = await call('/app/installations/' + env.GITHUB_INSTALLATION_ID + '/access_tokens', {
     repositories: ['cheerbook'], permissions: { contents: 'write', pull_requests: 'write' },
   });
-  if (typeof data?.token !== 'string' || !data.token) reject(503, 'GitHub App 安装尚未就绪。');
+  if (typeof data?.token !== 'string' || !data.token) reject(503, 'appNotReady', 'GitHub App 安装尚未就绪。');
   return data.token;
 }
 
@@ -53,7 +53,7 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
   const list = REPO + '/pulls?state=all&base=main&head=' + encodeURIComponent('alexpsz:' + branch);
   async function existingPR() {
     const { data } = await call(list);
-    if (!Array.isArray(data)) reject(502, '读取投稿记录失败，请稍后再试。');
+    if (!Array.isArray(data)) reject(502, 'recordsUnreadable', '读取投稿记录失败，请稍后再试。');
     const found = data.find(pr => pr.head?.repo?.full_name === 'alexpsz/cheerbook' &&
       pr.head.ref === branch && pr.base?.ref === 'main' && validNumber(pr.number));
     return found ? prURL(found.number) : null;
@@ -62,25 +62,25 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
   if (old) return old;
   const { data: base } = await call(REPO + '/branches/main');
   const parent = base?.commit?.sha, baseTree = base?.commit?.commit?.tree?.sha;
-  if (!hex.test(parent) || !hex.test(baseTree)) reject(502, '无法确定投稿基准版本。');
+  if (!hex.test(parent) || !hex.test(baseTree)) reject(502, 'baseUnknown', '无法确定投稿基准版本。');
   const file = await call(REPO + '/contents/' + sub.path.split('/').map(encodeURIComponent).join('/') + '?ref=' + parent,
     undefined, [404]);
   if (sub.expected) {
     if (file.status === 404 || file.data?.type !== 'file' || file.data.encoding !== 'base64' ||
         typeof file.data.content !== 'string' || sha256(Buffer.from(file.data.content, 'base64')) !== sub.expected) {
-      reject(409, '原文件已有变化，请重新从社区打开最新版本再提交修改。');
+      reject(409, 'originalChanged', '原文件已有变化，请重新从社区打开最新版本再提交修改。');
     }
   } else if (file.status !== 404) {
-    reject(409, '同名文件已经存在。如需修改，请从社区打开该文件并选择「修改原文件」。');
+    reject(409, 'fileExists', '同名文件已经存在。如需修改，请从社区打开该文件并选择「修改原文件」。');
   }
   const change = [{ path: sub.path, mode: '100644', type: 'blob', content: sub.content }];
   const treeOn = async sha => (await call(REPO + '/git/trees', { base_tree: sha, tree: change })).data;
   const tree = await treeOn(baseTree);
-  if (!hex.test(tree?.sha) || tree.sha === baseTree) reject(409, '文件与当前版本相同，无需再次提交。');
+  if (!hex.test(tree?.sha) || tree.sha === baseTree) reject(409, 'unchanged', '文件与当前版本相同，无需再次提交。');
   const { data: commit } = await call(REPO + '/git/commits', {
     message: 'CheerBook: submit a community timeline', tree: tree.sha, parents: [parent],
   });
-  if (!hex.test(commit?.sha)) reject(502, '未能准备投稿提交。');
+  if (!hex.test(commit?.sha)) reject(502, 'commitFailed', '未能准备投稿提交。');
   const reference = await call(REPO + '/git/refs', { ref: 'refs/heads/' + branch, sha: commit.sha }, [409, 422]);
   if (reference.status !== 201) {
     const retry = await existingPR();
@@ -88,21 +88,21 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
     // A previous request may have created the ref but not the PR. Only reuse a verified
     // single-file change, with the exact regular-file tree originally built from this base.
     const { data: ref } = await call(REPO + '/git/ref/heads/' + branch);
-    if (!hex.test(ref?.object?.sha)) reject(409, '已有投稿分支无法核对，请联系维护者。');
+    if (!hex.test(ref?.object?.sha)) reject(409, 'branchUnreadable', '已有投稿分支无法核对，请联系维护者。');
     const { data: existing } = await call(REPO + '/git/commits/' + ref.object.sha);
-    if (existing?.parents?.length !== 1 || !hex.test(existing.parents[0].sha)) reject(409, '无法核对已有投稿分支。');
+    if (existing?.parents?.length !== 1 || !hex.test(existing.parents[0].sha)) reject(409, 'branchUnverifiable', '无法核对已有投稿分支。');
     let expectedTree = tree.sha;
     if (existing.parents[0].sha !== parent) {
       // main may have advanced while an earlier request was interrupted. Its branch is reusable
       // only if the original commit added exactly our change on top of its own parent.
       const originalParent = existing.parents[0].sha;
       const { data: ancestry } = await call(REPO + '/compare/' + originalParent + '...' + parent + '?per_page=1');
-      if (ancestry.merge_base_commit?.sha !== originalParent) reject(409, '已有投稿分支的基准不在主分支历史中。');
+      if (ancestry.merge_base_commit?.sha !== originalParent) reject(409, 'branchBaseMissing', '已有投稿分支的基准不在主分支历史中。');
       const { data: original } = await call(REPO + '/git/commits/' + originalParent);
-      if (!hex.test(original?.tree?.sha)) reject(409, '无法核对投稿基准。');
+      if (!hex.test(original?.tree?.sha)) reject(409, 'branchBaseUnverifiable', '无法核对投稿基准。');
       expectedTree = (await treeOn(original.tree.sha)).sha;
     }
-    if (!hex.test(expectedTree) || existing?.tree?.sha !== expectedTree) reject(409, '已有投稿分支内容不同，请联系维护者。');
+    if (!hex.test(expectedTree) || existing?.tree?.sha !== expectedTree) reject(409, 'branchDiffers', '已有投稿分支内容不同，请联系维护者。');
   }
   const draft = lyricStatus === 'unchecked';
   const title = sub.expected ? '修改应援时间轴（免账号投稿）' : '新增应援时间轴（免账号投稿）';
@@ -111,6 +111,7 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
     '', '公开昵称', '', '    ' + sub.submittedBy.name,
     ...(sub.submittedBy.url ? ['', '公开联系方式', '', '    ' + sub.submittedBy.url] : []),
     '', '文件路径', '', '    ' + sub.path.replace(/[\r\n]/g, ' '),
+    ...(sub.locale ? ['', '投稿者语言：' + sub.locale] : []),
     '', '投稿者已确认内容与分享授权，并同意公开这些信息。',
     draft ? '缺少足够的录音参考歌词，本 PR 为草稿。请维护者人工核对后处理。' :
       '歌词结构及可比对文字已按社区规则检查。',
@@ -119,5 +120,5 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
   if (validNumber(result.data?.number)) return prURL(result.data.number);
   const concurrent = await existingPR();
   if (concurrent) return concurrent;
-  reject(502, 'GitHub 未能创建投稿审核页，请稍后重试。');
+  reject(502, 'pullFailed', 'GitHub 未能创建投稿审核页，请稍后重试。');
 }

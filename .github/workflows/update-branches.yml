@@ -57,7 +57,8 @@ jobs:
       group: cheerbook-update-branches
       queue: max
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Reading stops after at most six minutes (SCAN_HARD_MS in the program) so the update still fits.
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write

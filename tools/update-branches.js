@@ -25,7 +25,19 @@ const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 const SUBMISSION_BRANCH = /^submission\/[0-9a-f]{64}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const TIMEOUT_MS = 15 * 1000;
+// Comments are read up to this many pages of 100.
 const MAX_PAGES = 20;
+// Open pull requests are read to the end; past this many pages the run fails instead of quietly
+// leaving the later ones out.
+const PULL_PAGES = 100;
+// Reading the possible contributions stops after this long once one that can be updated has been
+// found, so that a long queue still gets an update within the job's time limit (update-branches.yml).
+// Without one found, reading goes on until SCAN_HARD_MS. The next run starts from the oldest again.
+const SCAN_BUDGET_MS = 3 * 60 * 1000;
+const SCAN_HARD_MS = 6 * 60 * 1000;
+// A run started by "自动合并" scans only if main moved within this time: a run of "自动合并"
+// that merged nothing (a contribution needing a person, a pull request from a fork) changed nothing.
+const MAIN_MOVED_MS = 30 * 60 * 1000;
 // How long a contribution that was just brought up to date counts as being in progress: long enough
 // for "检查", "投稿审核" and "自动合并" to start and finish. A contribution that is up to date but
 // still open after this does not hold back the next one; the hourly run moves the queue on.
@@ -112,8 +124,9 @@ function inFlight({ check, headDate }, now) {
  * What a refused update means, from GitHub's status and message:
  * - limited: GitHub limits the rate; every further request would be refused too, so the run stops
  *   and the next one tries again. Nobody is told.
- * - transient: GitHub failed on this request; the next run tries again, nobody is told. It may be
- *   about this one pull request, so the queue goes on.
+ * - transient: GitHub failed on this request (5xx). Reading, it is about one pull request, which is
+ *   skipped. Updating, GitHub may have taken the update anyway, so the run stops and fails, and the
+ *   next run looks again. Nobody is told.
  * - auth: the App's token was refused; no contribution can be updated until the maintainer fixes
  *   the App settings, so the run stops and fails.
  * - workflows: main changed workflow files, which an App without the workflows permission may not
@@ -133,31 +146,39 @@ function refusal(status, message) {
 }
 
 /**
+ * What one open pull request is to this run, from { pull, compare, check, headDate }:
+ * skip (with the reason; `conflict` marks one the contributor should hear about), busy (up to
+ * date and still on its way through check, review and merge), stale (up to date but stopped),
+ * or queue (behind, and would merge on its own once updated).
+ */
+function classify(entry, { branch, ownerId, repoId, now, botLogin = null }) {
+  const { pull, compare, check } = entry;
+  const found = candidate({ pull, compare, branch, ownerId, repoId, botLogin });
+  if (!found.eligible) return { kind: 'skip', reason: found.reason };
+  if (!found.behind) return { kind: inFlight(entry, now) ? 'busy' : 'stale' };
+  if (check && check.status === 'completed' && check.conclusion === 'failure') return { kind: 'skip', reason: '检查未通过，等投稿者修改后再更新。' };
+  if (pull.mergeable === false) return { kind: 'skip', reason: '与默认分支有冲突。', conflict: true };
+  return { kind: 'queue' };
+}
+
+/**
  * Decides what one run does. entries: [{ pull, compare, check, headDate }] for the open pull requests.
  * Returns the contributions to try updating, oldest first (the run stops at the first update that
- * succeeds), the ones in progress, and the ones skipped with the reason; `comment` marks a skip the
- * contributor should hear about. Nothing is updated while another contribution is in progress, so
- * contributions merge one after another instead of all racing for the same main.
+ * succeeds), the ones in progress, and the ones skipped with the reason. Nothing is updated while
+ * another contribution is in progress, so contributions merge one after another instead of all
+ * racing for the same main.
  */
 function plan({ entries, branch, ownerId, repoId, now, botLogin = null }) {
   const queue = [], busy = [], skipped = [], stale = [];
   const sorted = [...entries].filter(entry => isObject(entry) && isObject(entry.pull))
     .sort((a, b) => a.pull.number - b.pull.number);
   for (const entry of sorted) {
-    const { pull, compare, check } = entry;
-    const found = candidate({ pull, compare, branch, ownerId, repoId, botLogin });
-    if (!found.eligible) {
-      skipped.push({ number: pull.number, reason: found.reason, comment: false });
-    } else if (!found.behind) {
-      if (inFlight(entry, now)) busy.push(pull.number);
-      else stale.push(pull.number);
-    } else if (check && check.status === 'completed' && check.conclusion === 'failure') {
-      skipped.push({ number: pull.number, reason: '检查未通过，等投稿者修改后再更新。', comment: false });
-    } else if (pull.mergeable === false) {
-      skipped.push({ number: pull.number, reason: '与默认分支有冲突。', comment: true, conflict: true });
-    } else {
-      queue.push(pull.number);
-    }
+    const found = classify(entry, { branch, ownerId, repoId, now, botLogin });
+    const number = entry.pull.number;
+    if (found.kind === 'skip') skipped.push({ number, reason: found.reason, comment: Boolean(found.conflict), ...(found.conflict ? { conflict: true } : {}) });
+    else if (found.kind === 'busy') busy.push(number);
+    else if (found.kind === 'stale') stale.push(number);
+    else queue.push(number);
   }
   return { update: busy.length ? [] : queue, waiting: busy.length ? queue : [], busy, stale, skipped };
 }
@@ -220,14 +241,16 @@ function client(fetchImpl) {
     }
     return { status: response.status, data: text ? JSON.parse(text) : null };
   }
-  async function paginate(token, path) {
+  // complete: the whole list is needed, so a list longer than maxPages fails instead of being cut.
+  async function paginate(token, path, { maxPages = MAX_PAGES, complete = false } = {}) {
     const items = [];
-    for (let page = 1; page <= MAX_PAGES; page++) {
+    for (let page = 1; page <= maxPages; page++) {
       const { data } = await request(token, 'GET', `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
-      const list = Array.isArray(data) ? data : data.check_runs;
+      const list = Array.isArray(data) ? data : isObject(data) && Array.isArray(data.check_runs) ? data.check_runs : [];
       items.push(...list);
-      if (list.length < 100) break;
+      if (list.length < 100) return items;
     }
+    if (complete) throw Error(`列表超过 ${maxPages * 100} 项，未能全部读取`);
     return items;
   }
   return { request, paginate };
@@ -261,6 +284,15 @@ async function run({
     if (!SHA.test(main.sha)) throw Error('默认分支提交编号格式不对');
     summary.push(`默认分支 ${branch} 当前提交 ${main.sha}。`);
 
+    // "自动合并" finishes for every checked pull request, merged or not. Only a merge moves the
+    // queue, and a merge moves main; when main has not moved lately there is nothing new to do. Read
+    // from main itself, not from the event, and without a time the run scans as usual.
+    const mainDate = Date.parse(isObject(main.commit) && isObject(main.commit.committer) ? main.commit.committer.date || '' : '');
+    if (env.GITHUB_EVENT_NAME === 'workflow_run' && Number.isFinite(mainDate) && now() - mainDate > MAIN_MOVED_MS) {
+      summary.push(`“自动合并”这次没有合并（${branch} 30 分钟内没有变化），本次不扫描；每小时的运行照常检查。`);
+      return summary;
+    }
+
     // Only pull requests the App itself opened are updated, so its account name is needed first.
     let jwt = null, botLogin = null;
     if (configured) {
@@ -277,13 +309,28 @@ async function run({
     }
 
     const ownerId = repository.owner.id, repoId = repository.id;
+    const context = { branch, ownerId, repoId, botLogin };
+    // Every open pull request, oldest first: the list is read to the end, or the run fails. Read
+    // oldest first, a pull request opened meanwhile only adds to the last page; one listed twice
+    // because another closed meanwhile counts once.
+    const seen = new Set();
+    const open = (await paginate(token, `/repos/${repo}/pulls?state=open&base=${encodeURIComponent(branch)}&sort=created&direction=asc`, { maxPages: PULL_PAGES, complete: true }))
+      .filter(item => isObject(item) && !seen.has(item.number) && seen.add(item.number))
+      .sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0));
     const entries = [];
-    for (const listed of await paginate(token, `/repos/${repo}/pulls?state=open&base=${encodeURIComponent(branch)}`)) {
+    const scanStarted = now();
+    let unread = 0, stoppedBy = null, found = false;
+    for (const listed of open) {
       // Cheap tests first; only possible contributions cost further API calls.
-      if (basicSkip({ pull: listed, branch, ownerId, repoId, botLogin })) {
+      if (basicSkip({ pull: listed, ...context })) {
         entries.push({ pull: listed, compare: null, check: null, headDate: null });
         continue;
       }
+      // A long queue must not use up the job before anything is updated: past the budget, and once
+      // one contribution that can be updated has been read, the run goes on with what it has read.
+      if (stoppedBy) { unread++; continue; }
+      const elapsed = now() - scanStarted;
+      if (elapsed > SCAN_HARD_MS || (found && elapsed > SCAN_BUDGET_MS)) { stoppedBy = 'time'; unread++; continue; }
       try {
         const { data: pull } = await request(token, 'GET', `/repos/${repo}/pulls/${listed.number}`);
         if (!isObject(pull) || !isObject(pull.head) || !SHA.test(pull.head.sha || '')) {
@@ -292,23 +339,39 @@ async function run({
         }
         const { data: compare } = await request(token, 'GET', `/repos/${repo}/compare/${main.sha}...${pull.head.sha}`);
         const runs = await paginate(token, `/repos/${repo}/commits/${pull.head.sha}/check-runs?check_name=check`);
-        entries.push({ pull, compare, check: latestCheck(runs), headDate: headCommitDate(compare, pull.head.sha) });
+        const entry = { pull, compare, check: latestCheck(runs), headDate: headCommitDate(compare, pull.head.sha) };
+        entries.push(entry);
+        const kind = classify(entry, { ...context, now: now() }).kind;
+        // One contribution in progress means nothing is updated this run: the rest need not be read.
+        if (kind === 'busy') stoppedBy = 'busy';
+        if (kind === 'queue') found = true;
       } catch (error) {
-        // One pull request that cannot be read (closed meanwhile, too large to compare) does not stop
-        // the others; GitHub failing or refusing the token stops the run.
-        if (!error.status || ['limited', 'transient'].includes(refusal(error.status, error.githubMessage)) || error.status === 401 || error.status === 403) throw error;
+        // One pull request that is gone or cannot be compared (404, 422) does not stop the others.
+        // GitHub failing (5xx), a rate limit, a refused token or no answer stops the run: the one
+        // not read could be in progress, and updating another would send two through at once.
+        if (!error.status || error.status >= 500 || refusal(error.status, error.githubMessage) === 'limited' || error.status === 401 || error.status === 403) throw error;
         summary.push(`#${listed.number} 读取失败（HTTP ${error.status}），本次跳过。`);
         entries.push({ pull: listed, compare: null, check: null, headDate: null });
       }
     }
+    if (unread) {
+      summary.push(stoppedBy === 'busy'
+        ? `有投稿正在检查或合并，其余 ${unread} 份投稿本次不再读取。`
+        : `读取投稿时间已到，其余 ${unread} 份本次未读取；下次运行仍从最早的投稿读起。`);
+    }
 
-    const decided = plan({ entries, branch, ownerId, repoId, botLogin, now: now() });
+    const decided = plan({ entries, ...context, now: now() });
     for (const skip of decided.skipped) summary.push(`#${skip.number} 跳过：${skip.reason}`);
     for (const number of decided.stale) summary.push(`#${number} 已是最新但仍未合并，请维护者查看它的“检查”“投稿审核”“自动合并”运行。`);
     if (decided.busy.length) summary.push(`#${decided.busy.join('、#')} 正在检查或合并，先不更新其他投稿：${decided.waiting.map(n => '#' + n).join('、') || '无'}。`);
 
     // A comment that cannot be read or left is reported and skipped: it must not hold back updates.
+    // Without the App settings the run only reports: it writes nothing, comments included.
     const comment = async (number, marker, body) => {
+      if (!configured) {
+        summary.push(`#${number} 未配置投稿 App，只报告，不留言。`);
+        return;
+      }
       try {
         const comments = await paginate(token, `/repos/${repo}/issues/${number}/comments`);
         if (hasComment(comments, marker)) return;
@@ -324,91 +387,109 @@ async function run({
       }
     };
     const byNumber = new Map(entries.map(entry => [entry.pull.number, entry.pull]));
+
+    // Tries the contributions in order and stops at the first update GitHub takes. Returns the
+    // error the run must fail with, or null.
+    async function updateOne() {
+      let appAuth;
+      try {
+        // A JWT of its own: reading a long queue may have outlasted the first one's nine minutes.
+        const fresh = appJwt(appId, privateKey, Math.floor(now() / 1000));
+        mask(fresh);
+        const { data: installation } = await request(fresh, 'GET', `/repos/${repo}/installation`);
+        if (!isObject(installation) || !Number.isSafeInteger(installation.id) || installation.id <= 0) throw Error('GitHub App 安装信息格式不对');
+        const { data: issued } = await request(fresh, 'POST', `/app/installations/${installation.id}/access_tokens`, {
+          repositories: [repo.split('/')[1]],
+          permissions: { contents: 'write', pull_requests: 'write' },
+        }, [201]);
+        if (!isObject(issued) || typeof issued.token !== 'string' || !issued.token) throw Error('GitHub App 令牌格式不对');
+        appAuth = issued.token;
+        mask(appAuth);
+      } catch (error) {
+        appFailed();
+        throw error;
+      }
+      let refused = null;
+      for (const number of decided.update) {
+        const head = byNumber.get(number).head.sha;
+        try {
+          // expected_head_sha: if the contributor pushed meanwhile, GitHub refuses instead of updating
+          // a commit this run did not look at.
+          await request(appAuth, 'PUT', `/repos/${repo}/pulls/${number}/update-branch`, { expected_head_sha: head }, [202]);
+          summary.push(`#${number} 已更新到最新 ${branch}，检查、审核与自动合并会随后进行。`);
+          break;
+        } catch (error) {
+          // No answer (a timeout): the update may have gone through, so nothing else is updated now.
+          if (!error.status) {
+            summary.push(`#${number} 更新请求没有回应，结果不确定，本次停止，下次运行再核对。`);
+            throw error;
+          }
+          const kind = refusal(error.status, error.githubMessage);
+          if (kind === 'limited') {
+            summary.push(`#${number} 暂时无法更新（HTTP ${error.status}，GitHub 限流），本次停止，下次运行再试。`);
+            break;
+          }
+          if (kind === 'transient') {
+            // GitHub may have taken the update before failing to answer, like a timeout: updating
+            // another now could send two contributions through check and merge at once. The next run
+            // looks again; the run fails so that a pull request GitHub always fails on gets noticed.
+            summary.push(`#${number} 更新时 GitHub 出错（HTTP ${error.status}），结果不确定，本次停止，下次运行再核对。`);
+            refused = error;
+            break;
+          }
+          if (kind === 'auth') {
+            summary.push(`#${number} 更新被拒（HTTP ${error.status}）：投稿 App 的令牌无效或权限不足，其余投稿同样无法更新，本次停止。见 docs/submission-service.md §5。`);
+            refused = error;
+            break;
+          }
+          const { data: current } = await request(token, 'GET', `/repos/${repo}/pulls/${number}`);
+          // A refusal because the head moved (the contributor pushed, or an earlier update is still
+          // landing) needs no comment: the new commit is checked, and it counts as in progress. A
+          // merge moved main, so the others wait for the next run.
+          if (!isObject(current) || !isObject(current.head) || current.head.sha !== head || current.merged === true) {
+            summary.push(`#${number} 在更新时已有新的提交或已合并，本次不再更新其他投稿。`);
+            break;
+          }
+          if (current.state !== 'open') {
+            summary.push(`#${number} 已关闭，改试下一份。`);
+            continue;
+          }
+          if (kind === 'conflict' || (error.status === 422 && current.mergeable === false)) {
+            summary.push(`#${number} 跳过：与默认分支有冲突。`);
+            await comment(number, commentMarker('conflict', head), conflictComment(branch, head));
+            continue;
+          }
+          if (error.status === 422 && kind === 'other' && current.mergeable !== true) {
+            // GitHub has not worked out yet whether it conflicts; the next run knows, and leaves the
+            // right comment (conflict, or failed) then instead of a wrong one now.
+            summary.push(`#${number} 更新失败（HTTP 422），GitHub 尚未算出能否合并，下次运行再看，改试下一份。`);
+            continue;
+          }
+          summary.push(kind === 'workflows'
+            ? `#${number} 更新失败（HTTP ${error.status}）：${branch} 改过工作流文件，投稿 App 无权把它带进这个分支，请维护者手动更新。改试下一份。`
+            : `#${number} 更新失败（HTTP ${error.status}），改试下一份。`);
+          await comment(number, commentMarker('failed', head), failedComment(branch, head, error.status));
+        }
+      }
+      return refused;
+    }
+
+    let refused = null;
+    // The update comes first: comments on known conflicts can wait for a later run, the queue not.
+    if (!decided.update.length) {
+      if (!decided.busy.length) summary.push('没有需要更新的投稿。');
+    } else if (!configured) {
+      summary.push(`有 ${decided.update.length} 份投稿等待更新（#${decided.update.join('、#')}），但没有配置投稿 App 的 CHEERBOOK_APP_ID 与 CHEERBOOK_APP_PRIVATE_KEY，未更新。见 docs/submission-service.md §5。`);
+    } else {
+      refused = await updateOne();
+    }
     for (const skip of decided.skipped.filter(item => item.conflict)) {
       const head = byNumber.get(skip.number).head.sha;
       await comment(skip.number, commentMarker('conflict', head), conflictComment(branch, head));
     }
-
-    if (!decided.update.length) {
-      if (!decided.busy.length) summary.push('没有需要更新的投稿。');
-      return summary;
-    }
-    if (!configured) {
-      summary.push(`有 ${decided.update.length} 份投稿等待更新（#${decided.update.join('、#')}），但没有配置投稿 App 的 CHEERBOOK_APP_ID 与 CHEERBOOK_APP_PRIVATE_KEY，未更新。见 docs/submission-service.md §5。`);
-      return summary;
-    }
-    let appAuth;
-    try {
-      const { data: installation } = await request(jwt, 'GET', `/repos/${repo}/installation`);
-      if (!isObject(installation) || !Number.isSafeInteger(installation.id) || installation.id <= 0) throw Error('GitHub App 安装信息格式不对');
-      const { data: issued } = await request(jwt, 'POST', `/app/installations/${installation.id}/access_tokens`, {
-        repositories: [repo.split('/')[1]],
-        permissions: { contents: 'write', pull_requests: 'write' },
-      }, [201]);
-      if (!isObject(issued) || typeof issued.token !== 'string' || !issued.token) throw Error('GitHub App 令牌格式不对');
-      appAuth = issued.token;
-      mask(appAuth);
-    } catch (error) {
-      appFailed();
-      throw error;
-    }
-    let refused = null;
-    for (const number of decided.update) {
-      const head = byNumber.get(number).head.sha;
-      try {
-        // expected_head_sha: if the contributor pushed meanwhile, GitHub refuses instead of updating
-        // a commit this run did not look at.
-        await request(appAuth, 'PUT', `/repos/${repo}/pulls/${number}/update-branch`, { expected_head_sha: head }, [202]);
-        summary.push(`#${number} 已更新到最新 ${branch}，检查、审核与自动合并会随后进行。`);
-        break;
-      } catch (error) {
-        // No answer (a timeout): the update may have gone through, so nothing else is updated now.
-        if (!error.status) throw error;
-        const kind = refusal(error.status, error.githubMessage);
-        if (kind === 'limited') {
-          summary.push(`#${number} 暂时无法更新（HTTP ${error.status}，GitHub 限流），本次停止，下次运行再试。`);
-          break;
-        }
-        if (kind === 'transient') {
-          summary.push(`#${number} 暂时无法更新（HTTP ${error.status}，GitHub 临时出错），下次运行再试，改试下一份。`);
-          continue;
-        }
-        if (kind === 'auth') {
-          summary.push(`#${number} 更新被拒（HTTP ${error.status}）：投稿 App 的令牌无效或权限不足，其余投稿同样无法更新，本次停止。见 docs/submission-service.md §5。`);
-          refused = error;
-          break;
-        }
-        const { data: current } = await request(token, 'GET', `/repos/${repo}/pulls/${number}`);
-        // A refusal because the head moved (the contributor pushed, or an earlier update is still
-        // landing) needs no comment: the new commit is checked, and it counts as in progress. A
-        // merge moved main, so the others wait for the next run.
-        if (!isObject(current) || !isObject(current.head) || current.head.sha !== head || current.merged === true) {
-          summary.push(`#${number} 在更新时已有新的提交或已合并，本次不再更新其他投稿。`);
-          break;
-        }
-        if (current.state !== 'open') {
-          summary.push(`#${number} 已关闭，改试下一份。`);
-          continue;
-        }
-        if (kind === 'conflict' || (error.status === 422 && current.mergeable === false)) {
-          summary.push(`#${number} 跳过：与默认分支有冲突。`);
-          await comment(number, commentMarker('conflict', head), conflictComment(branch, head));
-          continue;
-        }
-        if (error.status === 422 && kind === 'other' && current.mergeable !== true) {
-          // GitHub has not worked out yet whether it conflicts; the next run knows, and leaves the
-          // right comment (conflict, or failed) then instead of a wrong one now.
-          summary.push(`#${number} 更新失败（HTTP 422），GitHub 尚未算出能否合并，下次运行再看，改试下一份。`);
-          continue;
-        }
-        summary.push(kind === 'workflows'
-          ? `#${number} 更新失败（HTTP ${error.status}）：${branch} 改过工作流文件，投稿 App 无权把它带进这个分支，请维护者手动更新。改试下一份。`
-          : `#${number} 更新失败（HTTP ${error.status}），改试下一份。`);
-        await comment(number, commentMarker('failed', head), failedComment(branch, head, error.status));
-      }
-    }
     if (refused) throw refused;
     return summary;
+
   } finally {
     log(summary.join('\n'));
   }
@@ -421,6 +502,6 @@ if (require.main === module) {
   });
 }
 module.exports = {
-  basicSkip, candidate, latestCheck, headCommitDate, inFlight, refusal, plan, run, commentMarker, hasComment,
-  conflictComment, failedComment, appJwt, IN_FLIGHT_MS, FUTURE_SLACK_MS, MAX_PAGES,
+  basicSkip, candidate, latestCheck, headCommitDate, inFlight, refusal, classify, plan, run, commentMarker, hasComment,
+  conflictComment, failedComment, appJwt, IN_FLIGHT_MS, FUTURE_SLACK_MS, MAX_PAGES, PULL_PAGES, SCAN_BUDGET_MS, SCAN_HARD_MS, MAIN_MOVED_MS,
 };

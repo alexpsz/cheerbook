@@ -247,7 +247,7 @@ const MESSAGES = {
   rate: 'API rate limit exceeded for installation',
 };
 // update(number) returns a status, or [status, message].
-function fakeGitHub({ pulls, details = {}, compares = {}, checks = {}, comments = {}, update = () => 202, slug = 'synthetic-submissions' }) {
+function fakeGitHub({ pulls, details = {}, compares = {}, checks = {}, comments = {}, update = () => 202, slug = 'synthetic-submissions', mainDate = ago(1), onRequest = () => {} }) {
   const calls = [];
   const reply = (status, data) => ({ status, text: async () => JSON.stringify(data) });
   const fetch = async (url, init) => {
@@ -255,11 +255,15 @@ function fakeGitHub({ pulls, details = {}, compares = {}, checks = {}, comments 
     const path = url.replace('https://api.github.com', '').replace(/[?&]per_page=100&page=1$/, '');
     const method = init.method;
     calls.push({ method, path, auth: init.headers.authorization, body: init.body ? JSON.parse(init.body) : undefined });
+    onRequest(path);
     if (path === '/repos/synthetic/cheerbook') return reply(200, { id: REPO, default_branch: 'main', owner: { id: OWNER } });
-    if (path === '/repos/synthetic/cheerbook/commits/main') return reply(200, { sha: sha(1) });
-    if (path === '/repos/synthetic/cheerbook/pulls?state=open&base=main') return reply(200, pulls);
+    if (path === '/repos/synthetic/cheerbook/commits/main') return reply(200, { sha: sha(1), commit: { committer: mainDate === null ? {} : { date: mainDate } } });
     if (path === '/app') return reply(200, { slug });
     let match;
+    if ((match = path.match(/^\/repos\/synthetic\/cheerbook\/pulls\?state=open&base=main&sort=created&direction=asc(?:&per_page=100&page=(\d+))?$/))) {
+      const page = Number(match[1] || 1);
+      return reply(200, pulls.slice((page - 1) * 100, page * 100));
+    }
     if ((match = path.match(/^\/repos\/synthetic\/cheerbook\/pulls\/(\d+)$/))) {
       const found = typeof details[match[1]] === 'function' ? details[match[1]]() : details[match[1]];
       if (typeof found === 'number') return reply(found, { message: MESSAGES[found] || 'no' });
@@ -307,7 +311,7 @@ test('a run updates the oldest contribution with the App token and stops there',
   assert.deepEqual(token.body, { repositories: ['cheerbook'], permissions: { contents: 'write', pull_requests: 'write' } });
   assert.match(token.auth, /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
   assert.equal(github.calls.find(call => call.path === '/app').auth, token.auth, 'the App\'s name comes from its own JWT');
-  for (const call of posted(github)) assert.equal(call.auth, 'Bearer synthetic-workflow-token');
+  assert.deepEqual(posted(github), []);
   assert.ok(summary.some(line => line.includes('#7 已更新')));
   assert.doesNotMatch(printed, /synthetic-installation-token|synthetic-workflow-token|PRIVATE KEY/);
 });
@@ -330,35 +334,108 @@ test('on Actions the App\'s tokens are masked as soon as they exist', async () =
   const github = fakeGitHub({ pulls: [pull(7)] });
   const { written } = await runWith(github, { ...ENV, GITHUB_ACTIONS: 'true' });
   const jwt = github.calls.find(call => call.path === '/app').auth.replace('Bearer ', '');
-  assert.deepEqual(written, [`::add-mask::${jwt}`, '::add-mask::synthetic-installation-token']);
+  const fresh = github.calls.find(call => call.path.endsWith('/installation')).auth.replace('Bearer ', '');
+  assert.deepEqual(written, [`::add-mask::${jwt}`, `::add-mask::${fresh}`, '::add-mask::synthetic-installation-token']);
   const local = fakeGitHub({ pulls: [pull(7)] });
   assert.deepEqual((await runWith(local)).written, [], 'outside Actions nothing is written');
 });
 
-test('without the App settings a run only reports what it would update', async () => {
-  const github = fakeGitHub({ pulls: [pull(7)] });
+test('without the App settings a run only reports what it would update, and writes nothing', async () => {
+  const github = fakeGitHub({ pulls: [pull(4, { mergeable: false }), pull(7)] });
   const { summary } = await runWith(github, { ...ENV, APP_ID: ' ', APP_PRIVATE_KEY: '' });
   assert.equal(github.calls.some(call => call.path.endsWith('/update-branch') || call.path.includes('/app')), false);
+  assert.deepEqual(github.calls.filter(call => call.method !== 'GET'), [], 'not even a comment');
+  assert.ok(summary.some(line => line.includes('#4 未配置投稿 App，只报告，不留言')));
   assert.ok(summary.some(line => line.includes('CHEERBOOK_APP_ID')));
 });
 
-test('while one contribution is in progress, a run makes no App token and updates nothing, but still reports conflicts', async () => {
+test('every open pull request is read, however many come before the contributions', async () => {
+  const drafts = Array.from({ length: 2050 }, (_, i) => pull(i + 1, { draft: true }));
+  const github = fakeGitHub({ pulls: [...drafts, pull(3000)] });
+  const { error } = await runWith(github);
+  assert.equal(error, undefined);
+  assert.deepEqual(updated(github), [3000]);
+  assert.ok(github.calls.some(call => call.path.endsWith('&per_page=100&page=21')));
+  // Past the limit the run fails instead of quietly leaving the later ones out.
+  const tooMany = fakeGitHub({ pulls: Array.from({ length: robot.PULL_PAGES * 100 }, (_, i) => pull(i + 1, { draft: true })) });
+  const { error: failed } = await runWith(tooMany);
+  assert.match(failed.message, /未能全部读取/);
+  assert.deepEqual(updated(tooMany), []);
+});
+
+test('a long queue still gets an update within the time limit; the next run starts from the oldest again', async () => {
+  let clock = NOW;
+  // Each comparison takes two minutes.
+  const github = fakeGitHub({ pulls: [pull(7), pull(8), pull(9), pull(10)], onRequest: path => { if (path.includes('/compare/')) clock += 2 * 60 * 1000; } });
+  const printed = [];
+  const summary = await robot.run({ env: ENV, fetch: github.fetch, now: () => clock, log: text => printed.push(text), write: () => {} });
+  assert.deepEqual(updated(github), [7]);
+  assert.equal(github.calls.some(call => /\/pulls\/(9|10)$/.test(call.path)), false);
+  assert.ok(summary.some(line => line.includes('其余 2 份本次未读取')));
+  // The hard reading limit leaves time for the update within the job's limit.
+  const minutes = Number(text.match(/timeout-minutes: (\d+)/)[1]);
+  assert.ok(robot.SCAN_HARD_MS + 3 * 60 * 1000 <= minutes * 60 * 1000);
+});
+
+test('past the budget, reading goes on until one contribution can be updated, up to a hard limit', async () => {
+  const slow = pulls => {
+    let clock = NOW;
+    const github = fakeGitHub({ pulls, onRequest: path => { if (path.includes('/compare/')) clock += 2 * 60 * 1000; } });
+    return { github, run: () => robot.run({ env: ENV, fetch: github.fetch, now: () => clock, log: () => {}, write: () => {} }) };
+  };
+  // Conflicts fill the first three minutes; the first contribution that can be updated still is.
+  const late = slow([pull(7, { mergeable: false }), pull(8, { mergeable: false }), pull(9), pull(10)]);
+  await late.run();
+  assert.deepEqual(updated(late.github), [9]);
+  assert.equal(late.github.calls.some(call => call.path.endsWith('/pulls/10')), false);
+  // Past six minutes the run stops reading even so.
+  const none = slow([1, 2, 3, 4, 5].map(n => pull(n, { mergeable: false })).concat([pull(6)]));
+  const summary = await none.run();
+  assert.deepEqual(updated(none.github), []);
+  assert.equal(none.github.calls.some(call => /\/pulls\/[56]$/.test(call.path)), false);
+  assert.ok(summary.some(line => line.includes('其余 2 份本次未读取')));
+});
+
+test('a pull request listed twice is read once, and the update comes before comments', async () => {
+  const github = fakeGitHub({ pulls: [pull(4, { mergeable: false }), pull(7), pull(7)] });
+  await runWith(github);
+  assert.equal(github.calls.filter(call => call.path === '/repos/synthetic/cheerbook/pulls/7').length, 1);
+  const order = github.calls.map(call => call.method + ' ' + call.path);
+  assert.ok(order.indexOf('PUT /repos/synthetic/cheerbook/pulls/7/update-branch') < order.indexOf('POST /repos/synthetic/cheerbook/issues/4/comments'));
+});
+
+test('a run after "自动合并" scans only when main moved lately', async () => {
+  const quiet = fakeGitHub({ pulls: [pull(7)], mainDate: ago(robot.MAIN_MOVED_MS / 60000 + 1) });
+  const { summary } = await runWith(quiet, { ...ENV, GITHUB_EVENT_NAME: 'workflow_run' });
+  assert.deepEqual(quiet.calls.map(call => call.path), ['/repos/synthetic/cheerbook', '/repos/synthetic/cheerbook/commits/main']);
+  assert.ok(summary.some(line => line.includes('本次不扫描')));
+  for (const [event, mainDate] of [['workflow_run', ago(2)], ['workflow_run', null], ['schedule', ago(600)], ['push', ago(600)], ['workflow_dispatch', ago(600)]]) {
+    const github = fakeGitHub({ pulls: [pull(7)], mainDate });
+    await runWith(github, { ...ENV, GITHUB_EVENT_NAME: event });
+    assert.deepEqual(updated(github), [7], `${event} ${mainDate}`);
+  }
+});
+
+test('while one contribution is in progress, a run makes no App token, updates nothing and reads no further, but still reports conflicts', async () => {
   const github = fakeGitHub({
-    pulls: [pull(3), pull(4, { mergeable: false }), pull(7)],
+    pulls: [pull(2, { mergeable: false }), pull(3), pull(7), pull(8)],
     compares: { [pull(3).head.sha]: { ...compare(0), commits: [{ sha: pull(3).head.sha, commit: { committer: { date: ago(3) } } }] } },
   });
   const { summary } = await runWith(github);
   assert.deepEqual(updated(github), []);
   assert.equal(github.calls.some(call => call.path.endsWith('/access_tokens')), false);
-  assert.deepEqual(posted(github).map(call => call.path), ['/repos/synthetic/cheerbook/issues/4/comments']);
-  assert.ok(summary.some(line => line.includes('#3 正在检查或合并') && line.includes('#7')));
+  assert.deepEqual(posted(github).map(call => [call.path, call.auth]), [['/repos/synthetic/cheerbook/issues/2/comments', 'Bearer synthetic-workflow-token']]);
+  assert.equal(github.calls.some(call => /\/pulls\/[78]$/.test(call.path)), false, 'nothing after the one in progress is read');
+  assert.ok(summary.some(line => line.includes('#3 正在检查或合并')));
+  assert.ok(summary.some(line => line.includes('其余 2 份投稿本次不再读取')));
 });
 
 test('a refused update moves on to the next contribution', async () => {
   const moveOn = fakeGitHub({ pulls: [pull(7), pull(8)], update: number => (number === 7 ? 404 : 202) });
   await runWith(moveOn);
   assert.deepEqual(updated(moveOn), [7, 8]);
-  assert.ok(posted(moveOn).some(call => call.path.endsWith('/issues/7/comments') && call.body.body.includes('failed')));
+  assert.deepEqual(posted(moveOn).map(call => [call.path, call.auth]), [['/repos/synthetic/cheerbook/issues/7/comments', 'Bearer synthetic-workflow-token']]);
+  assert.match(posted(moveOn)[0].body.body, /failed/);
 });
 
 test('a branch that cannot take main\'s new workflows does not hold back newer ones', async () => {
@@ -398,15 +475,21 @@ test('a conflict GitHub finds only when asked to update gets the conflict commen
   assert.ok(summary.some(line => line.includes('尚未算出')));
 });
 
-test('GitHub failing on one update leaves no comment and moves on; a rate limit stops the run quietly', async () => {
-  for (const result of [500, 502, 503]) {
+test('GitHub failing on an update leaves no comment and stops the run, which fails; a rate limit stops it quietly', async () => {
+  // GitHub may have taken the first update before failing to answer: no second one at once.
+  for (const result of [500, 502, 503, 504]) {
     const github = fakeGitHub({ pulls: [pull(7), pull(8)], update: number => (number === 7 ? result : 202) });
-    const { summary, error } = await runWith(github);
-    assert.equal(error, undefined, JSON.stringify(result));
-    assert.deepEqual(updated(github), [7, 8], 'one pull request GitHub keeps failing on does not hold back the rest');
+    const { printed, error } = await runWith(github);
+    assert.equal(error.status, result);
+    assert.deepEqual(updated(github), [7]);
     assert.deepEqual(posted(github), []);
-    assert.ok(summary.some(line => line.includes('#7 暂时无法更新') && line.includes('下次运行再试')));
+    assert.match(printed, /#7 更新时 GitHub 出错（HTTP \d+），结果不确定/);
   }
+  const silent = fakeGitHub({ pulls: [pull(7), pull(8)] });
+  const fetch = async (url, init) => (url.endsWith('/update-branch') ? Promise.reject(Object.assign(Error('timed out'), { name: 'TimeoutError' })) : silent.fetch(url, init));
+  const printed = [];
+  await assert.rejects(robot.run({ env: ENV, fetch, now: () => NOW, log: text => printed.push(text), write: () => {} }), /timed out/);
+  assert.match(printed.join('\n'), /#7 更新请求没有回应/);
   for (const result of [429, [403, MESSAGES.rate]]) {
     const github = fakeGitHub({ pulls: [pull(7), pull(8)], update: () => result });
     const { summary, error } = await runWith(github);
@@ -485,15 +568,19 @@ test('a contribution closed during the update is passed over; one that moved or 
   }
 });
 
-test('one pull request that cannot be read does not stop the others; GitHub failing does', async () => {
+test('one pull request that is gone does not stop the others; GitHub failing or a rate limit does', async () => {
   const github = fakeGitHub({ pulls: [pull(7), pull(8)], details: { 7: 404 } });
   const { summary, error } = await runWith(github);
   assert.equal(error, undefined);
   assert.deepEqual(updated(github), [8]);
   assert.ok(summary.some(line => line.includes('#7 读取失败（HTTP 404）')));
+  // GitHub failing on one pull request stops the run: it could be the one in progress.
   const down = fakeGitHub({ pulls: [pull(7), pull(8)], details: { 7: 502 } });
   assert.equal((await runWith(down)).error.status, 502);
   assert.deepEqual(updated(down), []);
+  const limited = fakeGitHub({ pulls: [pull(7), pull(8)], details: { 7: 429 } });
+  assert.equal((await runWith(limited)).error.status, 429);
+  assert.deepEqual(updated(limited), []);
 });
 
 test('a failing run still prints what it found', async () => {
@@ -513,7 +600,8 @@ test('a conflict known in advance is commented once per commit and not updated',
   assert.equal(once.calls.some(call => call.method === 'POST'), false);
   const first = fakeGitHub({ pulls: [conflicted] });
   await runWith(first);
-  assert.equal(posted(first).filter(call => call.path.endsWith('/issues/7/comments')).length, 1);
+  // Comments are left with GITHUB_TOKEN, never with the App's token, so they start nothing.
+  assert.deepEqual(posted(first).map(call => [call.path, call.auth]), [['/repos/synthetic/cheerbook/issues/7/comments', 'Bearer synthetic-workflow-token']]);
   assert.equal(first.calls.some(call => call.path.endsWith('/update-branch')), false);
 });
 

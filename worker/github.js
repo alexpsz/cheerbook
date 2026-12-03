@@ -48,7 +48,12 @@ const authorLine = author => '    ' + oneLine(author?.name ?? '') + (typeof auth
 function authorChange(before, after) {
   const key = list => JSON.stringify(list.map(author => [author?.name ?? null, author?.url ?? null]));
   if (key(before) === key(after)) return [];
-  return ['', '作者变化（社区页显示的作者）', '', '原：', '', ...before.map(authorLine), '', '新：', '', ...after.map(authorLine)];
+  // Only entries that are authors, and at most 50 of each, so an odd original cannot swell the page.
+  const lines = list => {
+    const authors = list.filter(author => author !== null && typeof author === 'object' && typeof author.name === 'string');
+    return [...authors.slice(0, 50).map(authorLine), ...(authors.length > 50 ? ['    …（共 ' + authors.length + ' 位）'] : [])];
+  };
+  return ['', '作者变化（社区页显示的作者）', '', '原：', '', ...lines(before), '', '新：', '', ...lines(after)];
 }
 
 const prURL = number => 'https://github.com/alexpsz/cheerbook/pull/' + number;
@@ -133,7 +138,7 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
       '这份时间轴由网页制作页代为提交。投稿者自报的公开资料仅用于署名和联系。',
     '', sub.expected ? '修改者的公开昵称' : '公开昵称', '', '    ' + sub.submittedBy.name,
     ...(sub.submittedBy.url ? ['', '公开联系方式', '', '    ' + sub.submittedBy.url] : []),
-    ...(sub.expected ? (credit ? ['', '文件保留的原署名', '', '    ' + oneLine(credit.name)] : ['', '原文件没有投稿署名，修改后也不写入。']) : []),
+    ...(sub.expected ? (credit ? ['', '文件保留的原署名', '', '    ' + oneLine(credit.name) + (credit.url ? ' ' + oneLine(credit.url) : '')] : ['', '原文件没有投稿署名，修改后也不写入。']) : []),
     ...(original ? authorChange(original.authors, sub.chart.credits.authors) : []),
     '', '文件路径', '', '    ' + sub.path.replace(/[\r\n]/g, ' '),
     ...(sub.locale ? ['', '投稿者语言：' + sub.locale] : []),

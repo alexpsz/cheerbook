@@ -236,6 +236,7 @@ test('a change keeps the original file’s credit exactly, and never takes one f
   assert.deepEqual(state.content.submittedBy, { name: '原投稿者', url: 'https://example.com/original' });
   assert.deepEqual(state.content.events, [{ kind: 'call', start: 9, end: 10, text: '合成口号' }]);
   assert.doesNotMatch(state.pr.body, /冒名|forged/);
+  assert.ok(state.pr.body.split('\n').includes('    原投稿者 https://example.com/original'), state.pr.body);
   // An original sent in by pull request has no credit: the change adds none, neither the sender's nor the chart's.
   state = await run(JSON.stringify(chart()), { ...chart('合成口号'), submittedBy: { name: '冒名' } });
   assert.equal(Object.hasOwn(state.content, 'submittedBy'), false);

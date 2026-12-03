@@ -258,3 +258,19 @@ main section { margin-block-start: var(--cb-space-8); }
   .cover { border: var(--cb-border-width) solid LinkText; }
   .more summary::after { background: ButtonText; mask: radial-gradient(circle closest-side, currentColor 90%, transparent) center / 33.333% 100% repeat-x; }
 }
+
+/* 点封面进入编辑器：被点的封面（site/browse.js 只给它起过渡名）跨页变成编辑器的视频区；动画样式在 editor.css。 */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+/* 内容语言筛选：与搜索同一行，标签在左；窄屏换到下一行。 */
+.language-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--cb-space-2);
+  flex: 0 1 16rem;
+  min-inline-size: 0;
+}
+.language-filter label { flex: none; font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); }
+.language-filter select { min-inline-size: 0; }

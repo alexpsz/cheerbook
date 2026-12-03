@@ -404,6 +404,21 @@ test('the share step takes lyricIssues from lib/lyrics.js unless given one', () 
   assert.equal(shareOutcome(named, ['合成的歌词第一行'], false, { lyricIssues: () => [{ code: 'lyricsUnchecked', path: '' }] }).kind, 'file');
 });
 
+test('a niconico entry the reader would skip opens, but blocks sharing, named by its video', () => {
+  const named = prepareForSharing(tappedChart(), 'A', { kind: 'selfMade' });
+  // As a restored draft or an old file may hold them: the second breaks a rule of a platform added within v1.
+  named.videos = [{ platform: 'youtube', id: 'Synth0Video', start: 2 }, { platform: 'niconico', id: 'sm9', page: 2 }, { platform: 'niconico', id: 'sm0' }];
+  assert.equal(validateChart(named).valid, true);
+  const outcome = shareOutcome(named, ['合成的歌词第一行'], false, { lyricIssues });
+  assert.equal(outcome.kind, 'blocked');
+  assert.deepEqual(outcome.issues, [{ code: 'unusableVideo', path: 'videos[1]', detail: 'videoPage' }, { code: 'unusableVideo', path: 'videos[2]', detail: 'videoID' }]);
+  assert.equal(require('../lib/messages').issueMessage(outcome.issues[1]),
+    '第 3 个对时视频：这个视频条目不能用：编号不对，niconico 是 sm、so 或 nm 后接 1 到 12 位数字、首位不是 0（如 sm9）。已跳过这个视频，时间轴照常打开；改正后重新附带这个视频，或者删掉它。');
+  // Corrected, it shares.
+  named.videos = [named.videos[0], { platform: 'niconico', id: 'sm9' }];
+  assert.equal(shareOutcome(named, ['合成的歌词第一行'], false, { lyricIssues }).kind, 'file');
+});
+
 // MARK: CheerWordTapsTests.swift
 
 const tapGrid = suggest.makeGrid(0.5, 0, 'taps');                       // 120 BPM.

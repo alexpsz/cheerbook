@@ -39,10 +39,13 @@ const sha = n => String(n).repeat(40).slice(0, 40);
 /**
  * GitHub as the submission flow sees it. Each branch gets its own PR, numbered from `first`. `original`
  * is the file on main; `history` is main's commits that touched it, newest first, each
- * { sha, status, pulls: [{ number, merged_at }] }. `fail` makes history reads answer 503.
+ * { sha, status, pulls: [{ number, merged_at }] }. `fail` makes history reads answer 503. `moved` is main's
+ * history after main has moved on (to commit sha(5)): the branch is then built on sha(5), and only a history read
+ * at that commit sees `moved`; a read of the moving name `main` still sees the old `history`.
  */
-function github({ original = null, history = [], first = 42, fail = false } = {}) {
-  const state = { prs: new Map(), next: first };
+function github({ original = null, history = [], first = 42, fail = false, moved = null } = {}) {
+  const state = { prs: new Map(), next: first, historyAt: [] };
+  const head = moved ? sha(5) : sha(1);
   async function fetcher(address, init = {}) {
     const url = new URL(address), api = url.pathname;
     if (url.hostname === 'challenges.cloudflare.com') return resp({ success: true, hostname: 'cheerbook.kozueginko.com', action: 'submit_chart' });
@@ -53,12 +56,13 @@ function github({ original = null, history = [], first = 42, fail = false } = {}
     if (route === '/commits') {
       if (fail) return resp({}, 503);
       assert.equal(url.searchParams.get('path'), PATH);
-      assert.equal(url.searchParams.get('sha'), 'main');
-      return resp(history.map(entry => ({ sha: entry.sha })));
+      state.historyAt.push(url.searchParams.get('sha'));
+      const seen = moved && url.searchParams.get('sha') === head ? moved : history;
+      return resp(seen.map(entry => ({ sha: entry.sha })));
     }
     const commit = /^\/commits\/([a-f\d]{40})(\/pulls)?$/.exec(route);
     if (commit) {
-      const entry = history.find(item => item.sha === commit[1]);
+      const entry = [...(moved || []), ...history].find(item => item.sha === commit[1]);
       if (commit[2]) return resp((entry.pulls || []).map(pr => ({ base: { ref: 'main' }, ...pr })));
       return resp({ files: [{ filename: PATH, status: entry.status }] });
     }
@@ -66,7 +70,7 @@ function github({ original = null, history = [], first = 42, fail = false } = {}
       const head = url.searchParams.get('head').split(':')[1];
       return resp(state.prs.has(head) ? [state.prs.get(head)] : []);
     }
-    if (route === '/branches/main') return resp({ commit: { sha: sha(1), commit: { tree: { sha: sha(2) } } } });
+    if (route === '/branches/main') return resp({ commit: { sha: head, commit: { tree: { sha: sha(2) } } } });
     if (route.startsWith('/contents/')) return original ? resp({ type: 'file', encoding: 'base64', content: Buffer.from(original).toString('base64') }) : resp({}, 404);
     if (route === '/git/trees') return resp({ sha: sha(3) }, 201);
     if (route === '/git/commits' && body) return resp({ sha: sha(4) }, 201);
@@ -190,8 +194,11 @@ test('a retry answers what the open PR was told when it was opened, even if the 
   // First attempt: the store is down, so the PR is opened without a mark.
   const down = { get: async () => { throw new Error('KV down'); }, put: async () => { throw new Error('KV down'); } };
   assert.equal((await send(g, down, change(KEY))).json.editKey, 'unavailable');
-  // The retry finds that PR; with the store back it must not claim a mark the PR does not carry.
-  assert.equal((await send(g, kv, change(KEY))).json.editKey, 'unavailable');
+  // The retry finds that PR; with the store back it must not claim a mark the PR does not carry, and says
+  // only that the outcome cannot be read back. It finds the PR before reading any history.
+  const reads = g.state.historyAt.length;
+  assert.equal((await send(g, kv, change(KEY))).json.editKey, 'unknown');
+  assert.equal(g.state.historyAt.length, reads, 'a retry that finds its PR reads no history');
   assert.doesNotMatch(g.last().title, /原作者本人/);
   assert.equal(g.state.prs.size, 1);
   // A PR opened with the store up keeps its own answer on retry.
@@ -216,4 +223,43 @@ test('without the store a new file still stands; a failing store says unavailabl
   const down = { get: async () => { throw new Error('KV down'); }, put: async () => { throw new Error('KV down'); } };
   assert.equal((await send(github(), down, newFile(KEY))).json.editKey, 'unavailable');
   assert.deepEqual((await send(github(), memoryKV(), newFile())).json, { url: 'https://github.com/alexpsz/cheerbook/pull/42' });
+});
+
+test('the author check reads main at the very commit the change is built on', async () => {
+  const kv = memoryKV();
+  await send(github(), kv, newFile(KEY));
+  // Read by the moving name, main still shows #42 adding the file; but by the time the branch is built, main
+  // (sha(5)) has had it taken down and added again, byte for byte, by #60 without a key.
+  const moved = [{ sha: sha('d'), status: 'added', pulls: [{ number: 60, merged_at: '2026-12-02T00:00:00Z' }] },
+    { sha: sha('e'), status: 'removed' }, ...addedBy(42)];
+  const g = github({ original, history: addedBy(42), moved, first: 77 });
+  assert.equal((await send(g, kv, change(KEY))).json.editKey, 'unverified');
+  assert.doesNotMatch(g.last().title, /原作者本人/);
+  assert.deepEqual([...new Set(g.state.historyAt)], [sha(5)]);
+  // On a main that stays put the same key is the author's, read at that commit too.
+  const still = github({ original, history: addedBy(42), first: 88 });
+  assert.equal((await send(still, kv, change(KEY))).json.editKey, 'verified');
+  assert.deepEqual([...new Set(still.state.historyAt)], [sha(1)]);
+});
+
+test('a verdict that could not be stored is not misreported on retry', async () => {
+  const kv = memoryKV();
+  await send(github(), kv, newFile(KEY));
+  const g = github({ original, history: addedBy(42), first: 77 });
+  // The check succeeds, but writing down what the PR was told fails.
+  const flaky = { get: kv.get, put: async name => { if (name.startsWith('edit-verdict:')) throw new Error('KV down'); } };
+  assert.equal((await send(g, flaky, change(KEY))).json.editKey, 'verified');
+  assert.match(g.last().title, /原作者本人/);
+  assert.equal((await send(g, kv, change(KEY))).json.editKey, 'unknown');
+});
+
+test('a record already there is never overwritten: the same key is a retry, another key is not registered', async () => {
+  const { keyHash, recordName } = await editkey;
+  const kv = memoryKV();
+  kv.map.set(recordName(PATH, 42), JSON.stringify({ h: keyHash(OTHER), at: '2026-12-01T00:00:00Z' }));
+  assert.equal((await send(github(), kv, newFile(KEY))).json.editKey, 'unavailable');
+  assert.equal(JSON.parse(kv.map.get(recordName(PATH, 42))).h, keyHash(OTHER));
+  kv.map.set(recordName(PATH, 42), JSON.stringify({ h: keyHash(KEY), at: '2026-12-01T00:00:00Z' }));
+  assert.equal((await send(github(), kv, newFile(KEY))).json.editKey, 'registered');
+  assert.equal(JSON.parse(kv.map.get(recordName(PATH, 42))).at, '2026-12-01T00:00:00Z');
 });

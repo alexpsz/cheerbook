@@ -89,9 +89,9 @@
 
 **编辑钥匙**：制作页为每个浏览器生成一把钥匙（`cbk1_` 开头），随免账号投稿发出。带钥匙的投稿用自己的分支（钥匙哈希并入分支编号），重试只会找回同一把钥匙开的 PR。
 
-- 新文件：在 Workers KV 里按“路径＋PR 编号”写一条只含钥匙哈希与时间的记录，写一次、不再改，记录之间不会互相挤掉或覆盖。
-- 修改：Worker 读 GitHub 上 `main` 的提交历史（`/commits?path=`、`/commits/<sha>`、`/commits/<sha>/pulls`，最多看最近 20 个提交），找出把这份文件**现在这一版**加进来的那个已合并 PR，只与该 PR 的记录核对。一致才在 PR 标题与正文标明“原作者本人”；下架后被别人（不带钥匙或换钥匙）重新加入、手工加入、改名移入、历史读不到，一律不标。核对失败不拒绝投稿，只回 `editKey: "unavailable"`。
-- 修改 PR 开出时的结论另记一条（`edit-verdict:<PR>`），重试找回已有 PR 时回复这条结论，不重新判断。
+- 新文件：在 Workers KV 里按“路径＋PR 编号”写一条只含钥匙哈希与时间的记录，只在没有记录时写入、不再改。已有同一把钥匙的记录视为重试；已有别的钥匙的记录则保留原样，本次回 `editKey: "unavailable"`。
+- 修改：Worker 先查这把钥匙的分支是否已有 PR，有就不再核对。没有时先取 `main` 当前的提交 SHA，修改分支就建在这个提交上。核对也只读这个提交为止的历史（`/commits?sha=<SHA>&path=`、`/commits/<sha>`、`/commits/<sha>/pulls`，最多看最近 20 个提交），找出把这份文件**这一版**加进来的那个已合并 PR，只与该 PR 的记录核对。所以核对与修改看到的是同一个 `main`。一致才在 PR 标题与正文标明“原作者本人”；下架后被别人（不带钥匙或换钥匙）重新加入、手工加入、改名移入、历史读不到，一律不标。核对失败不拒绝投稿，只回 `editKey: "unavailable"`。
+- 修改 PR 开出时的结论另记一条（`edit-verdict:<PR>`），重试找回已有 PR 时回复这条结论，不重新判断；这条读不到时回 `editKey: "unknown"`，页面提示到 PR 上查看。
 - 修改仍需人工合并。钥匙丢了无法找回。没有 KV 时投稿照常，只是不登记、不核对（回复 `editKey: "unavailable"`）。
 
 **免账号下架与勘误**：站内 `/report/` 经 Turnstile（action `report_issue`，与投稿共用同一个 widget 与 site key）后 POST `/api/submissions/report`，由投稿 App 代开公开 Issue（标签 `takedown` 或 `erratum`），填写内容一律作为缩进代码写入，标题固定。路由仍在既有的 `api/submissions*` 之下，不用改路由。

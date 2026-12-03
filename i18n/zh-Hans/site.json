@@ -120,7 +120,7 @@
     "site.mix.position.outro": "尾奏",
     "site.mix.position.verse": "有人唱时",
     "site.privacy.title": "隐私说明 · CheerBook 应援本",
-    "site.privacy.description": "CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。",
+    "site.privacy.description": "CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube、哔哩哔哩与 niconico，以及首页的视频封面开关。",
     "site.privacy.heading": "隐私说明",
     "site.privacy.intro": "CheerBook 不设访问统计，不放广告，没有账号系统。下面写明网站保存什么，以及什么时候会连接别的服务。",
     "site.privacy.localHeading": "留在你浏览器里的",
@@ -136,6 +136,7 @@
     "site.privacy.thirdTurnstile": "<strong>Cloudflare Turnstile</strong>：打开“免账号投稿”或下架与勘误页时加载，用来确认不是自动程序；投稿接口按来源网络地址限流。",
     "site.privacy.thirdYoutube": "<strong>YouTube</strong>：在制作页贴了 YouTube 链接并点“加载视频”之后，才会加载 YouTube 的播放器。这一功能通过 YouTube API 服务（YouTube IFrame Player API）实现：使用它即表示你同意受 <terms>YouTube 服务条款</terms>约束；YouTube 如何处理你的信息，见 <google>Google 隐私权政策</google>。CheerBook 只从播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 YouTube 账号信息或观看记录，也不会把你的应援内容发给 YouTube。YouTube 的播放器可能在你的设备上存取 Cookie 或类似技术。",
     "site.privacy.thirdBilibili": "<strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。通常 CheerBook 读不到它的播放信息；如果你自行安装了本站的 Bilibili 自动跟随脚本，页面会通过该脚本在你的浏览器里读取播放器的进度、时长和播放状态，用来让应援跟着视频走，这些数据不离开你的浏览器。CheerBook 不向哔哩哔哩发送应援内容。",
+    "site.privacy.thirdNiconico": "<strong>niconico</strong>：在制作页贴了 niconico 链接并点“加载视频”之后，才会加载 niconico 的嵌入播放器（embed.nicovideo.jp）。CheerBook 只通过播放器的消息接口读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 niconico 账号信息或观看记录，也不会把你的应援内容发给 niconico。niconico 的播放器可能在你的设备上存取 Cookie 或类似技术。",
     "site.privacy.thirdCovers": "<strong>视频封面</strong>（首页“浏览应援”）：默认关闭，首页不连接任何视频网站。你打开“视频封面”开关并确认后，页面才从 YouTube 的图片服务器（i.ytimg.com）加载带 YouTube 视频的应援的封面图；YouTube 能看到你的网络地址、浏览器信息和所请求的封面，但看不到你在本站的其他操作。Bilibili 视频不显示封面。这个选择只记在这个浏览器里；再点一次开关即可关闭，关闭后不再加载封面。",
     "site.privacy.thirdVideos": "打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。在首页点带视频的卡片，视同你点了那支视频的“加载视频”：进入制作页后直接连接那个视频网站。这只对你在本站首页的那次点击有效，不写进网址；别人发给你的链接、复制或刷新的网址，打开后仍要你点“加载视频”。",
     "site.privacy.thirdHost": "网站由 Cloudflare 托管，托管方会像任何网站的服务器一样处理访问请求。",
@@ -194,6 +195,10 @@
     "site.takedown.handleRestore": "核实后确认无误的，文件不再收录；确认请求有误的（例如文件确为投稿者原创），维护者会说明理由，经提出者同意或补充说明后再恢复。",
     "site.takedown.handleVideo": "只对文件附带的视频有异议时（例如视频本身侵权、与这首歌无关、是广告），先从文件中去掉那一项视频，时间轴保留。对时间轴本身也有异议时，按整份下架处理。",
     "site.takedown.handleHistory": "已删除的文件仍可能留在 Git 历史与他人下载的副本中。如需从仓库历史中清除，请在请求中说明，维护者会另行处理。",
-    "site.takedown.handleResult": "处理结果会在原请求里回复。规则的正本是 GitHub 上的<rules>下架规则</rules>。"
+    "site.takedown.handleResult": "处理结果会在原请求里回复。规则的正本是 GitHub 上的<rules>下架规则</rules>。",
+    "site.langFilter.label": "内容语言",
+    "site.langFilter.all": "全部语言（{count}）",
+    "site.langFilter.option": "{language}（{count}）",
+    "site.langFilter.unlabeled": "未标注（{count}）"
   }
 }

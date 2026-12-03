@@ -135,8 +135,8 @@
 
 | 字段 | 类型 | 必填 | 规则 |
 | --- | --- | --- | --- |
-| `platform` | 字符串 | 是 | `youtube` 或 `bilibili`；其他值见下文“不认识的平台” |
-| `id` | 字符串 | 是 | `youtube`：11 位编号 `^[A-Za-z0-9_-]{11}$`；`bilibili`：BV 号 `^BV[0-9A-Za-z]{10}$`（不收 av 号） |
+| `platform` | 字符串 | 是 | `youtube`、`bilibili` 或 `niconico`；其他值见下文“不认识的平台” |
+| `id` | 字符串 | 是 | `youtube`：11 位编号 `^[A-Za-z0-9_-]{11}$`；`bilibili`：BV 号 `^BV[0-9A-Za-z]{10}$`（不收 av 号）；`niconico`：`sm`、`so` 或 `nm` 加编号 `^(?:sm\|so\|nm)[1-9][0-9]{0,11}$`（不收频道或直播的其他编号） |
 | `page` | 数字 | 否 | 只用于 `bilibili`：分 P，1–1000 的整数，缺省 1 |
 | `start` | 数字 | 否 | **歌曲的 0 秒出现在视频的第几秒**，−7200 ≤ start ≤ 86400，缺省 0 |
 | `kind` | 字符串 | 否 | 视频是什么：`mv`（MV）、`audio`（只有音频或静态画面）、`performance`（舞蹈或表演版）、`live`（现场）、`other` |
@@ -145,7 +145,8 @@
 - **只能对一个起点**：视频与录音须是同一版本（同样的速度、没有剪辑）。现场版、短版、中间插了剧情的视频对不上一个起点，不写进这份文件。
 - `videos` 用于跟随播放。自己记录的时间轴可在 `credits.references` 中列出参考过的视频；转载他人时间轴时在 `credits.sources` 中列出原谱来源（§9）。
 - **同一个视频只写一条**：`platform` 与 `id` 相同（`bilibili` 另须 `page` 相同，缺省按 1）的两条指向同一个视频，后一条是错误 `duplicateVideo`。
-- **不认识的平台**：`platform` 不是 `youtube`、`bilibili` 的条目被**跳过**，并给出警告 `unknownPlatform`；文件照常读取。被跳过的条目只检查字段类型（`platform`、`id` 为字符串，`page`、`start` 为数字，`kind` 为字符串），不检查编号、分 P、起点与种类，但计入 4 条上限，也在问题编号中占位。这为以后在第 1 版里增加平台留出余地（§11）。
+- **第 1 版里新增的平台**：`niconico` 是在第 1 版发布后加入的。之前的读取方把它当作不认识的平台跳过，它们能打开的文件现在也必须能打开。所以 `niconico` 条目违反上表任何一条规则（编号、分 P、起点、种类），或与前面一条指向同一个视频时，**不报错**：这一条被跳过，并给出警告 `unusableVideo`（`detail` 是它违反的第一条规则的问题代码，如 `videoID`），文件照常读取。社区库不收有警告的文件（§7），所以投稿与新写出的文件仍须完全符合规则。JSON Schema 对 `niconico` 条目也只检查字段类型。
+- **不认识的平台**：`platform` 不是 `youtube`、`bilibili`、`niconico` 的条目被**跳过**，并给出警告 `unknownPlatform`；文件照常读取。被跳过的条目只检查字段类型（`platform`、`id` 为字符串，`page`、`start` 为数字，`kind` 为字符串），不检查编号、分 P、起点与种类，但计入 4 条上限，也在问题编号中占位。这为以后在第 1 版里增加平台留出余地（§11）：`niconico` 就是这样加进来的（2026-12），只认得 `youtube`、`bilibili` 的旧读取方照旧把它当作不认识的平台跳过。
 - **连接平台的时机**：读取方不得因为文件里有 `videos` 就去连接视频平台（取封面、标题或时长都不行）；只有使用者明确要求加载某个视频时才连接。
 
 ## 4. 事件种类
@@ -298,6 +299,7 @@
 | `readings` | | `events[i].readings` | 读音对不上，已丢弃 |
 | `derivedMarkedOriginal` | | `credits.permission` | 标为原创但来源里有他人材料，只在本机使用 |
 | `unknownPlatform` | 平台名 | `videos[i].platform` | 跳过了不认识的视频平台 |
+| `unusableVideo` | 违反的规则代码 | `videos[i]` | 跳过了第 1 版里新增平台（`niconico`）上不合规则的视频条目（§3.6） |
 | `language` | | `language` | 内容语言不是可识别的标签（§3.1.1），已忽略，当作未标明 |
 
 映场另有两个与文件内容无关、在导入导出时对照当前歌词产生的警告：`lyricOverlap`、`lyricsUnchecked`（§10）。

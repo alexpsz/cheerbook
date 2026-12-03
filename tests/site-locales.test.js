@@ -217,11 +217,29 @@ test('card authors link the address their file gives, and only a web address', (
   assert.equal(S.contentLang('整块三文鱼上传 · 大好きゼ'), '');
   assert.equal(S.contentLang('응원법'), ' lang="ko"');
   assert.equal(S.contentLang('合成之歌'), '');
+  // With a page of its own (tools/build-pages.js), a card's author links there; the page carries the
+  // address the file gives. Page links follow the page's language where the author page exists in it.
+  assert.equal(S.authorsHTML(site, [{ name: 'E', url: 'https://example.com/e' }], [], new Map([['E', '/authors/e/']])), '<a href="/authors/e/"><bdi translate="no">E</bdi></a>');
   const { read } = build();
   const home = read('index.html');
-  assert.match(home, /<a href="https:\/\/example\.com\/author" rel="noreferrer nofollow ugc"><bdi translate="no">合成作者<\/bdi><\/a>/);
+  const author = '/authors/' + encodeURIComponent('合成作者') + '/';
+  assert.ok(home.includes(`<a href="${author}"><bdi translate="no">合成作者</bdi></a>`));
+  assert.match(read('authors/合成作者/index.html'), /<a href="https:\/\/example\.com\/author" rel="noreferrer ugc" translate="no">/);
   const en = read('en/index.html');
   assert.match(en, /<a href="\/en\/editor\/\?cheer=/);
+  assert.ok(en.includes(`<a href="/en${author}"><bdi translate="no">合成作者</bdi></a>`));
+  const song = '/songs/' + encodeURIComponent('合成组合') + '/' + encodeURIComponent('合成之歌') + '/';
+  assert.ok(home.includes(`<h3><a href="${song}"><bdi translate="no">合成之歌</bdi></a></h3>`));
+  assert.ok(en.includes(`<h3><a href="/en${song}"><bdi translate="no">合成之歌</bdi></a></h3>`));
+});
+
+test('a card in a language without song and author pages links the Chinese ones', () => {
+  const { read } = build({ drop: (locale, namespace, messages) => { if (locale === 'ko' && namespace === 'pages') delete messages['pages.action.watch']; } });
+  const ko = read('ko/index.html');
+  const author = '/authors/' + encodeURIComponent('合成作者') + '/';
+  assert.ok(ko.includes(`<a href="${author}"><bdi translate="no">合成作者</bdi></a>`));
+  assert.ok(!ko.includes('/ko/authors/') && !ko.includes('/ko/songs/'));
+  assert.ok(read('en/index.html').includes(`<a href="/en${author}">`));
 });
 
 // The language menu as the build draws it, run with the real /locale.js in a small fake document,

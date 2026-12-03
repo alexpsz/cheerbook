@@ -8,6 +8,7 @@ export const KEY_FORMAT = /^cbk1_[A-Za-z0-9_-]{43}$/;
 const OUTCOMES = {
   registered: 'editor.key.result.registered', verified: 'editor.key.result.verified',
   unverified: 'editor.key.result.unverified', unavailable: 'editor.key.result.unavailable',
+  unknown: 'editor.key.result.unknown',
 };
 
 /** A new key: `cbk1_` and 32 random bytes in base64url (no padding). */
@@ -19,21 +20,27 @@ export function makeKey(random = globalThis.crypto) {
 }
 
 /**
- * The key kept in `storage`, or null. A browser that refuses to save keeps the key for this page only:
- * a key set on this page always wins over the one stored before, so what is shown is what is sent.
+ * The key kept in `storage`, or null. Once a key is saved, the browser's current one is read each time, so a
+ * key changed in another tab is the one this tab sends too. Only when the browser refused to save does the key
+ * set on this page win (`pageOnly()`), so what is shown is what is sent; it lasts until the page is closed.
  */
 export function keyStore(storage = (() => { try { return globalThis.localStorage; } catch { return null; } })()) {
-  let memory = null;
-  const read = () => {
-    if (memory) return memory;
+  let memory = null, pageOnly = false;
+  const stored = () => {
     try { const value = storage?.getItem(STORE); return KEY_FORMAT.test(value || '') ? value : null; } catch { return null; }
   };
+  const read = () => (pageOnly ? memory : stored() || memory);
   const write = value => {
     memory = value;
-    try { storage?.setItem(STORE, value); return storage?.getItem(STORE) === value; } catch { return false; }
+    let kept = false;
+    try { storage?.setItem(STORE, value); kept = storage?.getItem(STORE) === value; } catch { kept = false; }
+    pageOnly = !kept;
+    return kept;
   };
   return {
     get: read,
+    /** Whether the key in use lives on this page only (the browser would not save it). */
+    pageOnly: () => pageOnly,
     /** The key, made and kept now if there is none yet. */
     ensure(random) { return read() || (write(makeKey(random)), read()); },
     /** Uses a key saved elsewhere: 'saved' (kept in the browser), 'page' (this page only), or false (not a key). */
@@ -100,26 +107,30 @@ export function setupEditKey(panel, t, store = keyStore()) {
     none.hidden = !!key;
     current.hidden = !key;
     value.value = key || '';
-    summary.textContent = t(key ? 'editor.key.summarySaved' : 'editor.key.summaryNone');
+    summary.textContent = t(!key ? 'editor.key.summaryNone' : store.pageOnly() ? 'editor.key.summaryPage' : 'editor.key.summarySaved');
   }
+  // The key the last submission actually sent: the receipt's copy button backs up that one, whatever is in use now.
+  let sent = null;
   function clearOutcome() { outcome.hidden = true; outcomeText.textContent = ''; copyAgain.hidden = true; }
   const reveal = shown => {
     value.type = shown ? 'text' : 'password';
     show.textContent = t(shown ? 'editor.key.hide' : 'editor.key.show');
   };
   show.addEventListener('click', () => reveal(value.type === 'password'));
-  async function copyKey(say) {
-    try { await navigator.clipboard.writeText(store.get() || ''); say(t('editor.key.copied')); }
+  async function copyKey(key, say) {
+    try { await navigator.clipboard.writeText(key || ''); say(t('editor.key.copied')); }
     catch {
+      // By hand, the same key: shown and selected in the key field.
       details.open = true;
       render();
+      value.value = key || '';
       reveal(true);
       value.select();
       say(t('editor.key.copyFailed'));
     }
   }
-  copy.addEventListener('click', () => copyKey(text => { message.textContent = text; }));
-  copyAgain.addEventListener('click', () => copyKey(text => { outcomeText.textContent = text; }));
+  copy.addEventListener('click', () => copyKey(store.get(), text => { message.textContent = text; }));
+  copyAgain.addEventListener('click', () => copyKey(sent, text => { outcomeText.textContent = text; }));
   apply.addEventListener('click', () => {
     const next = paste.value.trim();
     if (!KEY_FORMAT.test(next)) { message.textContent = t('editor.key.useInvalid'); paste.focus(); return; }
@@ -138,6 +149,7 @@ export function setupEditKey(panel, t, store = keyStore()) {
       // A new submission starts: the last one's outcome no longer applies.
       clearOutcome();
       const fields = keyFields(store, editing);
+      sent = fields.editKey ?? null;
       render();
       return fields;
     },
@@ -146,9 +158,11 @@ export function setupEditKey(panel, t, store = keyStore()) {
       const said = Object.hasOwn(OUTCOMES, result?.editKey ?? '') ? OUTCOMES[result.editKey] : null;
       if (!said) { clearOutcome(); return; }
       outcome.hidden = false;
-      outcomeText.textContent = t(said) + ' ';
-      // A key made just now cannot be recovered: offer to copy it right here, beside the receipt.
-      copyAgain.hidden = said !== OUTCOMES.registered;
+      // A key the browser would not save is gone when the page closes: say so with the receipt.
+      const fragile = said === OUTCOMES.registered && store.pageOnly() && store.get() === sent;
+      outcomeText.textContent = t(said) + (fragile ? ' ' + t('editor.key.result.pageOnly') : '') + ' ';
+      // A key made just now cannot be recovered: offer to copy the key this submission sent, beside the receipt.
+      copyAgain.hidden = said !== OUTCOMES.registered || !sent;
       render();
     },
     reset() { clearOutcome(); message.textContent = ''; paste.value = ''; reveal(false); details.open = false; },

@@ -22,7 +22,7 @@
     "takedown.form.kindTakedown": "下架请求",
     "takedown.form.kindErratum": "勘误",
     "takedown.form.files": "涉及的文件",
-    "takedown.form.filesHint": "粘贴这份应援的网址（打开它时浏览器地址栏里的）或文件路径，每行一个，最多 20 行。",
+    "takedown.form.filesHint": "每行一个，最多 20 行。可以复制首页对应卡片“更多”里的“GitHub”文件链接；从制作页菜单打开本页时，已打开的文件会自动填好。也可以直接写文件路径。",
     "takedown.form.relation": "你与这些内容的关系",
     "takedown.form.relationChoose": "请选择",
     "takedown.form.submitterTip": "如果只是想修改自己投稿的文件，在制作页打开它并选择“修改社区库里的原文件”会更快；带编辑钥匙还会标明“原作者本人”。",
@@ -61,6 +61,7 @@
     "takedown.status.failedGeneric": "提交失败，填写的内容还在，请重新验证后再试。",
     "takedown.done.title": "已提交并创建公开 Issue",
     "takedown.done.link": "查看公开 Issue #{number}（GitHub）",
+    "takedown.done.addressLabel": "公开 Issue 的完整链接",
     "takedown.done.save": "请务必复制并保存这个链接。你没有使用 GitHub 账号，收不到回复通知，维护者的答复与处理结果都会写在那个页面里。",
     "takedown.done.copy": "复制 Issue 链接",
     "takedown.done.copied": "已复制链接，请保存到备忘录或收藏夹。",
@@ -89,6 +90,6 @@
     "takedown.worker.issuesDisabled": "仓库暂时关闭了 Issue，无法代为提交，请稍后再试。",
     "takedown.worker.githubFailed": "GitHub 暂时无法响应，已填内容仍在，请稍后重试。",
     "takedown.worker.unavailable": "服务暂时不可用，已填内容仍在，请稍后重试。",
-    "takedown.done.copyFailed": "无法自动复制。已选中链接，请手动复制。"
+    "takedown.done.copyFailed": "无法自动复制。已显示并选中上方的完整链接，请手动复制。"
   }
 }

@@ -1,0 +1,125 @@
+/* 只读嵌入页：宿主给多大框就用多大，时间轴是唯一滚动区。 */
+html, body { block-size: 100%; }
+body.viewer { background: var(--cb-paper); }
+.viewer-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-3);
+  block-size: 100%;
+  min-block-size: 0;
+  padding: var(--cb-space-4);
+}
+.viewer-main > * { flex: none; }
+.viewer-head h1 { font-size: var(--cb-type-title); }
+.viewer-byline, .viewer-note, .viewer-facts { color: var(--cb-muted); font-size: var(--cb-type-label); }
+.viewer-byline { margin-block-start: var(--cb-space-1); }
+
+.viewer-player {
+  display: flex;
+  align-items: center;
+  gap: var(--cb-space-3);
+  flex-wrap: wrap;
+}
+.viewer-play { min-inline-size: 6rem; }
+.viewer-seek { flex: 1 1 10rem; min-inline-size: 0; min-block-size: var(--cb-hit); accent-color: var(--cb-accent-fill); }
+.viewer-clock { font-family: var(--cb-mono); font-size: var(--cb-type-label); font-variant-numeric: tabular-nums; color: var(--cb-muted); }
+
+.viewer-cue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cb-space-2);
+  min-block-size: 1lh;
+  font-size: var(--cb-type-title);
+  font-weight: var(--cb-weight-emphasis);
+  line-height: var(--cb-leading-title);
+}
+.viewer-cue-text { min-inline-size: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.viewer-cue-label { flex: none; color: var(--cb-accent); font-size: var(--cb-type-label); font-weight: var(--cb-weight-control); }
+.viewer-cue.is-next .viewer-cue-text { color: var(--cb-muted); }
+
+.viewer-main > .viewer-timeline { flex: 1 1 auto; }
+.viewer-timeline { min-block-size: 8rem; display: flex; flex-direction: column; }
+.viewer-events {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  border: var(--cb-border-width) solid var(--cb-line);
+  border-radius: var(--cb-radius-group);
+  background: var(--cb-paper);
+  overscroll-behavior: contain;
+}
+.viewer-event {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cb-space-1) var(--cb-space-2);
+  min-block-size: var(--cb-hit);
+  padding: var(--cb-space-1) var(--cb-space-3) var(--cb-space-1) var(--cb-space-2);
+}
+.viewer-event + .viewer-event { border-block-start: var(--cb-border-width) solid var(--cb-line); }
+/* 当前播放行：起始边位置线（设计规范“边缘位置线”），预留空间，不推挤内容。 */
+.viewer-event::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--cb-space-2);
+  inset-inline-start: 0;
+  inline-size: var(--cb-space-1);
+  border-radius: var(--cb-radius-pill);
+  background: transparent;
+}
+.viewer-event[aria-current="time"]::before { background: var(--cb-accent); }
+.viewer-at {
+  min-inline-size: var(--cb-hit);
+  min-block-size: var(--cb-hit);
+  padding: 0 var(--cb-space-1);
+  border: 0;
+  border-radius: var(--cb-radius-control);
+  background: transparent;
+  color: var(--cb-muted);
+  font: inherit;
+  font-family: var(--cb-mono);
+  font-size: var(--cb-type-caption);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+@media (hover: hover) { .viewer-at:hover { background: var(--cb-hover); } }
+.viewer-at:active { background: var(--cb-press); }
+/* 种类靠文字区分；色只做徽章前的小点，深色下也不牺牲文字对比。 */
+.viewer-kind::before { content: ""; inline-size: .5rem; block-size: .5rem; border-radius: var(--cb-radius-circle); background: var(--cb-line-strong); }
+.viewer-kind[data-kind="mix"]::before { background: var(--cb-kind-mix); }
+.viewer-kind[data-kind="call"]::before { background: var(--cb-kind-call); }
+.viewer-kind[data-kind="note"]::before { background: var(--cb-kind-note); }
+.viewer-name { color: var(--cb-muted); font-size: var(--cb-type-label); }
+.viewer-text { flex: 1 1 12rem; min-inline-size: 0; font-weight: var(--cb-weight-control); }
+.viewer-who { display: inline-flex; flex-wrap: wrap; gap: var(--cb-space-1) var(--cb-space-2); font-size: var(--cb-type-label); color: var(--cb-muted); }
+.viewer-member { display: inline-flex; align-items: center; gap: var(--cb-space-1); }
+.viewer-dot { inline-size: .625rem; block-size: .625rem; border-radius: var(--cb-radius-circle); background: var(--cb-line-strong); }
+.viewer-empty { color: var(--cb-muted); }
+
+.viewer-foot { display: flex; flex-direction: column; gap: var(--cb-space-2); }
+.viewer-actions { display: flex; flex-wrap: wrap; gap: 0 var(--cb-space-4); }
+.viewer-actions a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); }
+.viewer-share > summary { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); color: var(--cb-accent); cursor: pointer; }
+.viewer-share > p { margin-block: var(--cb-space-2); color: var(--cb-muted); font-size: var(--cb-type-label); }
+.viewer-code { font-family: var(--cb-mono); font-size: var(--cb-type-caption); resize: vertical; }
+.viewer-copy { display: flex; align-items: center; gap: var(--cb-space-3); }
+.viewer-copy [role="status"] { color: var(--cb-success); font-size: var(--cb-type-label); }
+
+/* 在别人的页面里：框小时让出说明，把高度留给时间轴。 */
+.viewer-framed .viewer-main { padding: var(--cb-space-3); gap: var(--cb-space-2); }
+@media (max-height: 560px) {
+  .viewer-framed .viewer-note { display: none; }
+}
+@media (max-height: 420px) {
+  .viewer-note { display: none; }
+}
+@media (forced-colors: active) {
+  .viewer-event[aria-current="time"]::before { forced-color-adjust: none; background: Highlight; }
+}
+/* 负偏移让某行落在曲末之后：照常列出，时间不能点。 */
+.viewer-at:disabled { cursor: default; opacity: var(--cb-disabled-opacity); }
+.viewer-at:disabled:active { background: transparent; }

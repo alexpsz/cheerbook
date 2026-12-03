@@ -11,7 +11,8 @@ import text from './zh.json' with { type: 'json' };
 // and a key that does not match is no refusal, only no mark. A lost key cannot be recovered.
 //
 // Whose key counts: the file on main is matched to the pull request that added it, from main's own history
-// (the latest commit that added the path, and the pull request merged into main that holds it). Only the
+// (the latest commit that added the path, and the pull request merged into main that holds it), read at the
+// very commit the change's branch is built on (github.js passes it), so the check and the change see one main. Only the
 // key recorded for that pull request is the author's. A file added by hand, added again after a takedown by
 // someone without a key, moved in by a rename, or whose history cannot be read, gets no mark.
 export const KEY_FORMAT = /^cbk1_[A-Za-z0-9_-]{43}$/;
@@ -19,6 +20,8 @@ const REPO = '/repos/alexpsz/cheerbook';
 // How many of the path's newest commits are read to find the one that added it; past that, no mark.
 const HISTORY = 20;
 const VERDICTS = ['verified', 'unverified', 'unavailable'];
+// What a retry answers when the pull request exists but what it was told cannot be read back.
+const UNKNOWN = 'unknown';
 const hex = /^[a-f\d]{40}$/;
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 export const keyHash = key => sha256('cheerbook-edit-key\0' + key);
@@ -36,11 +39,12 @@ export function editKeyOf(input) {
 }
 
 /**
- * The number of the pull request, merged into main, that added the file now at `path` on main; null when
- * that cannot be told. `call` is github.js's API helper (it throws on a GitHub error; the caller catches).
+ * The number of the pull request, merged into main, that added the file at `path` as of main's commit `head`;
+ * null when that cannot be told. `call` is github.js's API helper (it throws on a GitHub error; the caller catches).
  */
-export async function originPull(call, path) {
-  const { data: commits } = await call(REPO + '/commits?sha=main&per_page=' + HISTORY + '&path=' + encodeURIComponent(path));
+export async function originPull(call, path, head) {
+  if (!hex.test(head)) return null;
+  const { data: commits } = await call(REPO + '/commits?sha=' + head + '&per_page=' + HISTORY + '&path=' + encodeURIComponent(path));
   if (!Array.isArray(commits)) return null;
   for (const entry of commits) {
     if (!hex.test(entry?.sha)) return null;
@@ -57,8 +61,8 @@ export async function originPull(call, path) {
   return null;
 }
 
-async function isAuthor(call, store, path, hash) {
-  const pr = await originPull(call, path);
+async function isAuthor(call, store, path, hash, head) {
+  const pr = await originPull(call, path, head);
   if (pr === null) return false;
   const record = await store.get(recordName(path, pr), 'json');
   return record?.h === hash;
@@ -67,8 +71,9 @@ async function isAuthor(call, store, path, hash) {
 /**
  * Opens the pull request through `open(note, sub)` (github.js openPull) and answers { url, editKey? }.
  * `editKey` says what became of the key: `registered` (new file), `verified` or `unverified` (change),
- * `unavailable` (no store, or it or GitHub failed: the submission itself stands). A retry that finds the
- * pull request already open answers what that pull request was told when it was opened.
+ * `unavailable` (no store, or it or GitHub failed, or a record for that pull request already holds another
+ * key: the submission itself stands). A retry that finds the pull request already open answers what that pull
+ * request was told when it was opened, or `unknown` when that cannot be read back.
  */
 export async function submitWithKey(sub, key, env, open) {
   const store = env.SUBMISSION_KV?.get && env.SUBMISSION_KV?.put ? env.SUBMISSION_KV : null;
@@ -78,10 +83,10 @@ export async function submitWithKey(sub, key, env, open) {
   sub = { ...sub, keyHash: hash };
   if (sub.expected) {
     let verdict = 'unavailable', created = false;
-    const note = async call => {
+    const note = async (call, head) => {
       if (!store) return null;
       // A key that cannot be checked (GitHub busy, store down) is no reason to lose the change.
-      try { verdict = await isAuthor(call, store, sub.path, hash) ? 'verified' : 'unverified'; }
+      try { verdict = await isAuthor(call, store, sub.path, hash, head) ? 'verified' : 'unverified'; }
       catch { verdict = 'unavailable'; return null; }
       return verdict === 'verified' ? { title: text.editTitle, lines: [text.editAuthor] } : { lines: [text.editUnverified] };
     };
@@ -92,17 +97,20 @@ export async function submitWithKey(sub, key, env, open) {
       if (created) await store.put(verdictName(prNumber(url)), verdict);
       else {
         const told = await store.get(verdictName(prNumber(url)));
-        verdict = VERDICTS.includes(told) ? told : 'unavailable';
+        verdict = VERDICTS.includes(told) ? told : UNKNOWN;
       }
-    } catch { if (!created) verdict = 'unavailable'; }
+    } catch { if (!created) verdict = UNKNOWN; }
     return { url, editKey: verdict };
   }
   const url = await open(null, sub);
   if (!store) return { url, editKey: 'unavailable' };
   try {
     const name = recordName(sub.path, prNumber(url));
-    // Written once: the branch is this key's, so a record already there is this key's own, from a retry.
-    if ((await store.get(name, 'json'))?.h !== hash) await store.put(name, JSON.stringify({ h: hash, at: new Date().toISOString() }));
+    // Written once, only where there is none. The same key there is this key's own, from a retry; another key
+    // there is kept as it is, and this one is not registered.
+    const record = await store.get(name, 'json');
+    if (record) return { url, editKey: record.h === hash ? 'registered' : 'unavailable' };
+    await store.put(name, JSON.stringify({ h: hash, at: new Date().toISOString() }));
   } catch { return { url, editKey: 'unavailable' }; }
   return { url, editKey: 'registered' };
 }

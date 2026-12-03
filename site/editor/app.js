@@ -8,10 +8,13 @@ import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
-import { createYouTubePlayer } from '/editor/youtube.js';
+import { createYouTubePlayer, youtubeAPILoading } from '/editor/youtube.js';
+import { createNiconicoPlayer } from '/editor/niconico.js';
+import { cover } from '/editor/cover.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
+import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -64,12 +67,41 @@ const playIntent = (() => {
 
 // The page's words: /i18n/editor.<locale>.js runs before this module. `?i18n-debug` makes a
 // missing word an error; otherwise it falls back and warns once.
+// The Chinese words, fetched only when the page's own are missing (their script did not load, or lacks a
+// word): until they arrive a missing word shows as its key, and `fileWord` keeps keys out of any file.
+const sourceWords = {};
+let sourceWordsLoading = null;
+function loadSourceWords() {
+  if (!sourceWordsLoading) {
+    sourceWordsLoading = new Promise(resolve => {
+      const before = globalThis.CB_MESSAGES;
+      const script = document.createElement('script');
+      script.src = '/i18n/editor.zh-Hans.js';
+      script.onload = () => {
+        const loaded = globalThis.CB_MESSAGES;
+        if (loaded && loaded !== before && loaded.locale === lib.i18n.SOURCE_LOCALE) Object.assign(sourceWords, loaded.messages);
+        // A page that had its own words keeps them for the other scripts (submission.js); one without keeps Chinese.
+        if (before) globalThis.CB_MESSAGES = before;
+        resolve();
+      };
+      script.onerror = () => resolve();
+      document.head.append(script);
+    });
+  }
+  return sourceWordsLoading;
+}
 const t = lib.i18n.translator({
-  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages,
-  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
+  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages, fallback: sourceWords,
+  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''),
+  warn: message => { console.warn(message); loadSourceWords(); },
 });
+/** A word that goes into a file or its name: the page's, else the Chinese one, else null (never the key). */
+const fileWord = (key, params) => (t.has(key) || Object.hasOwn(sourceWords, key) ? t(key, params) : null);
 // lib/editor.js names kinds, members and the band in the page's language too.
 lib.editor.useWords(t);
+
+// The home page's cover, drawn where the video goes before the first frame (/editor/cover-sync.js), hands over to the player.
+cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry: () => { const video = state.video; if (video && (video.mode === 'failed' || video.loading) && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -138,7 +170,7 @@ const state = {
   wallTaps: false,
   // 'community' after "在网页中播放": a bar saying there is no sound, until audio is chosen or it is closed.
   notice: null,
-  // A pasted video or a hand-synced one: `{ mode: 'youtube' | 'bilibili' | 'external' | 'failed', link, … }`.
+  // A pasted video or a hand-synced one: `{ mode: 'youtube' | 'niconico' | 'bilibili' | 'external' | 'failed', link, … }`.
   video: null,
   // The video used with this cheer last time, offered again but never loaded by itself.
   videoOffer: null,
@@ -462,8 +494,8 @@ const VIDEOS_KEY = 'cheerbook.editor.videos.v1';
 const LYRICS_KEY = 'cheerbook.editor.lyrics.v1';
 const manual = () => (state.video && ((state.video.mode === 'bilibili' && !state.video.synced) || state.video.mode === 'external') ? state.video : null);
 /** Whether the loaded video is the time: YouTube, or Bilibili while the visitor's script reports from it. */
-const follows = video => !!video && !video.loading && (video.mode === 'youtube' || (video.mode === 'bilibili' && video.synced === true));
-const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibili');
+const follows = video => !!video && !video.loading && (VD.followsByAPI({ platform: video.mode }) || (video.mode === 'bilibili' && video.synced === true));
+const platformName = link => (link.platform === 'youtube' ? 'YouTube' : link.platform === 'niconico' ? 'niconico' : 'Bilibili');
 
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
@@ -500,7 +532,7 @@ function loadFileVideo(entry) {
   const link = VD.linkFromFile(entry);
   if (!link) return;
   const start = VD.fileStart(entry);
-  if (link.platform === 'youtube') loadVideo(link, { offset: start, marked: start !== 0 });
+  if (VD.followsByAPI(link)) loadVideo(link, { offset: start, marked: start !== 0 });
   else loadVideo(link, { start: start > 0 ? Math.floor(start) : null, songStart: start });
 }
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
@@ -518,7 +550,7 @@ function rememberVideo() {
   // comes before the file's videos next time; a video used as the file has it is not.
   const songStart = songStartOf(video);
   all[key] = {
-    link: video.link, offset: video.mode === 'youtube' ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null,
+    link: video.link, offset: VD.followsByAPI(video.link) ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null,
     ...(video.mode === 'bilibili' ? { songStart } : {}), custom: !VD.matchesFile(video.link, songStart ?? 0, fileVideos()), v: VD.RECORD_VERSION, at: Date.now(),
   };
   storage.set(VIDEOS_KEY, Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)));
@@ -555,7 +587,7 @@ function offerVideo() {
 
 function loadVideoOffer() {
   const offer = state.videoOffer;
-  if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart });
+  if (offer) loadVideo(offer.link, VD.followsByAPI(offer.link) ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart });
 }
 
 function renderVideoOffer() {
@@ -580,7 +612,7 @@ function renderPendingVideo() {
   const offer = !state.video && !state.offersCollapsed && state.videoOffer;
   pendingChoice = null;
   if (offer) {
-    const start = offer.link.platform === 'youtube' ? offer.offset : offer.songStart ?? offer.start;
+    const start = VD.followsByAPI(offer.link) ? offer.offset : offer.songStart ?? offer.start;
     pendingChoice = { what: t('editor.video.offer.lastPlatform', { platform: platformName(offer.link) }), link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
   } else if (files.length) {
     const key = chartKey();
@@ -675,6 +707,7 @@ function renderVideoDialog() {
   $('video-load').disabled = !ok;
   $('video-consent-youtube').hidden = !(ok && found.platform === 'youtube');
   $('video-consent-bilibili').hidden = !bilibili;
+  $('video-consent-niconico').hidden = !(ok && found.platform === 'niconico');
   $('video-start-row').hidden = !bilibili;
   $('video-start-note').hidden = !bilibili;
   if (!bilibili) $('video-start').value = '';
@@ -682,7 +715,7 @@ function renderVideoDialog() {
   $('video-recognized').textContent = !text ? ''
     : !ok ? t(found.reason === 'shortLink' ? 'editor.video.dialog.shortLink' : 'editor.video.dialog.unknownLink')
       : bilibili ? t(bilibiliUnlocked() ? 'editor.video.dialog.bilibiliAuto' : 'editor.video.dialog.bilibiliManual')
-        : t('editor.video.dialog.youtube');
+        : t(found.platform === 'niconico' ? 'editor.niconico.recognized' : 'editor.video.dialog.youtube');
   return ok ? found : null;
 }
 
@@ -715,7 +748,7 @@ function loadFromDialog() {
   if (choice.kind === 'file') { loadFileVideo(files[choice.index]); return; }
   if (choice.kind === 'saved') {
     const saved = videoHistory()[key];
-    loadVideo(link, link.platform === 'youtube' ? { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true }
+    loadVideo(link, VD.followsByAPI(link) ? { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true }
       : { start: Number.isInteger(saved.start) && saved.start > 0 ? saved.start : null, songStart: Number.isFinite(saved.songStart) ? saved.songStart : null });
     return;
   }
@@ -768,15 +801,17 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     return;
   }
   // `again` is what a retry needs, so a start marked earlier survives a failed load.
-  const video = { mode: 'youtube', link, loading: true, marked: false, again: { offset, marked } };
+  const video = { mode: link.platform === 'niconico' ? 'niconico' : 'youtube', link, loading: true, marked: false, again: { offset, marked } };
   state.video = video;
   renderVideo();
   try {
     let from = offset ?? link.start ?? 0;
-    const player = await createYouTubePlayer($('video-frame'), link.id, {
-      start: from, notify: name => transport.notify(name), current: () => state.video === video,
+    const events = {
+      notify: name => transport.notify(name), current: () => state.video === video,
       onError: kind => { if (state.video === video) videoFailed(video, kind); },
-    });
+    };
+    const player = video.mode === 'niconico' ? await loadNiconico(video, from, events)
+      : await createYouTubePlayer($('video-frame'), link.id, { start: from, ...events });
     // Closed, or another one chosen, while this one was loading.
     if (state.video !== video) { player.destroy(); return; }
     video.player = player;
@@ -799,7 +834,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const extra = player.duration() - (chart().song.duration || 0);
     let message;
     if (video.marked) {
-      message = t('editor.status.video.youtubeMarked', { start: describeStart(from) });
+      message = t('editor.status.video.youtubeMarked', { platform: platformName(link), start: describeStart(from) });
     } else {
       const collapsed = root.dataset.timing === 'collapsed';
       const longer = chart().song.duration > 0 && extra >= 2;
@@ -813,12 +848,31 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
           ? (collapsed ? 'editor.status.video.youtubeFirstLineCollapsed' : 'editor.status.video.youtubeFirstLine')
           : (collapsed ? 'editor.status.video.youtubeSongStartCollapsed' : 'editor.status.video.youtubeSongStart');
       }
-      message = t(key, { count: Math.round(extra), mark: markName() });
+      message = t(key, { platform: platformName(link), count: Math.round(extra), mark: markName() });
     }
     status(message, true, { brief: !!video.marked, kind: 'done' });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
+}
+
+// niconico: its embed player is followed like YouTube's, at 1× only (site/editor/niconico.js).
+let niconicoPlayers = 0;
+/** Opens a niconico link's player at a whole second (the most its address can say) and resolves with its source. */
+function loadNiconico(video, from, events) {
+  const link = video.link;
+  const playerId = 'cheerbook-' + ++niconicoPlayers;
+  const opensAt = Math.max(0, Math.floor(from));
+  const src = VD.niconicoEmbedURL(link, { start: opensAt, playerId });
+  if (!src) return Promise.reject(new Error('failed'));
+  return createNiconicoPlayer($('video-frame'), src, playerId, {
+    ...events, start: opensAt, videoId: link.id, title: t('editor.niconico.frameTitle'),
+    onBlocked: () => status(t('editor.niconico.playBlocked'), true),
+    // Closing or replacing the video while it loads lets it go at once (closeVideo, videoFailed).
+    onCreate: cancel => { video.cancelLoad = cancel; },
+    // The visitor (or the player at the end) moved on to another video inside the frame: no longer followed.
+    onSwitched: () => { if (state.video === video) videoFailed(video, 'switched'); },
+  });
 }
 
 /** A cheer with no length yet takes the rest of the video, until "歌到这里结束" says better. */
@@ -835,7 +889,8 @@ function videoFailed(video, kind) {
   const again = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked === true } : video.again || {};
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
-  clear($('video-frame'));
+  else if (video.cancelLoad) video.cancelLoad();
+  clearVideoFrame();
   state.video = { mode: 'failed', link: video.link, failure: kind, again };
   syncSource();
   renderVideo();
@@ -932,6 +987,11 @@ function currentVideoOffer(video) {
   return { ...timing, link: video.link, start: video.start, songStart: video.synced ? transport.videoOffset : video.songStart };
 }
 
+/** Empties the video area, but for the home page's cover while it still holds the place (the same node, so it keeps focus). */
+function clearVideoFrame() {
+  for (const child of [...$('video-frame').childNodes]) if (!cover.owns(child)) child.remove();
+}
+
 function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   const video = state.video;
   if (!video) return;
@@ -940,8 +1000,9 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
+  else if (video.cancelLoad) video.cancelLoad();
   if (video.bridge) video.bridge.destroy();
-  clear($('video-frame'));
+  clearVideoFrame();
   state.video = null;
   $('rate').disabled = false;
   syncSource();
@@ -1132,17 +1193,22 @@ function markEnd() {
 const VIDEO_FAILURES = {
   embedDisabled: t('editor.video.failure.embedDisabled'),
   gone: t('editor.video.failure.gone'),
+  switched: t('editor.niconico.switched'),
 };
 
 function renderVideo() {
   const video = state.video;
-  $('video-panel').hidden = !video;
+  // The home page's cover keeps the video area open until the player takes over (/editor/cover.js).
+  const covered = cover.track(video);
+  $('video-panel').hidden = !video && !covered;
   renderFileVideoRow();
-  root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
+  root.dataset.video = covered || (video && ['youtube', 'bilibili', 'niconico'].includes(video.mode)) ? 'frame' : 'none';
   if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
   // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
   const youtube = follows(video), failed = video.mode === 'failed', hand = manual();
   $('video-panel').dataset.platform = video.mode;
+  // Why the last load failed ('timeout', 'failed', 'gone', …), for whoever looks into it; nothing shows it.
+  if (failed) $('video-panel').dataset.failure = String(video.failure || ''); else delete $('video-panel').dataset.failure;
   $('video-panel').dataset.sync = video.mode === 'bilibili' && video.synced ? 'on' : 'off';
   $('video-mark').hidden = !youtube;
   $('video-mark-more').hidden = !youtube;
@@ -1157,7 +1223,7 @@ function renderVideo() {
   $('video-close').textContent = t(video.mode === 'external' ? 'editor.timing.endManual'
     : failed ? 'editor.video.returnToOffers' : 'editor.video.close');
   $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || t('editor.video.failure.connection', { platform: platformName(video.link) })
-    : video.loading ? t('editor.video.connectingYoutube')
+    : video.loading ? (video.mode === 'niconico' ? t('editor.niconico.connecting') : t('editor.video.connectingYoutube'))
       : youtube ? t('editor.video.following', { platform: platformName(video.link) })
         : hand.phase === 'standby' ? t(video.mode === 'bilibili'
           ? (video.ended ? 'editor.timing.manual.replayBilibili' : 'editor.timing.manual.standbyBilibili')
@@ -1195,7 +1261,10 @@ function renderVideo() {
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
     if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
-  $('rate').disabled = !!hand;
+  // niconico's player has one speed (site/editor/niconico.js): the clock keeps to 1× with it too.
+  const oneSpeed = video.mode === 'niconico' && !failed;
+  if (oneSpeed && $('rate').value !== '1') { showRate('1'); transport.setRate(1); }
+  $('rate').disabled = !!hand || oneSpeed;
   syncLineButtons();
   syncTiming();
   syncPlayLabel();
@@ -1450,7 +1519,7 @@ function sizeVideo() {
   const width = root.clientWidth;
   const frame = $('video-frame');
   // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
-  if (hasPlayer && width > 0 && width < px(frame, 'minWidth')) {
+  if (hasPlayer && state.video && width > 0 && width < px(frame, 'minWidth')) {
     const video = state.video;
     const offer = currentVideoOffer(video);
     const tapping = !!state.wordTap;
@@ -2058,9 +2127,9 @@ function placeAt(kind, start, end, { member = null, echo = false, focusText = fa
 }
 
 /** Notes offered with one click in "这一条": things the audience does without shouting (content, per language). */
-const QUICK_NOTES = t.list('editor.content.quickNotes');
+const quickNotes = () => t.list('editor.content.quickNotes');
 /** What a new note says until the maker writes something: the usual silent move. Never a key in a file. */
-const DEFAULT_NOTE = t.has('editor.content.defaultNote') ? t('editor.content.defaultNote') : '';
+const defaultNote = () => fileWord('editor.content.defaultNote') ?? '';
 
 /** The member a name call on this lyric line is for, and whether the line's own singer said so. */
 function singerOf(row) {
@@ -2435,8 +2504,26 @@ function lineText(line) {
   return h('div', { class: 'text' }, h('span', { class: 'ink' }, line.text));
 }
 
+// Gaps and suggestions in the page's language, from what lib/suggest.js and lib/lyricsview.js know of them
+// (kind, confidence, times), not their Chinese titles.
+const GAP_WORDS = { intro: 'editor.mix.gap.intro', interlude: 'editor.mix.gap.interlude', chorusLead: 'editor.mix.gap.chorusLead', outro: 'editor.mix.gap.outro' };
+const CONFIDENCE_WORDS = { high: 'editor.mix.confidence.high', medium: 'editor.mix.confidence.medium', gapOnly: 'editor.mix.confidence.gapOnly' };
+const gapTitle = kind => (Object.hasOwn(GAP_WORDS, kind) ? t(GAP_WORDS[kind]) : String(kind));
+/** "2:05", as lib/suggest.js writes a gap's span. */
+const gapClock = seconds => {
+  const whole = Math.trunc(Math.max(0, Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.trunc(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+};
+/** A suggestion read out: its gap, span, and bars or seconds. */
+function suggestionSummary(gap) {
+  const params = { title: gapTitle(gap.kind), span: `${gapClock(gap.start)}–${gapClock(gap.end)}` };
+  return gap.bars !== undefined ? t('editor.mix.summaryBars', { ...params, count: gap.bars })
+    : t('editor.mix.summarySeconds', { ...params, count: Math.round(Math.max(0, gap.end - gap.start)) });
+}
 function gapLabel(row) {
-  return V.gapLabel(row, lyricLines().length);
+  const name = gapTitle(V.gapKind(row, lyricLines().length));
+  if (!Number.isFinite(row.start) || !Number.isFinite(row.end)) return name;
+  return t('editor.timeline.gapSeconds', { name, count: Math.round(Math.max(0, row.end - row.start)) });
 }
 
 /** Colours of the members singing over most of each line, from the `part` events. */
@@ -2763,7 +2850,7 @@ function renderSelected() {
     const kind = e.target.value;
     const patch = { kind };
     if (kind === 'part') { patch.text = undefined; patch.echo = undefined; patch.mixRef = undefined; patch.name = undefined; patch.steps = undefined; patch.readings = undefined; if (!(event.members || []).length && chart().members[0]) patch.members = [chart().members[0].id]; }
-    else if (!event.text && !(kind === 'call' && event.echo)) patch.text = kind === 'note' ? DEFAULT_NOTE : '';
+    else if (!event.text && !(kind === 'call' && event.echo)) patch.text = kind === 'note' ? defaultNote() : '';
     if (kind !== 'mix') patch.mixRef = undefined;
     if (kind !== 'call') patch.echo = undefined;
     update(patch);
@@ -2874,7 +2961,7 @@ function renderSelected() {
     } }, t('editor.selected.moveStart')) : null,
     tapped ? null : h('p', { class: 'meta' }, t(E.wordTappable(event) ? 'editor.selected.wordTapTip' : 'editor.selected.wordTapNeedText'))) : null;
   // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
-  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': t('editor.selected.quickNotes') }, QUICK_NOTES.map((text, i) =>
+  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': t('editor.selected.quickNotes') }, quickNotes().map((text, i) =>
     h('button', { type: 'button', dataset: { focus: 'quick:' + i }, onclick: () => update({ text }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
     h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, t('editor.selected.kind')), kindSelect), name),
@@ -3501,14 +3588,15 @@ function ghostTag({ suggestion }) {
   const choice = state.choices.get(suggestion.id) || 0;
   const options = suggestion.candidates || [];
   const names = options.length ? options[choice % options.length].map(entry => entry.name).join(' + ') : '';
-  const { title, bars, start, end } = suggestion.gap;
+  const { bars, start, end } = suggestion.gap;
+  const title = gapTitle(suggestion.gap.kind);
   const description = bars
     ? (names ? 'editor.mix.suggestBarsNamed' : 'editor.mix.suggestBars')
     : (names ? 'editor.mix.suggestSecondsNamed' : 'editor.mix.suggestSeconds');
-  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestion.summary }) },
+  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestionSummary(suggestion.gap) }) },
     h('span', { class: 'kind' }, t('editor.mix.suggestion')),
     h('span', {}, t(description, { title, count: bars || Math.round(end - start), names })),
-    h('span', { class: 'when' }, suggestion.confidenceTitle || ''),
+    h('span', { class: 'when' }, Object.hasOwn(CONFIDENCE_WORDS, suggestion.confidence) ? t(CONFIDENCE_WORDS[suggestion.confidence]) : ''),
     options.length ? h('button', { type: 'button', onclick: () => {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);
@@ -3974,15 +4062,26 @@ async function receiveHash(found) {
   return true;
 }
 
+/** “填入制作说明”: the note on how the chart was timed, in the page's language. Waits for the Chinese words when
+ *  the page lacks it, and writes nothing rather than a key. */
+async function fillShareNote(setNote) {
+  const key = state.watched ? 'editor.share.watchedNote' : 'editor.share.unheardNote';
+  if (fileWord(key) === null) await loadSourceWords();
+  const note = fileWord(key);
+  if (note === null) return false;
+  $('share-note').value = note;
+  setNote(note);
+  $('share-note').focus();
+  return true;
+}
+
 function fileName(song, suffix = '') {
-  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || t('editor.share.defaultFileName'));
+  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || fileWord('editor.share.defaultFileName') || 'cheer');
   return `${base}${suffix}.cheer.json`;
 }
 
 /** A cheer made here without ever being checked against the recording, and not yet saying so in its note. */
 const unheard = () => !state.heard && chart().events.length > 0 && !(chart().credits.note || '').trim();
-const UNHEARD_NOTE = t('editor.share.unheardNote');
-const WATCHED_NOTE = t('editor.share.watchedNote');
 
 function saveLocal() {
   // A file the reader would refuse to open (over 512 KB) is not written; the draft here stays.
@@ -4144,7 +4243,7 @@ async function submitShareOnGitHub() {
   if (editing) {
     // GitHub's edit page cannot be prefilled, so the new text goes to the clipboard (or a download).
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
     window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
     status(t(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
@@ -4152,7 +4251,7 @@ async function submitShareOnGitHub() {
     return;
   }
   const folder = P.expectedFolder(prepared.song);
-  const name = `${folder}/${P.folderName(author) || t('editor.share.defaultFileName')}.cheer.json`;
+  const name = `${folder}/${P.folderName(author) || fileWord('editor.share.defaultFileName') || 'cheer'}.cheer.json`;
   const base = `${REPO}/new/main?filename=${encodeURIComponent(name)}`;
   const full = `${base}&value=${encodeURIComponent(content)}`;
   markExported();
@@ -4161,7 +4260,7 @@ async function submitShareOnGitHub() {
     status(t('editor.status.share.newFile'), true, { kind: 'done' });
   } else {
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
     window.open(base, '_blank', 'noopener');
     status(t(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
   }
@@ -4662,7 +4761,7 @@ function wire() {
   $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, 'editor.status.video.bilibiliManual', 'done'); });
   setupBilibiliEgg($);
   $('video-change').addEventListener('click', openVideoDialog);
-  $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
+  $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) cover.again(() => loadVideo(failed.link, failed.again || {})); });
   $('video-to-external').addEventListener('click', startExternal);
   $('video-mark-start').addEventListener('click', markStart);
   $('video-mark-here').addEventListener('click', () => { closeMenu($('video-more')); markStart(); });
@@ -4766,6 +4865,17 @@ function wire() {
   });
   // Import.
   $('open-import').addEventListener('click', () => $('cheer-file').click());
+  // 文字表导入（cb-calltable）：对话框在 calltable-dialog.js；这里只交出当前状态，并把导入记为一步可撤销的修改。
+  const calltable = setupCalltableDialog({
+    t, lib, host: root, opener: $('open-calltable'), returnFocus: $('more-button'), loadLyrics: () => $('open-lyrics').click(),
+    context: () => ({
+      chart: chart(), lyrics: lyricLines().length ? { ...state.lyrics, lines: lyricLines() } : null,
+      library: state.library, entries: artistEntries(), maxEvents: 2000,
+    }),
+    onImport: (events, message) => { state.ed.edit(draft => { draft.events.push(...events); }); changed(); status(message, true); },
+  });
+  // Made after the watcher above started: like every dialog, opening it pauses and hides the video.
+  watcher.observe(calltable.dialog, { attributes: true, attributeFilter: ['open'] });
   // 顶栏的常用入口转给“更多”里的同名项，行为只有一处定义。
   for (const quick of document.querySelectorAll('.quick-actions [data-proxy]')) quick.addEventListener('click', () => $(quick.dataset.proxy).click());
   $('cheer-file').addEventListener('change', async e => { const file = e.target.files[0]; if (file) importCheer(new Uint8Array(await file.arrayBuffer()), `“${file.name}”`); e.target.value = ''; });
@@ -4931,6 +5041,12 @@ function wire() {
   });
   // Share.
   const editKey = setupEditKey($('submission-panel'), t);
+  // The takedown and correction page names the community file open here, so the request says which one it is.
+  $('menu-report')?.addEventListener('click', event => {
+    const target = new URL(event.currentTarget.href);
+    target.search = state.sourcePath ? '?file=' + encodeURIComponent(state.sourcePath) : '';
+    event.currentTarget.href = target.href;
+  });
   const submission = setupSubmission($, () => {
     const { mode, outcome, editing } = renderShare();
     if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));
@@ -4981,16 +5097,11 @@ function wire() {
   };
   $('share-note').addEventListener('input', e => { if (!e.isComposing) setNote(e.target.value); });
   $('share-note').addEventListener('compositionend', e => setNote(e.target.value));
-  $('share-note-fill').addEventListener('click', () => {
-    const note = state.watched ? WATCHED_NOTE : UNHEARD_NOTE;
-    $('share-note').value = note;
-    setNote(note);
-    $('share-note').focus();
-  });
+  $('share-note-fill').addEventListener('click', () => fillShareNote(setNote));
   $('share-download').addEventListener('click', () => {
     const { prepared, outcome, mode } = renderShare();
-    if (mode === 'file') { download(fileName(prepared.song, t('editor.share.fileSuffix')), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
-    else if (mode === 'note') { download(fileName(prepared.song, t('editor.share.noteSuffix')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
+    if (mode === 'file') { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
+    else if (mode === 'note') { download(fileName(prepared.song, (fileWord('editor.share.noteSuffix') ?? '')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
@@ -5396,7 +5507,7 @@ function syncTiming() {
   const watching = root.dataset.mode === 'watch';
   // A phone watching keeps it in "⋯", except while the video loads or a YouTube video has no start yet.
   const settling = watching && !!root.dataset.phone && hasFrame && !!video && video.timingOpen !== false
-    && (video.loading === true || (video.mode === 'youtube' && video.marked !== true));
+    && (video.loading === true || (VD.followsByAPI({ platform: video.mode }) && video.marked !== true));
   const open = !hasFrame || settling || (video?.mode === 'bilibili' && !video.synced ? video.timingOpen !== false
     : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
@@ -5709,7 +5820,11 @@ function readDraft() {
 }
 
 async function start() {
+  // Opened from a cover on the home page: the file opens to watch (setMode, once it is in), so the video area takes
+  // that place now, under the cover, in the first frame (/editor/cover-sync.js holds it for this module).
+  if (cover.holding() && !incomingHash && new URLSearchParams(location.search).get('cheer') && !hasAudio()) { root.dataset.mode = 'watch'; sizeVideo(); }
   if (redirecting) return;
+  if (!globalThis.CB_MESSAGES?.messages) await loadSourceWords();
   wire();
   const fetchJSON = async url => {
     try {
@@ -5797,7 +5912,8 @@ async function start() {
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
     hasContent: chart().events.length > 0 || lyricLines().length > 0 });
   if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';
-  if (entry === 'watch' && root.dataset.mode !== 'watch') setMode(true);
+  // (Read from the switch: a cover may have marked the page watching ahead of setMode.)
+  if (entry === 'watch' && $('mode-watch').getAttribute('aria-checked') !== 'true') setMode(true);
   else if (entry === 'edit' && root.dataset.mode !== 'edit') setMode(false);
   else if (entry === 'empty') showPhoneEmpty(true);
   check.flush();
@@ -5811,4 +5927,9 @@ async function start() {
 }
 
 // Settles once start() has restored the draft; null afterwards.
-let startup = start().finally(() => { startup = null; });
+let startup = start().finally(() => {
+  startup = null;
+  // Watching was taken ahead for a cover (start): a file that never opened goes back to editing.
+  if ($('mode-watch').getAttribute('aria-checked') !== String(root.dataset.mode === 'watch')) setMode(false);
+  cover.settle(state.video);
+});

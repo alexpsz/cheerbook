@@ -59,7 +59,39 @@ tiles.forEach(applyChoice);
 let refreshCovers = () => {};
 const rechoose = () => { tiles.forEach(applyChoice); refreshCovers(); };
 
-const dropIntent = () => safely(() => sessionStorage.removeItem(B.PLAY_KEY));
+// The cover a click left for the editor (leaveByCover) goes with the choice it was made with.
+const dropIntent = () => { safely(() => sessionStorage.removeItem(B.PLAY_KEY)); safely(() => sessionStorage.removeItem(B.COVER_KEY)); unname(); };
+
+// A cover clicked to play becomes the editor's video (continuity): what it looks like is left in this
+// tab's session storage for the editor, which draws it again where the video will be before its first frame
+// (/editor/cover-sync.js), and this one cover is named for the browser's cross-page transition. No new image is
+// ever asked for: with covers off the editor draws the same sleeve. Back finds no name left (dropIntent on
+// pageshow), and only this click's navigation may run a transition (pageswap), so going back never morphs.
+let named = null;
+function unname() {
+  named?.style.removeProperty('view-transition-name');
+  named = null;
+}
+function leaveByCover(cover, tile, intent) {
+  // A visitor who asked for less motion goes straight to the editor, with nothing drawn over its player; and only a
+  // YouTube video has a cover to hand over. Both are known before anything of the page is measured.
+  if (safely(() => matchMedia('(prefers-reduced-motion: reduce)').matches, true)) return;
+  const own = tile.choice.own && tile.choice.link?.platform === 'youtube' ? tile.choice.link.id : null;
+  if (intent.own === true ? !own : intent.platform !== 'youtube') return;
+  const poster = cover.querySelector('.poster');
+  const initial = poster?.querySelector('.initial');
+  const img = cover.querySelector('img.thumb');
+  const src = cover.classList.contains('has-thumb') && img ? img.currentSrc : null;
+  // Measured even with an image: the editor draws the sleeve instead when covers were turned off meanwhile.
+  const width = cover.getBoundingClientRect().width;
+  const note = B.coverNote(intent, {
+    id: own, palette: poster?.dataset.palette, initial: initial?.textContent,
+    scale: width && initial ? parseFloat(getComputedStyle(initial).fontSize) / width : NaN, src,
+  });
+  if (!note || !safely(() => { sessionStorage.setItem(B.COVER_KEY, JSON.stringify(note)); return true; })) return;
+  cover.style.setProperty('view-transition-name', 'cb-cover');
+  named = cover;
+}
 if (!leaving) {
   // A plain click (or Enter) on a card opens the editor with that video loaded. Any other click first drops a
   // choice an earlier click left behind (a navigation that was stopped), so only this click's link can use one;
@@ -77,7 +109,13 @@ if (!leaving) {
     const path = safely(() => new URL(link.href).searchParams.get('cheer'));
     const intent = target && path ? B.playIntent(path, target, Date.now(), !onCover) : null;
     if (intent) safely(() => sessionStorage.setItem(B.PLAY_KEY, JSON.stringify(intent)));
+    if (intent && onCover) leaveByCover(link, tile, intent);
   }, true);
+  // Only a cover's click goes to the editor by a transition; this page is never one's destination.
+  // (A skipped transition rejects its `ready` promise; nothing waits on it.)
+  const skip = transition => { transition?.ready.catch(() => {}); transition?.skipTransition(); };
+  window.addEventListener('pageswap', event => { if (!named) skip(event.viewTransition); });
+  window.addEventListener('pagereveal', event => skip(event.viewTransition));
   // Middle clicks open new tabs, which may copy this tab's session storage.
   document.addEventListener('auxclick', dropIntent, true);
   // Coming back to this page (Back, or a stopped navigation) drops a choice the editor did not take,

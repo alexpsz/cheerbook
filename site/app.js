@@ -72,7 +72,8 @@ function filterCatalog() {
 
   input.addEventListener('input', () => {
     const query = fold(input.value.trim());
-    const matches = songs.filter((song, i) => keys[i].includes(query));
+    // Cards the content-language filter left out (/langfilter.js) stay out.
+    const matches = songs.filter((song, i) => keys[i].includes(query) && !song.hasAttribute('data-lang-out'));
     // The input names its own count message (data-found), so each page counts what it lists.
     const message = query === '' ? '' : matches.length ? word(input.dataset.found, { count: matches.length }) : word('site.filter.none');
     if (matches.length === visible.length && matches.every((song, i) => song === visible[i]) && status.textContent === message) return;

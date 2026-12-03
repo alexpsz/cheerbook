@@ -102,4 +102,21 @@ test('the edit key: a fresh random key per browser, kept, replaced only by a wel
   assert.deepEqual(keyFields(stuck, true), { editKey: fresh });
   const refusing = keyStore({ getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } });
   assert.match(refusing.ensure(), KEY_FORMAT, 'a browser without storage keeps the key for the page');
+  assert.equal(refusing.pageOnly(), true, 'and says it is the page\'s only');
+  assert.equal(stuck.pageOnly(), true);
+  assert.equal(store.pageOnly(), false);
+});
+
+test('the edit key: two tabs of one browser follow the key saved last', async () => {
+  const { keyStore, keyFields } = await import('../site/editor/editkey.js');
+  const map = new Map();
+  const storage = { getItem: name => map.get(name) ?? null, setItem: (name, value) => map.set(name, value) };
+  const tabA = keyStore(storage), tabB = keyStore(storage);
+  const first = keyFields(tabA, false).editKey;
+  assert.equal(tabB.get(), first);
+  const second = 'cbk1_' + 'F'.repeat(43);
+  assert.equal(tabB.use(second), 'saved');
+  // Tab A's next submission sends what the browser now keeps, the same key a newly opened page would read.
+  assert.deepEqual(keyFields(tabA, false), { editKey: second });
+  assert.equal(keyStore(storage).get(), second);
 });

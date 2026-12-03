@@ -175,7 +175,9 @@ test('the home page policy lets in cover images from YouTube’s image host and 
   assert.match(headers, /\n\/\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
   assert.match(headers, /\n\/index\.html\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: /);
   // No other page may show another site's images.
-  for (const [route, csp] of policies) if (route !== '/' && route !== '/index.html') assert.deepEqual(csp['img-src'] ?? ["'self'"], ["'self'"], route);
+  // The editor alone may draw again the cover a click on the home page came from (site/editor/cover-sync.js): only from the same host.
+  const editorRoute = route => /^\/(?:(?:ja|en|ko)\/)?editor\/(?:index\.html)?$/.test(route);
+  for (const [route, csp] of policies) if (route !== '/' && route !== '/index.html') assert.deepEqual(csp['img-src'] ?? ["'self'"], editorRoute(route) ? ["'self'", ...browse.COVER_ORIGINS] : ["'self'"], route);
 });
 
 test('pages load only this site’s own script and style, with no inline code', () => {
@@ -292,8 +294,10 @@ test('the editor page loads only its own module script and stylesheet, under its
   buildSite(root, out);
   const page = fs.readFileSync(path.join(out, 'editor', 'index.html'), 'utf8');
   // /locale.js first, blocking; then the page's words, then its own module.
-  const [locale, words, ...scripts] = page.match(/<script[^>]*>/g);
+  // Then the home page's cover, drawn before the first frame (site/editor/cover-sync.js), also blocking.
+  const [locale, cover, words, ...scripts] = page.match(/<script[^>]*>/g);
   assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-locale="zh-Hans" data-locales="zh-Hans">$/);
+  assert.match(cover, /^<script src="\/editor\/cover-sync\.js\?v=[0-9a-f]{10}">$/);
   assert.match(words, /^<script src="\/i18n\/editor\.zh-Hans\.js\?v=[0-9a-f]{10}" defer>$/);
   assert.equal(scripts.length, 1);
   assert.match(scripts[0], /^<script type="module" src="\/editor\/app\.js\?v=[0-9a-f]{10}">$/);
@@ -347,16 +351,16 @@ test('only the chart editor may load a video player, from exactly the hosts the 
   for (const route of ['/editor/', '/editor/index.html']) {
     const csp = policy(route);
     assert.deepEqual(csp['script-src'], ["'self'", 'https://challenges.cloudflare.com', 'https://www.youtube.com'], route);
-    assert.deepEqual(csp['frame-src'], ['https://challenges.cloudflare.com', 'https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com'], route);
+    assert.deepEqual(csp['frame-src'], ['https://challenges.cloudflare.com', 'https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com', 'https://embed.nicovideo.jp'], route);
     // Every video host allowed is one lib/video.js builds addresses for, and nothing else is.
-    const allowed = new Set([...video.YOUTUBE_FRAME_ORIGINS, ...video.BILIBILI_FRAME_ORIGINS]);
+    const allowed = new Set([...video.YOUTUBE_FRAME_ORIGINS, ...video.BILIBILI_FRAME_ORIGINS, video.NICONICO_FRAME_ORIGIN]);
     for (const origin of csp['frame-src'].slice(1)) assert.ok(allowed.has(origin), origin);
     assert.deepEqual(csp['default-src'], ["'none'"]);
     assert.deepEqual(csp['connect-src'], ["'self'", 'https://lrclib.net']);
     assert.deepEqual(csp['frame-ancestors'], ["'none'"]);
   }
   // Every other page keeps its policy: no video host anywhere else.
-  const rest = headers.split('\n').filter(line => line.includes('Content-Security-Policy:') && /youtube|bilibili/.test(line));
+  const rest = headers.split('\n').filter(line => line.includes('Content-Security-Policy:') && /youtube|bilibili|nicovideo/.test(line));
   assert.equal(rest.length, 2);
   assert.doesNotMatch(policy('/*')['script-src'].join(' '), /https:/);
   assert.equal(policy('/*')['frame-src'], undefined);

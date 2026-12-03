@@ -9,6 +9,7 @@
 const I = require('../lib/i18n');
 const P = require('./build-pages');
 const { shareId } = require('../lib/library');
+const { artistName } = require('../lib/groups');
 
 const PREFIX = '/s/';
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -51,7 +52,7 @@ function sharePage(site, entry, { origin, songPath = null }) {
   const { t, locale } = site;
   const pathname = sharePath(entry.path);
   const target = P.watchHref(entry.path, locale);
-  const title = `${plain(entry.song.title)} · ${plain(entry.song.artist)}`;
+  const title = `${plain(entry.song.title)} · ${plain(artistName(entry.song.artist))}`;
   const description = t('pages.share.description');
   const canonical = origin + I.localePath(locale, songPath || pathname);
   return `<!doctype html>
@@ -74,7 +75,7 @@ ${P.socialTags({ t, locale, origin, pathname, title, description, escapeHTML })}
 <body>
 <main id="main"><div class="wrap">
 <h1>${userText(entry.song.title)}</h1>
-<p class="byline">${userText(entry.song.artist)}</p>
+<p class="byline">${userText(artistName(entry.song.artist))}</p>
 <p class="actions"><a class="button primary" href="${escapeHTML(target)}">${escapeHTML(t('pages.share.open'))}</a></p>
 </div></main>
 </body>

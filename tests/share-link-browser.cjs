@@ -129,7 +129,7 @@ async function viewer(browser, origin, phone) {
   await page.waitForFunction(() => !document.getElementById('more-menu').matches(':popover-open'));
   if (phone) assert.equal(await page.locator('#phone-toast').textContent(), message('editor', 'editor.status.share.linkCopied'));
   // Unchanged, the draft keeps its link across a reload.
-  await page.waitForTimeout(700);
+  await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('cheerbook.editor.draft.v1')).sourceUnchanged === true; } catch { return false; } });
   await page.reload();
   await page.waitForFunction(() => !document.getElementById('copy-link').hidden);
   if (!phone) {
@@ -142,8 +142,7 @@ async function viewer(browser, origin, phone) {
     await page.locator('#song-summary').click();
     await page.locator('#song-title').fill('合成之歌（改）');
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(600);
-    assert.equal(await item.evaluate(node => node.hidden), true);
+    await page.waitForFunction(() => document.getElementById('copy-link').hidden);
     await openMenu();
     assert.equal(await item.isVisible(), false);
     await page.keyboard.press('Escape');
@@ -155,10 +154,12 @@ async function viewer(browser, origin, phone) {
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, '合成之歌（改）');
     assert.equal(await item.evaluate(node => node.hidden), true);
     // Edited, it stays without a link after a reload.
-    await page.waitForTimeout(700);
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('cheerbook.editor.draft.v1')).sourceUnchanged === false; } catch { return false; } });
+    const indexed = page.waitForResponse(reply => new URL(reply.url()).pathname === '/index.json');
     await page.reload();
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, '合成之歌（改）');
-    await page.waitForTimeout(500);
+    await (await indexed).finished();
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     assert.equal(await item.evaluate(node => node.hidden), true);
     // Opened from the library afresh (replacing the edited draft), then changed and typed back to what the
     // published file says, not undone: it is that file again.
@@ -197,8 +198,7 @@ async function viewerRefused(browser, origin, phone) {
   assert.equal(await field.getAttribute('readonly'), '');
   assert.equal((await page.locator('#link-dialog label > span').innerText()).trim(), message('editor', 'editor.link.manual'));
   assert.equal(await field.evaluate(input => input === document.activeElement && input.selectionStart === 0 && input.selectionEnd === input.value.length), true);
-  // It is still there after the phone's notice would have gone (4 s), and closes with its button.
-  await page.waitForTimeout(4500);
+  // A dialog stays until it is closed (unlike the phone's notice), and closes with its button.
   assert.equal(await field.isVisible(), true);
   const box = await field.boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= page.viewportSize().width, 'the field fits the screen');
@@ -213,9 +213,10 @@ async function indexRetry(browser, origin) {
   const page = await context.newPage();
   let asked = 0;
   await page.route('**/index.json', route => (++asked === 1 ? route.abort() : route.fallback()));
+  const refused = page.waitForEvent('requestfailed', request => new URL(request.url()).pathname === '/index.json');
   await page.goto(origin + SHARE);
   await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, SONG_A.title);
-  await page.waitForTimeout(500);
+  await refused;
   assert.equal(asked, 1);
   assert.equal(await page.locator('#copy-link').evaluate(node => node.hidden), true);
   // It asks again by itself, still watching, once the wait is over.

@@ -511,7 +511,7 @@ test('the site publishes the script at its fixed address and keeps its policies'
   assert.doesNotMatch(headers, /unsafe-inline|unsafe-eval|player\.bilibili\.com[^\n]*script-src/);
   const editor = fs.readFileSync(path.join(out, 'editor/index.html'), 'utf8');
   assert.match(editor, /href="\/extras\/bilibili-sync\.user\.js"/);
-  assert.match(fs.readFileSync(path.join(out, 'privacy/index.html'), 'utf8'), /data never leaves your browser/);
+  assert.match(fs.readFileSync(path.join(out, 'privacy/index.html'), 'utf8'), /Bilibili’s embedded player/);
 });
 
 test('the script stops when the page lets it go, and when the player moves to another video', () => {

@@ -104,7 +104,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 @container toolbar (min-width: 44rem) and (max-width: 80rem) {
   .editor .song-summary { max-width: min(40%, 26rem); }
 }
-#editor:not([data-phone]) #video-offer-shortcut, #editor[data-phone] #toolbar-video-options { display: none; }
 /* A toolbar button with a shorter name for a narrow toolbar holds both names; the queries below choose. */
 .ed-actions .label-short { display: none; }
 @container toolbar (max-width: 64rem) {
@@ -126,8 +125,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 
 }
 @container toolbar (max-width: 38rem) {
-  #toolbar-video-options .label-full { display: none; }
-  #toolbar-video-options .label-short { display: inline; }
 }
 @container toolbar (max-width: 31rem) {
   .ed-actions { gap: .25rem; }
@@ -489,16 +486,12 @@ dialog::backdrop { background: var(--cb-scrim); }
 .ed-welcome .steps { padding-left: 1.2em; }
 .ed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .ed-notice p { margin: 0; flex: 1 1 16em; }
-/* The videos a cheer file carries, listed before anything is loaded, and in the share dialog. */
+/* Attachments listed in the share dialog. */
 .file-videos { list-style: none; margin: 0; padding: 0; flex: 1 1 100%; display: grid; gap: 0.375rem; }
 .file-videos li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; }
 .file-videos li > span:first-child { flex: 1 1 14em; }
-/* On a computer the list is only as wide as its words: each video's link and button sit right after
-   its name, in columns shared by all rows, and "暂不加载" follows on the same line. A name that
-   stretched pushed its buttons to the far edge and left "暂不加载" alone on the other side. */
 #editor:not([data-phone]) .file-videos { flex: 0 1 auto; grid-template-columns: repeat(3, auto); justify-content: start; align-items: center; gap: 0.375rem 0.75rem; }
 #editor:not([data-phone]) .file-videos li { display: contents; }
-#editor:not([data-phone]) #file-videos > p { flex-basis: 100%; }
 .transport .source { font-size: var(--cb-type-body); color: var(--cb-muted); background: var(--cb-paper); border: 1px solid var(--cb-line-strong); border-radius: var(--cb-radius-pill); padding: 1px 0.625rem; white-space: nowrap; }
 .transport .source-switch { padding: 0.125rem 0.5rem; font-size: var(--cb-type-body); }
 .transport .metronome { align-items: center; font-size: var(--cb-type-body); }
@@ -567,7 +560,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor .start-stepper input.start-edit { inline-size: 7em; font-variant-numeric: tabular-nums; }
 .editor[data-mode="watch"] #video-mark-more:has(#video-file-start[hidden]):has(#video-mark-here[hidden]),
 .editor[data-mode="watch"] #video-mark-end, .editor[data-mode="watch"] #video-file-row { display: none; }
-.editor[data-mode="watch"] #video-panel:is([data-platform="youtube"], [data-platform="bilibili"], [data-platform="niconico"]) #video-close { display: none; }
 /* Less frequent video actions and the explanations wait in "⋯": a menu that opens downward only. */
 .editor .video-more-button { width: 2.125rem; padding: 0.25rem 0; font-weight: var(--cb-weight-emphasis); letter-spacing: 0.05em; }
 .video-menu { max-width: min(24em, calc(100vw - 1rem)); }
@@ -876,7 +868,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
    their layout: everything below is either inside [data-phone] or hidden without it.
    The look is MyPick's: neutral ground, 1px hairlines, 12 / 16 / 22 radii, light neutral shadows,
    translucent bars that turn solid when transparency is reduced; icons are drawn here (stroke 1.8). */
-#editor :is(.phone-back, .phone-edit, .phone-language, .phone-nav, .notice-short, .line-step, .video-pending, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
+#editor :is(.phone-back, .phone-edit, .phone-language, .phone-nav, .notice-short, .line-step, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
 #editor :is(button:not(.stick), a, input[type="range"], .row) { touch-action: manipulation; }
 body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
 /* 次级动作和文字输入共享一层纸面。复选、单选、色盘、进度条各自保有原生输入语义。 */
@@ -992,45 +984,19 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .phone-edit:hover:not(:active) { background: none; }
 
 /* Cards before anything plays, one family: white, a hairline, 16 radius, a soft shadow. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) :is(.ed-notice, #video-offer-shortcut) { order: 1; margin: 0.5rem 0.75rem 0; }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice { order: 1; margin: 0.5rem 0.75rem 0; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice { border-radius: var(--cb-radius-group); padding: 0.875rem 1rem; font-size: var(--cb-type-body); background: var(--cb-paper); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice :is(button, a) { min-height: 2.75rem; display: inline-flex; align-items: center; border-radius: var(--cb-radius-control); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice button:not(.primary) { border: 0; background: transparent; color: var(--cb-text); padding-inline: 0.625rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice button:not(.primary):active:not(:disabled) { background: var(--cb-press); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice button:not(.primary):hover:not(:active) { background: transparent; }
 /* No sound: one quiet line. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice { flex-wrap: nowrap; align-items: center; gap: 0; padding: 0 0.25rem 0 1rem; box-shadow: none; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice p { flex: 1 1 auto; min-width: 0; color: var(--cb-muted); font-size: var(--cb-type-body); }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice:not([data-audio-choice]) { flex-wrap: wrap; align-items: center; gap: 0; padding: 0 0.25rem 0 1rem; box-shadow: none; }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice:not([data-audio-choice]) p { flex: 1 0 auto; color: var(--cb-muted); font-size: var(--cb-type-body); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .notice-full, #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice-external { display: none; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .notice-short { display: inline; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice button { white-space: nowrap; font-size: var(--cb-type-body); padding-inline: 0.5rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice-close { min-width: 2.75rem; justify-content: center; color: var(--cb-muted); font-size: var(--cb-type-title); }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #video-offer-shortcut button {
-  min-height: 2.75rem; padding: 0 1rem; border-radius: var(--cb-radius-control); border: 1px solid var(--cb-line-strong); background: var(--cb-paper); color: var(--cb-text); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control);
-}
-/* The video to load, where the player goes. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]):not([data-offer-list]) .video-pending:not([hidden]) {
-  display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); align-items: center; gap: 0.625rem 0.25rem; padding: 0.875rem 0.75rem 0.75rem 1rem;
-}
-/* The video and "暂不加载" on the first line; loading and the other ways on the second; the terms last. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .video-pending .video-pending-actions { display: contents; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .video-pending .video-pending-what { grid-row: 1; grid-column: 1 / 4; min-width: 0; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .video-pending #video-pending-skip { grid-row: 1; grid-column: 4; justify-self: end; margin: -0.5rem 0; padding-inline: 0.5rem; font-size: var(--cb-type-body); white-space: nowrap; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .video-pending :is(#video-pending-load, #video-pending-open, #video-pending-more) { grid-row: 2; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .video-pending .video-pending-terms { grid-column: 1 / -1; margin-right: 0.25rem; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]):not([data-offer-list]):has(.video-pending:not([hidden])) :is(#video-offer, #file-videos) { display: none; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]):has(:is(.video-pending, #video-offer, #file-videos):not([hidden])) #notice { display: none; }
-.video-pending p { margin: 0; }
-.video-pending-what { font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.video-pending-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-#editor .video-pending-actions :is(button, a) { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; font-size: var(--cb-type-body); }
-#editor .video-pending-actions #video-pending-load { padding-inline: 1.25rem; margin-right: 0.25rem; border-radius: var(--cb-radius-control); font-weight: var(--cb-weight-emphasis); box-shadow: none; }
-#editor .video-pending-actions #video-pending-load:active:not(:disabled) { transform: scale(0.97); }
-#editor .video-pending-actions a { padding-inline: 0.625rem; color: var(--cb-text); text-decoration: none; border-radius: var(--cb-radius-control); }
-#editor:where([data-phone]) .video-pending-actions a:active { background: var(--cb-press); }
-#editor .video-pending-actions #video-pending-skip { margin-left: auto; color: var(--cb-muted); }
-.video-pending-terms { font-size: var(--cb-type-caption); color: var(--cb-muted); line-height: 1.5; padding-top: 0.625rem; border-top: 1px solid var(--cb-line); }
-.video-pending-terms a { color: inherit; }
 
 /* The player, edge to edge, and the timing bar under it when it has to be open. */
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-video { order: 2; position: static; padding: 0; gap: 0; background: none; z-index: auto; }
@@ -1240,21 +1206,20 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 /* Landscape: the player flush with the safe edge, what is shouted now filling the room under it, then the
    bar; the tools and the lyrics on the right. */
 #editor[data-phone="wide"][data-mode="watch"] { --ph-bar: 3.5rem; }
-#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) {
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] {
   --ph-watch-video-w: clamp(356px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ph-bar) - 5.25rem) * 16 / 9), 60vw);
   --ph-video-w: var(--ph-watch-video-w);
   display: grid; grid-template-columns: var(--ph-video-w) minmax(0, 1fr);
   grid-template-rows: 3rem auto minmax(3.5rem, 1fr) auto;
   grid-template-areas: "video top" "video list" "band list" "bar list"; column-gap: 0.75rem; overflow-y: auto;
 }
-#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .ed-toolbar { grid-area: top; padding-left: 0.25rem; }
-#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) :is(.ed-video, .video-pending) { grid-area: video; align-self: start; }
-#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .video-pending { margin: 0.5rem 0 0 0.75rem; }
-#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .band {
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-toolbar { grid-area: top; padding-left: 0.25rem; }
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-video { grid-area: video; align-self: start; }
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .band {
   grid-area: band; min-height: 0; max-height: none; margin: 0.5rem 0 0; border: 0; border-radius: var(--cb-radius-group); padding: 0.5rem 0.875rem; font-size: var(--cb-type-input);
 }
-#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .ed-lyrics.group { grid-area: list; }
-#editor[data-phone="wide"][data-mode="watch"]:is([data-video="frame"], :not([data-offer-list]):has(> .video-pending:not([hidden]))) .transport { grid-area: bar; }
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-lyrics.group { grid-area: list; }
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .transport { grid-area: bar; }
 /* A loaded player spans the first three rows. Measure the timing bar at its natural height on the lyrics side. */
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:has(#video-panel:not([hidden])) {
   grid-template-rows: 3rem var(--ph-timing-h, 0px) max(0px, calc(var(--ph-video-w) * 9 / 16 - 3rem - var(--ph-timing-h, 0px))) minmax(3.5rem, 1fr) auto;
@@ -1299,10 +1264,10 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-mode="watch"] .play-progress .clock { font-size: var(--cb-type-caption); }
 #editor[data-phone="wide"][data-mode="watch"] .row .text { font-size: var(--cb-type-title); }
 /* Landscape without a player: one column in the middle, the bar along the foot. */
-#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) > :where(:not(dialog)) { width: 100%; max-width: 40rem; align-self: center; }
-#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) :is(.ed-notice, #video-offer-shortcut) { width: calc(100% - 1.5rem); max-width: 38.5rem; }
-#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) .band { border-radius: var(--cb-radius-group); margin-top: 0.375rem; border: 0; }
-#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]):not(:has(> .video-pending:not([hidden])):not([data-offer-list])) .transport { max-width: none; border-top: 1px solid var(--cb-line); background: var(--cb-material); -webkit-backdrop-filter: var(--cb-blur); backdrop-filter: var(--cb-blur); padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right)); }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) > :where(:not(dialog)) { width: 100%; max-width: 40rem; align-self: center; }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .ed-notice { width: calc(100% - 1.5rem); max-width: 38.5rem; }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .band { border-radius: var(--cb-radius-group); margin-top: 0.375rem; border: 0; }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .transport { max-width: none; border-top: 1px solid var(--cb-line); background: var(--cb-material); -webkit-backdrop-filter: var(--cb-blur); backdrop-filter: var(--cb-blur); padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right)); }
 #editor[data-phone="wide"] .phone-toast:not([hidden]) { left: auto; width: min(24rem, calc(100% - 1.5rem)); }
 /* Beside a player the message keeps to the lyrics' side, never over the player, its shadow included. */
 #editor[data-phone][data-video="frame"] .phone-toast { box-shadow: none; }
@@ -1491,26 +1456,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone][data-ph-seg] #manual-nudge { flex: 1; }
 
 #editor[data-phone][data-ph-seg][data-video="frame"] #notice { display: none; }
-/* The two action rows keep their tap targets. The consent links use ordinary inline text. */
-#editor[data-phone][data-ph-seg] #video-pending {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "title title load skip" "open more more more" "terms terms terms terms";
-  gap: 0 .25rem; margin: .25rem .5rem; padding: 2px .5rem;
-}
-#editor[data-phone][data-ph-seg] #video-pending-what {
-  grid-area: title; font-size: var(--cb-type-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-#editor[data-phone][data-ph-seg] #video-pending :is(button, .video-pending-actions a) {
-  height: 2.75rem; padding-inline: .5rem; font-size: var(--cb-type-label); white-space: nowrap;
-}
-#editor[data-phone][data-ph-seg] #video-pending #video-pending-load { grid-area: load; margin: 0; }
-#editor[data-phone][data-ph-seg] #video-pending #video-pending-skip { grid-area: skip; margin: 0; }
-#editor[data-phone][data-ph-seg] #video-pending #video-pending-open { grid-area: open; }
-#editor[data-phone][data-ph-seg] #video-pending #video-pending-more { grid-area: more; justify-self: start; }
-#editor[data-phone][data-ph-seg] #video-pending-terms {
-  grid-area: terms; margin: 0; border: 0; padding: 0; font-size: var(--cb-type-caption); line-height: 1rem;
-}
-#editor[data-phone][data-ph-seg] #video-pending-terms a { display: inline; min-height: 0; }
 
 #editor[data-phone][data-ph-seg] .ed-lyrics.group {
   order: 3; flex: 1 1 0; min-height: 2.75rem; height: auto; min-width: 0; overflow: hidden auto;
@@ -1789,9 +1734,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone="wide"][data-ph-seg] .word-tap-actions { grid-column: 1 / -1; gap: 0 .25rem; }
 #editor[data-phone="wide"][data-ph-seg] :is(.word-tap-line, .word-tap-words) { font-size: var(--cb-type-body); line-height: 1.2; }
 #editor[data-phone][data-ph-seg]:has(#word-tap-prompt:not([hidden])) .phone-toast { pointer-events: none; }
-#editor[data-phone][data-ph-seg]:has(#word-tap-prompt:not([hidden])) :is(#video-pending-load, #file-videos .primary) {
-  color: var(--cb-text); background: var(--cb-paper); border-color: var(--cb-line-strong); box-shadow: none;
-}
 
 #editor[data-phone] > dialog[open] {
   /* Only the contents scroll. A long roster cannot push the decision or its title out of reach. */

@@ -43,7 +43,7 @@ test('the editor’s head script uses the same keys and rules as lib/browse.js',
 });
 
 /** Runs cover-sync.js against a fake page; `parse()` then adds the editor's video area as the parser would. */
-function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '', covers = 'on', reduced = false } = {}) {
+function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '', reduced = false } = {}) {
   const session = new Map();
   if (note !== undefined) session.set(B.COVER_KEY, typeof note === 'string' ? note : JSON.stringify(note));
   if (intent !== undefined) session.set(B.PLAY_KEY, JSON.stringify(intent));
@@ -68,7 +68,6 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   const window = {
     sessionStorage: { getItem: k => session.has(k) ? session.get(k) : null, removeItem: k => session.delete(k), setItem: (k, v) => session.set(k, v) },
     addEventListener: (type, fn) => { listeners[type] = fn; },
-    localStorage: { getItem: key => key === B.COVERS_KEY ? (covers instanceof Error ? (() => { throw covers; })() : covers) : null },
     matchMedia: query => ({ matches: reduced && query === '(prefers-reduced-motion: reduce)' }),
   };
   if (redirecting) window.__cbRedirecting = true;
@@ -79,7 +78,7 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   });
   vm.runInContext(read('site/editor/cover-sync.js'), context);
   return {
-    attrs, session, listeners, head, window, setCovers: value => { covers = value; },
+    attrs, session, listeners, head, window,
     parse() {
       nodes['editor'] = element('div');
       nodes['video-panel'] = Object.assign(element('section'), { hidden: true });
@@ -114,15 +113,13 @@ test('the head script draws the clicked cover before the first frame, once', () 
   assert.equal(page.window.__cbCover.element, cover);
 });
 
-test('covers turned off since the click (another tab), or unreadable: only the sleeve, no image of another site', () => {
-  assert.equal(B.COVERS_ON, 'on');
-  for (const [name, covers] of [['off now', null], ['stored off', 'off'], ['unreadable', new Error('blocked')]]) {
-    const page = syncPage({ note: goodNote(), intent: goodIntent() });
-    // Turned off in another tab after this page read the note, before its video area is parsed.
-    page.setCovers(covers);
+test('the editor accepts only a validated thumbnail of the video actually clicked', () => {
+  for (const src of [SRC.replace(ID, 'SynthCover1'), SRC.replace('i.ytimg.com', 'example.com')]) {
+    const page = syncPage({ note: { ...goodNote(), src }, intent: goodIntent() });
     const [cover] = page.parse()['video-frame'].children;
-    assert.equal(cover.children.length, 1, name);
-    assert.equal(cover.children[0].className, 'video-cover-sleeve', name);
+    assert.equal(cover.children.length, 1);
+    assert.equal(cover.children[0].className, 'video-cover-sleeve');
+    assert.equal(cover.children[0].children[0].textContent, '合');
   }
 });
 
@@ -309,7 +306,7 @@ test('with no cover every call holds nothing', () => {
 
 test('the home page names only the clicked cover, and drops it with the choice', () => {
   const source = read('site/browse.js');
-  assert.match(source, /if \(intent && onCover\) leaveByCover\(link, tile, intent\);/);
+  assert.match(source, /intent\.explicit \|\| \(onCover && leaveByCover\(link, tile, intent\)\)/);
   assert.match(source, /const dropIntent = \(\) => \{[^\n]*B\.COVER_KEY[^\n]*unname\(\);/);
   assert.match(source, /addEventListener\('pageswap', event => \{ if \(!named\) skip\(event\.viewTransition\); \}\)/);
   // Under reduced motion neither page opts in to the transition.

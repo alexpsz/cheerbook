@@ -173,17 +173,15 @@ test('a loaded portrait player reserves all twelve member and four recording key
   }
 });
 
-test('the making video offer keeps all actions and links in its compact layout', () => {
+test('the phone editor keeps playback choices in menus and the paste action in its dialog', () => {
   const phone = '#editor[data-phone][data-ph-seg]';
-  assert.match(makingRule(phone + ' #video-pending'), /"title title load skip" "open more more more" "terms terms terms terms"/);
-  for (const [id, area] of [['load', 'load'], ['skip', 'skip'], ['open', 'open'], ['more', 'more']]) {
-    assert.match(makingRule(phone + ' #video-pending #video-pending-' + id), new RegExp('grid-area: ' + area));
-    assert.ok(html.includes('id="video-pending-' + id + '"'));
-  }
-  const terms = html.match(/<p id="video-pending-terms"[^>]*>(.*?)<\/p>/)[1];
-  assert.match(terms, /加载即同意.*href="https:\/\/www.youtube.com\/t\/terms"/);
-  assert.match(terms, /另见.*href="http:\/\/www.google.com\/policies\/privacy"/);
-  assert.match(makingRule(phone + ' #video-pending-terms a'), /display: inline; min-height: 0/);
+  assert.doesNotMatch(html, /id="(?:video-offer|video-pending|file-videos|video-consent)[-"]/);
+  assert.doesNotMatch(css, /video-pending|video-offer|data-offer-list/);
+  assert.match(html, /id="video-more"[^]*?id="video-alternatives"/);
+  assert.match(html, /id="more-menu"[^]*?id="source-videos"/);
+  assert.match(html, /id="video-dialog"[^]*?id="video-load"/);
+  assert.match(html, /id="video-failed-open"[^>]+rel="noopener noreferrer"/);
+  assert.match(html, /id="notice"[^]*?id="notice-audio"[^]*?id="notice-video"[^]*?id="notice-external"/);
   assert.match(makingRule(phone + '[data-video="frame"] #notice'), /display: none/);
 });
 

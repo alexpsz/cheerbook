@@ -138,8 +138,7 @@ footer.site a { font-size: var(--cb-type-body); }
 }
 [hidden] { display: none !important; }
 
-.button,
-.switch {
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -165,50 +164,15 @@ footer.site a { font-size: var(--cb-type-body); }
   color: var(--cb-on-accent);
   font-weight: var(--cb-weight-emphasis);
 }
-.switch {
-  border: 0;
-  background-color: transparent;
-  padding-inline: var(--cb-space-2);
-}
-.switch .knob {
-  --switch-height: 1.75rem;
-  --switch-travel: 1.125rem;
-  display: block;
-  position: relative;
-  flex: none;
-  inline-size: calc(var(--switch-height) + var(--switch-travel));
-  block-size: var(--switch-height);
-  border-radius: var(--cb-radius-pill);
-  background-color: var(--cb-switch-off);
-  transition: background-color var(--cb-motion-fast) var(--cb-ease);
-}
-.switch[aria-checked="true"] .knob { background-color: var(--cb-switch-on); }
-/* 两端留同样的内边距。圆钮即使在强制颜色下也能仅凭位置表达开关状态。 */
-.switch .knob::after {
-  content: "";
-  position: absolute;
-  inset-block: .1875rem;
-  inset-inline-start: .1875rem;
-  aspect-ratio: 1;
-  border-radius: var(--cb-radius-circle);
-  background-color: var(--cb-switch-thumb);
-  box-shadow: var(--cb-shadow-thumb);
-  transition: transform var(--cb-motion-fast) var(--cb-ease);
-}
-.switch[aria-checked="true"] .knob::after { transform: translateX(var(--switch-travel)); }
-.switch:dir(rtl)[aria-checked="true"] .knob::after { transform: translateX(calc(-1 * var(--switch-travel))); }
-
 @media (hover: hover) {
-  .button:hover:where(:not(:disabled, [aria-disabled="true"])),
-  .switch:hover:where(:not(:disabled, [aria-disabled="true"])) .knob {
+  .button:hover:where(:not(:disabled, [aria-disabled="true"])) {
     background-image: linear-gradient(var(--cb-hover), var(--cb-hover));
   }
 }
-.button:active:where(:not(:disabled, [aria-disabled="true"])),
-.switch:active:where(:not(:disabled, [aria-disabled="true"])) .knob {
+.button:active:where(:not(:disabled, [aria-disabled="true"])) {
   background-image: linear-gradient(var(--cb-press), var(--cb-press));
 }
-:is(.button, .switch, .field):is(:disabled, [aria-disabled="true"]) {
+:is(.button, .field):is(:disabled, [aria-disabled="true"]) {
   opacity: var(--cb-disabled-opacity);
   cursor: default;
 }
@@ -304,10 +268,6 @@ dialog.dialog::backdrop { background: var(--cb-scrim); }
 
 @media (forced-colors: active) {
   .button { border-color: ButtonText; }
-  .switch .knob { forced-color-adjust: none; background-color: GrayText; }
-  .switch .knob::after { background-color: Canvas; box-shadow: none; }
-  .switch[aria-checked="true"] .knob { background-color: Highlight; }
-  .switch[aria-checked="true"] .knob::after { background-color: HighlightText; }
   .group, dialog.dialog { border-color: CanvasText; }
   :focus-visible { outline-color: Highlight; }
 }

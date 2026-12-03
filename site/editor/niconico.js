@@ -1,6 +1,5 @@
 // A niconico video as the editor's time source, through the message interface
-// of niconico's own embed player (embed.nicovideo.jp, `jsapi=1`). Nothing here runs, and nothing is
-// fetched from niconico, until the visitor has pasted a link and chosen to load the video. The frame's
+// of niconico's own embed player (embed.nicovideo.jp, `jsapi=1`). The frame's
 // address is built by lib/video.js `niconicoEmbedURL` from a checked id; this file never builds one.
 //
 // niconico publishes no documentation for this interface. What it does here was taken from the two

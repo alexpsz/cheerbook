@@ -4,14 +4,6 @@
     "status": "machine"
   },
   "messages": {
-    "editor.toolbar.videoOptions": {
-      "text": "使える動画を見る",
-      "src": "a81110fe"
-    },
-    "editor.toolbar.videoOptionsShort": {
-      "text": "動画",
-      "src": "c20f7618"
-    },
     "editor.toolbar.share": {
       "text": "共有 / 投稿",
       "src": "9d33a3ac"
@@ -1295,8 +1287,8 @@
       "src": "cc96e4c8"
     },
     "editor.status.video.narrowClosed": {
-      "text": "ウィンドウが狭すぎるため、プレーヤーを閉じました。ウィンドウを広げると、動画をもう一度読み込めます。",
-      "src": "963baa1f"
+      "text": "画面幅が足りないため、幅が広がるとプレーヤーを再読み込みします。",
+      "src": "0c890434"
     },
     "editor.status.video.narrowKeepTaps": {
       "text": "ウィンドウが狭すぎるため、動画を閉じました。タップ入力の記録は残っているので、無音タイマーで続けられます。",
@@ -2762,61 +2754,21 @@
       "text": "このお知らせを閉じる",
       "src": "27956025"
     },
-    "editor.video.offer.lastVideo": {
-      "text": "前回の動画",
-      "src": "cf085187"
+    "editor.video.notice.audioChoice": {
+      "text": "この応援には動画があります。動画に切り替えますか？作成した内容はそのままです。",
+      "src": "730d5513"
     },
-    "editor.video.terms.offerIntro": {
-      "text": "動画はYouTube APIサービスで再生されます。読み込むと",
-      "src": "de523bae"
+    "editor.video.notice.useVideo": {
+      "text": "動画に切り替える",
+      "src": "a4ed805f"
     },
-    "editor.video.terms.youtube": {
-      "text": "YouTube利用規約",
-      "src": "0d1a4438"
-    },
-    "editor.video.terms.seeAlso": {
-      "text": "に同意したものとみなされます。あわせて",
-      "src": "d344fb9c"
-    },
-    "editor.video.terms.googlePrivacy": {
-      "text": "Googleプライバシーポリシー",
-      "src": "031ebddb"
-    },
-    "editor.video.terms.andSite": {
-      "text": "と本サイトの",
-      "src": "dc0def48"
-    },
-    "editor.video.terms.sitePrivacy": {
-      "text": "プライバシーについて",
-      "src": "9d06d61e"
-    },
-    "editor.video.terms.end": {
-      "text": "をご覧ください。",
-      "src": "eb0d5884"
+    "editor.video.notice.keepAudio": {
+      "text": "音声を使い続ける",
+      "src": "32ec6de8"
     },
     "editor.video.load": {
       "text": "動画を読み込む",
       "src": "202ea26f"
-    },
-    "editor.video.skip": {
-      "text": "今は読み込まない",
-      "src": "4475f726"
-    },
-    "editor.video.offer.showAttached": {
-      "text": "コール表に添付された動画を見る",
-      "src": "454297de"
-    },
-    "editor.video.offer.attachedTitle": {
-      "text": "このコール表にはタイミングを合わせた動画が添付されています",
-      "src": "a150278d"
-    },
-    "editor.video.offer.attachedHint": {
-      "text": "動画は投稿者が指定したもので、確認されていません。プライバシー保護のため自動では読み込みません。「動画を読み込む」を押したときだけ動画サイトに接続します。",
-      "src": "e67aaf09"
-    },
-    "editor.video.terms.fileIntro": {
-      "text": "YouTube動画はYouTube APIサービスで再生されます。読み込むと",
-      "src": "9ac19396"
     },
     "editor.video.label": {
       "text": "動画",
@@ -2826,21 +2778,13 @@
       "text": "元のサイトで開く",
       "src": "bc8e15b5"
     },
+    "editor.video.attachment.unchecked": {
+      "text": "動画は投稿者が指定したもので、確認されていません。",
+      "src": "c93e81e3"
+    },
     "editor.video.offer.otherVideos": {
       "text": "ほかの動画",
       "src": "27121b07"
-    },
-    "editor.video.terms.shortIntro": {
-      "text": "読み込むと",
-      "src": "54451212"
-    },
-    "editor.video.terms.shortSeeAlso": {
-      "text": "に同意したことになります。あわせて",
-      "src": "4c2abb87"
-    },
-    "editor.video.offer.showAvailable": {
-      "text": "使える動画を見る",
-      "src": "a81110fe"
     },
     "editor.video.panelTitle": {
       "text": "動画と同期",
@@ -3114,22 +3058,6 @@
       "text": "プレーヤーはこの位置で止まった状態で読み込まれ、自動再生はしません。",
       "src": "d0f2ec67"
     },
-    "editor.video.terms.youtubeConsent": {
-      "text": "「動画を読み込む」を押すとYouTubeに接続し、相手にはあなたのIPアドレスと視聴中の動画が見えます。CheerBookからコールの内容を送ることはありません。動画リンクと開始位置は、初期設定ではこのブラウザにだけ保存されます。「このコール表に添付」を押したときだけ、共有・投稿時にファイルと一緒に公開されます。動画はYouTube APIサービスで再生されます。読み込むと",
-      "src": "fed43284"
-    },
-    "editor.video.terms.youtubePrivacyIntro": {
-      "text": "に同意したものとみなされます。YouTubeによる情報の取り扱いは",
-      "src": "cd55d524"
-    },
-    "editor.video.terms.sitePrivacyIntro": {
-      "text": "を、本サイトの取り扱いは",
-      "src": "7e8b3d10"
-    },
-    "editor.video.terms.bilibiliConsent": {
-      "text": "「動画を読み込む」を押すとBilibiliに接続し、相手にはあなたのIPアドレスと視聴中の動画が見えます。CheerBookからコールの内容を送ることはありません。動画リンクと開始位置は、初期設定ではこのブラウザにだけ保存されます。「このコール表に添付」を押したときだけ、共有・投稿時にファイルと一緒に公開されます。詳しくは",
-      "src": "c63ce399"
-    },
     "editor.video.dialog.manualAlternative": {
       "text": "ほかのサイトや端末で再生する場合は、手動同期に切り替え",
       "src": "71c07814"
@@ -3170,34 +3098,6 @@
       "text": "動画は曲の{start}から始まります",
       "src": "ef6fbfe9"
     },
-    "editor.video.offer.remembered": {
-      "text": "前回は{platform}の動画を使いました。プライバシー保護のため、「動画を読み込む」を押したときだけ{platform}に接続します。",
-      "src": "52f4d88a"
-    },
-    "editor.timing.shortStart": {
-      "text": "開始{start}",
-      "src": "cccfbf23"
-    },
-    "editor.timing.shortMidSong": {
-      "text": "曲の{start}から",
-      "src": "c5db3c54"
-    },
-    "editor.video.offer.lastPlatform": {
-      "text": "前回の{platform}動画",
-      "src": "391c1536"
-    },
-    "editor.video.offer.loadLast": {
-      "text": "前回の動画を読み込む",
-      "src": "9048b936"
-    },
-    "editor.video.offer.openNamed": {
-      "text": "元のサイトで開く：{what}",
-      "src": "564cc0ea"
-    },
-    "editor.video.offer.openPlatform": {
-      "text": "{platform}で開く",
-      "src": "41736ab0"
-    },
     "editor.video.dialog.youtube": {
       "text": "認識しました：YouTube動画（ページが再生位置に自動で追従します）。",
       "src": "5fd8c225"
@@ -3237,24 +3137,20 @@
       "src": "9ef6788e"
     },
     "editor.video.failure.embedDisabled": {
-      "text": "この動画はアップロードした人がほかのサイトでの再生を禁止しています。別の動画に変えるか、元のサイトで開いてから、ここで「手動同期」を使ってください。",
-      "src": "e5147726"
+      "text": "投稿者が埋め込み再生を許可していません。",
+      "src": "d9b4ce7f"
     },
     "editor.video.failure.gone": {
-      "text": "この動画は存在しないか、削除または非公開になっています。別の動画に変えてください。",
-      "src": "80afdff4"
-    },
-    "editor.video.returnToOffers": {
-      "text": "動画の選択に戻る",
-      "src": "afbe2a20"
+      "text": "この動画は削除されたか、非公開です。",
+      "src": "e4c5fb1d"
     },
     "editor.timing.endManual": {
       "text": "手動同期を終える",
       "src": "a4604248"
     },
     "editor.video.failure.connection": {
-      "text": "{platform}につながらず、動画を読み込めませんでした。再試行するか、別のソースに変えるか、無音タイマーに切り替えてください。",
-      "src": "2ea8f5ef"
+      "text": "{platform} に接続できません。",
+      "src": "14e1207f"
     },
     "editor.video.connectingYoutube": {
       "text": "YouTubeに接続中…",
@@ -3366,21 +3262,9 @@
       "text": "{n}本目の動画を外す：{video}",
       "src": "86f83486"
     },
-    "editor.video.offer.loadLastNamed": {
-      "text": "前回の動画を読み込む：{what}",
-      "src": "8b057414"
-    },
     "editor.video.offer.loadNamed": {
       "text": "動画を読み込む：{what}",
       "src": "db021a75"
-    },
-    "editor.video.offer.openPlatformNamed": {
-      "text": "{platform}で開く：{what}",
-      "src": "37743710"
-    },
-    "editor.video.offer.platformStart": {
-      "text": "{platform}・開始{start}",
-      "src": "8f3eda29"
     },
     "editor.video.platformPage": {
       "text": "{platform} P{page}",
@@ -4235,18 +4119,6 @@
     "editor.niconico.playBlocked": {
       "text": "ブラウザが再生をブロックしました。先に動画の画面内で一度再生を押すと、下の再生ボタンが使えるようになります。",
       "src": "1a9bb746"
-    },
-    "editor.niconico.consent": {
-      "text": "「動画を読み込む」を押すとniconicoに接続し、相手にはあなたのIPアドレスと見ている動画が見えます。CheerBookがコールの内容を相手に送ることはありません。動画リンクと開始位置はデフォルトでこのブラウザにだけ保存され、「このコール表に添付」を押したときだけ、共有・投稿時にファイルと一緒に公開されます。ページはniconicoの埋め込みプレーヤーから再生位置、長さ、再生状態を読み取り、コールを動画に合わせるのに使います。niconicoのプレーヤーは1倍速のみです。詳しくは",
-      "src": "6a0d7f00"
-    },
-    "editor.niconico.privacyLink": {
-      "text": "プライバシーについて",
-      "src": "9d06d61e"
-    },
-    "editor.niconico.end": {
-      "text": "をご覧ください。",
-      "src": "eb0d5884"
     },
     "editor.niconico.help": {
       "text": "コールはniconicoの再生位置についていきます。動画の再生・一時停止・シークはどれも使えます。niconicoのプレーヤーは速度を変えられず、再生速度は1×に固定です。動画が曲の途中から始まる場合は、開始位置にマイナスを入力できます。",

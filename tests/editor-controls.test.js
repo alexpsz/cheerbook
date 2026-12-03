@@ -63,7 +63,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    lib: { browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash, search, pathname: '/editor/' },
     history: { replaceState(state, title, url) { const [, query = '', fragment = ''] = /^[^?#]*(\?[^#]*)?(#.*)?$/.exec(url); Object.assign(context.location, { search: query, hash: fragment }); } },
@@ -934,7 +934,7 @@ test('a dialog focuses its text field as it opens on a computer, never on a phon
   }
 });
 
-test('a closed video retains the same link and alignment, including after dismissing the offer', () => {
+test('closing a video returns focus to More and keeps the aligned video available for manual reload', () => {
   const { get, run, video, transport } = editor();
   video('youtube');
   run(`state.ed = { chart: { song: { duration: 120 } } };
@@ -944,30 +944,35 @@ test('a closed video retains the same link and alignment, including after dismis
   transport.useSilent = () => { transport.kind = 'silent'; };
   run('closeVideo({ keepWordTap: true })');
   assert.equal(run('state.video'), null);
-  assert.equal(run('state.videoOffer.link.platform'), 'youtube');
-  assert.equal(run('state.videoOffer.offset'), 2);
-  assert.equal(run('state.videoOffer.marked'), true);
-  assert.equal(get('video-offer').hidden, false);
-  run('collapseVideoOffers(true)');
-  assert.equal(get('video-offer-shortcut').hidden, false);
-  assert.equal(get('toolbar-video-options').hidden, false);
-  assert.equal(run('document.activeElement.id'), 'toolbar-video-options');
-  assert.equal(get('video-offer').hidden, true);
-  run('collapseVideoOffers(false)');
-  assert.equal(get('video-offer').hidden, false);
-  assert.equal(get('video-offer-shortcut').hidden, true);
-  assert.equal(get('toolbar-video-options').hidden, true);
-  assert.equal(run('document.activeElement.id'), 'video-offer-load');
-  run("root.dataset.phone = 'tall'; collapseVideoOffers(true)");
-  assert.equal(run('document.activeElement.id'), 'video-show-options');
+  assert.equal(run('state.resumeVideo.link.platform'), 'youtube');
+  assert.equal(run('state.resumeVideo.offset'), 2);
+  assert.equal(run('state.resumeVideo.marked'), true);
+  assert.equal(run('document.activeElement.id'), 'more-button');
+  assert.equal(run('state.deferredVideo'), null);
+  assert.equal(get('video-offer'), undefined);
+  assert.equal(get('video-offer-shortcut'), undefined);
+  assert.equal(get('toolbar-video-options'), undefined);
+  assert.equal(get('video-pending'), undefined);
   assert.equal(transport.kind, 'silent');
+});
+
+test('a local audio source keeps playing when an imported chart has a video', () => {
+  const { run, transport } = editor();
+  run(`state.ed = { chart: {song:{title:'A',artist:'B'}, videos:[{platform:'youtube', id:'Synth0Video'}]} };
+    loadVideo = () => { throw new Error('video replaced the local audio'); };`);
+  transport.kind = 'audio';
+  run('openChartVideo()');
+  assert.equal(transport.kind, 'audio');
+  assert.equal(run('state.video'), null);
+  assert.equal(run('state.deferredVideo'), null);
+  assert.equal(run('preferredVideo().link.id'), 'Synth0Video');
 });
 
 test('closing an undersized player keeps word taps and resumes the running silent clock', () => {
   for (const playing of [true, false]) {
     const { run, video, root, transport } = editor();
     video('youtube');
-    run(`state.wordTap = { presses: [1, 2] }; clear = clearVideoFrame = () => {}; renderVideo = frame = syncSource = renderVideoOffer = status = () => {};
+    run(`state.wordTap = { presses: [1, 2] }; clear = clearVideoFrame = () => {}; renderVideo = frame = syncSource = status = () => {};
       state.ed = { chart: {song:{duration:120}} };`);
     transport.kind = 'video';
     transport.paused = !playing;
@@ -980,6 +985,13 @@ test('closing an undersized player keeps word taps and resumes the running silen
     assert.equal(run('state.wordTap.presses.join()'), '1,2');
     assert.equal(transport.kind, 'silent');
     assert.equal(transport.paused, !playing);
+    assert.equal(run('state.deferredVideo.link.platform'), 'youtube');
+    assert.equal(run('state.deferredVideo.offset'), 2);
+    root.clientWidth = 390;
+    run('loadVideo = (link, timing) => { state.video = { link, timing }; state.deferredVideo = null; }; sizeVideo()');
+    assert.equal(run('state.video.link.platform'), 'youtube');
+    assert.equal(run('state.video.timing.offset'), 2);
+    assert.equal(run('state.deferredVideo'), null);
   }
 });
 

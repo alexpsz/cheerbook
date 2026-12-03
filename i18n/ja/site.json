@@ -48,26 +48,6 @@
       "text": "アーティスト、曲名、作者",
       "src": "0352048a"
     },
-    "site.home.covers": {
-      "text": "動画のサムネイル",
-      "src": "cd088db2"
-    },
-    "site.home.coversDialogTitle": {
-      "text": "動画のサムネイルを表示しますか？",
-      "src": "e6c682b9"
-    },
-    "site.home.coversDialogText": {
-      "text": "サムネイルはYouTubeから読み込まれ、YouTubeにはあなたのIPアドレスが伝わります。",
-      "src": "c16f94be"
-    },
-    "site.home.coversCancel": {
-      "text": "キャンセル",
-      "src": "2cd0f3be"
-    },
-    "site.home.coversConfirm": {
-      "text": "サムネイルを表示",
-      "src": "34b1b023"
-    },
     "site.home.devText": {
       "text": "フォーマット仕様は<spec>spec/README.md</spec>にあります。機械可読の<index>index.json</index>、<schema>JSON Schema</schema>、<library>MIXライブラリ</library>、<artists>アーティスト専用MIX</artists>はそのまま取得できます。",
       "src": "dcc3afed"
@@ -141,10 +121,6 @@
     "site.tile.videosUnchecked": {
       "text": "動画は投稿者が指定したもので、確認されていません。",
       "src": "c93e81e3"
-    },
-    "site.tile.watchOnly": {
-      "text": "コールだけ見る",
-      "src": "9180995d"
     },
     "site.tile.openInLiveglow": {
       "text": "Liveglowで開く",
@@ -317,16 +293,16 @@
       "src": "64caafe0"
     },
     "site.privacy.description": {
-      "text": "CheerBookが何を保存するか、いつLRCLIB、Cloudflare Turnstile、YouTube、Bilibili、niconicoに接続するか、トップページの動画サムネイルのスイッチについて。",
-      "src": "46ee28a3"
+      "text": "CheerBook にアクセス解析、広告、アカウントはありません。保存する情報と外部サービスへの接続について説明します。",
+      "src": "fa23506b"
     },
     "site.privacy.heading": {
       "text": "プライバシーについて",
       "src": "9d06d61e"
     },
     "site.privacy.intro": {
-      "text": "CheerBookはアクセス解析も広告もなく、アカウントの仕組みもありません。以下に、サイトが何を保存するか、いつほかのサービスに接続するかを書いています。",
-      "src": "ea5ee15c"
+      "text": "動画付きの応援を開くと端末の音声を選択済みの場合を除いて動画サイトに接続し、歌詞検索や投稿時の認証などは使うときだけ接続します。",
+      "src": "aa50b33c"
     },
     "site.privacy.localHeading": {
       "text": "あなたのブラウザに残るもの",
@@ -348,9 +324,9 @@
       "text": "アカウント不要の投稿で使う編集キーはこのブラウザのローカルストレージに保存され、投稿時にファイルと一緒に送られます。投稿サービスはそのハッシュ値だけを保存し、あとで同じファイルを修正するときに「元の作者本人」であることを示すのに使います。本サイトのデータを削除するとキーも消え、取り戻すことはできません。",
       "src": "b3d053ca"
     },
-    "site.privacy.localCovers": {
-      "text": "トップページの「動画のサムネイル」スイッチをオンにすると、その選択がローカルストレージに記録され、オフにすると削除されます。トップページで動画付きのカードを押したとき、どの動画を読み込むかがこのタブのセッションストレージに一時的に残り、作成ページが読み取るとすぐに削除されます。",
-      "src": "cf6c6851"
+    "site.privacy.localVideoChoice": {
+      "text": "トップページで選んだ動画の情報は、このタブに一時保存され、エディターが読み取ると消えます。",
+      "src": "dcf91c31"
     },
     "site.privacy.localHandoff": {
       "text": "Liveglowから作成ページに渡す下書きはURLの「#」より後ろに入れるため、ブラウザはこの部分を本サイトのサーバーに送りません。ページが読み取るとすぐにアドレスバーから消しますが、ブラウザの閲覧履歴には完全なURLが残ることがあります（履歴の同期をオンにしていれば同期もされます）。下書きが大きすぎる場合、Liveglowはクリップボードへのコピーに切り替え、手動で貼り付けて読み込みます。サイトが自分からクリップボードを読むことはありません。",
@@ -361,48 +337,44 @@
       "src": "24271c5b"
     },
     "site.privacy.thirdIntro": {
-      "text": "どのサイトを見るときとも同じく、接続先にはあなたのIPアドレスが見えます。以下はどれも、あなたが対応する操作をしたときだけ接続します。",
-      "src": "01367619"
+      "text": "動画を読み込むと、動画サイトには IP アドレスと視聴中の動画が伝わります。",
+      "src": "740e0561"
     },
     "site.privacy.thirdLrclib": {
-      "text": "<strong>LRCLIB</strong>（lrclib.net、公開の歌詞データベース）：「オンラインで探す」を押すと、曲名、アーティスト、わかっていれば曲の長さを送ります。アカウント不要の投稿では、ファイルに歌詞の原文が含まれていないことを確かめるため、サーバー側でも曲の情報を使って照会します。",
-      "src": "890139e5"
+      "text": "オンラインでの歌詞検索時とアカウントなしでの投稿時に <strong>LRCLIB</strong> に接続します。",
+      "src": "c61a3fa7"
     },
     "site.privacy.thirdTurnstile": {
-      "text": "<strong>Cloudflare Turnstile</strong>：「アカウント不要で投稿」を開いたときに読み込み、自動プログラムでないことを確認します。投稿の受付は接続元のIPアドレスごとに回数を制限しています。",
-      "src": "f68ec457"
+      "text": "当サイトは <strong>Cloudflare</strong> がホストしています。アカウントなしの投稿フォームを開くと、同社の認証サービス Turnstile に接続します。",
+      "src": "7f6933a1"
     },
     "site.privacy.thirdYoutube": {
-      "text": "<strong>YouTube</strong>：作成ページでYouTubeのリンクを貼って「動画を読み込む」を押したときだけ、YouTubeのプレーヤーを読み込みます。この機能はYouTube APIサービス（YouTube IFrame Player API）を使っています。利用することで<terms>YouTube利用規約</terms>に従うことに同意したことになります。YouTubeがあなたの情報をどう扱うかは<google>Googleプライバシーポリシー</google>をご覧ください。CheerBookがプレーヤーから読み取るのは再生位置、長さ、再生状態だけで、コールを動画に合わせるために使います。YouTubeのアカウント情報や視聴履歴を読み取ったり、収集・保存したりはせず、コールの内容をYouTubeに送ることもありません。YouTubeのプレーヤーは、あなたの端末でCookieや類似の技術を使って情報を保存・読み取ることがあります。",
-      "src": "ee56a931"
+      "text": "<strong>YouTube</strong> の動画は YouTube API サービスで再生します。プレーヤーの利用には <terms>YouTube 利用規約</terms>への同意が伴います。データの扱いは <google>Google プライバシー ポリシー</google>をご覧ください。",
+      "src": "0d6d8d5d"
     },
     "site.privacy.thirdBilibili": {
-      "text": "<strong>Bilibili</strong>：作成ページでBilibiliのリンクを貼って「動画を読み込む」を押したときだけ、Bilibiliの埋め込みプレーヤーを読み込みます。通常、CheerBookはその再生情報を読み取れません。本サイトのBilibili自動追従スクリプトを自分でインストールした場合は、ページがそのスクリプトを通じてブラウザ内でプレーヤーの再生位置、長さ、再生状態を読み取り、コールを動画に合わせるのに使います。このデータはあなたのブラウザの外には出ません。CheerBookがBilibiliにコールの内容を送ることはありません。",
-      "src": "4611be35"
+      "text": "<strong>Bilibili</strong> の動画は Bilibili の埋め込みプレーヤーで再生します。",
+      "src": "2ecc49f9"
     },
     "site.privacy.thirdNiconico": {
-      "text": "<strong>niconico</strong>：作成ページでniconicoのリンクを貼って「動画を読み込む」を押したあとで初めて、niconicoの埋め込みプレーヤー（embed.nicovideo.jp）を読み込みます。CheerBookはプレーヤーのメッセージ機能を通じて再生位置、長さ、再生状態だけを読み取り、コールを動画に合わせるのに使います。niconicoのアカウント情報や視聴履歴を読み取ったり、収集・保存したりすることはなく、コールの内容をniconicoに送ることもありません。niconicoのプレーヤーは、あなたの端末でCookieや類似の技術を使うことがあります。",
-      "src": "3a1007c9"
+      "text": "<strong>niconico</strong> の動画は niconico の埋め込みプレーヤーで再生します。",
+      "src": "bfa8303f"
     },
     "site.privacy.thirdCovers": {
-      "text": "<strong>動画のサムネイル</strong>（トップページの「コール表を見る」）：デフォルトはオフで、トップページはどの動画サイトにも接続しません。「動画のサムネイル」スイッチをオンにして確認したあとで初めて、YouTubeの画像サーバー（i.ytimg.com）からYouTube動画付きのコール表のサムネイルを読み込みます。YouTubeにはあなたのIPアドレス、ブラウザの情報、要求したサムネイルが見えますが、本サイトでのほかの操作は見えません。Bilibiliの動画はサムネイルを表示しません。この選択はこのブラウザにだけ記録されます。もう一度スイッチを押せばオフになり、オフにするとサムネイルは読み込まれなくなります。",
-      "src": "0d33020e"
+      "text": "トップページの動画サムネイルは YouTube の画像サーバーから読み込みます。",
+      "src": "f129ce6a"
     },
     "site.privacy.thirdVideos": {
-      "text": "動画付きのコール表を開いたときも同じです。ページにはどのサイトのどの動画かを表示するだけで、サムネイル、タイトル、長さのために動画サイトへ接続することはありません。「動画を読み込む」を押して初めて接続し、元サイトへのリンクを押すとそのサイトが新しいページで開きます。トップページで動画付きのカードを押すと、その動画の「動画を読み込む」を押したものとみなし、作成ページに移るとすぐその動画サイトに接続します。これは本サイトのトップページでのその1回のクリックにだけ有効で、URLには書き込まれません。人から送られたリンクや、コピー・再読み込みしたURLを開いた場合は、やはり「動画を読み込む」を押す必要があります。",
-      "src": "59956147"
-    },
-    "site.privacy.thirdHost": {
-      "text": "サイトはCloudflareでホストしています。ホスティング事業者は、どのサイトのサーバーとも同じようにアクセスのリクエストを処理します。",
-      "src": "d4adc6a7"
+      "text": "当サイトから動画サイトに応援の内容を送ることはありません。",
+      "src": "e6db4d45"
     },
     "site.privacy.publicHeading": {
       "text": "投稿後に公開されるもの",
       "src": "fc601f7e"
     },
     "site.privacy.publicText": {
-      "text": "投稿したコール表のファイル、入力したニックネーム、任意で書いた公開の連絡先は、公開ファイルとGitHubの投稿記録に載り、長く閲覧できる状態になります。コール表のファイルに書き込んだ動画（サイト、動画ID、動画内での曲の開始位置）もファイルの一部として同じく公開されます。取り下げたいときは<takedown>掲載取り下げの依頼</takedown>をご覧ください。",
-      "src": "68a320b0"
+      "text": "投稿後に公開される内容は<guide>投稿ガイド</guide>をご覧ください。",
+      "src": "c798f906"
     },
     "site.privacy.contactHeading": {
       "text": "質問があるときは",

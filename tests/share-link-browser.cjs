@@ -12,7 +12,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { build, serve, SONG_A } = require('./cover-morph-browser.cjs');
+const { build, serve, SONG_A, youtube } = require('./cover-morph-browser.cjs');
 const { shareId } = require('../lib/library');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
@@ -29,6 +29,7 @@ async function newContext(browser, origin, { phone = false, refuse = false } = {
     if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     return route.continue();
   });
+  await youtube(context);
   if (refuse) {
     await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('refused')) } }));
   } else if (engine === 'chromium') {

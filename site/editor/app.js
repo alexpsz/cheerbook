@@ -28,8 +28,8 @@ if (incomingHash) {
 }
 
 // A click on a video card on the home page (lib/browse.js): taken out of this tab's session storage at
-// once, whatever it says, so it is used at most once. It is never in the address: a shared, copied or
-// reloaded `?cheer=` link still asks before loading a video.
+// once. Only a choice by name overrides the chart's usual video.
+const arrivedAt = Date.now();
 const playIntent = (() => {
   try {
     const raw = sessionStorage.getItem(lib.browse.PLAY_KEY);
@@ -118,15 +118,12 @@ const state = {
   adding: null,
   // Whether the taps being counted are timed on the wall clock (no playback) rather than on the song.
   wallTaps: false,
-  // 'community' after "在网页中播放": a bar saying there is no sound, until audio is chosen or it is closed.
+  // 'community' for silent playback, 'audioChoice' for a newly opened chart with video over local audio.
   notice: null,
   // A pasted video or a hand-synced one: `{ mode: 'youtube' | 'niconico' | 'bilibili' | 'external' | 'failed', link, … }`.
   video: null,
-  // The video used with this cheer last time, offered again but never loaded by itself.
-  videoOffer: null,
-  // The videos the cheer file carries are offered (listed, never loaded by themselves).
-  fileOffer: false,
-  offersCollapsed: false,
+  resumeVideo: null,
+  deferredVideo: null,
   // Whether this cheer has been edited against a video that the page follows (YouTube).
   watched: false,
   // 重复这一段 on a phone: `{ start, end }` in playback time, played again and again, or null.
@@ -527,6 +524,7 @@ function pickAudio() { $('audio-file').click(); }
 
 async function loadAudio(file) {
   if (!file) return;
+  state.deferredVideo = null;
   cancelWordTap(t('editor.status.words.sourceChanged'), 'action');
   closeVideo({ quiet: true });
   if (state.audioURL) URL.revokeObjectURL(state.audioURL);
@@ -579,8 +577,7 @@ function guessSong(name) {
 // shown, so the cheers run on the silent clock, started by hand when the song starts ("手动对时"),
 // as they do for a video playing anywhere else — unless the visitor installed this site's user
 // script, which then reports from inside the player and Bilibili is followed too (`synced`,
-// site/editor/bilibili-bridge.js). Nothing is fetched from either until the visitor
-// has pasted a link and chosen "加载视频"; the link and the start are kept in this browser only.
+// site/editor/bilibili-bridge.js).
 
 const VIDEOS_KEY = 'cheerbook.editor.videos.v1';
 // 按歌记住的歌词（lib/lyrics.js songLyricsKey），只在这个浏览器里。
@@ -610,24 +607,26 @@ const describeStart = start => start < 0
   ? t('editor.timing.videoStartsAt', { start: formatTime(-start) })
   : t('editor.timing.songStartsAt', { start: formatTime(start) });
 
-function describeFileVideo(entry, compact = false) {
+function describeFileVideo(entry) {
   const link = VD.linkFromFile(entry), offset = VD.fileStart(entry);
   const platform = platformName(link);
   const site = link.platform === 'bilibili' && link.page > 1 ? t('editor.video.platformPage', { platform, page: link.page }) : platform;
-  const start = compact
-    ? t(offset < 0 ? 'editor.timing.shortMidSong' : 'editor.timing.shortStart', { start: formatTime(Math.abs(offset)) })
-    : describeStart(offset);
+  const start = describeStart(offset);
   const kind = videoKinds()[entry.kind];
   return t(kind ? 'editor.video.descriptionWithKind' : 'editor.video.description', { site, kind, start });
 }
-/** Loads one of the file's videos at the file's start. */
-function loadFileVideo(entry) {
-  const link = VD.linkFromFile(entry);
-  if (!link) return;
-  const start = VD.fileStart(entry);
-  if (VD.followsByAPI(link)) loadVideo(link, { offset: start, marked: start !== 0 });
-  else loadVideo(link, { start: start > 0 ? Math.floor(start) : null, songStart: start });
+function fileVideoChoice(entry) {
+  const link = VD.linkFromFile(entry), start = VD.fileStart(entry);
+  return VD.followsByAPI(link) ? { link, fromFile: true, offset: start, marked: start !== 0 }
+    : { link, fromFile: true, start: start > 0 ? Math.floor(start) : null, songStart: start };
 }
+
+function savedVideoChoice(saved) {
+  return { link: saved.link, marked: saved.marked === true, offset: Number.isFinite(saved.offset) ? saved.offset : 0,
+    start: Number.isInteger(saved.start) && saved.start > 0 ? saved.start : null,
+    songStart: Number.isFinite(saved.songStart) ? saved.songStart : null };
+}
+
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
 function chartKey() {
   const song = chart().song;
@@ -658,113 +657,41 @@ function videoHistory() {
     .map(([key, entry]) => [key, { ...entry, at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : 0 }]));
 }
 
-/** After a cheer is opened: the video used with it last time is offered, never loaded by itself. */
-function offerVideo() {
-  state.offersCollapsed = false;
+function preferredVideo(files = fileVideos()) {
   const key = chartKey();
-  const saved = key ? videoHistory()[key] || null : null;
-  // What was stored is checked again as if it had just been pasted.
-  const link = saved && saved.link && VD.videoWatchURL(saved.link) ? saved.link : null;
-  // The listener's own choice comes before the file's videos; otherwise the file's are offered.
-  const files = fileVideos();
-  const own = link && VD.isCustomRecord(saved, files);
-  state.videoOffer = own && !state.video ? {
-    link, marked: saved.marked === true,
-    offset: Number.isFinite(saved.offset) ? saved.offset : 0,
-    start: Number.isInteger(saved.start) && saved.start > 0 ? saved.start : null,
-    songStart: Number.isFinite(saved.songStart) ? saved.songStart : null,
-  } : null;
-  state.fileOffer = !state.video && !state.videoOffer && files.length > 0;
-  renderVideoOffer();
+  const saved = key ? videoHistory()[key] : null;
+  if (!files.length) return saved && VD.videoWatchURL(saved.link) ? savedVideoChoice(saved) : null;
+  const choice = lib.browse.cardChoice(files, saved);
+  return choice.own ? savedVideoChoice(saved) : fileVideoChoice(files[choice.index]);
 }
 
-function loadVideoOffer() {
-  const offer = state.videoOffer;
-  if (offer) loadVideo(offer.link, VD.followsByAPI(offer.link) ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart });
+// Only a width-deferred load is retried by resize. Closing a player keeps its alignment for the menu.
+let openingEditor = true;
+const videoFits = () => root.clientWidth >= px($('video-frame'), 'minWidth');
+function openChartVideo(explicitEntry) {
+  if (state.video || hasAudio() || state.audioURL) return;
+  const choice = explicitEntry ? fileVideoChoice(explicitEntry) : preferredVideo();
+  if (!choice) return;
+  if (videoFits()) loadVideo(choice.link, choice);
+  else state.deferredVideo = choice;
 }
 
-function renderVideoOffer() {
-  const collapsed = state.offersCollapsed;
-  const offer = !state.video && !collapsed && state.videoOffer;
-  const hideShortcut = !!state.video || !collapsed || !(state.videoOffer || (state.fileOffer && fileVideos().length));
-  $('video-offer-shortcut').hidden = hideShortcut;
-  $('toolbar-video-options').hidden = hideShortcut;
-  $('video-offer').hidden = !offer;
-  if (offer) $('video-offer-text').textContent = t('editor.video.offer.remembered', { platform: platformName(offer.link) });
-  $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
-  $('video-offer-file').hidden = !(offer && fileVideos().length) || state.fileOffer;
-  renderFileOffer();
-  renderPendingVideo();
-}
-
-// A phone watching shows one video to load where the player goes (the stylesheet shows it only there): the
-// one the editor offers first, as the cards below do; still nothing is loaded until "加载视频".
-let pendingChoice = null;
-function renderPendingVideo() {
-  const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
-  const offer = !state.video && !state.offersCollapsed && state.videoOffer;
-  pendingChoice = null;
-  if (offer) {
-    const start = VD.followsByAPI(offer.link) ? offer.offset : offer.songStart ?? offer.start;
-    pendingChoice = { what: t('editor.video.offer.lastPlatform', { platform: platformName(offer.link) }), link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
-  } else if (files.length) {
-    const key = chartKey();
-    const last = key ? VD.lastFileVideo(videoHistory()[key], files) : -1;
-    const entry = files[last >= 0 ? last : 0];
-    pendingChoice = { what: describeFileVideo(entry, true), link: VD.linkFromFile(entry), start: VD.fileStart(entry),
-      load: () => loadFileVideo(entry), again: last >= 0, others: files.length - 1 };
+function renderVideoChoices() {
+  const video = state.video, files = fileVideos();
+  const menu = $(video ? 'video-alternatives' : 'source-videos');
+  $(video ? 'source-videos' : 'video-alternatives').hidden = true;
+  const first = video ? null : state.resumeVideo || state.deferredVideo || preferredVideo(files);
+  const choices = [];
+  if (first) choices.push({ ...first, label: t('editor.video.offer.loadNamed', { what: platformName(first.link) }) });
+  for (const entry of files) {
+    if (!VD.sameVideo(entry, video?.link || first?.link)) choices.push({ ...fileVideoChoice(entry), label: describeFileVideo(entry) });
   }
-  $('video-pending').hidden = !pendingChoice;
-  if (!pendingChoice) { delete root.dataset.offerList; return; }
-  const { what, link, again, others } = pendingChoice;
-  syncPendingTitle();
-  const load = t(again ? 'editor.video.offer.loadLast' : 'editor.video.load');
-  $('video-pending-load').textContent = load;
-  $('video-pending-load').setAttribute('aria-label', t(again ? 'editor.video.offer.loadLastNamed' : 'editor.video.offer.loadNamed', { what }));
-  $('video-pending-open').href = VD.videoWatchURL(link);
-  $('video-pending-open').setAttribute('aria-label', t('editor.video.offer.openNamed', { what }));
-  $('video-pending-more').hidden = !(others > 0);
-  $('video-pending-terms').hidden = link.platform !== 'youtube';
-}
-
-function syncPendingTitle() {
-  if (!pendingChoice) return;
-  const { what, link, start } = pendingChoice;
-  $('video-pending-what').textContent = root.dataset.phone && root.dataset.phSeg && Number.isFinite(start)
-    ? t('editor.video.offer.platformStart', { platform: platformName(link), start: formatSignedStart(start) }) : what;
-}
-
-/** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
-function renderFileOffer() {
-  const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
-  $('file-videos').hidden = !files.length;
-  if (!files.length) return;
-  $('file-videos-terms').hidden = !files.some(entry => entry.platform === 'youtube');
-  // The one used with this cheer last time comes first, loaded by its own button at the file's start;
-  // not while the offer above already holds it (a video just closed), which would be two ways to one video.
-  const key = chartKey();
-  const last = key && !state.videoOffer ? VD.lastFileVideo(videoHistory()[key], files) : -1;
-  const ordered = last > 0 ? [files[last], ...files.filter((_, at) => at !== last)] : files;
-  clear($('file-videos-list')).append(...ordered.map(entry => {
-    const link = VD.linkFromFile(entry);
-    const again = entry === files[last], what = describeFileVideo(entry);
-    const platform = platformName(link);
-    const open = t('editor.video.offer.openPlatform', { platform });
-    const load = t(again ? 'editor.video.offer.loadLast' : 'editor.video.load');
-    // Read aloud apart: each control names its video, starting with the words on it.
-    return h('li', {},
-      h('span', {}, what),
-      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer', 'aria-label': t('editor.video.offer.openPlatformNamed', { platform, what }) }, open),
-      h('button', { type: 'button', class: again ? 'primary' : null, 'aria-label': t(again ? 'editor.video.offer.loadLastNamed' : 'editor.video.offer.loadNamed', { what }), onclick: () => loadFileVideo(entry) }, load));
-  }));
-}
-
-function collapseVideoOffers(collapsed) {
-  state.offersCollapsed = collapsed;
-  renderVideoOffer();
-  const shortcut = $(root.dataset.phone ? 'video-show-options' : 'toolbar-video-options');
-  const target = collapsed ? shortcut : state.videoOffer ? $('video-offer-load') : $('file-videos-list').querySelector('button');
-  target?.focus();
+  clear(menu).append(...choices.map(choice => h('button', { type: 'button',
+    onclick: () => loadVideo(choice.link, choice) }, choice.label)));
+  if (video?.fromFile && files.some(entry => VD.sameVideo(entry, video.link))) {
+    menu.append(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
+  }
+  menu.hidden = !menu.childElementCount;
 }
 
 function openVideoDialog() {
@@ -807,9 +734,6 @@ function renderVideoDialog({ typing = false } = {}) {
   const ok = !!found && found.ok;
   const bilibili = ok && found.platform === 'bilibili';
   $('video-load').disabled = !ok;
-  $('video-consent-youtube').hidden = !(ok && found.platform === 'youtube');
-  $('video-consent-bilibili').hidden = !bilibili;
-  $('video-consent-niconico').hidden = !(ok && found.platform === 'niconico');
   $('video-start-row').hidden = !bilibili;
   $('video-start-note').hidden = !bilibili;
   if (!bilibili) $('video-start').value = '';
@@ -847,29 +771,33 @@ function loadFromDialog() {
   // 本机自定义过的优先。“改起点”时清空起点框仍是从头加载。
   const key = chartKey(), files = fileVideos();
   const choice = VD.pastedVideoChoice({ link, typedStart: start, changing: state.changingStart, saved: key ? videoHistory()[key] : null, fileVideos: files });
-  if (choice.kind === 'file') { loadFileVideo(files[choice.index]); return; }
-  if (choice.kind === 'saved') {
-    const saved = videoHistory()[key];
-    loadVideo(link, VD.followsByAPI(link) ? { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true }
-      : { start: Number.isInteger(saved.start) && saved.start > 0 ? saved.start : null, songStart: Number.isFinite(saved.songStart) ? saved.songStart : null });
+  if (choice.kind === 'file') {
+    const file = fileVideoChoice(files[choice.index]);
+    loadVideo(file.link, { ...file, fromFile: false });
     return;
   }
-  loadVideo(link, { start });
+  if (choice.kind === 'saved') {
+    loadVideo(link, savedVideoChoice(videoHistory()[key]));
+    return;
+  }
+  loadVideo(link, { start, fromFile: state.changingStart && state.video?.fromFile && VD.sameVideo(state.video.link, link) });
 }
 
 /**
  * Loads the video of a link that lib/video.js has read (never a string the visitor typed).
  * `start` is where Bilibili's player should open; `offset` and `marked` restore a YouTube start.
  */
-async function loadVideo(link, { start = null, offset = null, marked = false, songStart = null } = {}) {
-  if (root.clientWidth < px($('video-frame'), 'minWidth')) {
+async function loadVideo(link, { start = null, offset = null, marked = false, songStart = null, fromFile = false } = {}) {
+  if (!videoFits()) {
     status(statusWord('editor.status.video.tooNarrow'), true);
     return;
   }
   closeVideo({ quiet: true });
-  state.videoOffer = null;
-  state.fileOffer = false;
-  renderVideoOffer();
+  state.resumeVideo = state.deferredVideo = null;
+  if (state.notice) {
+    state.notice = null;
+    syncSource();
+  }
   if (hasAudio()) dropAudio({ quiet: true });
   if (link.platform === 'bilibili') {
     const src = VD.bilibiliEmbedURL(link, start === null ? {} : { start });
@@ -881,7 +809,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     });
     clear($('video-frame')).append(player);
     // `songStart`: where the song's 0 s is in the video, which a file may put before the video begins.
-    const video = { mode: 'bilibili', link, start, songStart: Number.isFinite(songStart) ? songStart : start ?? 0, phase: 'standby', nudge: 0 };
+    const video = { mode: 'bilibili', link, fromFile, start, songStart: Number.isFinite(songStart) ? songStart : start ?? 0, phase: 'standby', nudge: 0 };
     state.video = video;
     // Hand timing first; the visitor's own script, if any, answers from inside the player.
     video.bridge = watchBilibili(player, link, {
@@ -903,7 +831,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     return;
   }
   // `again` is what a retry needs, so a start marked earlier survives a failed load.
-  const video = { mode: link.platform === 'niconico' ? 'niconico' : 'youtube', link, loading: true, marked: false, again: { offset, marked } };
+  const video = { mode: link.platform === 'niconico' ? 'niconico' : 'youtube', link, fromFile, loading: true, marked: false, again: { offset, marked } };
   state.video = video;
   renderVideo();
   try {
@@ -993,7 +921,7 @@ function videoFailed(video, kind) {
   if (video.player) video.player.destroy();
   else if (video.cancelLoad) video.cancelLoad();
   clearVideoFrame();
-  state.video = { mode: 'failed', link: video.link, failure: kind, again };
+  state.video = { mode: 'failed', link: video.link, fromFile: video.fromFile, failure: kind, again: { ...again, fromFile: video.fromFile } };
   syncSource();
   renderVideo();
   frame(true);
@@ -1076,17 +1004,17 @@ function startExternal() {
   closeVideo({ quiet: true });
   if (hasAudio()) dropAudio({ quiet: true });
   state.video = { mode: 'external', link: null, phase: 'standby', nudge: 0 };
-  renderVideoOffer();
+  state.resumeVideo = state.deferredVideo = null;
   restAtStart();
   syncSource();
   renderVideo();
   status(statusWord(transport.ready ? 'editor.status.video.externalReady' : 'editor.status.video.externalNeedDuration'), true);
 }
 
-function currentVideoOffer(video) {
+function currentVideoChoice(video) {
   if (!video.link) return null;
   const timing = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked } : video.again;
-  return { ...timing, link: video.link, start: video.start, songStart: video.synced ? transport.videoOffset : video.songStart };
+  return { ...timing, link: video.link, fromFile: video.fromFile, start: video.start, songStart: video.synced ? transport.videoOffset : video.songStart };
 }
 
 /** Empties the video area, but for the home page's cover while it still holds the place (the same node, so it keeps focus). */
@@ -1097,7 +1025,7 @@ function clearVideoFrame() {
 function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   const video = state.video;
   if (!video) return;
-  const offer = quiet ? null : currentVideoOffer(video);
+  if (!quiet) state.resumeVideo = currentVideoChoice(video);
   if (!keepWordTap) cancelWordTap(null);
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
@@ -1111,12 +1039,8 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   renderVideo();
   frame(true);
   if (!quiet) {
-    state.videoOffer = offer;
-    state.fileOffer = (!offer || video.mode === 'failed') && fileVideos().length > 0;
-    state.offersCollapsed = false;
-    renderVideoOffer();
-    status(statusWord(offer ? 'editor.status.video.closed' : 'editor.status.video.manualEnded'), true, { brief: true });
-    ($('video-offer').hidden ? $('more-button') : $('video-offer-load')).focus();
+    status(statusWord(video.link ? 'editor.status.video.closed' : 'editor.status.video.manualEnded'), true, { brief: true });
+    $('more-button').focus();
   }
 }
 
@@ -1304,6 +1228,7 @@ function renderVideo() {
   const covered = cover.track(video);
   $('video-panel').hidden = !video && !covered;
   renderFileVideoRow();
+  renderVideoChoices();
   root.dataset.video = covered || (video && ['youtube', 'bilibili', 'niconico'].includes(video.mode)) ? 'frame' : 'none';
   if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
   // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
@@ -1319,11 +1244,13 @@ function renderVideo() {
   $('video-restart').hidden = !(hand && video.mode === 'bilibili');
   $('video-unsync').hidden = !(youtube && video.mode === 'bilibili');
   $('bili-egg').hidden = video.mode !== 'bilibili';
+  $('video-failed-open').hidden = !failed;
+  if (failed) $('video-failed-open').href = VD.videoWatchURL(video.link);
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
   $('video-close').textContent = t(video.mode === 'external' ? 'editor.timing.endManual'
-    : failed ? 'editor.video.returnToOffers' : 'editor.video.close');
+    : 'editor.video.close');
   $('video-status').textContent = failed ? t(VIDEO_FAILURES[video.failure] || 'editor.video.failure.connection', { platform: platformName(video.link) })
     : video.loading ? (video.mode === 'niconico' ? t('editor.niconico.connecting') : t('editor.video.connectingYoutube'))
       : youtube ? t('editor.video.following', { platform: platformName(video.link) })
@@ -1531,6 +1458,7 @@ function dropAudio({ quiet = false } = {}) {
   transport.useSilent(chart().song.duration || 0);
   if (state.audioURL) URL.revokeObjectURL(state.audioURL);
   state.audioURL = null;
+  if (state.notice === 'audioChoice') state.notice = null;
   state.audioName = '';
   state.autoGrid = null;
   audio.removeAttribute('src');
@@ -1569,7 +1497,13 @@ function syncSource() {
     : video && video.mode === 'bilibili' ? t('editor.transport.sourceBilibili') : video && video.mode === 'external' ? t('editor.transport.sourceExternal') : t('editor.transport.sourceSilent');
   $('source-silent').hidden = !hasAudio();
   $('song-duration').readOnly = hasAudio();
-  $('notice').hidden = !(state.notice && !hasAudio() && !video && ready);
+  const audioChoice = state.notice === 'audioChoice' && hasAudio();
+  const notice = $('notice');
+  notice.hidden = !audioChoice && !(state.notice === 'community' && !hasAudio() && !video && ready);
+  notice.toggleAttribute('data-audio-choice', audioChoice);
+  notice.setAttribute('aria-label', t(audioChoice ? 'editor.menu.sources' : 'editor.video.notice.label'));
+  for (const id of ['notice-silent', 'notice-audio', 'notice-video', 'notice-external']) $(id).hidden = audioChoice;
+  for (const id of ['notice-audio-choice', 'notice-use-video', 'notice-keep-audio']) $(id).hidden = !audioChoice;
   syncPlayLabel();
   root.dataset.ready = String(ready || !!state.lyrics);
   // A tempo typed or tapped for the silent clock comes back with the draft, as one for a file does.
@@ -1668,17 +1602,20 @@ function sizeVideo() {
   const watching = root.dataset.mode === 'watch';
   const width = root.clientWidth;
   const frame = $('video-frame');
-  // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
-  if (hasPlayer && state.video && width > 0 && width < px(frame, 'minWidth')) {
+  if (state.deferredVideo && videoFits() && !hasAudio() && !state.audioURL) {
+    const choice = state.deferredVideo;
+    loadVideo(choice.link, choice);
+    return;
+  }
+  // Keep the alignment until the viewport can fit this player again.
+  if (hasPlayer && state.video && width > 0 && !videoFits()) {
     const video = state.video;
-    const offer = currentVideoOffer(video);
+    state.deferredVideo = currentVideoChoice(video);
+    state.notice = 'community';
     const tapping = !!state.wordTap;
     const wasPlaying = !transport.paused;
     if (wasPlaying) transport.pause();
     closeVideo({ quiet: true, keepWordTap: tapping });
-    state.videoOffer = offer;
-    state.offersCollapsed = false;
-    renderVideoOffer();
     if (tapping && wasPlaying) transport.play().catch(() => status(statusWord('editor.status.video.resumeTapping'), true));
     status(statusWord(tapping ? 'editor.status.video.narrowKeepTaps' : 'editor.status.video.narrowClosed'), true);
     return;
@@ -4123,13 +4060,13 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   state.heard = true;
   state.watched = false;
   state.notice = null;
+  state.resumeVideo = state.deferredVideo = null;
   closeVideo({ quiet: true });
   const lyricsNote = lyricsForNextSong(result.chart.song);
   useChart(result.chart);
   state.sourceChart = path ? chart() : null;
   if (path && !shareIdsLoading && !(shareIds && shareIds.has(path))) shareIdsWanted = true;
   syncShareLink();
-  offerVideo();
   state.dirty = false;
   saveDraft();
   const song = chart().song;
@@ -4149,6 +4086,10 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   status(statusWord(mismatch ? 'editor.status.file.openedMismatch' : 'editor.status.file.opened', {
     source, count: chart().events.length, lyricsNote, tempo, notes,
   }), true, { kind: mismatch ? 'action' : 'done' });
+  if ((hasAudio() || state.audioURL) && preferredVideo()) {
+    state.notice = 'audioChoice';
+    syncSource();
+  } else if (!openingEditor) openChartVideo();
   return true;
 }
 
@@ -4867,7 +4808,7 @@ function renderAll({ panel = true } = {}) {
   $('undo').disabled = !state.ed.canUndo;
   $('redo').disabled = !state.ed.canRedo;
   renderFileVideoRow();
-  renderVideoOffer();
+  renderVideoChoices();
   syncShareLink();
 }
 
@@ -4893,7 +4834,6 @@ document.addEventListener('cb-locale-change', () => {
   cover.refreshWords();
   refreshStatus();
   renderVideo();
-  renderVideoOffer();
   syncSource();
   // Words that scripts wrote over the page's own are said again in the new language.
   syncSuggestLabel();
@@ -4953,19 +4893,6 @@ function wire() {
   $('video-link').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); loadFromDialog(); } });
   $('video-load').addEventListener('click', loadFromDialog);
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });
-  $('video-offer-load').addEventListener('click', loadVideoOffer);
-  $('video-offer-skip').addEventListener('click', () => collapseVideoOffers(true));
-  for (const id of ['video-show-options', 'toolbar-video-options']) {
-    $(id).addEventListener('click', () => collapseVideoOffers(false));
-  }
-  $('video-pending-load').addEventListener('click', () => { if (pendingChoice) pendingChoice.load(); });
-  $('video-pending-skip').addEventListener('click', () => collapseVideoOffers(true));
-  $('video-pending-more').addEventListener('click', () => {
-    root.dataset.offerList = 'on';
-    if (state.videoOffer) state.fileOffer = true;
-    renderVideoOffer();
-    ($('file-videos-list').querySelector('button') || $('video-offer-load')).focus();
-  });
   $('line-prev').addEventListener('click', () => stepLine(-1));
   $('line-next').addEventListener('click', () => stepLine(1));
   $('line-loop').addEventListener('click', toggleLoop);
@@ -4976,9 +4903,6 @@ function wire() {
   $('phone-timing').addEventListener('click', () => $('timing-toggle').click());
   $('phone-lyrics-load').addEventListener('click', () => $('open-lyrics').click());
   $('phone-empty-make').addEventListener('click', () => { chosenMode.set('edit'); showPhoneEmpty(false); $('welcome').querySelector('button')?.focus(); });
-  // Only shows the file's videos beside the remembered one; the remembered one is replaced only when one of them is loaded.
-  $('video-offer-file').addEventListener('click', () => { state.fileOffer = true; renderVideoOffer(); });
-  $('file-videos-skip').addEventListener('click', () => collapseVideoOffers(true));
   $('video-write').addEventListener('click', writeVideo);
   $('share-video-attach').addEventListener('click', () => {
     writeVideo();
@@ -5016,7 +4940,18 @@ function wire() {
   $('manual-later').addEventListener('click', () => manualNudge(-0.1));
   $('manual-reset').addEventListener('click', manualReset);
   $('manual-first-line').addEventListener('click', () => manualStart(firstLine()));
-  $('notice-close').addEventListener('click', () => { state.notice = null; syncSource(); });
+  for (const id of ['notice-close', 'notice-keep-audio']) {
+    $(id).addEventListener('click', () => {
+      state.notice = null;
+      syncSource();
+      $('more-button').focus();
+    });
+  }
+  $('notice-use-video').addEventListener('click', () => {
+    const choice = preferredVideo();
+    if (choice) loadVideo(choice.link, choice);
+    if ($('notice').hidden) $('more-button').focus();
+  });
   $('metronome').addEventListener('change', e => click.enable(e.target.checked));
   for (const node of document.querySelectorAll('[data-start]')) {
     node.addEventListener('click', () => {
@@ -5240,9 +5175,7 @@ function wire() {
     state.watched = false;
     state.notice = null;
     closeVideo({ quiet: true });
-    state.videoOffer = null;
-    state.fileOffer = false;
-    renderVideoOffer();
+    state.resumeVideo = state.deferredVideo = null;
     useChart(newChart({ title: chart().song.title, artist: chart().song.artist, duration: duration() }));
     $('more-dialog').close();
     status(statusWord('editor.status.draft.created'), true, { brief: true });
@@ -5630,7 +5563,6 @@ function syncPhoneMaking({ layoutChanged = false } = {}) {
     phoneHomes.clear();
     delete root.dataset.phSeg;
     syncPhoneFold();
-    syncPendingTitle();
     return;
   }
   function moveBefore(node, anchor) {
@@ -5639,7 +5571,7 @@ function syncPhoneMaking({ layoutChanged = false } = {}) {
     phoneHomes.set(node, slot);
     anchor.before(node);
   }
-  for (const id of ['song-fields', 'submission-history', 'welcome', 'notice', 'video-offer', 'file-videos', 'video-pending', 'video-offer-shortcut']) {
+  for (const id of ['song-fields', 'submission-history', 'welcome', 'notice']) {
     moveBefore($(id), $('timeline-title'));
   }
   const steps = $('welcome').querySelector('.steps');
@@ -5648,7 +5580,6 @@ function syncPhoneMaking({ layoutChanged = false } = {}) {
   moveBefore($('beat-button'), $('phone-suggest'));
   moveBefore($('video-no-anchor'), $('video-mark-here'));
   phoneSeg('sticks', { expand: false });
-  syncPendingTitle();
 }
 
 let foldMove;
@@ -5825,6 +5756,10 @@ function syncTiming() {
     : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('video-timing').hidden = !open;
+  // When the timing bar is folded, its video choices are reachable in the toolbar menu.
+  const alternatives = $('video-alternatives');
+  const slot = $(open ? 'video-mark-more' : 'source-videos');
+  if (alternatives.nextElementSibling !== slot) slot.before(alternatives);
   const toggle = $('timing-toggle');
   const timingBar = $('timing-bar');
   const nextControl = watching ? $('more-button') : $('video-timing');
@@ -6199,26 +6134,21 @@ async function start() {
         // Keep the revision actually opened, including after closing and restoring this draft.
         const digest = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)) : null;
         const sha256 = digest ? [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('') : null;
-        // "在网页中播放": it opens ready to watch, on the silent clock until audio is chosen.
+        // Use watch mode for the opened community chart.
         const opened = importCheer(bytes, t('editor.draft.fromLibrary'), { path: plainPath ? path : null, sha256 });
         if (opened && !hasAudio()) {
           state.notice = 'community';
           setMode(true);
         }
         communityOpened = !!opened;
-        // The card clicked on the home page was for this file: load what it named, as "加载视频" would, if
-        // still within moments of the click (a confirmation left open past that asks again).
-        // Only on the navigation from the home page's link: not typed, bookmarked or linked from elsewhere.
+        // Only a named alternative overrides this chart's current local preference.
         chosenVideo = opened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
-          ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), Date.now()) : null;
-        // A cover click never replaces the listener's own video for this cheer (it may have changed since the home
-        // page read it); naming one of the file's videos does, as its "加载视频" here would.
-        if (chosenVideo && !chosenVideo.own && !chosenVideo.explicit && VD.isCustomRecord(videoHistory()[chartKey()], fileVideos())) chosenVideo = null;
+          ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), arrivedAt) : null;
       } else status(statusWord('editor.status.file.communityReadFailed'), true);
     } catch { status(statusWord('editor.status.file.communityReadFailed'), true); }
   }
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
-    hasContent: chart().events.length > 0 || lyricLines().length > 0 });
+    hasContent: chart().events.length > 0 || lyricLines().length > 0 || !!preferredVideo() });
   if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';
   // (Read from the switch: a cover may have marked the page watching ahead of setMode.)
   if (entry === 'watch' && $('mode-watch').getAttribute('aria-checked') !== 'true') setMode(true);
@@ -6227,10 +6157,11 @@ async function start() {
   check.flush();
   syncSource();
   renderAll();
-  if (chosenVideo && !chosenVideo.own) loadFileVideo(fileVideos()[chosenVideo.index]);
-  if (!state.videoOffer) offerVideo();
-  // The listener's own video for this cheer: only when the editor offers it too.
-  if (chosenVideo && chosenVideo.own && state.videoOffer && !state.video) loadVideoOffer();
+  openingEditor = false;
+  if (incomingHash?.kind === 'paste' && $('paste-dialog').open) {
+    // On cancel the restored draft wins. A successful paste has already opened the new chart.
+    $('paste-dialog').addEventListener('close', () => openChartVideo(), { once: true });
+  } else openChartVideo(chosenVideo?.explicit && fileVideos()[chosenVideo.index]);
   frame(true);
 }
 

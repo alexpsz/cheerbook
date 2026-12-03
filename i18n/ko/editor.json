@@ -4,14 +4,6 @@
     "status": "machine"
   },
   "messages": {
-    "editor.toolbar.videoOptions": {
-      "text": "사용 가능한 영상 보기",
-      "src": "a81110fe"
-    },
-    "editor.toolbar.videoOptionsShort": {
-      "text": "영상",
-      "src": "c20f7618"
-    },
     "editor.toolbar.share": {
       "text": "공유 / 제출",
       "src": "9d33a3ac"
@@ -1295,8 +1287,8 @@
       "src": "cc96e4c8"
     },
     "editor.status.video.narrowClosed": {
-      "text": "창이 너무 좁아서 플레이어를 닫았어요. 창을 넓히면 영상을 다시 불러올 수 있어요.",
-      "src": "963baa1f"
+      "text": "창이 너무 좁습니다. 창을 넓히면 플레이어가 다시 열립니다.",
+      "src": "0c890434"
     },
     "editor.status.video.narrowKeepTaps": {
       "text": "창이 너무 좁아서 영상을 닫았어요. 탭 입력 기록은 남아 있으니 무음 타이머로 계속할 수 있어요.",
@@ -2762,61 +2754,21 @@
       "text": "이 안내 닫기",
       "src": "27956025"
     },
-    "editor.video.offer.lastVideo": {
-      "text": "지난번에 쓴 영상",
-      "src": "cf085187"
+    "editor.video.notice.audioChoice": {
+      "text": "이 응원에는 영상이 있습니다. 영상으로 전환할까요? 작업한 내용은 그대로 유지됩니다.",
+      "src": "730d5513"
     },
-    "editor.video.terms.offerIntro": {
-      "text": " 영상은 YouTube API 서비스로 재생돼요. 불러오면 다음에 동의하는 것으로 봐요: ",
-      "src": "de523bae"
+    "editor.video.notice.useVideo": {
+      "text": "영상으로 전환",
+      "src": "a4ed805f"
     },
-    "editor.video.terms.youtube": {
-      "text": "YouTube 서비스 약관",
-      "src": "0d1a4438"
-    },
-    "editor.video.terms.seeAlso": {
-      "text": ". 함께 보기: ",
-      "src": "d344fb9c"
-    },
-    "editor.video.terms.googlePrivacy": {
-      "text": "Google 개인정보처리방침",
-      "src": "031ebddb"
-    },
-    "editor.video.terms.andSite": {
-      "text": ", 이 사이트의 ",
-      "src": "dc0def48"
-    },
-    "editor.video.terms.sitePrivacy": {
-      "text": "개인정보 안내",
-      "src": "9d06d61e"
-    },
-    "editor.video.terms.end": {
-      "text": ".",
-      "src": "eb0d5884"
+    "editor.video.notice.keepAudio": {
+      "text": "오디오 계속 사용",
+      "src": "32ec6de8"
     },
     "editor.video.load": {
       "text": "영상 불러오기",
       "src": "202ea26f"
-    },
-    "editor.video.skip": {
-      "text": "나중에",
-      "src": "4475f726"
-    },
-    "editor.video.offer.showAttached": {
-      "text": "응원법에 첨부된 영상 보기",
-      "src": "454297de"
-    },
-    "editor.video.offer.attachedTitle": {
-      "text": "이 응원법에는 싱크를 맞춘 영상이 첨부되어 있어요",
-      "src": "a150278d"
-    },
-    "editor.video.offer.attachedHint": {
-      "text": "영상은 제출자가 제공했으며 확인되지 않았어요. 개인정보 보호를 위해 자동으로 불러오지 않아요. '영상 불러오기'를 눌러야 영상 사이트에 연결돼요.",
-      "src": "e67aaf09"
-    },
-    "editor.video.terms.fileIntro": {
-      "text": " YouTube 영상은 YouTube API 서비스로 재생돼요. 불러오면 다음에 동의하는 것으로 봐요: ",
-      "src": "9ac19396"
     },
     "editor.video.label": {
       "text": "영상",
@@ -2826,21 +2778,13 @@
       "text": "원본 사이트에서 열기",
       "src": "bc8e15b5"
     },
+    "editor.video.attachment.unchecked": {
+      "text": "영상은 제출자가 제공했으며, 별도로 확인하지 않았어요.",
+      "src": "c93e81e3"
+    },
     "editor.video.offer.otherVideos": {
       "text": "다른 영상",
       "src": "27121b07"
-    },
-    "editor.video.terms.shortIntro": {
-      "text": "불러오면 동의하는 것으로 봐요: ",
-      "src": "54451212"
-    },
-    "editor.video.terms.shortSeeAlso": {
-      "text": ", 함께 보기: ",
-      "src": "4c2abb87"
-    },
-    "editor.video.offer.showAvailable": {
-      "text": "사용 가능한 영상 보기",
-      "src": "a81110fe"
     },
     "editor.video.panelTitle": {
       "text": "영상과 싱크",
@@ -3114,22 +3058,6 @@
       "text": "플레이어는 이 위치에서 멈춘 채로 불러오며, 자동으로 재생하지 않아요.",
       "src": "d0f2ec67"
     },
-    "editor.video.terms.youtubeConsent": {
-      "text": "'영상 불러오기'를 누르면 YouTube에 연결되며, YouTube는 사용자의 IP 주소와 보고 있는 영상을 알 수 있어요. CheerBook은 응원법 내용을 YouTube에 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌렀을 때만 공유 / 제출할 때 파일과 함께 공개돼요. 영상은 YouTube API 서비스로 재생돼요. 불러오면 다음에 동의하는 것으로 봐요: ",
-      "src": "fed43284"
-    },
-    "editor.video.terms.youtubePrivacyIntro": {
-      "text": ". YouTube가 정보를 처리하는 방식: ",
-      "src": "cd55d524"
-    },
-    "editor.video.terms.sitePrivacyIntro": {
-      "text": ". 이 사이트의 처리 방식: ",
-      "src": "7e8b3d10"
-    },
-    "editor.video.terms.bilibiliConsent": {
-      "text": "'영상 불러오기'를 누르면 Bilibili에 연결되며, Bilibili는 사용자의 IP 주소와 보고 있는 영상을 알 수 있어요. CheerBook은 응원법 내용을 Bilibili에 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌렀을 때만 공유 / 제출할 때 파일과 함께 공개돼요. 자세한 내용: ",
-      "src": "c63ce399"
-    },
     "editor.video.dialog.manualAlternative": {
       "text": "다른 사이트나 기기에서 영상을 재생하나요? 수동 싱크로 전환",
       "src": "71c07814"
@@ -3170,34 +3098,6 @@
       "text": "영상이 곡의 {start}부터 시작",
       "src": "ef6fbfe9"
     },
-    "editor.video.offer.remembered": {
-      "text": "지난번에는 {platform} 영상을 썼어요. 개인정보 보호를 위해 '영상 불러오기'를 눌러야 {platform}에 연결돼요.",
-      "src": "52f4d88a"
-    },
-    "editor.timing.shortStart": {
-      "text": "시작점 {start}",
-      "src": "cccfbf23"
-    },
-    "editor.timing.shortMidSong": {
-      "text": "곡의 {start}부터 시작",
-      "src": "c5db3c54"
-    },
-    "editor.video.offer.lastPlatform": {
-      "text": "지난번에 쓴 {platform} 영상",
-      "src": "391c1536"
-    },
-    "editor.video.offer.loadLast": {
-      "text": "지난번 영상 불러오기",
-      "src": "9048b936"
-    },
-    "editor.video.offer.openNamed": {
-      "text": "원본 사이트에서 열기: {what}",
-      "src": "564cc0ea"
-    },
-    "editor.video.offer.openPlatform": {
-      "text": "{platform}에서 열기",
-      "src": "41736ab0"
-    },
     "editor.video.dialog.youtube": {
       "text": "인식됨: YouTube 영상(페이지가 영상 재생 위치를 자동으로 따라가요).",
       "src": "5fd8c225"
@@ -3237,24 +3137,20 @@
       "src": "9ef6788e"
     },
     "editor.video.failure.embedDisabled": {
-      "text": "업로더가 다른 사이트에서 이 영상을 재생하지 못하게 했어요. 다른 영상으로 바꾸거나, 원본 사이트에서 연 뒤 여기서 '수동 싱크'를 쓸 수 있어요.",
-      "src": "e5147726"
+      "text": "업로더가 외부 재생을 허용하지 않았습니다.",
+      "src": "d9b4ce7f"
     },
     "editor.video.failure.gone": {
-      "text": "이 영상이 없거나, 삭제 또는 비공개 처리되었어요. 다른 영상으로 바꿀 수 있어요.",
-      "src": "80afdff4"
-    },
-    "editor.video.returnToOffers": {
-      "text": "영상 선택으로 돌아가기",
-      "src": "afbe2a20"
+      "text": "삭제되었거나 비공개인 영상입니다.",
+      "src": "e4c5fb1d"
     },
     "editor.timing.endManual": {
       "text": "수동 싱크 끝내기",
       "src": "a4604248"
     },
     "editor.video.failure.connection": {
-      "text": "{platform}에 연결할 수 없어서 영상을 불러오지 못했어요. 다시 시도하거나, 다른 출처로 바꾸거나, 무음 타이머를 쓸 수 있어요.",
-      "src": "2ea8f5ef"
+      "text": "{platform}에 연결할 수 없습니다.",
+      "src": "14e1207f"
     },
     "editor.video.connectingYoutube": {
       "text": "YouTube에 연결하는 중…",
@@ -3366,21 +3262,9 @@
       "text": "{n}번째 영상 제거: {video}",
       "src": "86f83486"
     },
-    "editor.video.offer.loadLastNamed": {
-      "text": "지난번 영상 불러오기: {what}",
-      "src": "8b057414"
-    },
     "editor.video.offer.loadNamed": {
       "text": "영상 불러오기: {what}",
       "src": "db021a75"
-    },
-    "editor.video.offer.openPlatformNamed": {
-      "text": "{platform}에서 열기: {what}",
-      "src": "37743710"
-    },
-    "editor.video.offer.platformStart": {
-      "text": "{platform} · 시작점 {start}",
-      "src": "8f3eda29"
     },
     "editor.video.platformPage": {
       "text": "{platform} P{page}",
@@ -4235,18 +4119,6 @@
     "editor.niconico.playBlocked": {
       "text": "브라우저가 재생을 막았어요. 먼저 영상 화면에서 재생을 한 번 누르면 그다음부터 아래쪽 재생 버튼을 쓸 수 있어요.",
       "src": "1a9bb746"
-    },
-    "editor.niconico.consent": {
-      "text": "'영상 불러오기'를 누르면 niconico에 연결되며, niconico는 사용자의 IP 주소와 보고 있는 영상을 볼 수 있어요. CheerBook은 niconico에 응원법 내용을 보내지 않아요. 영상 링크와 시작점은 기본적으로 이 브라우저에만 저장되며, '이 응원법에 첨부'를 눌러야만 공유 / 제출할 때 파일과 함께 공개돼요. 페이지는 niconico 임베드 플레이어를 통해 재생 위치, 길이, 재생 상태를 읽어 응원법이 영상을 따라가게 해요. niconico 플레이어는 1배속으로만 재생돼요. 자세한 내용은 ",
-      "src": "6a0d7f00"
-    },
-    "editor.niconico.privacyLink": {
-      "text": "개인정보 안내",
-      "src": "9d06d61e"
-    },
-    "editor.niconico.end": {
-      "text": "에서 확인하세요.",
-      "src": "eb0d5884"
     },
     "editor.niconico.help": {
       "text": "응원법이 niconico 재생 위치를 따라가요. 영상에서 재생, 일시 정지, 위치 이동을 해도 돼요. niconico 플레이어는 속도를 바꿀 수 없어 재생 속도가 1×로 고정돼요. 영상이 곡 중간부터 시작하면 시작점에 음수를 입력할 수 있어요.",

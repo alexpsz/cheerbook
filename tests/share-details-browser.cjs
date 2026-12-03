@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { build, serve } = require('./cover-morph-browser.cjs');
+const { build, serve, youtube } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
@@ -13,6 +13,7 @@ async function review(browser, origin, scenario, width = 390) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, locale: 'zh-CN', isMobile: true, hasTouch: true });
   try {
     await context.route(url => url.origin !== origin, route => route.abort());
+    await youtube(context);
     const chart = structuredClone(fixture);
     if (scenario === 'update') {
       chart.events[0].start = 1.375;
@@ -32,6 +33,7 @@ async function review(browser, origin, scenario, width = 390) {
     await context.route(origin + '/api/submissions/config', route => route.fulfill({ json: { siteKey: 'fixture' } }));
     await context.route(origin + '/api/submissions', route => route.fulfill({ json: { url: 'https://github.com/alexpsz/cheerbook/pull/42' } }));
     await context.addInitScript(draft => {
+      if (window !== window.top) return;
       window.turnstile = { render: (_, options) => { options.callback('fixture'); return 1; }, remove() {} };
       localStorage.setItem('cheerbook.editor.draft.v1', JSON.stringify(draft));
       sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');

@@ -24,9 +24,8 @@ function run({ redirecting, cards = true }) {
     getElementById: id => { touched.push('#' + id); return { hidden: true, setAttribute() {}, getAttribute() {}, addEventListener: type => listeners.push(`#${id}:${type}`) }; },
   };
   const lib = { i18n: require('../lib/i18n'), browse: {
-    PLAY_KEY: 'cheerbook.home.play.v1', COVERS_KEY: 'cheerbook.home.covers.v1',
+    PLAY_KEY: 'cheerbook.home.play.v1',
     cardVideos: () => [{ platform: 'youtube', id: 'synthetic01' }],
-    coversOn: () => { touched.push('coversOn'); return true; },
   } };
   const context = vm.createContext({
     document, window: target('window'), globalThis: undefined, ResizeObserver: class { observe() {} unobserve() {} },

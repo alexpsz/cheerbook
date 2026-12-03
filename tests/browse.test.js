@@ -1,5 +1,5 @@
 'use strict';
-// lib/browse.js: the home page's video cards, covers switch and one-click play intent. Synthetic data only.
+// lib/browse.js: the home page's video cards, cover images and one-click play intent. Synthetic data only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const B = require('../lib/browse');
@@ -87,19 +87,20 @@ test('covers come only from YouTube’s image host, built from a checked id', ()
   }
 });
 
-test('covers are on only for the exact stored value', () => {
-  assert.equal(B.coversOn('on'), true);
-  for (const value of [null, undefined, '', 'off', 'true', 'ON', '1', true]) assert.equal(B.coversOn(value), false, String(value));
-});
-
-test('a fresh browser starts with covers off, remembers consent and forgets it when switched off', () => {
-  assert.equal(B.coversOn(null), false);
-  const confirmed = B.coverPreference(true);
-  assert.equal(confirmed, 'on');
-  assert.equal(B.coversOn(confirmed), true);
-  const disabled = B.coverPreference(false);
-  assert.equal(disabled, null);
-  assert.equal(B.coversOn(disabled), false);
+test('the cover follows the card’s current choice, including a saved video from another platform', () => {
+  const files = [YT, BL];
+  const selected = record => {
+    const choice = B.cardChoice(files, record);
+    return B.coverImage(choice.own ? choice.link : files[choice.index]);
+  };
+  assert.equal(selected(null).src, B.coverImage(YT).src);
+  const video = require('../lib/video');
+  const saved = entry => ({ link: video.linkFromFile(entry), custom: true });
+  assert.equal(selected(saved(YT2)).src, B.coverImage(YT2).src);
+  assert.equal(selected(saved(BL)), null);
+  assert.equal(selected(saved({ platform: 'niconico', id: 'sm12345' })), null);
+  assert.equal(B.coverImage({ platform: 'niconico', id: 'sm12345' }), null);
+  assert.equal(B.coverImage(null), null);
 });
 
 test('a click’s intent opens exactly that video of exactly that file, once and soon', () => {

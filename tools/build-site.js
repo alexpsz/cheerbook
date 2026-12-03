@@ -114,8 +114,7 @@ ${footer ?? `
 }
 
 // A file's videos. The page names each by site and kind; ids sit only in a data attribute for the
-// page's script (lib/browse.js). Nothing is fetched from a video site for the page: covers come only after
-// the visitor turns them on, and a click on a card is the visitor's choice to load that video.
+// page's script (lib/browse.js), which selects the matching cover.
 const YOUTUBE_TERMS = 'https://www.youtube.com/t/terms';
 /** A link for a word with tags (`rich`): `<a href="…">` around what the tag holds. */
 const anchor = (url, attributes = '') => inner => `<a href="${escapeHTML(url)}"${attributes}>${inner}</a>`;
@@ -183,7 +182,7 @@ function artistSearchText(artist) {
 
 // One card per cheer file, in path order (artist folder, then song folder, then file), so no-video cheers
 // stay where they always were. A card with videos plays one with a click (site/browse.js); without the
-// script it is a plain link to the editor, which then asks before loading a video.
+// script it is a plain link to the editor, which selects the video for the chart.
 function tileHTML(site, entry) {
   const { t, to } = site;
   const songPage = entry.pages?.song;
@@ -221,7 +220,7 @@ ${cover}
 <details class="more"><summary aria-label="${escapeHTML(t('site.tile.more', { title }))}" title="${escapeHTML(more)}"><span class="visually-hidden">${escapeHTML(more)}</span></summary>
 ${others}
 ${entry.note ? `<p class="meta" data-user-content>${escapeHTML(t('site.tile.noteLabel'))}${userText(entry.note)}</p>` : ''}${videos.length ? `<p class="meta">${escapeHTML(t('site.tile.videosUnchecked'))}</p>` : ''}${referenceLinks(site, entry.references)}
-<p class="actions">${videos.length ? `<a href="${plain}">${escapeHTML(t('site.tile.watchOnly'))}</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a>${P.shareButton(site, escapeHTML, entry.path)}<a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${escapeHTML(embed)}">${escapeHTML(t('embed.share'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
+<p class="actions"><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a>${P.shareButton(site, escapeHTML, entry.path)}<a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${escapeHTML(embed)}">${escapeHTML(t('embed.share'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
 </details>
 </div>
 </li>`;
@@ -247,15 +246,10 @@ function homePage(site, { entries }) {
     ? `<div class="group empty"><p>${escapeHTML(t('site.home.empty'))}</p><p><a href="${escapeHTML(guide)}">${escapeHTML(t('site.home.emptyGuide'))}</a></p></div>`
     : `<div class="browse-bar"><div class="filter" hidden><label for="filter">${escapeHTML(t('site.filter.label'))}</label><input class="field" id="filter" type="search" placeholder="${escapeHTML(t('site.home.filterPlaceholder'))}" autocomplete="off" data-found="site.filter.foundCheers"><span id="filter-status" role="status" aria-live="polite"></span></div>
 ${languageFilter(site, entries)}
-${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>${escapeHTML(t('site.home.covers'))}</button>` : ''}</div>
+</div>
 <ul class="tiles">
 ${listed.map(entry => tileHTML(site, entry)).join('\n')}
-</ul>
-${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
-<h2 id="covers-dialog-title">${escapeHTML(t('site.home.coversDialogTitle'))}</h2>
-<p id="covers-dialog-text">${escapeHTML(t('site.home.coversDialogText'))}</p>
-<div class="dialog-actions"><button type="button" class="button" id="covers-cancel" autofocus>${escapeHTML(t('site.home.coversCancel'))}</button><button type="button" class="button primary" id="covers-confirm">${escapeHTML(t('site.home.coversConfirm'))}</button></div>
-</dialog>` : ''}`;
+</ul>`;
   const body = `<section class="catalog" aria-labelledby="browse"><h1 id="browse">${escapeHTML(t('site.home.browseHeading'))}</h1>
 ${browse}
 </section>`;
@@ -371,14 +365,13 @@ function privacyPage(site) {
   const list = keys => `<ul>\n${keys.map(([key, tags]) => `<li>${rich(key, { strong, ...tags })}</li>`).join('\n')}\n</ul>`;
   const body = `<div class="hero"><h1>${escapeHTML(t('site.privacy.heading'))}</h1>${referenceNote(site)}<p>${escapeHTML(t('site.privacy.intro'))}</p></div>
 <section aria-labelledby="privacy-local"><h2 id="privacy-local">${escapeHTML(t('site.privacy.localHeading'))}</h2>
-${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localEditKey'], ['site.privacy.localCovers'], ['site.privacy.localHandoff']])}</section>
+${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localEditKey'], ['site.privacy.localVideoChoice'], ['site.privacy.localHandoff']])}</section>
 <section aria-labelledby="privacy-third"><h2 id="privacy-third">${escapeHTML(t('site.privacy.thirdHeading'))}</h2>
 <p>${escapeHTML(t('site.privacy.thirdIntro'))}</p>
-${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('http://www.google.com/policies/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdNiconico'], ['site.privacy.thirdCovers']])}
-<p>${escapeHTML(t('site.privacy.thirdVideos'))}</p>
-<p>${escapeHTML(t('site.privacy.thirdHost'))}</p></section>
+${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('https://policies.google.com/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdNiconico'], ['site.privacy.thirdCovers']])}
+<p>${escapeHTML(t('site.privacy.thirdVideos'))}</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">${escapeHTML(t('site.privacy.publicHeading'))}</h2>
-<p>${rich('site.privacy.publicText', { takedown: anchor(to('/takedown/')) })}</p></section>
+<p>${rich('site.privacy.publicText', { guide: anchor(to('/guide/#guide-what')) })}</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">${escapeHTML(t('site.privacy.contactHeading'))}</h2>
 <p>${rich('site.privacy.contactText', { github: anchor(`${REPO}/issues`) })}</p></section>`;
   return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t('site.privacy.title'), description: t('site.privacy.description'), current: '', body, scripts: [] });
@@ -550,7 +543,7 @@ const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 // Only the chart editor embeds the opt-in Turnstile script and frame. Its API stays same-origin.
 // It is also the only page that can show a video the visitor pasted a link to: YouTube's
 // IFrame Player API script and player, and Bilibili's player frame (two hosts: phones are sent to
-// the second). Nothing from them is in the page until the visitor chooses to load a video.
+// the second). The editor connects when it loads a video.
 // niconico needs only its embed player's frame: the page talks to it with postMessage, so no
 // script of niconico's runs in this page and nothing is fetched from it here (site/editor/niconico.js).
 const VIDEO_SCRIPTS = ['https://www.youtube.com'];
@@ -562,7 +555,7 @@ const SUBMISSION_CSP = EDITOR_CSP.replace("script-src 'self';", `script-src 'sel
 // The embedded submission page runs the challenge and posts to this site, and nothing else.
 const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 // Every page's policy. The home page alone may also show cover images from YouTube's image host
-// (lib/browse.js COVER_ORIGINS), which its script asks for only after the visitor turns covers on.
+// (lib/browse.js COVER_ORIGINS).
 const SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const HOME_CSP = SITE_CSP.replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
 // The headers every file gets, and those of the data files other players and tools read.

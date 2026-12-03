@@ -8,8 +8,8 @@
 // within moments of the click, with the click's choice to play that YouTube video still waiting for the editor.
 // Then, before the first frame:
 // - the video area is open at its size (html[data-cover], editor.css) with the same cover in it: the card's image
-//   when covers were on and it had loaded (the same address, so the browser has it), otherwise the same sleeve,
-//   its first letter at the same proportion of the width. Never another image: with covers off none is asked for;
+//   when it had loaded (the same address, so the browser has it), otherwise the same sleeve,
+//   its first letter at the same proportion of the width;
 // - the browser's cross-page transition finds that cover under the name the home page gave the clicked one, and
 //   the name is taken away when the transition ends, so leaving or coming back never pairs it again.
 // /editor/cover.js (the editor's module) then hands the place over to the player, or says it failed.
@@ -24,9 +24,6 @@
   var HOME = /^\/(?:(?:ja|en|ko)\/)?(?:index\.html)?$/;
   var ID = /^[A-Za-z0-9_-]{11}$/;
   var SRC = /^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\/(?:mq|hq|sd|maxres)default\.jpg$/;
-  // The covers switch (lib/browse.js COVERS_KEY, COVERS_ON; off unless turned on).
-  var COVERS_KEY = 'cheerbook.browse.covers.v1';
-  var COVERS_ON = 'on';
   var html = document.documentElement;
 
   // A skipped transition rejects its `ready` promise; nothing waits on it.
@@ -104,10 +101,6 @@
     };
   }
 
-  function coversOn() {
-    try { return window.localStorage.getItem(COVERS_KEY) === COVERS_ON; } catch (error) { return false; }
-  }
-
   function fromHome() {
     try {
       var from = new URL(document.referrer);
@@ -137,9 +130,7 @@
     if (cover.scale) initial.style.setProperty('font-size', (cover.scale * 100).toFixed(3) + 'cqw');
     sleeve.appendChild(initial);
     element.appendChild(sleeve);
-    // The image only while covers are still on: turned off since the click (in another tab, say), or unreadable,
-    // the sleeve alone is drawn and no image of another site is asked for.
-    if (cover.src && coversOn()) {
+    if (cover.src) {
       var img = document.createElement('img');
       img.className = 'video-cover-img';
       img.alt = '';

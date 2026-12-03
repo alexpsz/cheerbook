@@ -1,6 +1,5 @@
 // A YouTube video as the editor's time source, through YouTube's own IFrame
-// Player API and nothing else. Nothing here runs, and nothing is fetched from YouTube, until the
-// visitor has pasted a link and chosen to load the video. The id is checked by lib/video.js before
+// Player API and nothing else. The id is checked by lib/video.js before
 // it gets here; this file never builds an address from what the visitor typed.
 //
 // The player reports its position only when asked, so the position is sampled a few times a second

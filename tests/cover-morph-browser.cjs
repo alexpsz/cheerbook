@@ -71,6 +71,9 @@ const FAKE_API = `(() => {
       const frame = document.createElement('iframe');
       frame.title = 'stand-in player';
       frame.style.cssText = 'width:100%;height:100%;border:0';
+      frame.dataset.video = options.videoId;
+      frame.dataset.start = options.playerVars.start || 0;
+      frame.src = 'https://www.youtube.com/embed/' + options.videoId;
       mount.replaceWith(frame);
       this.time = (options.playerVars && options.playerVars.start) || 0;
       setTimeout(() => options.events.onReady({ target: this }), 300);
@@ -84,8 +87,17 @@ const FAKE_API = `(() => {
 
 /** Every request to YouTube: the player script by `api(route)` (default: the stand-in), anything else refused. */
 async function youtube(context, api = route => route.fulfill({ contentType: 'text/javascript', body: FAKE_API })) {
-  await context.route(/^https:\/\/([a-z0-9-]+\.)*(youtube\.com|ytimg\.com|youtube-nocookie\.com)\//, route =>
-    (route.request().url() === 'https://www.youtube.com/iframe_api' ? api(route) : route.abort()));
+  await context.route(/^https:\/\/([a-z0-9-]+\.)*(youtube\.com|ytimg\.com|youtube-nocookie\.com)\//, route => {
+    const url = new URL(route.request().url());
+    if (url.origin === 'https://i.ytimg.com' && /^\/vi\/[\w-]{11}\/(?:mq|hq|sd|maxres)default\.jpg$/.test(url.pathname)) {
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="teal"/></svg>' });
+    }
+    if (url.href === 'https://www.youtube.com/iframe_api') return api(route);
+    if (url.origin === 'https://www.youtube.com' && /^\/embed\/[\w-]{11}$/.test(url.pathname)) {
+      return route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<body style="background:#161616;color:white;display:grid;place-items:center;font:16px system-ui">YouTube · ' + url.pathname.slice(7) + '</body>' });
+    }
+    return route.abort();
+  });
 }
 
 /** On the home page: the transition names on its covers as it is left, and whether Back brought it from the cache. */
@@ -238,7 +250,7 @@ async function main() {
       await openByEnter(page, SONG_A);
       const left = await page.evaluate(() => { removeEventListener('click', window.__hold); return window.__left; });
       assert.equal(left.note, null, 'no cover note under reduced motion');
-      assert.notEqual(left.play, null, 'the choice to play the video is still passed on');
+      assert.equal(left.play, null, 'an ordinary cover needs no session record under reduced motion');
       await openByEnter(page, SONG_A);
       await opened(page, SONG_A);
       const reveal = await page.evaluate(() => window.__reveal);
@@ -259,5 +271,5 @@ async function main() {
   console.log(`封面变形真实浏览器验收通过（${engine}）。`);
 }
 
-module.exports = { build, serve, youtube, openByEnter, SONG_A };
+module.exports = { build, serve, youtube, openByEnter, SONG_A, SONG_B };
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

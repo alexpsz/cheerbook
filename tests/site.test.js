@@ -143,15 +143,10 @@ test('a card with videos names their sites and plays one, with no address or req
   // A file without videos is listed the same way, as a plain link, with nothing to play.
   assert.ok(tiles[1].includes('No video'));
   assert.doesNotMatch(tiles[1], /data-video|data-videos/);
-  // No address of a video site or its images, no image at all of another site, no player; the covers
-  // switch starts off and hidden, and its confirmation is in the page.
-  for (const text of ['youtube.com/watch', 'youtube.com/embed', 'bilibili.com', 'ytimg', 'hdslb', '<iframe']) assert.ok(!home.includes(text), text);
-  assert.doesNotMatch(home, /<img(?![^>]*src="\/favicon\.svg")/);
-  const toggle = home.match(/<button\b[^>]*\bid="covers"[^>]*>/)[0];
-  assert.match(toggle, /role="switch"/);
-  assert.match(toggle, /aria-checked="false"/);
-  assert.match(toggle, /\shidden\b/);
-  assert.match(home, /<dialog\b[^>]*\bid="covers-dialog"[^>]*>[\s\S]*Thumbnails load from YouTube[\s\S]*IP address[\s\S]*<\/dialog>/);
+  // Library metadata alone does not load a player. The home page fetches only the
+  // selected video's thumbnail; the browser regression checks the actual image request.
+  for (const text of ['youtube.com/watch', 'youtube.com/embed', 'player.bilibili.com', '<iframe']) assert.ok(!home.includes(text), text);
+  assert.doesNotMatch(home, /id="covers"|covers-dialog/);
   assert.match(home, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
   const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));
   assert.deepEqual(index.cheers.map(entry => entry.videoPlatforms ?? null), [['bilibili', 'youtube'], null]);
@@ -406,7 +401,7 @@ test('only the chart editor may load a video player, from exactly the hosts the 
   assert.equal(policy('/*')['frame-src'], undefined);
 });
 
-test('no page carries a video player, or anything of another site, before the visitor asks', () => {
+test('the editor HTML defers platform requests until the chart and video have been selected', () => {
   const root = makeRepo({});
   const out = path.join(root, '_site');
   buildSite(root, out);
@@ -436,7 +431,7 @@ test('a click on a card reaches the editor only through this tab’s session sto
   const read = app.indexOf('sessionStorage.getItem(lib.browse.PLAY_KEY)');
   const removed = app.indexOf('sessionStorage.removeItem(lib.browse.PLAY_KEY)');
   assert.ok(read > 0 && removed > read && removed < app.indexOf('async function start()'));
-  assert.match(app, /lib\.browse\.acceptIntent\(playIntent, wanted, fileVideos\(\), Date\.now\(\)\)/);
+  assert.match(app, /lib\.browse\.acceptIntent\(playIntent, wanted, fileVideos\(\), arrivedAt\)/);
   assert.equal((app.match(/browse\.PLAY_KEY/g) || []).length, 2);
 });
 
@@ -447,14 +442,54 @@ test('the privacy page says which services are reached and links the terms YouTu
   const page = fs.readFileSync(path.join(out, 'privacy', 'index.html'), 'utf8');
   assert.match(page, /YouTube API Services/);
   assert.match(page, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
-  assert.match(page, /href="http:\/\/www\.google\.com\/policies\/privacy"/);
-  for (const name of ['LRCLIB', 'Cloudflare Turnstile', 'Bilibili']) assert.ok(page.includes(name), name);
+  assert.match(page, /href="https:\/\/policies\.google\.com\/privacy"/);
+  for (const name of ['LRCLIB', 'Cloudflare', 'Turnstile', 'Bilibili']) assert.ok(page.includes(name), name);
   // Only the language script, which runs before anything is drawn; no script of the page's own.
   assert.deepEqual([...page.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js']);
   // Reachable from every page, and from where the video is loaded.
   assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, ''), /<a href="\/privacy\/">Privacy<\/a>/);
   const editor = fs.readFileSync(path.join(out, 'editor', 'index.html'), 'utf8');
-  assert.match(editor, /id="video-consent-youtube"[^>]*>[^]*?href="https:\/\/www\.youtube\.com\/t\/terms"[^]*?href="http:\/\/www\.google\.com\/policies\/privacy"[^]*?href="\/privacy\/"/);
+  assert.match(editor, /id="more-menu"[^]*?href="\/privacy\/"/);
+  assert.doesNotMatch(editor, /youtube\.com\/t\/terms|policies\.google\.com/);
+  assert.match(page, /automatically connects/);
+  assert.match(page, /niconico/);
+});
+
+test('隐私说明写明本地音频例外及其他服务的连接时机', () => {
+  const terms = {
+    'zh-Hans': [/本地音频/, /查找歌词/, /人机验证/],
+    en: [/local audio/i, /lyric search/i, /verification/i],
+    ja: [/音声/, /歌詞検索/, /認証/],
+    ko: [/오디오/, /가사 검색/, /인증/],
+  };
+  for (const [locale, patterns] of Object.entries(terms)) {
+    const entry = require('../i18n/' + locale + '/site.json').messages['site.privacy.intro'];
+    for (const pattern of patterns) assert.match(entry.text || entry, pattern, locale);
+  }
+});
+
+test('隐私页合并托管与验证，公开内容链接到现有投稿说明', () => {
+  const root = makeRepo({}), out = path.join(root, '_site');
+  buildSite(root, out);
+  const page = fs.readFileSync(path.join(out, 'privacy/index.html'), 'utf8');
+  const services = page.split('<section aria-labelledby="privacy-third">')[1].split('</section>')[0];
+  assert.equal((services.match(/Cloudflare/g) || []).length, 1);
+  assert.match(services, /Cloudflare[^]*Turnstile/);
+  assert.match(services, /Bilibili’s embedded player/);
+  assert.match(services, /niconico’s embedded player/);
+  assert.match(services, /YouTube’s image servers/);
+  assert.match(services, /CheerBook does not send cheer content to video sites\.<\/p>$/);
+  const target = page.match(/aria-labelledby="privacy-public"[^]*?<a href="([^"]+)"/)[1];
+  const [route, id] = target.split('#');
+  assert.equal(route, '/guide/');
+  const guide = fs.readFileSync(path.join(out, route, 'index.html'), 'utf8');
+  assert.ok(id && guide.includes('id="' + id + '"'));
+});
+
+test('README 说明打开带视频的应援会直接连接视频网站', () => {
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  assert.match(readme, /打开带视频的应援.{0,24}直接连接/);
+  assert.doesNotMatch(readme, /点“加载视频”之后才连接视频网站|不贴链接就不会连接它们|别人点“加载视频”/);
 });
 
 test('every page and script asks for the scripts and styles of its own build, by one version', () => {

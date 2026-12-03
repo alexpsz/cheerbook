@@ -48,26 +48,6 @@
       "text": "Artist, song, or creator",
       "src": "0352048a"
     },
-    "site.home.covers": {
-      "text": "Video thumbnails",
-      "src": "cd088db2"
-    },
-    "site.home.coversDialogTitle": {
-      "text": "Show video thumbnails?",
-      "src": "e6c682b9"
-    },
-    "site.home.coversDialogText": {
-      "text": "Thumbnails load from YouTube, and YouTube can see your IP address.",
-      "src": "c16f94be"
-    },
-    "site.home.coversCancel": {
-      "text": "Cancel",
-      "src": "2cd0f3be"
-    },
-    "site.home.coversConfirm": {
-      "text": "Show thumbnails",
-      "src": "34b1b023"
-    },
     "site.home.devText": {
       "text": "See <spec>spec/README.md</spec> for the format spec. The machine-readable <index>index.json</index>, <schema>JSON Schema</schema>, <library>MIX library</library>, and <artists>artist-specific MIXes</artists> are all available directly.",
       "src": "dcc3afed"
@@ -144,10 +124,6 @@
     "site.tile.videosUnchecked": {
       "text": "Videos are provided by the submitter and haven't been checked.",
       "src": "c93e81e3"
-    },
-    "site.tile.watchOnly": {
-      "text": "Watch calls only",
-      "src": "9180995d"
     },
     "site.tile.openInLiveglow": {
       "text": "Open in Liveglow",
@@ -321,16 +297,16 @@
       "src": "64caafe0"
     },
     "site.privacy.description": {
-      "text": "What CheerBook stores, when it connects to LRCLIB, Cloudflare Turnstile, YouTube, Bilibili, and niconico, and the video thumbnail switch on the home page.",
-      "src": "46ee28a3"
+      "text": "CheerBook has no analytics, ads or accounts. Read what the site stores and when it contacts other services.",
+      "src": "fa23506b"
     },
     "site.privacy.heading": {
       "text": "Privacy",
       "src": "9d06d61e"
     },
     "site.privacy.intro": {
-      "text": "CheerBook has no analytics, no ads, and no account system. Here's what the site stores and when it connects to other services.",
-      "src": "ea5ee15c"
+      "text": "Opening a cheer with a video automatically connects to the video site unless you’ve selected local audio, while services like lyric search and submission verification connect only when you use them.",
+      "src": "aa50b33c"
     },
     "site.privacy.localHeading": {
       "text": "What stays in your browser",
@@ -352,9 +328,9 @@
       "text": "The edit key used to submit without an account is saved in this browser's local storage and sent along with the file when you submit. The submission service keeps only its hash, which it uses to mark you as \"the original creator\" when you later edit the same file. Clearing this site's data deletes the key, and it can't be recovered.",
       "src": "b3d053ca"
     },
-    "site.privacy.localCovers": {
-      "text": "When the \"Video thumbnails\" switch on the home page is on, that choice is kept in local storage; turning it off deletes it. When you click a card with a video on the home page, which video to load is kept briefly in this tab's session storage and deleted as soon as the editor reads it.",
-      "src": "cf6c6851"
+    "site.privacy.localVideoChoice": {
+      "text": "A video selected on the home page is kept in this tab until the editor reads the selection.",
+      "src": "dcf91c31"
     },
     "site.privacy.localHandoff": {
       "text": "Drafts brought from Liveglow to the editor go after the \"#\" in the URL, and browsers don't send that part to this site's server. The page clears it from the address bar right after reading it, but your browser history may still record the full URL (and sync it, if history sync is on). If a draft is too large, Liveglow copies it to the clipboard for you to paste in yourself; the page never reads the clipboard on its own.",
@@ -365,48 +341,44 @@
       "src": "24271c5b"
     },
     "site.privacy.thirdIntro": {
-      "text": "As with visiting any website, the service being connected to can see your IP address. Each item below connects only after you take the matching action.",
-      "src": "01367619"
+      "text": "When a video loads, the video site can see your IP address and which video you’re watching.",
+      "src": "740e0561"
     },
     "site.privacy.thirdLrclib": {
-      "text": "<strong>LRCLIB</strong> (lrclib.net, a public lyrics database): when you click \"Search online\", the song title, artist, and song length (if known) are sent. When you submit without an account, the server also looks up the song info there to make sure the file contains no lyrics.",
-      "src": "890139e5"
+      "text": "Online lyric searches and submissions without an account contact <strong>LRCLIB</strong>.",
+      "src": "c61a3fa7"
     },
     "site.privacy.thirdTurnstile": {
-      "text": "<strong>Cloudflare Turnstile</strong>: loads when you open \"Submit without an account\", to confirm you're not a bot. The submission endpoint rate-limits by source IP address.",
-      "src": "f68ec457"
+      "text": "<strong>Cloudflare</strong> hosts the site. Opening the account-free submission form loads its Turnstile verification service.",
+      "src": "7f6933a1"
     },
     "site.privacy.thirdYoutube": {
-      "text": "<strong>YouTube</strong>: the YouTube player loads only after you paste a YouTube link in the editor and click \"Load video\". This feature uses YouTube API Services (the YouTube IFrame Player API): by using it, you agree to be bound by the <terms>YouTube Terms of Service</terms>. For how YouTube handles your information, see the <google>Google Privacy Policy</google>. CheerBook reads only the playback position, duration, and playback state from the player, so the calls can follow the video. It doesn't read, collect, or store your YouTube account information or watch history, and doesn't send your calls to YouTube. The YouTube player may store or access cookies or similar technologies on your device.",
-      "src": "ee56a931"
+      "text": "<strong>YouTube</strong> videos play through YouTube API Services. By using the player, you agree to the <terms>YouTube Terms of Service</terms>. See the <google>Google Privacy Policy</google> for how Google uses your data.",
+      "src": "0d6d8d5d"
     },
     "site.privacy.thirdBilibili": {
-      "text": "<strong>Bilibili</strong>: Bilibili's embedded player loads only after you paste a Bilibili link in the editor and click \"Load video\". Normally CheerBook can't read its playback info. If you install this site's Bilibili auto-follow script yourself, the page uses that script to read the player's progress, duration, and playback state in your browser so the calls can follow the video; this data never leaves your browser. CheerBook doesn't send your calls to Bilibili.",
-      "src": "4611be35"
+      "text": "<strong>Bilibili</strong> videos play in Bilibili’s embedded player.",
+      "src": "2ecc49f9"
     },
     "site.privacy.thirdNiconico": {
-      "text": "<strong>niconico</strong>: niconico's embedded player (embed.nicovideo.jp) loads only after you paste a niconico link in the editor and click \"Load video\". CheerBook only reads the playback position, duration, and playback state through the player's messaging interface, so the calls can follow the video. It doesn't read, collect, or store your niconico account info or watch history, and doesn't send your call guide to niconico. niconico's player may store or access cookies or similar technologies on your device.",
-      "src": "3a1007c9"
+      "text": "<strong>niconico</strong> videos play in niconico’s embedded player.",
+      "src": "bfa8303f"
     },
     "site.privacy.thirdCovers": {
-      "text": "<strong>Video thumbnails</strong> (\"Browse calls\" on the home page): off by default, so the home page connects to no video sites. Only after you turn on the \"Video thumbnails\" switch and confirm does the page load thumbnails for call guides with YouTube videos from YouTube's image server (i.ytimg.com). YouTube can see your IP address, browser info, and the thumbnails requested, but not anything else you do on this site. Bilibili videos don't show thumbnails. This choice is kept only in this browser; click the switch again to turn it off, and thumbnails stop loading.",
-      "src": "0d33020e"
+      "text": "The home page loads video thumbnails from YouTube’s image servers.",
+      "src": "f129ce6a"
     },
     "site.privacy.thirdVideos": {
-      "text": "The same goes for opening a call guide with videos: the page only shows which site and which video it is, and doesn't connect to the video site for a thumbnail, title, or duration. It connects only after you click \"Load video\"; clicking the original site link opens that site in a new tab. Clicking a card with a video on the home page counts as clicking \"Load video\" for that video: the editor connects to that video site right away. This applies only to that click on this site's home page and isn't written into the URL; links others send you, and copied or refreshed URLs, still ask you to click \"Load video\".",
-      "src": "59956147"
-    },
-    "site.privacy.thirdHost": {
-      "text": "The site is hosted by Cloudflare, which handles requests like any website's server.",
-      "src": "d4adc6a7"
+      "text": "CheerBook does not send cheer content to video sites.",
+      "src": "e6db4d45"
     },
     "site.privacy.publicHeading": {
       "text": "What becomes public after you submit",
       "src": "fc601f7e"
     },
     "site.privacy.publicText": {
-      "text": "The cheer file you submit, the display name you enter, and any public contact info you choose to add appear in the public files and GitHub submission history, and stay viewable long term. Videos you write into the cheer file (platform, video ID, and where the song starts in the video) are part of the file and are public too. To have something removed, see <takedown>Takedown requests</takedown>.",
-      "src": "68a320b0"
+      "text": "The <guide>submission guide</guide> explains what becomes public when you submit.",
+      "src": "c798f906"
     },
     "site.privacy.contactHeading": {
       "text": "Questions",

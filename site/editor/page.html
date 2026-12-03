@@ -25,7 +25,6 @@
       </div>
       <button type="button" id="phone-edit" class="phone-edit">{{t:editor.toolbar.make}}</button>
       <button type="button" id="phone-watch" class="phone-watch">{{t:editor.toolbar.watch}}</button>
-      <button type="button" id="toolbar-video-options" aria-label="{{t:editor.toolbar.videoOptions}}" hidden><span class="label-full">{{t:editor.toolbar.videoOptions}}</span><span class="label-short">{{t:editor.toolbar.videoOptionsShort}}</span></button>
       <button type="button" id="phone-language" class="phone-language" aria-label="{{t:common.locale.label}}" aria-haspopup="dialog" popovertarget="phone-language-menu" hidden><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
       <button type="button" id="more-button" aria-label="{{t:editor.toolbar.more}}" popovertarget="more-menu"><span>{{t:editor.toolbar.more}}</span><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
       <button type="button" id="open-share" class="button primary" aria-label="{{t:editor.toolbar.share}}" data-edit-only><span class="label-full">{{t:editor.toolbar.shareFull}}</span><span class="label-short">{{t:editor.toolbar.shareShort}}</span></button>
@@ -54,6 +53,7 @@
       <button type="button" id="restore-backup" hidden>{{t:editor.menu.restoreBackup}}</button>
       <button type="button" id="copy-link" hidden>{{t:editor.menu.copyLink}}</button>
     </div>
+    <div class="menu-group" id="source-videos" role="group" aria-label="{{t:editor.video.label}}" hidden></div>
     <div class="menu-group" role="group" aria-label="{{t:editor.menu.save}}" data-edit-only>
       <button type="button" id="save-local">{{t:editor.menu.saveLocal}}</button>
       <button type="button" id="open-draft">{{t:editor.menu.openDraft}}</button>
@@ -107,24 +107,14 @@
 </section>
 
 <section class="ed-notice group" id="notice" aria-label="{{t:editor.video.notice.label}}" hidden>
-  <p><span class="notice-full">{{t:editor.video.notice.description}}</span><span class="notice-short">{{t:editor.video.notice.short}}</span></p>
+  <p id="notice-silent"><span class="notice-full">{{t:editor.video.notice.description}}</span><span class="notice-short">{{t:editor.video.notice.short}}</span></p>
   <button type="button" id="notice-audio">{{t:editor.video.notice.chooseAudio}}</button>
   <button type="button" id="notice-video">{{t:editor.video.notice.pasteLink}}</button>
   <button type="button" id="notice-external">{{t:editor.video.notice.manual}}</button>
+  <p id="notice-audio-choice" hidden>{{t:editor.video.notice.audioChoice}}</p>
+  <button type="button" id="notice-use-video" hidden>{{t:editor.video.notice.useVideo}}</button>
+  <button type="button" id="notice-keep-audio" hidden>{{t:editor.video.notice.keepAudio}}</button>
   <button type="button" id="notice-close" aria-label="{{t:editor.video.notice.dismiss}}">×</button>
-</section>
-
-<section class="ed-notice group" id="video-offer" aria-label="{{t:editor.video.offer.lastVideo}}" hidden>
-  <p><span id="video-offer-text"></span><span id="video-offer-terms" hidden>{{t:editor.video.terms.offerIntro}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.seeAlso}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a>{{t:editor.video.terms.andSite}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</span></p>
-  <button type="button" id="video-offer-load">{{t:editor.video.load}}</button>
-  <button type="button" id="video-offer-skip">{{t:editor.video.skip}}</button>
-  <button type="button" id="video-offer-file" hidden>{{t:editor.video.offer.showAttached}}</button>
-</section>
-
-<section class="ed-notice group" id="file-videos" aria-labelledby="file-videos-title" hidden>
-  <p><strong id="file-videos-title">{{t:editor.video.offer.attachedTitle}}</strong> <span class="meta">{{t:editor.video.offer.attachedHint}}</span><span id="file-videos-terms" hidden>{{t:editor.video.terms.fileIntro}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.seeAlso}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a>{{t:editor.video.terms.andSite}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</span></p>
-  <ul id="file-videos-list" class="file-videos ph-list"></ul>
-  <button type="button" id="file-videos-skip">{{t:editor.video.skip}}</button>
 </section>
 
 <section class="ed-notice group phone-empty" id="phone-empty" aria-labelledby="phone-empty-title" hidden>
@@ -132,19 +122,6 @@
   <a class="button primary" href="/">{{t:editor.phone.emptyFind}}</a>
   <button type="button" id="phone-empty-make">{{t:editor.phone.emptyMake}}</button>
 </section>
-
-<section class="ed-notice group video-pending" id="video-pending" aria-label="{{t:editor.video.label}}" hidden>
-  <p id="video-pending-what" class="video-pending-what"></p>
-  <div class="video-pending-actions">
-    <button type="button" id="video-pending-load" class="button primary">{{t:editor.video.load}}</button>
-    <a id="video-pending-open" target="_blank" rel="noopener noreferrer">{{t:editor.video.openOriginal}}</a>
-    <button type="button" id="video-pending-more" hidden>{{t:editor.video.offer.otherVideos}}</button>
-    <button type="button" id="video-pending-skip">{{t:editor.video.skip}}</button>
-  </div>
-  <p id="video-pending-terms" class="video-pending-terms" hidden>{{t:editor.video.terms.shortIntro}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.shortSeeAlso}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a></p>
-</section>
-
-<div id="video-offer-shortcut" hidden><button type="button" id="video-show-options">{{t:editor.video.offer.showAvailable}}</button></div>
 
 <div class="ed-work" id="workarea">
   <div class="ed-left" id="left-column">
@@ -184,6 +161,7 @@
             <span id="manual-nudge" class="meta"></span>
           </div>
           <div class="timing-row">
+            <a class="button" id="video-failed-open" target="_blank" rel="noopener noreferrer" hidden>{{t:editor.video.openOriginal}}</a>
             <button type="button" id="video-change" hidden>{{t:editor.video.change}}</button>
             <button type="button" id="video-retry" hidden>{{t:editor.video.retry}}</button>
             <button type="button" id="video-to-external" hidden>{{t:editor.timing.switchToManual}}</button>
@@ -192,6 +170,7 @@
           <p class="meta" id="video-local-hint" hidden></p>
           <!-- Less frequent: a menu kept clear of the player and playback controls. -->
           <div id="video-more" class="menu video-menu" popover aria-label="{{t:editor.video.actions}}">
+            <div class="menu-group" id="video-alternatives" role="group" aria-label="{{t:editor.video.offer.otherVideos}}" hidden></div>
             <div class="menu-group" id="video-mark-more" role="group" aria-label="{{t:editor.timing.start}}">
               <button type="button" id="video-mark-here" title="{{t:editor.timing.markHereHint}}" hidden>{{t:editor.timing.markHere}}</button>
               <button type="button" id="video-zero" data-edit-only title="{{t:editor.timing.zeroHint}}">{{t:editor.timing.zero}}</button>
@@ -223,7 +202,7 @@
                   <p class="bili-egg-links"><a id="bili-egg-install" href="/extras/bilibili-sync.user.js" target="_blank" rel="noopener">{{t:editor.video.help.installScript}}</a> <a href="https://github.com/alexpsz/cheerbook/blob/main/site/extras/bilibili-sync.user.js" target="_blank" rel="noopener">{{t:editor.video.help.viewSource}}</a></p>
                 </div>
               </div>
-              <a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>
+              <a href="/privacy/" target="_blank" rel="noopener">{{t:editor.menu.privacy}}</a>
             </div>
           </div>
         </div>
@@ -376,9 +355,6 @@
       <p id="video-recognized" role="status" aria-live="polite"></p>
       <label class="ed-field" id="video-start-row" hidden><span>{{t:editor.video.dialog.start}}</span><input id="video-start" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="{{t:editor.video.dialog.startPlaceholder}}" aria-describedby="video-start-note" class="field"></label>
       <p class="meta" id="video-start-note" hidden>{{t:editor.video.dialog.startNote}}</p>
-      <p class="meta" id="video-consent-youtube" hidden>{{t:editor.video.terms.youtubeConsent}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.youtubePrivacyIntro}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a>{{t:editor.video.terms.sitePrivacyIntro}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</p>
-      <p class="meta" id="video-consent-bilibili" hidden>{{t:editor.video.terms.bilibiliConsent}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</p>
-      <p class="meta" id="video-consent-niconico" hidden>{{t:editor.niconico.consent}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.niconico.privacyLink}}</a>{{t:editor.niconico.end}}</p>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>{{t:editor.dialog.cancel}}</button>

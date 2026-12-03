@@ -4,14 +4,6 @@
     "status": "machine"
   },
   "messages": {
-    "editor.toolbar.videoOptions": {
-      "text": "View available videos",
-      "src": "a81110fe"
-    },
-    "editor.toolbar.videoOptionsShort": {
-      "text": "Video",
-      "src": "c20f7618"
-    },
     "editor.toolbar.share": {
       "text": "Share / submit",
       "src": "9d33a3ac"
@@ -1325,8 +1317,8 @@
       "src": "cc96e4c8"
     },
     "editor.status.video.narrowClosed": {
-      "text": "The window is too narrow, so the player was hidden. Widen the window to load the video again.",
-      "src": "963baa1f"
+      "text": "The window is too narrow. The player will load again when it fits.",
+      "src": "0c890434"
     },
     "editor.status.video.narrowKeepTaps": {
       "text": "The window is too narrow, so the video was hidden. Your taps are kept, and you can keep going with the silent timer.",
@@ -2830,61 +2822,21 @@
       "text": "Dismiss this notice",
       "src": "27956025"
     },
-    "editor.video.offer.lastVideo": {
-      "text": "Last video used",
-      "src": "cf085187"
+    "editor.video.notice.audioChoice": {
+      "text": "This cheer has a video. Switch to it? Your work will stay as it is.",
+      "src": "730d5513"
     },
-    "editor.video.terms.offerIntro": {
-      "text": " Videos play through YouTube API Services. By loading, you agree to the ",
-      "src": "de523bae"
+    "editor.video.notice.useVideo": {
+      "text": "Use video",
+      "src": "a4ed805f"
     },
-    "editor.video.terms.youtube": {
-      "text": "YouTube Terms of Service",
-      "src": "0d1a4438"
-    },
-    "editor.video.terms.seeAlso": {
-      "text": "; see also the ",
-      "src": "d344fb9c"
-    },
-    "editor.video.terms.googlePrivacy": {
-      "text": "Google Privacy Policy",
-      "src": "031ebddb"
-    },
-    "editor.video.terms.andSite": {
-      "text": " and this site's ",
-      "src": "dc0def48"
-    },
-    "editor.video.terms.sitePrivacy": {
-      "text": "privacy notice",
-      "src": "9d06d61e"
-    },
-    "editor.video.terms.end": {
-      "text": ".",
-      "src": "eb0d5884"
+    "editor.video.notice.keepAudio": {
+      "text": "Keep using audio",
+      "src": "32ec6de8"
     },
     "editor.video.load": {
       "text": "Load video",
       "src": "202ea26f"
-    },
-    "editor.video.skip": {
-      "text": "Not now",
-      "src": "4475f726"
-    },
-    "editor.video.offer.showAttached": {
-      "text": "View attached videos",
-      "src": "454297de"
-    },
-    "editor.video.offer.attachedTitle": {
-      "text": "This call guide includes synced videos",
-      "src": "a150278d"
-    },
-    "editor.video.offer.attachedHint": {
-      "text": "Videos come from the submitter and haven't been checked. To protect your privacy, nothing loads automatically; the video site is only contacted after you click \"Load video\".",
-      "src": "e67aaf09"
-    },
-    "editor.video.terms.fileIntro": {
-      "text": " YouTube videos play through YouTube API Services. By loading, you agree to the ",
-      "src": "9ac19396"
     },
     "editor.video.label": {
       "text": "Video",
@@ -2894,21 +2846,13 @@
       "text": "Open original",
       "src": "bc8e15b5"
     },
+    "editor.video.attachment.unchecked": {
+      "text": "Videos are provided by the submitter and haven't been checked.",
+      "src": "c93e81e3"
+    },
     "editor.video.offer.otherVideos": {
       "text": "Other videos",
       "src": "27121b07"
-    },
-    "editor.video.terms.shortIntro": {
-      "text": "By loading, you agree to the ",
-      "src": "54451212"
-    },
-    "editor.video.terms.shortSeeAlso": {
-      "text": "; see also the ",
-      "src": "4c2abb87"
-    },
-    "editor.video.offer.showAvailable": {
-      "text": "View available videos",
-      "src": "a81110fe"
     },
     "editor.video.panelTitle": {
       "text": "Video & sync",
@@ -3182,22 +3126,6 @@
       "text": "The player loads paused here and won't autoplay.",
       "src": "d0f2ec67"
     },
-    "editor.video.terms.youtubeConsent": {
-      "text": "Clicking \"Load video\" connects to YouTube, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to YouTube. By default, the video link and start are saved only in this browser; they're made public with the file when you share or submit only after you click \"Attach to this call guide\". Videos play through YouTube API Services. By loading, you agree to the ",
-      "src": "fed43284"
-    },
-    "editor.video.terms.youtubePrivacyIntro": {
-      "text": "; for how YouTube handles your information, see the ",
-      "src": "cd55d524"
-    },
-    "editor.video.terms.sitePrivacyIntro": {
-      "text": ", and for how this site handles it, see our ",
-      "src": "7e8b3d10"
-    },
-    "editor.video.terms.bilibiliConsent": {
-      "text": "Clicking \"Load video\" connects to Bilibili, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to Bilibili. By default, the video link and start are saved only in this browser; they're made public with the file when you share/submit only after you click \"Attach to this call guide\". For details, see our ",
-      "src": "c63ce399"
-    },
     "editor.video.dialog.manualAlternative": {
       "text": "Video playing on another site or device? Sync manually instead",
       "src": "71c07814"
@@ -3237,34 +3165,6 @@
     "editor.timing.videoStartsAt": {
       "text": "Video starts {start} into the song",
       "src": "ef6fbfe9"
-    },
-    "editor.video.offer.remembered": {
-      "text": "Last time you used a {platform} video. To protect your privacy, {platform} is only contacted after you click \"Load video\".",
-      "src": "52f4d88a"
-    },
-    "editor.timing.shortStart": {
-      "text": "Start {start}",
-      "src": "cccfbf23"
-    },
-    "editor.timing.shortMidSong": {
-      "text": "Starts {start} into the song",
-      "src": "c5db3c54"
-    },
-    "editor.video.offer.lastPlatform": {
-      "text": "Last {platform} video",
-      "src": "391c1536"
-    },
-    "editor.video.offer.loadLast": {
-      "text": "Load last video",
-      "src": "9048b936"
-    },
-    "editor.video.offer.openNamed": {
-      "text": "Open original: {what}",
-      "src": "564cc0ea"
-    },
-    "editor.video.offer.openPlatform": {
-      "text": "Open on {platform}",
-      "src": "41736ab0"
     },
     "editor.video.dialog.youtube": {
       "text": "Detected: YouTube video (the page follows the video's playback automatically).",
@@ -3306,24 +3206,20 @@
       "src": "9ef6788e"
     },
     "editor.video.failure.embedDisabled": {
-      "text": "The uploader doesn't allow this video to play on other sites. Try another video, or open it on its original site and use \"Sync manually instead\" here.",
-      "src": "e5147726"
+      "text": "The uploader has disabled embedded playback.",
+      "src": "d9b4ce7f"
     },
     "editor.video.failure.gone": {
-      "text": "This video doesn't exist, or it's been deleted or made private. Try another video.",
-      "src": "80afdff4"
-    },
-    "editor.video.returnToOffers": {
-      "text": "Back to video choices",
-      "src": "afbe2a20"
+      "text": "This video has been removed or is private.",
+      "src": "e4c5fb1d"
     },
     "editor.timing.endManual": {
       "text": "End manual sync",
       "src": "a4604248"
     },
     "editor.video.failure.connection": {
-      "text": "Can't connect to {platform}, so the video didn't load. You can retry, use another source, or switch to the silent timer.",
-      "src": "2ea8f5ef"
+      "text": "Couldn’t connect to {platform}.",
+      "src": "14e1207f"
     },
     "editor.video.connectingYoutube": {
       "text": "Connecting to YouTube…",
@@ -3438,21 +3334,9 @@
       "text": "Remove video {n}: {video}",
       "src": "86f83486"
     },
-    "editor.video.offer.loadLastNamed": {
-      "text": "Load last video: {what}",
-      "src": "8b057414"
-    },
     "editor.video.offer.loadNamed": {
       "text": "Load video: {what}",
       "src": "db021a75"
-    },
-    "editor.video.offer.openPlatformNamed": {
-      "text": "Open on {platform}: {what}",
-      "src": "37743710"
-    },
-    "editor.video.offer.platformStart": {
-      "text": "{platform} · start {start}",
-      "src": "8f3eda29"
     },
     "editor.video.platformPage": {
       "text": "{platform} P{page}",
@@ -4316,18 +4200,6 @@
     "editor.niconico.playBlocked": {
       "text": "Your browser blocked playback. Click play in the video itself once, and then the play button at the bottom will work.",
       "src": "1a9bb746"
-    },
-    "editor.niconico.consent": {
-      "text": "When you click \"Load video\", the page connects to niconico, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to niconico. The video link and start are saved only in this browser by default; they're made public with the file when you share/submit only after you click \"Attach to this call guide\". The page reads the playback position, duration, and playback state through niconico's embedded player so the calls can follow the video. niconico's player only plays at 1× speed. For details, see our ",
-      "src": "6a0d7f00"
-    },
-    "editor.niconico.privacyLink": {
-      "text": "privacy notice",
-      "src": "9d06d61e"
-    },
-    "editor.niconico.end": {
-      "text": ".",
-      "src": "eb0d5884"
     },
     "editor.niconico.help": {
       "text": "The calls follow niconico's playback, so you can play, pause, and seek in the video. niconico's player can't change speed, so playback is fixed at 1×. If the video starts partway into the song, the start can be negative.",

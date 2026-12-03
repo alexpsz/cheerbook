@@ -1,6 +1,8 @@
 # CheerBook 应援本
 
-网站：<https://cheerbook.kozueginko.com>
+**网站 / Website**：[简体中文](https://cheerbook.kozueginko.com/) · [日本語](https://cheerbook.kozueginko.com/ja/) · [English](https://cheerbook.kozueginko.com/en/) · [한국어](https://cheerbook.kozueginko.com/ko/)　|　[English summary of this README](#english)
+
+网站上的投稿指南、下架请求与隐私说明都有四种语言；仓库文档以中文为正本。
 
 CheerBook 是偶像歌曲应援 / MIX 时间轴的社区库：什么时候喊 MIX、喊 call、哪位成员在唱、什么时候举灯，按秒记在一个 `.cheer.json` 文件里，大家通过 PR 投稿，任何人都可以下载使用。
 
@@ -69,6 +71,8 @@ node tools/ass-to-lrc.js 字幕.ass 对照歌词.lrc > 逐字歌词.lrc
 - 可以在[网页编辑器](https://cheerbook.kozueginko.com/editor/)里做好后直接投稿，也可以用映场制作。
 - 个人版本默认以 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) 授权，也可以选 CC0 或 CC BY-SA 4.0；转载的文件按来源的许可或原作者同意的条件。
 
+参考译文（中文为正本 · reference translations; the Chinese originals prevail）：日本語 [投稿ガイド](./docs/i18n/ja/CONTRIBUTING.md) · [フォーマット](./docs/i18n/ja/README.md) · [審査基準](./docs/i18n/ja/review.md)｜English [Contributing](./docs/i18n/en/CONTRIBUTING.md) · [Format](./docs/i18n/en/README.md) · [Review](./docs/i18n/en/review.md)｜한국어 [제출 안내](./docs/i18n/ko/CONTRIBUTING.md) · [형식](./docs/i18n/ko/README.md) · [심사 기준](./docs/i18n/ko/review.md)
+
 ## 下架
 
 如果你是歌曲、编舞或应援法的权利人，或者某个文件是从你的作品转来的，请按[下架规则](./docs/takedown.md)提出，维护者在 7 天内处理，先下架再核实。
@@ -120,13 +124,13 @@ npm run site      # 生成网站到 _site/
 
 Website: <https://cheerbook.kozueginko.com>
 
-CheerBook is a community library of cheer timelines for idol songs: when to shout a MIX or a call, which member is singing, when to raise light sticks, kept as `.cheer.json` files. Files carry timing, chants, members and credits only, never lyrics. Contributions arrive as pull requests, are checked automatically and reviewed by a maintainer.
+CheerBook is a community library of cheer timelines for idol songs: when to shout a MIX or a call, which member is singing, when to raise light sticks, kept as `.cheer.json` files. Files carry timing, chants, members and credits only, never lyrics. Contributions arrive as pull requests and are checked automatically; the website's editor can send one without a GitHub account.
 
 - The file format, its JSON Schema and reference samples are in [`spec/`](./spec/) (CC0, in Chinese).
-- Only self-transcribed timelines, or material under an open licence or with the author's consent, are accepted. Self-transcribed contributions default to CC BY 4.0.
-- Anyone can propose a generic MIX for the built-in library, or contribute an artist's own MIX (optionally for some songs only); both are reviewed, and the web editor offers them once merged. See [`mix/README.md`](./mix/README.md).
-- After a contribution is merged, the GitHub account that sent it is recorded as its author. Pull requests that only add new files are merged automatically once the checks pass; changes to existing files, even by their own author, need the approval of the original author or a maintainer and are merged by hand. Everything else is reviewed.
-- Rights holders can ask for removal under the [takedown rules](./docs/takedown.md); requests are handled within 7 days, removing first and checking afterwards.
+- You can publish your own version of a cheer chart, or repost someone else's only under an open licence or with their consent. Your own versions default to CC BY 4.0.
+- Anyone can propose a generic MIX for the built-in library, or contribute an artist's own MIX (optionally for some songs only); the web editor offers them once merged. See [`mix/README.md`](./mix/README.md).
+- New cheer files and new artist MIX are merged automatically once the checks pass. Changes to existing files need the approval of the original author or a maintainer and are merged by hand, and every generic MIX (including proposals) is reviewed by hand. Contributions without a GitHub account are sent as pull requests by the site's bot under a public nickname.
+- Rights holders can ask for removal under the [takedown rules](https://cheerbook.kozueginko.com/en/takedown/) ([Chinese original](./docs/takedown.md)), in any language; requests are handled within 7 days, removing first and checking afterwards.
 - [Liveglow](https://github.com/alexpsz/liveglow), a music player for Apple silicon Macs, reads and makes these files. CheerBook is an independent project and is not affiliated with any idol group, agency or music platform.
 
 Code is GPL-3.0-only; the format and the built-in MIX library are CC0; each contribution carries its own licence (CC BY 4.0 for self-transcribed files unless they say otherwise).

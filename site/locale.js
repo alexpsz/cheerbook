@@ -11,6 +11,8 @@
 // - A page that takes something out of its address as it starts (the editor's `#draft=` from Liveglow)
 //   sets window.__cbArrival = { search, hash } to the address it came with until it has taken it, so a
 //   switch made meanwhile still carries it to the other language.
+// - A link marked data-locale-stay (a translated rules page's link to its Chinese original) opens that page in
+//   its own language once: the next page load there is not moved, and the choice stays as it was.
 // The page says what it is in (data-locale) and which languages it exists in (data-locales).
 (function () {
   'use strict';
@@ -98,8 +100,27 @@
     return LOCALES.indexOf(value) >= 0 ? value : null;
   }
 
+  var STAY = 'cheerbook.locale.stay.v1';
+  /** Whether this load was asked for in this page's own language (see data-locale-stay); asked once, then forgotten. */
+  function stayHere() {
+    var tab = session();
+    try {
+      if (!tab || tab.getItem(STAY) === null) return false;
+      var wanted = tab.getItem(STAY);
+      tab.removeItem(STAY);
+      return wanted === String(location.pathname || '/');
+    } catch (error) { return false; }
+  }
+
   var stored = read();
-  if (stored.ok && stored.value !== null && go(chosen(stored.value) || here)) return;
+  if (stored.ok && stored.value !== null && !stayHere() && go(chosen(stored.value) || here)) return;
+  // A plain click on a link to a page in its own language (data-locale-stay) asks that page not to move once.
+  document.addEventListener('click', function (event) {
+    var link = event.target && event.target.closest ? event.target.closest('a[data-locale-stay]') : null;
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+    var tab = session();
+    try { if (tab) tab.setItem(STAY, String(link.pathname || '')); } catch (error) { /* then it moves as usual */ }
+  });
 
   function onReady(run) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);

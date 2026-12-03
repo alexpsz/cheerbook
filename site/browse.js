@@ -7,6 +7,10 @@
 import lib from '/browse-lib.js';
 
 const B = lib.browse;
+// The page's words (/i18n/site.<locale>.js, loaded before this script).
+const words = globalThis.CB_MESSAGES || { locale: 'zh-Hans', messages: {} };
+const t = lib.i18n.translator({ locale: words.locale, messages: words.messages, warn: message => console.warn(message) });
+const KINDS = { mv: t('site.video.kind.mv'), audio: t('site.video.kind.audio'), performance: t('site.video.kind.performance'), live: t('site.video.kind.live'), other: t('site.video.kind.other') };
 const EDITOR_VIDEOS_KEY = 'cheerbook.editor.videos.v1';
 const safely = (action, fallback = null) => { try { return action(); } catch { return fallback; } };
 const local = {
@@ -33,15 +37,15 @@ function applyChoice(tile) {
   const history = safely(() => JSON.parse(local.get(EDITOR_VIDEOS_KEY)));
   const choice = B.cardChoice(tile.videos, B.savedRecord(history, tile.key)) || { index: 0 };
   tile.choice = choice;
-  const labels = B.videoLabels(tile.videos);
+  const labels = B.videoLabels(tile.videos, KINDS);
   const last = choice.own || choice.index > 0;
   const label = choice.own ? B.linkLabel(choice.link) : labels[choice.index];
   const title = tile.element.querySelector('h3')?.textContent || '';
   const cover = tile.element.querySelector('a.cover');
   cover.dataset.video = choice.own ? 'own' : String(choice.index);
-  cover.setAttribute('aria-label', last ? `${title}，播放上次看的 ${label}` : `${title}，播放 ${label}`);
+  cover.setAttribute('aria-label', t(last ? 'site.tile.coverPlayLast' : 'site.tile.coverPlay', { title, video: label }));
   const chip = cover.querySelector('[data-chip]');
-  if (chip) chip.textContent = last ? `上次 · ${label}` : label;
+  if (chip) chip.textContent = last ? t('site.tile.chipLast', { video: label }) : label;
   // The other videos: all of the file's but the one on the cover.
   const also = tile.element.querySelector('.also');
   if (!also) return;

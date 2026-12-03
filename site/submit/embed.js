@@ -11,7 +11,17 @@
 //                { type: 'result', url }              the pull request that was opened
 //                { type: 'failure', message }         nothing was opened, or it cannot be told
 // A challenge token is spent by one attempt. To try again the host reloads this page.
+//
+// Words: this page speaks Chinese only for now. A refusal is said by the service's
+// code as the editor says it (lib/messages.js workerMessage): a format issue in the editor's own words,
+// any other code as the service's Chinese sentence. When other languages come, `?lang=` picks
+// the page's language here, and that language's words come in as the editor's do (CB_MESSAGES).
 const endpoint = '/api/submissions';
+const pageLocale = () => 'zh-Hans';
+// Turnstile's language for the page (lib/messages.js challengeLanguage), Chinese while the page is.
+const challengeLanguage = () => 'zh-cn';
+// The editor's pure modules, loaded only to say a refusal; the page works without them.
+const loadLib = () => import('/editor/lib.js').then(module => module.default);
 const challengeURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const receipt = /^https:\/\/github\.com\/alexpsz\/cheerbook\/pull\/[1-9]\d*$/;
 
@@ -27,6 +37,21 @@ function challengeAPI() {
     script.onerror = fail;
     document.head.append(script);
   });
+}
+
+/** What to tell the host about a refusal `result` (the service's JSON), or null when it says nothing usable. */
+async function refusal(result) {
+  const error = result && typeof result.error === 'string' && result.error.trim() ? result.error : null;
+  const locale = pageLocale(), words = globalThis.CB_MESSAGES;
+  const catalog = words && words.locale === locale && words.messages ? words.messages : null;
+  // In Chinese without a catalog only an issue reads better than the service's sentence.
+  if (!result || (result.code !== 'issue' && !catalog)) return error;
+  try {
+    const lib = await loadLib();
+    return lib.messages.workerMessage(result, locale, catalog) || error;
+  } catch {
+    return error;
+  }
 }
 
 async function embed(bridge, container) {
@@ -50,7 +75,7 @@ async function embed(bridge, container) {
   let widget;
   try {
     widget = api.render(container, {
-      sitekey: siteKey, action: 'submit_chart', 'refresh-expired': 'manual', retry: 'never',
+      sitekey: siteKey, action: 'submit_chart', 'refresh-expired': 'manual', retry: 'never', language: challengeLanguage(),
       callback(value) { token = value; state('verified', '已完成人机验证。'); },
       'expired-callback': () => lost('验证已过期，请重新验证。'),
       'timeout-callback': () => lost('验证已超时，请重新验证。'),
@@ -81,7 +106,7 @@ async function embed(bridge, container) {
       signal: AbortSignal.timeout(45000), redirect: 'error', credentials: 'omit',
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(typeof result?.error === 'string' && result.error.trim() ? result.error : '投稿失败，请稍后重试。');
+    if (!response.ok) throw new Error((await refusal(result)) || '投稿失败，请稍后重试。');
     if (typeof result?.url !== 'string' || !receipt.test(result.url)) throw new Error('未收到可核对的投稿记录链接，请稍后重试。');
     tell({ type: 'result', url: result.url });
   } catch (error) {

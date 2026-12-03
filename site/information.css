@@ -9,6 +9,8 @@
 .p-doc main .wrap > * { max-inline-size: 48rem; }
 .p-doc .hero { margin-block-end: var(--cb-space-6); }
 .p-doc .hero > p { margin-block-start: var(--cb-space-2); color: var(--cb-muted); }
+/* 规则与隐私的其他语言版是参考译文，标在标题下面，链回中文正本。 */
+.p-doc .hero > .doc-note { font-size: var(--cb-type-label); }
 .p-doc section {
   padding: var(--cb-space-4) var(--cb-space-6);
   background: var(--cb-paper);
@@ -27,7 +29,7 @@
 }
 .p-doc section + section h2 { padding-block-start: var(--cb-space-4); border-block-start: var(--cb-border-width) solid var(--cb-line); }
 .p-doc h2 { margin-block-end: var(--cb-space-3); }
-.p-doc section :is(p,li) + :is(p,li) { margin-block-start: var(--cb-space-2); }
+.p-doc section :is(p,li,ul) + :is(p,li,ul) { margin-block-start: var(--cb-space-2); }
 .p-doc ul { margin: 0; padding-inline-start: 1.25em; }
 @media (max-width: 540px) {
   .p-doc main { padding-block: var(--cb-space-4); }

@@ -58,22 +58,28 @@ function setup() {
   if (!form) return;
   const files = $('report-files'), relation = $('report-relation'), reason = $('report-reason'), contact = $('report-contact');
   const privately = $('report-private'), confirmed = $('report-confirm'), status = $('report-status');
+  // What went wrong with the last press of Send, apart from the challenge's own state: it stays until the next.
+  const error = $('report-error');
   const send = $('report-send'), retry = $('report-retry'), done = $('report-done'), link = $('report-link');
   const hint = $('report-reason-hint'), tip = $('report-submitter-tip');
   let generation = 0, widget = null, api = null, token = '', sending = false;
 
   const kind = () => form.querySelector('input[name="kind"]:checked')?.value || 'takedown';
+  // Every relation, kept aside: the list shows only those of the chosen kind, rebuilt rather than hidden
+  // (Safari on iOS shows hidden options anyway).
+  const relations = [...relation.options].filter(option => option.value);
+  // The editor is the quicker way only for a correction to one's own file; a takedown of it is a withdrawal.
+  const showTip = () => { tip.hidden = !(kind() === 'erratum' && relation.value === 'submitter'); };
   function showKind() {
-    const current = kind();
-    for (const option of relation.options) {
-      if (!option.value) continue;
-      option.hidden = option.disabled = !option.dataset.kinds.split(' ').includes(current);
-    }
-    if (relation.selectedOptions[0]?.disabled) relation.value = '';
+    const current = kind(), chosen = relation.value;
+    for (const option of relations) option.remove();
+    for (const option of relations) if (option.dataset.kinds.split(' ').includes(current)) relation.append(option);
+    relation.value = [...relation.options].some(option => option.value === chosen) ? chosen : '';
     hint.textContent = current === 'erratum' ? hint.dataset.erratum : hint.dataset.takedown;
-    tip.hidden = relation.value !== 'submitter';
+    showTip();
   }
-  const update = () => { send.disabled = sending || !token; };
+  // Send stays pressable while the challenge runs, so a missing field is named at once; it waits only on a send.
+  const update = () => { send.disabled = sending; };
 
   function clearWidget() {
     generation++;
@@ -133,13 +139,14 @@ function setup() {
     };
     const problem = firstProblem(values);
     for (const field of [files, relation, reason, contact, confirmed]) field.removeAttribute('aria-invalid');
+    error.textContent = '';
     if (problem) {
-      status.textContent = t(problem.key);
+      error.textContent = t(problem.key);
       $(problem.field).setAttribute('aria-invalid', 'true');
       $(problem.field).focus();
       return;
     }
-    if (!token) { status.textContent = t('takedown.check.challenge'); return; }
+    if (!token) { error.textContent = t('takedown.check.challenge'); return; }
     const lang = document.documentElement.lang;
     const body = JSON.stringify({ ...values, token, ...(LOCALES.includes(lang) ? { locale: lang } : {}) });
     sending = true;
@@ -160,18 +167,15 @@ function setup() {
       done.hidden = false;
       status.textContent = '';
       done.focus();
-    } catch (error) {
-      status.textContent = error.words || (error.result ? refusal(error.result) : t('takedown.status.unknown'));
-      retry.hidden = false;
+    } catch (failure) {
+      status.textContent = '';
+      error.textContent = failure.words || (failure.result ? refusal(failure.result) : t('takedown.status.unknown'));
     } finally {
       sending = false;
       update();
     }
-    // The challenge was spent on this attempt: offer a fresh one at once, keeping the message in view.
-    if (!done.hidden) return;
-    const said = status.textContent;
-    await verify();
-    if (said && !token) status.textContent = said + ' ' + status.textContent;
+    // The challenge was spent on this attempt: offer a fresh one at once; the error above stays as it is.
+    if (done.hidden) await verify();
   }
 
   // A link from a work page: ?kind=erratum&file=cheers/…  (values only fill the fields; nothing is sent).
@@ -182,17 +186,19 @@ function setup() {
   if (file && file.length <= 300 && !/[\p{C}]/u.test(file)) files.value = file;
 
   for (const radio of form.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', showKind);
-  relation.addEventListener('change', () => { tip.hidden = relation.value !== 'submitter'; });
+  relation.addEventListener('change', showTip);
   form.addEventListener('submit', submit);
   retry.addEventListener('click', verify);
   $('report-copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(link.href); $('report-done-status').textContent = t('takedown.done.copied'); }
-    catch { window.getSelection()?.selectAllChildren(link); }
+    const said = $('report-done-status');
+    try { await navigator.clipboard.writeText(link.href); said.textContent = t('takedown.done.copied'); }
+    catch { window.getSelection()?.selectAllChildren(link); said.textContent = t('takedown.done.copyFailed'); }
   });
   $('report-again').addEventListener('click', () => {
     form.reset();
     for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
     $('report-done-status').textContent = '';
+    error.textContent = '';
     done.hidden = true;
     form.hidden = false;
     showKind();

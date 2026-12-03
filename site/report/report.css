@@ -20,6 +20,8 @@
 .report-form [aria-invalid="true"] { border-color: var(--cb-error); }
 .report-challenge { min-block-size: 65px; margin-block-start: var(--cb-space-2); }
 .report-status { min-block-size: 1lh; margin: 0; }
+.report-error { margin: 0; color: var(--cb-error); font-weight: 600; }
+.report-error:empty { display: none; }
 .report-actions { gap: var(--cb-space-2); }
 .report-done { display: grid; gap: var(--cb-space-3); padding: var(--cb-space-4) var(--cb-space-6); font-size: var(--cb-type-input); }
 .report-done .actions { gap: var(--cb-space-2); }

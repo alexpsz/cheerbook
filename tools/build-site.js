@@ -68,7 +68,7 @@ function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], pathname = nu
   if (bundle && scripts.length) scripts = [{ src: `/i18n/${bundle}.${locale}.js` }, ...scripts];
   const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', t('common.nav.contribute'), ''], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [REPO + '/blob/main/docs/takedown.md', t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/report/'), t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
     .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="${escapeHTML(locale)}">
@@ -302,6 +302,7 @@ function privacyPage(site) {
 <li>你选择的音频只在浏览器里播放和分析节拍，不会上传。</li>
 <li>你加载的歌词只用来对时间和显示，不会上传，也不会写进应援文件。</li>
 <li>草稿、显示设置，以及你贴过的视频链接和对时位置，保存在这个浏览器的本地存储里。想清掉，在浏览器里清除本站的数据即可。只有你点了“附带到这份应援”，视频的平台、编号和歌曲起点才会写进应援文件。</li>
+<li>免账号投稿用的编辑钥匙保存在这个浏览器的本地存储里，投稿时随文件发出；投稿服务只保存它的哈希值，用来在你之后修改同一份文件时标明“原作者本人”。清除本站数据会删掉钥匙，且无法找回。</li>
 <li>首页“视频封面”开关打开时，这个选择记在本地存储里；关掉即删除。在首页点带视频的卡片时，要加载哪支视频会在这个标签页的会话存储里留存片刻，制作页读到后立即删除。</li>
 <li>从映场带到制作页的草稿放在网址的“#”之后，浏览器不会把这部分内容发送给本站服务器；页面读取后会立即从地址栏清除，但浏览器的浏览历史仍可能记下完整网址（开启历史同步时也会随之同步）。草稿过大时，映场会改为复制到剪贴板，由你手动粘贴进来，网页不会主动读取剪贴板。</li>
 </ul></section>
@@ -309,7 +310,7 @@ function privacyPage(site) {
 <p>和访问任何网站一样，被连接的一方能看到你的网络地址。下面每一项都只在你做了对应的操作之后才会连接。</p>
 <ul>
 <li><strong>LRCLIB</strong>（lrclib.net，公开的歌词库）：点“在线查找”时，发送歌名、艺人，以及已知的歌曲时长。免账号投稿时，服务端也会用歌曲信息向它查询，核对文件里没有歌词原文。</li>
-<li><strong>Cloudflare Turnstile</strong>：打开“免账号投稿”时加载，用来确认不是自动程序；投稿接口按来源网络地址限流。</li>
+<li><strong>Cloudflare Turnstile</strong>：打开“免账号投稿”或下架与勘误页时加载，用来确认不是自动程序；投稿接口按来源网络地址限流。</li>
 <li><strong>YouTube</strong>：在制作页贴了 YouTube 链接并点“加载视频”之后，才会加载 YouTube 的播放器。这一功能通过 YouTube API 服务（YouTube IFrame Player API）实现：使用它即表示你同意受 <a href="https://www.youtube.com/t/terms">YouTube 服务条款</a>约束；YouTube 如何处理你的信息，见 <a href="http://www.google.com/policies/privacy">Google 隐私权政策</a>。CheerBook 只从播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 YouTube 账号信息或观看记录，也不会把你的应援内容发给 YouTube。YouTube 的播放器可能在你的设备上存取 Cookie 或类似技术。</li>
 <li><strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。通常 CheerBook 读不到它的播放信息；如果你自行安装了本站的 Bilibili 自动跟随脚本，页面会通过该脚本在你的浏览器里读取播放器的进度、时长和播放状态，用来让应援跟着视频走，这些数据不离开你的浏览器。CheerBook 不向哔哩哔哩发送应援内容。</li>
 <li><strong>视频封面</strong>（首页“浏览应援”）：默认关闭，首页不连接任何视频网站。你打开“视频封面”开关并确认后，页面才从 YouTube 的图片服务器（i.ytimg.com）加载带 YouTube 视频的应援的封面图；YouTube 能看到你的网络地址、浏览器信息和所请求的封面，但看不到你在本站的其他操作。Bilibili 视频不显示封面。这个选择只记在这个浏览器里；再点一次开关即可关闭，关闭后不再加载封面。</li>
@@ -317,7 +318,7 @@ function privacyPage(site) {
 <p>打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。在首页点带视频的卡片，视同你点了那支视频的“加载视频”：进入制作页后直接连接那个视频网站。这只对你在本站首页的那次点击有效，不写进网址；别人发给你的链接、复制或刷新的网址，打开后仍要你点“加载视频”。</p>
 <p>网站由 Cloudflare 托管，托管方会像任何网站的服务器一样处理访问请求。</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">投稿后公开的</h2>
-<p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
+<p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="/report/">下架请求</a>（无需 GitHub 账号）。</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
 <p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
   return layout({ ...site, pathname: '/privacy/', page: 'p-doc', styles: ['/information.css'], title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });

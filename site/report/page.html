@@ -20,7 +20,7 @@
 
   <label class="report-field" for="report-files"><span>{{t:takedown.form.files}}</span></label>
   <span class="meta" id="report-files-hint">{{t:takedown.form.filesHint}}</span>
-  <textarea id="report-files" class="field" rows="3" maxlength="2000" aria-describedby="report-files-hint" placeholder="cheers/…/….cheer.json" autocomplete="off" spellcheck="false" required></textarea>
+  <textarea id="report-files" class="field" rows="3" maxlength="2000" aria-describedby="report-files-hint" placeholder="https://cheerbook.kozueginko.com/… / cheers/…/….cheer.json" autocomplete="off" spellcheck="false" required></textarea>
 
   <label class="report-field" for="report-relation"><span>{{t:takedown.form.relation}}</span></label>
   <select id="report-relation" class="field" required>
@@ -46,9 +46,10 @@
   <label class="check"><input type="checkbox" class="choice" id="report-confirm"> {{t:takedown.form.confirm}}</label>
 
   <div id="report-challenge" class="report-challenge"></div>
-  <p id="report-status" class="report-status" role="status" aria-live="polite"></p>
+  <p id="report-status" class="meta report-status" role="status" aria-live="polite"></p>
+  <p id="report-error" class="report-error" role="alert"></p>
   <div class="actions report-actions">
-    <button type="submit" id="report-send" class="button primary" disabled>{{t:takedown.form.send}}</button>
+    <button type="submit" id="report-send" class="button primary">{{t:takedown.form.send}}</button>
     <button type="button" id="report-retry" class="button" hidden>{{t:takedown.form.retry}}</button>
   </div>
 </form>

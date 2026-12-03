@@ -87,11 +87,16 @@
 
 ## 6. 编辑钥匙与免账号下架、勘误
 
-**编辑钥匙**：制作页为每个浏览器生成一把钥匙（`cbk1_` 开头），随免账号投稿发出。新文件只把钥匙的哈希、路径与 PR 编号记进 Workers KV；之后带同一把钥匙的修改，若它属于该路径最后被合并的那份投稿，PR 标题与正文标明“原作者本人”。修改仍需人工合并。钥匙丢了无法找回。没有 KV 时投稿照常，只是不登记、不核对（回复 `editKey: "unavailable"`）。
+**编辑钥匙**：制作页为每个浏览器生成一把钥匙（`cbk1_` 开头），随免账号投稿发出。带钥匙的投稿用自己的分支（钥匙哈希并入分支编号），重试只会找回同一把钥匙开的 PR。
+
+- 新文件：在 Workers KV 里按“路径＋PR 编号”写一条只含钥匙哈希与时间的记录，写一次、不再改，记录之间不会互相挤掉或覆盖。
+- 修改：Worker 读 GitHub 上 `main` 的提交历史（`/commits?path=`、`/commits/<sha>`、`/commits/<sha>/pulls`，最多看最近 20 个提交），找出把这份文件**现在这一版**加进来的那个已合并 PR，只与该 PR 的记录核对。一致才在 PR 标题与正文标明“原作者本人”；下架后被别人（不带钥匙或换钥匙）重新加入、手工加入、改名移入、历史读不到，一律不标。核对失败不拒绝投稿，只回 `editKey: "unavailable"`。
+- 修改 PR 开出时的结论另记一条（`edit-verdict:<PR>`），重试找回已有 PR 时回复这条结论，不重新判断。
+- 修改仍需人工合并。钥匙丢了无法找回。没有 KV 时投稿照常，只是不登记、不核对（回复 `editKey: "unavailable"`）。
 
 **免账号下架与勘误**：站内 `/report/` 经 Turnstile（action `report_issue`，与投稿共用同一个 widget 与 site key）后 POST `/api/submissions/report`，由投稿 App 代开公开 Issue（标签 `takedown` 或 `erratum`），填写内容一律作为缩进代码写入，标题固定。路由仍在既有的 `api/submissions*` 之下，不用改路由。
 
 **维护者要做的设置**（代码假定已授予这些权限）：
 1. GitHub → Settings → Developer settings → GitHub Apps → 投稿 App → Permissions → Repository permissions → **Issues: Read and write**，保存后到安装页（Installations）接受新权限。没做时 `/report/` 收到 `issuesPermissionMissing`，页面会指向 GitHub 表单。
 2. 在仓库建标签 `erratum`（`takedown` 已有）。
-3. 在 Cloudflare 创建 KV namespace，把它以绑定名 `SUBMISSION_KV` 加进 `wrangler.jsonc`（`"kv_namespaces": [{ "binding": "SUBMISSION_KV", "id": "<namespace id>" }]`）后部署。同一个 KV 也用来让一天内重复的下架请求指向同一条 Issue。
+3. 在 Cloudflare 创建 KV namespace，把它以绑定名 `SUBMISSION_KV` 加进 `wrangler.jsonc`（`"kv_namespaces": [{ "binding": "SUBMISSION_KV", "id": "<namespace id>" }]`）后部署。同一个 KV 也用来让一天内重复的下架请求指向同一条 Issue；这只是尽力而为，两份相同的请求几乎同时到达时仍可能各开一条，维护者关掉重复的即可。

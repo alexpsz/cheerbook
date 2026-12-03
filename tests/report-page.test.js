@@ -92,8 +92,14 @@ test('the edit key: a fresh random key per browser, kept, replaced only by a wel
   assert.equal(store.use('cbk1_short'), false);
   assert.equal(store.get(), fields.editKey);
   const other = 'cbk1_' + 'C'.repeat(43);
-  assert.equal(store.use('  ' + other + '\n'), true);
+  assert.equal(store.use('  ' + other + '\n'), 'saved');
   assert.equal(keyStore(storage).get(), other, 'kept in the browser');
+  // Storage that reads but will not write: the key used on this page is the one sent, and the page says so.
+  const old = 'cbk1_' + 'D'.repeat(43), fresh = 'cbk1_' + 'E'.repeat(43);
+  const stuck = keyStore({ getItem: () => old, setItem: () => { throw new Error('quota'); } });
+  assert.equal(stuck.get(), old);
+  assert.equal(stuck.use(fresh), 'page');
+  assert.deepEqual(keyFields(stuck, true), { editKey: fresh });
   const refusing = keyStore({ getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } });
   assert.match(refusing.ensure(), KEY_FORMAT, 'a browser without storage keeps the key for the page');
 });

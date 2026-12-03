@@ -66,7 +66,7 @@ test('a valid request opens one issue with an issues-only token, the words kept 
   for (const line of ['cheers/合成团/合成星/投稿昵称.cheer.json', 'https://example.com/other', '这份转自我的 call 表。', '原表：https://example.com/table', 'https://x.com/Synthetic']) {
     assert.ok(issue.body.split('\n').includes('    ' + line), line);
   }
-  assert.match(issue.body, /文件所依据的 call 表/);
+  assert.match(issue.body, /所参考的 call 表/);
   assert.match(issue.body, /希望私下沟通/);
   assert.match(issue.body, /页面语言：ja/);
   assert.match(issue.body, /7 天内处理/);

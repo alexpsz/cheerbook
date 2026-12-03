@@ -122,7 +122,11 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
     ...(extra?.lines ?? []).flatMap(line => ['', line]),
   ].join('\n');
   const result = await call(REPO + '/pulls', { head: branch, base: 'main', title, body, draft }, [422]);
-  if (validNumber(result.data?.number)) return prURL(result.data.number);
+  if (validNumber(result.data?.number)) {
+    // Tells worker/editkey.js that this request opened the pull request (so its note is on it).
+    note?.created?.();
+    return prURL(result.data.number);
+  }
   const concurrent = await existingPR();
   if (concurrent) return concurrent;
   reject(502, 'pullFailed', 'GitHub 未能创建投稿审核页，请稍后重试。');

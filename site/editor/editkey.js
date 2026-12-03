@@ -18,22 +18,26 @@ export function makeKey(random = globalThis.crypto) {
   return 'cbk1_' + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** The key kept in `storage`, or null. A browser that refuses storage keeps the key for this page only. */
+/**
+ * The key kept in `storage`, or null. A browser that refuses to save keeps the key for this page only:
+ * a key set on this page always wins over the one stored before, so what is shown is what is sent.
+ */
 export function keyStore(storage = (() => { try { return globalThis.localStorage; } catch { return null; } })()) {
   let memory = null;
   const read = () => {
-    try { const value = storage?.getItem(STORE); return KEY_FORMAT.test(value || '') ? value : memory; } catch { return memory; }
+    if (memory) return memory;
+    try { const value = storage?.getItem(STORE); return KEY_FORMAT.test(value || '') ? value : null; } catch { return null; }
   };
   const write = value => {
     memory = value;
-    try { storage?.setItem(STORE, value); return true; } catch { return false; }
+    try { storage?.setItem(STORE, value); return storage?.getItem(STORE) === value; } catch { return false; }
   };
   return {
     get: read,
     /** The key, made and kept now if there is none yet. */
     ensure(random) { return read() || (write(makeKey(random)), read()); },
-    /** Replaces the key with one saved elsewhere; false when it is not a key. */
-    use(value) { const key = String(value || '').trim(); if (!KEY_FORMAT.test(key)) return false; write(key); return true; },
+    /** Uses a key saved elsewhere: 'saved' (kept in the browser), 'page' (this page only), or false (not a key). */
+    use(value) { const key = String(value || '').trim(); if (!KEY_FORMAT.test(key)) return false; return write(key) ? 'saved' : 'page'; },
   };
 }
 
@@ -66,20 +70,28 @@ export function setupEditKey(panel, t, store = keyStore()) {
   const copy = element('button', { type: 'button', class: 'button', text: t('editor.key.copy') });
   const paste = element('input', { id: 'edit-key-use', class: 'field', spellcheck: 'false', autocomplete: 'off', placeholder: 'cbk1_…' });
   const apply = element('button', { type: 'button', class: 'button', text: t('editor.key.useApply') });
+  // Feedback sits right under the controls it answers.
   const message = element('p', { class: 'meta', role: 'status', 'aria-live': 'polite' });
   const none = element('p', { class: 'meta', text: t('editor.key.none') });
   const current = element('div', { class: 'ed-key-row' }, [value, show, copy]);
+  const summary = element('summary');
   const details = element('details', { class: 'ed-key', id: 'edit-key' }, [
-    element('summary', { text: t('editor.key.title') }),
+    summary,
     element('p', { class: 'meta', text: t('editor.key.intro') }),
     element('p', { class: 'meta ed-key-warning', text: t('editor.key.lost') }),
     none, current,
     element('label', { class: 'ed-field block', for: 'edit-key-use' }, [element('span', { text: t('editor.key.useLabel') })]),
     element('div', { class: 'ed-key-row' }, [paste, apply]),
+    message,
   ]);
-  const outcome = element('p', { class: 'meta ed-key-outcome', id: 'edit-key-outcome', role: 'status', 'aria-live': 'polite', hidden: true });
+  // Before anything is sent, outside the folded section: the key is kept in this browser.
+  const notice = element('p', { class: 'meta ed-key-notice', text: t('editor.key.notice') });
+  // After a new file, where the person is looking (by the receipt): what happened, and the copy button again.
+  const outcomeText = element('span');
+  const copyAgain = element('button', { type: 'button', class: 'button', text: t('editor.key.copy'), hidden: true });
+  const outcome = element('div', { class: 'meta ed-key-outcome', id: 'edit-key-outcome', role: 'status', 'aria-live': 'polite', hidden: true }, [outcomeText, copyAgain]);
   const anchor = panel.querySelector('#submission-rights')?.closest('label');
-  if (anchor) { anchor.before(details); anchor.before(message); } else panel.append(details, message);
+  if (anchor) anchor.before(notice, details); else panel.append(notice, details);
   const receipt = panel.querySelector('#submission-receipt')?.closest('p');
   if (receipt) receipt.after(outcome); else panel.append(outcome);
 
@@ -88,29 +100,35 @@ export function setupEditKey(panel, t, store = keyStore()) {
     none.hidden = !!key;
     current.hidden = !key;
     value.value = key || '';
+    summary.textContent = t(key ? 'editor.key.summarySaved' : 'editor.key.summaryNone');
   }
+  function clearOutcome() { outcome.hidden = true; outcomeText.textContent = ''; copyAgain.hidden = true; }
   const reveal = shown => {
     value.type = shown ? 'text' : 'password';
     show.textContent = t(shown ? 'editor.key.hide' : 'editor.key.show');
   };
   show.addEventListener('click', () => reveal(value.type === 'password'));
-  copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(store.get() || ''); message.textContent = t('editor.key.copied'); }
+  async function copyKey(say) {
+    try { await navigator.clipboard.writeText(store.get() || ''); say(t('editor.key.copied')); }
     catch {
+      details.open = true;
+      render();
       reveal(true);
       value.select();
-      message.textContent = t('editor.key.copyFailed');
+      say(t('editor.key.copyFailed'));
     }
-  });
+  }
+  copy.addEventListener('click', () => copyKey(text => { message.textContent = text; }));
+  copyAgain.addEventListener('click', () => copyKey(text => { outcomeText.textContent = text; }));
   apply.addEventListener('click', () => {
     const next = paste.value.trim();
     if (!KEY_FORMAT.test(next)) { message.textContent = t('editor.key.useInvalid'); paste.focus(); return; }
     const before = store.get();
     if (before && before !== next && !window.confirm(t('editor.key.replaceConfirm'))) return;
-    store.use(next);
+    const kept = store.use(next);
     paste.value = '';
     render();
-    message.textContent = t('editor.key.useDone');
+    message.textContent = t(kept === 'saved' ? 'editor.key.useDone' : 'editor.key.useSession');
   });
   details.addEventListener('toggle', () => { if (details.open) render(); });
   render();
@@ -118,8 +136,7 @@ export function setupEditKey(panel, t, store = keyStore()) {
   return {
     fields(editing) {
       // A new submission starts: the last one's outcome no longer applies.
-      outcome.hidden = true;
-      outcome.textContent = '';
+      clearOutcome();
       const fields = keyFields(store, editing);
       render();
       return fields;
@@ -127,11 +144,13 @@ export function setupEditKey(panel, t, store = keyStore()) {
     /** Says what became of the key, from the service's answer (nothing when it says nothing). */
     report(result) {
       const said = Object.hasOwn(OUTCOMES, result?.editKey ?? '') ? OUTCOMES[result.editKey] : null;
-      outcome.hidden = !said;
-      outcome.textContent = said ? t(said) : '';
-      // A key made just now: show where to copy it, since it cannot be recovered.
-      if (said === OUTCOMES.registered) { details.open = true; render(); }
+      if (!said) { clearOutcome(); return; }
+      outcome.hidden = false;
+      outcomeText.textContent = t(said) + ' ';
+      // A key made just now cannot be recovered: offer to copy it right here, beside the receipt.
+      copyAgain.hidden = said !== OUTCOMES.registered;
+      render();
     },
-    reset() { outcome.hidden = true; outcome.textContent = ''; message.textContent = ''; paste.value = ''; reveal(false); details.open = false; },
+    reset() { clearOutcome(); message.textContent = ''; paste.value = ''; reveal(false); details.open = false; },
   };
 }

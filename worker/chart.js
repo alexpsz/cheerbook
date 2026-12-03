@@ -93,10 +93,10 @@ export function submission(input) {
   // whoever sends the change is named in the pull request only, and whatever credit the sent chart
   // carries is dropped. The original credit is read once the original is fetched (openPull), and
   // `content` until then is the change without any credit, which also names the submission's branch.
-  // `legacy` is the content an earlier Worker built for the same change, which named its branch then.
+  // `named` is the change signed by its sender, as older Workers built every change: it names the branch.
   if (expected) {
-    const legacy = JSON.stringify({ ...chart, submittedBy }, null, 2) + '\n';
-    return { path, content: signed(chart, path, null), legacy, sign: by => signedKeeping(chart, path, by), chart: parsed.chart, submittedBy, expected, locale };
+    const named = JSON.stringify({ ...chart, submittedBy }, null, 2) + '\n';
+    return { path, content: signed(chart, path, null), named, sign: by => signedKeeping(chart, path, by), chart: parsed.chart, submittedBy, expected, locale };
   }
   return { path, content: signed(chart, path, submittedBy), chart: parsed.chart, submittedBy, expected, locale };
 }
@@ -131,9 +131,15 @@ export function signed(chart, path, by) {
  * cannot be read as one is never dropped: the change stops, and the maintainer looks at the original.
  */
 export function originalOf(bytes) {
-  let file;
-  try { file = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '')); } catch { file = null; }
-  if (file === null || typeof file !== 'object' || Array.isArray(file)) reject(409, 'originalUnreadable', '原文件无法读取，请联系维护者。');
+  let file, scanned;
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
+    file = JSON.parse(text);
+    scanned = cheer.scanText(text);
+  } catch { file = null; }
+  if (file === null || typeof file !== 'object' || Array.isArray(file) || scanned.notJSON) reject(409, 'originalUnreadable', '原文件无法读取，请联系维护者。');
+  // JSON.parse keeps the last of two equal keys: a file that names a key twice cannot say which credit it has.
+  if (scanned.duplicate) reject(409, 'originalAmbiguous', '原文件里有重复的项目，无法确定原署名，请联系维护者。');
   const value = file.submittedBy;
   let credit = null;
   if (value !== undefined && value !== null) {

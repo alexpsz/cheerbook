@@ -414,3 +414,70 @@ test('a change an earlier Worker already opened is found under its old branch na
   assert.equal(v.state.calls.filter(call => call.endsWith('/pulls')).length, 2);
 });
 
+test('an original that names a key twice cannot say which credit it has, so the change stops', async () => {
+  const { handle } = await worker;
+  const body = JSON.stringify(chart()).slice(1, -1);
+  for (const original of [
+    `{${body},"submittedBy":{"name":"甲"},"submittedBy":null}`,
+    `{${body},"submittedBy":{"name":"甲","name":"乙"}}`,
+    `{${body},"generator":"合成","generator":"合成"}`,
+  ]) {
+    const u = upstream({ original });
+    const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target: changeOf(original) }), env(), u.fetcher);
+    const reply = await r.json();
+    assert.equal(r.status, 409, original);
+    assert.deepEqual(reply, { error: '原文件里有重复的项目，无法确定原署名，请联系维护者。', code: 'originalAmbiguous' });
+    assert.ok(!u.state.calls.some(call => call.endsWith('/git/trees')));
+  }
+});
+
+test('a very long link never makes the pull request body too long for GitHub', async () => {
+  const { handle } = await worker;
+  const long = 'https://example.com/' + 'a'.repeat(70000);
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者', url: long } });
+  const changed = chart('合成口号');
+  changed.credits.authors = [{ name: '乙作者', url: long }];
+  const u = upstream({ original });
+  const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(changed), target: changeOf(original) }), env(), u.fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.equal(r.status, 201);
+  assert.ok(u.state.pr.body.length < 65536, String(u.state.pr.body.length));
+  assert.ok(u.state.pr.body.length < 2000, String(u.state.pr.body.length));
+  // The file keeps the links whole; the page shows the start of each and says where the rest is.
+  assert.equal(u.state.content.submittedBy.url, long);
+  assert.equal(u.state.content.credits.authors[0].url, long);
+  assert.equal(u.state.pr.body.split('（链接过长，完整内容见文件差异）').length, 3);
+  // Many long authors: the lists give way to a pointer, and the body stays within the budget.
+  const many = chart('合成口号');
+  const longish = 'https://example.com/' + 'b'.repeat(10000);
+  many.credits.authors = Array.from({ length: 16 }, (_, i) => ({ name: '作者'.repeat(30) + i, url: longish + i }));
+  const manyOriginal = JSON.stringify({ ...chart(), credits: { ...chart().credits, authors: Array.from({ length: 20 }, (_, i) => ({ name: '原'.repeat(60) + i, url: longish })) } });
+  const v = upstream({ original: manyOriginal });
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(many), target: changeOf(manyOriginal) }), env(), v.fetcher)).status, 201);
+  assert.ok(v.state.pr.body.length <= 65536, String(v.state.pr.body.length));
+});
+
+test('a change sent to an older and a newer Worker at once meets on one branch, so one pull request', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = changeOf(original);
+  const sent = chart('合成口号');
+  const named = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
+  const olderBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, named])).digest('hex');
+  // The older Worker creates the branch and its pull request #7 while this request is between its lookup and its ref.
+  const u = upstream({ original });
+  u.state.ref = true;
+  const fetcher = async (address, init = {}) => {
+    const route = new URL(address).pathname;
+    if (route.endsWith('/git/refs') && init.body) {
+      assert.equal(JSON.parse(init.body).ref, 'refs/heads/' + olderBranch);
+      u.state.pr = { head: { ref: olderBranch, repo: { full_name: 'alexpsz/cheerbook' } }, base: { ref: 'main' }, number: 7 };
+    }
+    return u.fetcher(address, init);
+  };
+  const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.deepEqual(await r.json(), { url: 'https://github.com/alexpsz/cheerbook/pull/7' });
+  assert.equal(r.status, 201);
+});
+

@@ -95,6 +95,8 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const run = code => vm.runInContext(code, context);
   run(source('videostart.js').replace(/^export /gm, ''));
   run('const debounce = fn => fn;');
+  // No cover from the home page here: the real module, holding nothing.
+  run(source('cover.js').replace(/^export /gm, ''));
   run(source('app.js').replace(/^import .*;$/gm, '').split('let startup = start()')[0]);
   run('wireModeSwitch(); wireTiming();');
   function video(mode) {
@@ -937,7 +939,7 @@ test('a closed video retains the same link and alignment, including after dismis
   video('youtube');
   run(`state.ed = { chart: { song: { duration: 120 } } };
     state.video.marked = true;
-    clear = () => {}; renderVideo = frame = syncSource = status = () => {};`);
+    clear = clearVideoFrame = () => {}; renderVideo = frame = syncSource = status = () => {};`);
   transport.kind = 'video';
   transport.useSilent = () => { transport.kind = 'silent'; };
   run('closeVideo({ keepWordTap: true })');
@@ -965,7 +967,7 @@ test('closing an undersized player keeps word taps and resumes the running silen
   for (const playing of [true, false]) {
     const { run, video, root, transport } = editor();
     video('youtube');
-    run(`state.wordTap = { presses: [1, 2] }; clear = () => {}; renderVideo = frame = syncSource = renderVideoOffer = status = () => {};
+    run(`state.wordTap = { presses: [1, 2] }; clear = clearVideoFrame = () => {}; renderVideo = frame = syncSource = renderVideoOffer = status = () => {};
       state.ed = { chart: {song:{duration:120}} };`);
     transport.kind = 'video';
     transport.paused = !playing;

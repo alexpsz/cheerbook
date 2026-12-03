@@ -14,8 +14,10 @@ function setup({ apiReady = true } = {}) {
   const timers = new Map();
   let nextTimer = 1;
   const node = tag => ({
-    tag, children: [], parent: null, listeners: {},
+    tag, children: [], parent: null, listeners: {}, className: '',
+    get classList() { return { contains: name => this.className.split(' ').includes(name) }; },
     append(child) { child.parent = this; this.children.push(child); },
+    prepend(child) { child.parent = this; this.children.unshift(child); },
     replaceChildren(...next) { for (const child of this.children) child.parent = null; this.children = []; for (const child of next) this.append(child); },
     remove() { if (this.parent) { this.parent.children = this.parent.children.filter(child => child !== this); this.parent = null; } },
     addEventListener(name, fn) { this.listeners[name] = fn; },
@@ -47,7 +49,7 @@ function setup({ apiReady = true } = {}) {
     clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
   };
   const source = fs.readFileSync(path.join(__dirname, '../site/editor/youtube.js'), 'utf8').replace(/^export /gm, '');
-  vm.runInNewContext(source + '\nthis.api = { loadYouTubeAPI, youtubeErrorKind, createYouTubePlayer };', context);
+  vm.runInNewContext(source + '\nthis.api = { loadYouTubeAPI, youtubeErrorKind, createYouTubePlayer, youtubeAPILoading };', context);
   const advance = seconds => {
     const until = clock.now + seconds;
     for (;;) {
@@ -74,8 +76,10 @@ test('the error codes become what the visitor is told', () => {
 test('the script is only added when asked for, and a load that fails can be tried again', async () => {
   const { api, window, head, advance, YT } = setup({ apiReady: false });
   assert.equal(head.children.length, 0);
+  assert.equal(api.youtubeAPILoading(), false);
   const first = api.loadYouTubeAPI({ timeout: 5000 });
   assert.equal(head.children.length, 1);
+  assert.equal(api.youtubeAPILoading(), true, 'the request is out');
   assert.equal(head.children[0].src, 'https://www.youtube.com/iframe_api');
   // Asking again while it loads adds nothing.
   api.loadYouTubeAPI({ timeout: 5000 });
@@ -83,6 +87,7 @@ test('the script is only added when asked for, and a load that fails can be trie
   advance(5);
   await assert.rejects(first, /timeout/);
   assert.equal(head.children.length, 0);
+  assert.equal(api.youtubeAPILoading(), false, 'failed: no longer loading');
   const second = api.loadYouTubeAPI({ timeout: 5000 });
   assert.equal(head.children.length, 1);
   head.children[0].listeners.error();
@@ -91,6 +96,24 @@ test('the script is only added when asked for, and a load that fails can be trie
   window.YT = YT;
   window.onYouTubeIframeAPIReady();
   assert.equal(await third, YT);
+  assert.equal(api.youtubeAPILoading(), false, 'arrived');
+});
+
+test('putting a player in leaves the home page’s cover over it, the same node; anything else goes', async () => {
+  const { api, players, node } = setup();
+  const container = node('div');
+  const old = node('iframe');
+  const cover = Object.assign(node('div'), { className: 'video-cover' });
+  container.append(old);
+  container.append(cover);
+  const pending = api.createYouTubePlayer(container, 'AbCdEfGhIjK');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(container.children.length, 2);
+  assert.equal(container.children[1], cover, 'kept, after the player');
+  assert.equal(cover.parent, container);
+  assert.equal(old.parent, null);
+  players[0].options.events.onReady();
+  await pending;
 });
 
 test('each change in the player is told once, whichever of the poll and the state event sees it first', async () => {

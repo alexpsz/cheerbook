@@ -9,6 +9,9 @@
 const API_SRC = 'https://www.youtube.com/iframe_api';
 let loading = null;
 
+/** Whether the IFrame Player API is still being fetched (a request is out, neither arrived nor failed yet). */
+export function youtubeAPILoading() { return loading !== null && !(window.YT && window.YT.Player); }
+
 /** Loads the IFrame Player API once. Rejects with 'blocked' or 'timeout' when YouTube cannot be reached; a later call tries again. */
 export function loadYouTubeAPI({ timeout = 15000 } = {}) {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
@@ -46,11 +49,13 @@ export async function createYouTubePlayer(container, id, { start = 0, notify = (
   const YT = await loadYouTubeAPI({ timeout });
   if (!current()) throw new Error('cancelled');
   return new Promise((resolve, reject) => {
-    // Its own holder, so taking this player away never takes anything else out of the container.
+    // Its own holder, so taking this player away never takes anything else out of the container. The home page's
+    // cover lying over the video area (/editor/cover.js) stays, the same node, so focus on it is not lost.
     const holder = document.createElement('div');
     const mount = document.createElement('div');
     holder.append(mount);
-    container.replaceChildren(holder);
+    for (const child of [...container.children]) if (!child.classList?.contains('video-cover')) child.remove();
+    container.prepend(holder);
     let ready = false, gone = false, timer = null, length = 0;
     let sample = { time: start, at: now(), playing: false, rate: 1 };
     const expected = () => (sample.playing ? sample.time + (now() - sample.at) * sample.rate : sample.time);

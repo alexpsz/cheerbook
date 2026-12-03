@@ -8,7 +8,8 @@ import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
-import { createYouTubePlayer } from '/editor/youtube.js';
+import { createYouTubePlayer, youtubeAPILoading } from '/editor/youtube.js';
+import { cover } from '/editor/cover.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
@@ -97,6 +98,9 @@ const t = lib.i18n.translator({
 const fileWord = (key, params) => (t.has(key) || Object.hasOwn(sourceWords, key) ? t(key, params) : null);
 // lib/editor.js names kinds, members and the band in the page's language too.
 lib.editor.useWords(t);
+
+// The home page's cover, drawn where the video goes before the first frame (/editor/cover-sync.js), hands over to the player.
+cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry: () => { const video = state.video; if (video && (video.mode === 'failed' || video.loading) && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -862,7 +866,7 @@ function videoFailed(video, kind) {
   const again = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked === true } : video.again || {};
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
-  clear($('video-frame'));
+  clearVideoFrame();
   state.video = { mode: 'failed', link: video.link, failure: kind, again };
   syncSource();
   renderVideo();
@@ -959,6 +963,11 @@ function currentVideoOffer(video) {
   return { ...timing, link: video.link, start: video.start, songStart: video.synced ? transport.videoOffset : video.songStart };
 }
 
+/** Empties the video area, but for the home page's cover while it still holds the place (the same node, so it keeps focus). */
+function clearVideoFrame() {
+  for (const child of [...$('video-frame').childNodes]) if (!cover.owns(child)) child.remove();
+}
+
 function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   const video = state.video;
   if (!video) return;
@@ -968,7 +977,7 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
   if (video.bridge) video.bridge.destroy();
-  clear($('video-frame'));
+  clearVideoFrame();
   state.video = null;
   $('rate').disabled = false;
   syncSource();
@@ -1163,9 +1172,11 @@ const VIDEO_FAILURES = {
 
 function renderVideo() {
   const video = state.video;
-  $('video-panel').hidden = !video;
+  // The home page's cover keeps the video area open until the player takes over (/editor/cover.js).
+  const covered = cover.track(video);
+  $('video-panel').hidden = !video && !covered;
   renderFileVideoRow();
-  root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
+  root.dataset.video = covered || (video && (video.mode === 'youtube' || video.mode === 'bilibili')) ? 'frame' : 'none';
   if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
   // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
   const youtube = follows(video), failed = video.mode === 'failed', hand = manual();
@@ -1477,7 +1488,7 @@ function sizeVideo() {
   const width = root.clientWidth;
   const frame = $('video-frame');
   // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
-  if (hasPlayer && width > 0 && width < px(frame, 'minWidth')) {
+  if (hasPlayer && state.video && width > 0 && width < px(frame, 'minWidth')) {
     const video = state.video;
     const offer = currentVideoOffer(video);
     const tapping = !!state.wordTap;
@@ -4719,7 +4730,7 @@ function wire() {
   $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, 'editor.status.video.bilibiliManual', 'done'); });
   setupBilibiliEgg($);
   $('video-change').addEventListener('click', openVideoDialog);
-  $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
+  $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) cover.again(() => loadVideo(failed.link, failed.again || {})); });
   $('video-to-external').addEventListener('click', startExternal);
   $('video-mark-start').addEventListener('click', markStart);
   $('video-mark-here').addEventListener('click', () => { closeMenu($('video-more')); markStart(); });
@@ -5778,6 +5789,9 @@ function readDraft() {
 }
 
 async function start() {
+  // Opened from a cover on the home page: the file opens to watch (setMode, once it is in), so the video area takes
+  // that place now, under the cover, in the first frame (/editor/cover-sync.js holds it for this module).
+  if (cover.holding() && !incomingHash && new URLSearchParams(location.search).get('cheer') && !hasAudio()) { root.dataset.mode = 'watch'; sizeVideo(); }
   if (redirecting) return;
   if (!globalThis.CB_MESSAGES?.messages) await loadSourceWords();
   wire();
@@ -5867,7 +5881,8 @@ async function start() {
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
     hasContent: chart().events.length > 0 || lyricLines().length > 0 });
   if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';
-  if (entry === 'watch' && root.dataset.mode !== 'watch') setMode(true);
+  // (Read from the switch: a cover may have marked the page watching ahead of setMode.)
+  if (entry === 'watch' && $('mode-watch').getAttribute('aria-checked') !== 'true') setMode(true);
   else if (entry === 'edit' && root.dataset.mode !== 'edit') setMode(false);
   else if (entry === 'empty') showPhoneEmpty(true);
   check.flush();
@@ -5881,4 +5896,9 @@ async function start() {
 }
 
 // Settles once start() has restored the draft; null afterwards.
-let startup = start().finally(() => { startup = null; });
+let startup = start().finally(() => {
+  startup = null;
+  // Watching was taken ahead for a cover (start): a file that never opened goes back to editing.
+  if ($('mode-watch').getAttribute('aria-checked') !== String(root.dataset.mode === 'watch')) setMode(false);
+  cover.settle(state.video);
+});

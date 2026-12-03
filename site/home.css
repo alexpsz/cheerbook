@@ -258,3 +258,8 @@ main section { margin-block-start: var(--cb-space-8); }
   .cover { border: var(--cb-border-width) solid LinkText; }
   .more summary::after { background: ButtonText; mask: radial-gradient(circle closest-side, currentColor 90%, transparent) center / 33.333% 100% repeat-x; }
 }
+
+/* 点封面进入编辑器：被点的封面（site/browse.js 只给它起过渡名）跨页变成编辑器的视频区；动画样式在 editor.css。 */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}

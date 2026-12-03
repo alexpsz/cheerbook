@@ -19,6 +19,8 @@ const NAMESPACES = Object.freeze({
   takedown: 'takedown',
   // Song and author pages (tools/build-pages.js), written into their HTML only; no script reads them.
   pages: 'pages',
+  // The read-only embed pages (tools/embed-page.js).
+  embed: 'embed',
 });
 const STATUSES = ['machine', 'partial', 'reviewed'];
 // The scripts of each bundle and the namespaces they read at run time. Words only a page's HTML uses
@@ -201,7 +203,7 @@ const PREFIXES = Object.values(NAMESPACES).join('|');
 const USED = new RegExp(`(['"\`])((?:${PREFIXES})\\.[A-Za-z0-9_.-]*[A-Za-z0-9_-])\\1|\\{\\{(?:t|rich):([A-Za-z0-9_.-]+)\\}\\}`, 'g');
 /** The keys named in the files that use catalogs (pages, scripts, the build). */
 function usedKeys(root) {
-  const files = ['tools/build-site.js', 'tools/build-pages.js', 'tools/make-og.cjs'].filter(file => fs.existsSync(path.join(root, file)));
+  const files = ['tools/build-site.js', 'tools/build-pages.js', 'tools/make-og.cjs', 'tools/embed-page.js'].filter(file => fs.existsSync(path.join(root, file)));
   const walk = dir => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const relative = dir + '/' + entry.name;
@@ -213,7 +215,12 @@ function usedKeys(root) {
   const used = new Set();
   for (const file of files) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    for (const match of text.matchAll(USED)) used.add(match[2] || match[3]);
+    for (const match of text.matchAll(USED)) {
+      // A file name of the `embed` namespace's word ('embed.js' for /submit/) is not a key, nor a host name
+      // ('embed.nicovideo.jp', niconico's player): keys end in a name of their own, never a file type or a domain.
+      if (match[2] && /\.(?:js|css|json|html|jp|com|net|org|tv)$/.test(match[2])) continue;
+      used.add(match[2] || match[3]);
+    }
   }
   // A literal that only names a prefix (`'messages.issue.' + code`) is not a key.
   for (const key of used) if (DYNAMIC_PREFIXES.some(prefix => prefix === key + '.' || prefix === key)) used.delete(key);

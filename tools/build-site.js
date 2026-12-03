@@ -17,6 +17,8 @@ const B = require('../lib/browse');
 const T = require('./i18n');
 const I = require('../lib/i18n');
 const P = require('./build-pages');
+const E = require('./embed-page');
+const CL = require('../lib/contentlang');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
 // The site's own address, for canonical links, hreflang and the sitemap (lib/handoff.js and worker/index.js name the same).
@@ -212,7 +214,11 @@ function tileHTML(site, entry) {
   const facts = [permissionLabel(site, entry.permission), clock(entry.song.duration), t('site.tile.marks', { count: entry.events }), licenseLabel(site, entry)]
     .map(fact => `<span class="fact">${escapeHTML(fact)}</span>`).join(' · ');
   const more = t('site.tile.moreShort');
-  return `<li class="tile" data-search="${escapeHTML(search)}" ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
+  // The card's content-language group (lib/contentlang.js), and its embed page in the home page's language
+  // where the embed pages are in it (the site's embedLocale, set by homePage), else in Chinese.
+  const language = CL.languageGroup(entry.language);
+  const embed = E.embedHref(entry.path, site.embedLocale || site.locale);
+  return `<li class="tile" data-search="${escapeHTML(search)}"${language ? ` data-lang="${escapeHTML(language)}"` : ''} ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
 ${cover}
 <div class="tile-body">
 <div class="tile-heading"><h3>${songPage ? `<a href="${escapeHTML(songPage)}">${nameText(entry.song.title)}</a>` : nameText(entry.song.title)}</h3>
@@ -221,14 +227,26 @@ ${cover}
 <details class="more"><summary aria-label="${escapeHTML(t('site.tile.more', { title }))}" title="${escapeHTML(more)}"><span class="visually-hidden">${escapeHTML(more)}</span></summary>
 ${others}
 ${entry.note ? `<p class="meta" data-user-content>${escapeHTML(t('site.tile.noteLabel'))}${userText(entry.note)}</p>` : ''}${videos.length ? `<p class="meta">${escapeHTML(t('site.tile.videosUnchecked'))}</p>` : ''}${referenceLinks(site, entry.references)}
-<p class="actions">${videos.length ? `<a href="${plain}">${escapeHTML(t('site.tile.watchOnly'))}</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a><a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
+<p class="actions">${videos.length ? `<a href="${plain}">${escapeHTML(t('site.tile.watchOnly'))}</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a><a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${escapeHTML(embed)}">${escapeHTML(t('embed.share'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
 </details>
 </div>
 </li>`;
 }
 
-function homePage(site, { entries, library, mixRecords }) {
+// The content-language filter, drawn only when some file names its language (lib/contentlang.js);
+// files without one are listed under "unlabeled", never guessed. /langfilter.js shows and runs it.
+function languageFilter({ t, locale }, entries) {
+  const { total, unlabeled, groups } = CL.languageGroups(entries);
+  if (!groups.length) return '';
+  const options = [`<option value="${CL.ALL}">${escapeHTML(t('site.langFilter.all', { count: total }))}</option>`,
+    ...groups.map(({ code, count }) => `<option value="${escapeHTML(code)}">${escapeHTML(t('site.langFilter.option', { language: CL.languageName(code, locale), count }))}</option>`),
+    ...(unlabeled ? [`<option value="">${escapeHTML(t('site.langFilter.unlabeled', { count: unlabeled }))}</option>`] : [])];
+  return `<div class="language-filter" hidden><label for="language-filter">${escapeHTML(t('site.langFilter.label'))}</label><select class="field" id="language-filter">${options.join('')}</select></div>`;
+}
+
+function homePage(site, { entries, library, mixRecords, embedLocales = [I.SOURCE_LOCALE] }) {
   const { t, rich, to } = site;
+  const embedLocale = embedLocales.includes(site.locale) ? site.locale : I.SOURCE_LOCALE;
   const songCount = new Set(entries.map(entry => entry.path.split('/').slice(1, 3).join('/').toLowerCase())).size;
   const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
   const withVideos = listed.some(entry => entry.videos && entry.videos.length);
@@ -236,9 +254,10 @@ function homePage(site, { entries, library, mixRecords }) {
   const browse = entries.length === 0
     ? `<div class="group empty"><p>${escapeHTML(t('site.home.empty'))}</p><p><a href="${escapeHTML(guide)}">${escapeHTML(t('site.home.emptyGuide'))}</a></p></div>`
     : `<div class="browse-bar"><div class="filter" hidden><label for="filter">${escapeHTML(t('site.filter.label'))}</label><input class="field" id="filter" type="search" placeholder="${escapeHTML(t('site.home.filterPlaceholder'))}" autocomplete="off" data-found="site.filter.foundCheers"><span id="filter-status" role="status" aria-live="polite"></span></div>
+${languageFilter(site, entries)}
 ${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>${escapeHTML(t('site.home.covers'))}</button>` : ''}</div>
 <ul class="tiles">
-${listed.map(entry => tileHTML(site, entry)).join('\n')}
+${listed.map(entry => tileHTML({ ...site, embedLocale }, entry)).join('\n')}
 </ul>
 ${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
 <h2 id="covers-dialog-title">${escapeHTML(t('site.home.coversDialogTitle'))}</h2>
@@ -274,7 +293,7 @@ ${browse}
 </section>`;
   return layout({ ...site, title: t('site.home.title'), description: t('site.home.description'), current: 'home', body, page: 'home-page',
     footerNote: withVideos ? `<p class="meta browse-note">${rich('site.home.videoNote', { terms: anchor(YOUTUBE_TERMS, ' rel="noreferrer"'), privacy: anchor(to('/privacy/')) })}</p>` : '',
-    scripts: [{ src: '/app.js' }, { src: '/browse.js', module: true }] });
+    scripts: [{ src: '/app.js' }, ...(CL.languageGroups(entries).groups.length ? [{ src: '/langfilter.js' }] : []), { src: '/browse.js', module: true }] });
 }
 
 function artistMixSection(site, mixRecords) {
@@ -490,7 +509,7 @@ const PAGES = [
 ];
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET_PATH = /\/(?:(?:editor|submit|report)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|works|app|browse|browse-lib|i18n-lib|locale)\.(?:js|css)/.source;
+const ASSET_PATH = /\/(?:(?:editor|submit|report)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|works|app|browse|browse-lib|i18n-lib|locale|viewer|langfilter)\.(?:js|css)/.source;
 const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
@@ -619,8 +638,8 @@ const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
 const MAX_HEADER_RULES = 90;
 const MAX_HEADER_LINE = 2000;
 
-/** `_headers` for a site built in `locales` (Chinese first). */
-function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES) {
+/** `_headers` for a site built in `locales` (Chinese first), whose embed pages are in `embedLocales`. */
+function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES, embedLocales = locales) {
   const rules = [];
   const page = (pathname, csp) => {
     for (const address of [pathname, pathname + 'index.html']) rules.push(`${address}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp}\n`);
@@ -628,6 +647,11 @@ function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES) {
   for (const locale of locales) {
     for (const [pathname, csp] of pages) page(I.localePath(locale, pathname), csp);
     if (locale === I.SOURCE_LOCALE) for (const [pathname, csp] of SINGLE_LANGUAGE_POLICIES) page(pathname, csp);
+  }
+  // The read-only embed pages, the only ones other sites may frame (tools/embed-page.js), in the
+  // languages they are written in.
+  for (const locale of I.LOCALES.filter(other => embedLocales.includes(other))) {
+    rules.push(`${I.localePath(locale, E.PREFIX)}*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${E.VIEWER_CSP}\n`);
   }
   const text = [COMMON_HEADERS, ...rules].join('\n');
   const count = (text.match(/^\/\S*$/gm) || []).length;
@@ -844,7 +868,7 @@ function buildSite(root, output) {
   const i18nLib = `// Generated by tools/build-site.js from lib/i18n.js (GPL-3.0-only); do not edit.\n(function () {\nconst module = { exports: {} };\n${read('lib/i18n.js').toString('utf8')}\nglobalThis.CB_I18N = Object.freeze(module.exports);\n})();\n`;
   hash.update('\0i18n-lib.js\0').update(i18nLib);
   for (const [file, text] of wordFiles) hash.update('\0' + file + '\0').update(text);
-  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js', ...P.ASSETS];
+  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js', 'viewer.css', 'viewer.js', 'langfilter.js', ...P.ASSETS];
   for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css', ...REPORT_FILES.map(name => 'report/' + name)]) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
   const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit|report)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
@@ -906,14 +930,29 @@ function buildSite(root, output) {
 
   // The pages, in every language they can be written in.
   const template = file => (fs.existsSync(path.join(root, file)) ? read(file).toString('utf8') : null);
-  const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html'), reportMarkup: template('site/report/page.html') };
+  // The embed pages are in Chinese and in every language with all their words (the `embed` catalog);
+  // one missing keeps them out of that language, as writePages does for the fixed pages.
+  const embedKeys = Object.keys(T.flatten(catalogs, I.SOURCE_LOCALE, ['embed']));
+  const embedSkipped = [];
+  const embedLocales = catalogLocales.filter(locale => {
+    if (locale === I.SOURCE_LOCALE) return true;
+    const words = pageWords(catalogs, locale);
+    const absent = embedKeys.find(key => !words.usable(key));
+    if (absent !== undefined) embedSkipped.push(`${I.localePath(locale, E.PREFIX)} ${new MissingWord(locale, absent).message}`);
+    return absent === undefined;
+  });
+  const data = { embedLocales, entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html'), reportMarkup: template('site/report/page.html') };
   const { written, skipped } = writePages(PAGES.filter(page => !page.when || page.when(data)), catalogs, catalogLocales, data, write);
-  skipped.push(...workSkipped);
+  skipped.push(...workSkipped, ...embedSkipped);
+  for (const locale of embedLocales) {
+    const { t } = pageWords(catalogs, locale);
+    for (const entry of entries) write(E.embedFile(entry.path, locale), E.embedPage({ t, locale }, entry, read(entry.path), SITE_ORIGIN, library));
+  }
   for (const locale of workLanguages) for (const [file, html] of P.pages(workSite(locale, workLanguages), works, shell)) write(file, html);
   for (const [file, bytes] of P.socialImages(read)) write(file, bytes);
   // The languages any page is in name the policies of every page in them; a policy for a page a language
   // lacks is harmless. A catalog alone adds nothing: without its pages a language is named nowhere.
-  write('_headers', headersFor(I.LOCALES.filter(locale => written.some(page => page.locales.includes(locale)))));
+  write('_headers', headersFor(I.LOCALES.filter(locale => written.some(page => page.locales.includes(locale))), PAGE_POLICIES, embedLocales));
   const localesOf = new Map(written.map(page => [page.pathname, page.locales]));
   write('sitemap.xml', sitemap([...written.filter(page => page.indexable).map(page => page.pathname), ...P.pagePaths(works)], pathname => localesOf.get(pathname) || workLanguages));
   for (const file of ['cheer.schema.json', 'mix-library.json']) write('spec/' + file, read('spec/' + file));
@@ -938,4 +977,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { REPO, buildSite, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, REPORT_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };
+module.exports = { REPO, buildSite, tileHTML, VIEWER_CSP: E.VIEWER_CSP, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, REPORT_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

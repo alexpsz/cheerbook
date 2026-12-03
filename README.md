@@ -69,6 +69,8 @@ node tools/ass-to-lrc.js 字幕.ass 对照歌词.lrc > 逐字歌词.lrc
 - 可以在[网页编辑器](https://cheerbook.kozueginko.com/editor/)里做好后直接投稿，也可以用映场制作。
 - 个人版本默认以 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) 授权，也可以选 CC0 或 CC BY-SA 4.0；转载的文件按来源的许可或原作者同意的条件。
 
+参考译文（中文为正本 · reference translations; the Chinese originals prevail）：日本語 [投稿ガイド](./docs/i18n/ja/CONTRIBUTING.md) · [フォーマット](./docs/i18n/ja/README.md) · [審査基準](./docs/i18n/ja/review.md)｜English [Contributing](./docs/i18n/en/CONTRIBUTING.md) · [Format](./docs/i18n/en/README.md) · [Review](./docs/i18n/en/review.md)｜한국어 [제출 안내](./docs/i18n/ko/CONTRIBUTING.md) · [형식](./docs/i18n/ko/README.md) · [심사 기준](./docs/i18n/ko/review.md)
+
 ## 下架
 
 如果你是歌曲、编舞或应援法的权利人，或者某个文件是从你的作品转来的，请按[下架规则](./docs/takedown.md)提出，维护者在 7 天内处理，先下架再核实。

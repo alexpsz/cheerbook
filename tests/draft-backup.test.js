@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { t } = require('./fixtures/editor-words');
 
 function load() {
   const source = fs.readFileSync(path.join(__dirname, '../site/editor/dom.js'), 'utf8');
@@ -60,17 +61,17 @@ test('replacing a draft with unsaved members asks first, keeps it on cancel, and
   const backUp = () => backUpDraft(store, { save: null, record: () => draftA, ...keys });
   const asked = [];
   // Opening B: asked at once; "cancel" leaves the draft and the backup slot as they were.
-  assert.equal(confirmReplace({ unsaved: true, action: '打开社区库里的这份应援', ask: text => { asked.push(text); return false; }, backUp }), false);
+  assert.equal(confirmReplace({ t, unsaved: true, action: '打开社区库里的这份应援', ask: text => { asked.push(text); return false; }, backUp }), false);
   assert.equal(asked.length, 1);
   assert.match(asked[0], /会先为它留一份备份/);
   assert.equal(store.get('backup'), null);
   assert.deepEqual(store.get('draft'), draftA);
   // Yes: the backup is written, members and names included.
-  assert.equal(confirmReplace({ unsaved: true, action: '打开社区库里的这份应援', ask: () => true, backUp }), true);
+  assert.equal(confirmReplace({ t, unsaved: true, action: '打开社区库里的这份应援', ask: () => true, backUp }), true);
   assert.deepEqual(store.get('backup').chart.members.map(m => m.name), members.map(m => m.name));
   // Opening C over B, which was opened and left unchanged: not asked, and A's backup stays.
   let askedAgain = false;
-  assert.equal(confirmReplace({ unsaved: false, action: '打开社区库里的这份应援', ask: () => { askedAgain = true; return true; }, backUp: () => store.set('backup', { chart: { members: [] } }) }), true);
+  assert.equal(confirmReplace({ t, unsaved: false, action: '打开社区库里的这份应援', ask: () => { askedAgain = true; return true; }, backUp: () => store.set('backup', { chart: { members: [] } }) }), true);
   assert.equal(askedAgain, false);
   assert.equal(store.get('backup').chart.members.length, 12);
 });
@@ -80,7 +81,7 @@ test('when the backup cannot be written the second question does not promise one
   const store = memoryStore({ fails: true });
   const asked = [];
   const backUp = () => backUpDraft(store, { save: null, record: () => ({ chart: { members: [{ id: 'm1', name: '合成', color: '#111111' }] } }), draftKey: 'draft', backupKey: 'backup' });
-  assert.equal(confirmReplace({ unsaved: true, action: '新建空白应援', ask: text => { asked.push(text); return asked.length === 1; }, backUp }), false);
+  assert.equal(confirmReplace({ t, unsaved: true, action: '新建空白应援', ask: text => { asked.push(text); return asked.length === 1; }, backUp }), false);
   assert.equal(asked.length, 2);
   assert.match(asked[1], /没能为当前草稿留备份/);
   assert.doesNotMatch(asked[1], /会先为它留一份备份/);

@@ -132,3 +132,27 @@ test('page addresses are always on this site: no other host goes in or comes out
     for (const locale of I.LOCALES) assert.doesNotThrow(() => I.localePath(locale, rest), JSON.stringify(input));
   }
 });
+
+test('t.rich reads the tags of the chosen form before filling parameters', () => {
+  const messages = {
+    'editor.x': '打开 <link>{name}</link>',
+    'editor.n': { one: '<b>{count}</b> line', other: '<b>{count}</b> lines' },
+  };
+  const t = I.translator({ locale: 'en', messages });
+  assert.deepEqual(t.rich('editor.x', ['link'], { name: '<link>x</link>' }),
+    [{ text: '打开 ' }, { tag: 'link', children: [{ text: '<link>x</link>' }] }]);
+  assert.deepEqual(t.rich('editor.n', ['b'], { count: 1 }), [{ tag: 'b', children: [{ text: '1' }] }, { text: ' line' }]);
+  assert.equal(t.richHTML('editor.n', { b: inner => `<strong>${inner}</strong>` }, { count: 2 }), '<strong>2</strong> lines');
+  assert.equal(t.richHTML('editor.x', { link: inner => `<a>${inner}</a>` }, { name: '<i>&' }), '打开 <a>&lt;i&gt;&amp;</a>');
+});
+
+test('t.rich falls back to Chinese, or the key, and throws when strict', () => {
+  const fallback = { 'editor.x': '<b>中</b>' };
+  const t = I.translator({ locale: 'ja', messages: {}, fallback });
+  assert.deepEqual(t.rich('editor.x', ['b']), [{ tag: 'b', children: [{ text: '中' }] }]);
+  assert.deepEqual(t.rich('editor.none', ['b']), [{ text: 'editor.none' }]);
+  assert.equal(t.richHTML('editor.none'), 'editor.none');
+  const strict = I.translator({ messages: { 'editor.p': '{a}' }, strict: true });
+  assert.throws(() => strict.rich('editor.none'), /词条缺少/);
+  assert.throws(() => strict.richHTML('editor.p', {}, {}), /缺少参数/);
+});

@@ -23,7 +23,7 @@ function run({ redirecting, cards = true }) {
     querySelectorAll: selector => { touched.push(selector); return cards ? [tileElement] : []; },
     getElementById: id => { touched.push('#' + id); return { hidden: true, setAttribute() {}, getAttribute() {}, addEventListener: type => listeners.push(`#${id}:${type}`) }; },
   };
-  const lib = { browse: {
+  const lib = { i18n: require('../lib/i18n'), browse: {
     PLAY_KEY: 'cheerbook.home.play.v1', COVERS_KEY: 'cheerbook.home.covers.v1',
     cardVideos: () => [{ platform: 'youtube', id: 'synthetic01' }],
     coversOn: () => { touched.push('coversOn'); return true; },

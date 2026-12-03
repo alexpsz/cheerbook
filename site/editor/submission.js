@@ -1,4 +1,8 @@
 // The challenge is loaded only after the visitor chooses the accountless channel.
+// Its words are the page's: /i18n/editor.<locale>.js gives messages.submit.* and the
+// service's refusals, said by code (messages.worker.<code>, or a format issue as the editor says it).
+import lib from '/editor/lib.js';
+
 const endpoint = '/api/submissions';
 const challengeURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 let scriptReady;
@@ -12,7 +16,7 @@ function challengeAPI() {
       clearTimeout(timer);
       script.remove();
       scriptReady = null;
-      reject(new Error('人机验证没有加载。请重试，或选择自行在 GitHub 提交。'));
+      reject(new Error('challenge'));
     }
     const timer = setTimeout(fail, 15000);
     script.src = challengeURL;
@@ -29,8 +33,33 @@ function challengeAPI() {
 }
 
 const PAGE_LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
+// When the page's words are missing (their script failed to load, or a language lacks one), the panel
+// still speaks: these are i18n/zh-Hans/messages.json's messages.submit.*, word for word
+// (tests/submission-form.test.js keeps them so). CJK on purpose: the last resort, not the source.
+export const FALLBACK = Object.freeze({
+  'messages.submit.loading': '正在加载人机验证…',
+  'messages.submit.challenge': '请完成人机验证。',
+  'messages.submit.verified': '已完成人机验证。',
+  'messages.submit.expired': '验证已过期，请重新验证。',
+  'messages.submit.timedOut': '验证已超时，请重新验证。',
+  'messages.submit.challengeFailed': '人机验证失败，请重新验证。',
+  'messages.submit.unavailable': '免账号投稿暂时不可用。可以重试、下载文件，或自行在 GitHub 提交。',
+  'messages.submit.sending': '正在创建投稿记录…',
+  'messages.submit.entrySending': '{label}：正在投稿…',
+  'messages.submit.entryResult': '{label}：{reason}',
+  'messages.submit.failed': '投稿失败，请稍后重试。',
+  'messages.submit.noReceipt': '未收到可核对的投稿记录链接，请稍后重试。',
+  'messages.submit.receiptLink': '查看投稿 #{number}',
+  'messages.submit.done': '投稿已创建。请保存链接，随时查看检查与审核进度。',
+  'messages.submit.unknown': '暂时无法确认投稿结果，草稿仍可编辑。请重新验证后重试。',
+});
 
-export function setupSubmission($, prepare) {
+// `onResult(result)`, when given, hears the service's answer to a submission that went through (the edit key's outcome).
+export function setupSubmission($, prepare, onResult = null) {
+  const words = globalThis.CB_MESSAGES;
+  const t = lib.i18n.translator({ locale: words?.locale, messages: words?.messages, fallback: FALLBACK, warn: text => console.warn(text) });
+  // What a refusal says: the service's code in the page's language, its Chinese sentence when the page lacks the word.
+  const refusal = result => lib.messages.workerMessage(result, t.locale, words?.messages || null) || t('messages.submit.failed');
   const panel = $('submission-panel'), name = $('submission-name'), contact = $('submission-contact');
   const rights = $('submission-rights'), message = $('submission-status'), send = $('submission-send');
   const retry = $('submission-retry'), receipt = $('submission-receipt'), done = $('submission-done');
@@ -55,7 +84,7 @@ export function setupSubmission($, prepare) {
   async function verify() {
     clearWidget();
     const attempt = generation;
-    message.textContent = '正在加载人机验证…';
+    message.textContent = t('messages.submit.loading');
     try {
       const response = await fetch(endpoint + '/config', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
       const config = response.ok && await response.json();
@@ -70,23 +99,24 @@ export function setupSubmission($, prepare) {
         retry.hidden = false;
         update();
       }
-      message.textContent = '请完成人机验证。';
+      message.textContent = t('messages.submit.challenge');
       widget = api.render($('submission-challenge'), {
         sitekey: config.siteKey, action: 'submit_chart', 'refresh-expired': 'manual', retry: 'never',
+        language: lib.messages.challengeLanguage(t.locale),
         callback(value) {
           if (attempt !== generation) return;
           token = value;
           retry.hidden = true;
-          message.textContent = '已完成人机验证。';
+          message.textContent = t('messages.submit.verified');
           update();
         },
-        'expired-callback': () => unavailable('验证已过期，请重新验证。'),
-        'timeout-callback': () => unavailable('验证已超时，请重新验证。'),
-        'error-callback': () => { unavailable('人机验证失败，请重新验证。'); return true; },
+        'expired-callback': () => unavailable(t('messages.submit.expired')),
+        'timeout-callback': () => unavailable(t('messages.submit.timedOut')),
+        'error-callback': () => { unavailable(t('messages.submit.challengeFailed')); return true; },
       });
     } catch {
       if (attempt !== generation) return;
-      message.textContent = '免账号投稿暂时不可用。可以重试、下载文件，或自行在 GitHub 提交。';
+      message.textContent = t('messages.submit.unavailable');
       retry.hidden = false;
     }
   }
@@ -132,36 +162,37 @@ export function setupSubmission($, prepare) {
     const song = JSON.parse(payload.chart).song;
     const label = song ? song.artist + ' · ' + song.title : nickname;
     const entry = document.createElement('li');
-    entry.textContent = label + '：正在投稿…';
+    entry.textContent = t('messages.submit.entrySending', { label });
     const history = $('submission-history');
     history.hidden = false;
     history.prepend(entry);
-    message.textContent = '正在创建投稿记录…';
+    message.textContent = t('messages.submit.sending');
     try {
       const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
         signal: AbortSignal.timeout(45000), redirect: 'error', credentials: 'omit',
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(typeof result?.error === 'string' ? result.error : '投稿失败，请稍后重试。');
+      if (!response.ok) throw new Error(refusal(result));
       if (typeof result?.url !== 'string' || !/^https:\/\/github\.com\/alexpsz\/cheerbook\/pull\/[1-9]\d*$/.test(result.url)) {
-        throw new Error('未收到可核对的投稿记录链接，请稍后重试。');
+        throw new Error(t('messages.submit.noReceipt'));
       }
       const link = document.createElement('a');
       link.href = result.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = '查看投稿 #' + result.url.split('/').pop();
+      link.textContent = t('messages.submit.receiptLink', { number: result.url.split('/').pop() });
       entry.replaceChildren(label + ' · ', link);
       if (attempt !== generation) return;
+      onResult?.(result);
       submitted = true;
       receipt.href = result.url;
       receipt.hidden = false;
-      message.textContent = '投稿已创建。请保存链接，随时查看检查与审核进度。';
+      message.textContent = t('messages.submit.done');
     } catch (error) {
       const reason = error instanceof TypeError || error.name === 'TimeoutError' || error instanceof SyntaxError
-        ? '暂时无法确认投稿结果，草稿仍可编辑。请重新验证后重试。' : error.message;
-      entry.textContent = label + '：' + reason;
+        ? t('messages.submit.unknown') : error.message;
+      entry.textContent = t('messages.submit.entryResult', { label, reason });
       if (attempt !== generation) return;
       message.textContent = reason;
       retry.hidden = false;

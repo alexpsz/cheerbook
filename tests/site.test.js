@@ -66,6 +66,23 @@ test('contributors’ text is escaped and their files are published under their 
   assert.ok(fs.existsSync(path.join(out, file)));
 });
 
+test('a group folder id keeps its address and is searchable by id, display name and aliases', t => {
+  const file = 'cheers/nearly-equal-joy/synthetic/chart.cheer.json';
+  const root = makeRepo({ [file]: chart({ title: 'synthetic', artist: 'nearly-equal-joy', duration: 90 }, '合成作者') });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const [card] = entryRows(fs.readFileSync(path.join(out, 'index.html'), 'utf8'));
+  const search = card.match(/data-search="([^"]+)"/)[1];
+  for (const query of ['ニアジョイ', 'nearly', '≒JOY']) assert.ok(search.includes(query), query);
+  assert.match(card, /class="byline"[^>]*><bdi[^>]*>≒JOY<\/bdi>/);
+  const page = fs.readFileSync(path.join(out, 'songs/nearly-equal-joy/synthetic/index.html'), 'utf8');
+  assert.match(page, /<title\b[^>]*>[^<]*≒JOY/);
+  assert.match(page, /property="og:description" content="[^"]*≒JOY/);
+  assert.match(page, /class="byline"[^>]*><bdi[^>]*>≒JOY<\/bdi>/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out, file))).song.artist, 'nearly-equal-joy');
+});
+
 test('the home page escapes the production note on its own cheer entry', () => {
   const song = { title: '合成曲目', artist: '合成组合', duration: 180 };
   const withNote = chart(song, '甲');

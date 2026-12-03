@@ -14,6 +14,7 @@ const path = require('node:path');
 const { checkLibrary, buildIndex, regularFile } = require('../lib/library');
 const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const B = require('../lib/browse');
+const { GROUPS, artistName } = require('../lib/groups');
 const T = require('./i18n');
 const Localized = require('./localized-page');
 const I = require('../lib/i18n');
@@ -173,6 +174,12 @@ function referenceLinks(site, items, collapsible = false) {
   return links.length ? `<span class="meta" data-user-content>${escapeHTML(site.t('site.references.label'))}${joinList(site, links)}</span>` : '';
 }
 
+function artistSearchText(artist) {
+  const display = artistName(artist);
+  const group = GROUPS.find(group => group.name === display);
+  return group ? [...new Set([artist, display, group.id, ...group.aliases])].join(' ') : artist;
+}
+
 // One card per cheer file, in path order (artist folder, then song folder, then file), so no-video cheers
 // stay where they always were. A card with videos plays one with a click (site/browse.js); without the
 // script it is a plain link to the editor, which then asks before loading a video.
@@ -183,7 +190,7 @@ function tileHTML(site, entry) {
   const videos = entry.videos || [];
   const title = plainUserText(entry.song.title);
   const plain = to(`/editor/?cheer=${encodeURIComponent(href(entry.path))}`);
-  const search = plainUserText([entry.song.artist, entry.song.title, ...entry.authors].join(' '));
+  const search = plainUserText([artistSearchText(entry.song.artist), entry.song.title, ...entry.authors].join(' '));
   const first = videos[0];
   const labels = B.videoLabels(videos, videoKinds(site));
   // Keep the same printed sleeve across searches and builds; separate editions may have different tints.
@@ -208,7 +215,7 @@ function tileHTML(site, entry) {
 ${cover}
 <div class="tile-body">
 <div class="tile-heading"><h3>${songPage ? `<a href="${escapeHTML(songPage)}">${nameText(entry.song.title)}</a>` : nameText(entry.song.title)}</h3>
-<p class="byline">${nameText(entry.song.artist)} · ${authorsHTML(site, entry.credits, entry.authors, authorPages)}</p></div>
+<p class="byline">${nameText(artistName(entry.song.artist))} · ${authorsHTML(site, entry.credits, entry.authors, authorPages)}</p></div>
 <p class="meta">${facts}</p>
 <details class="more"><summary aria-label="${escapeHTML(t('site.tile.more', { title }))}" title="${escapeHTML(more)}"><span class="visually-hidden">${escapeHTML(more)}</span></summary>
 ${others}
@@ -281,9 +288,9 @@ function artistMixSection(site, mixRecords) {
     artists.set(folder, artist);
   }
   return `<div class="filter" hidden><label for="filter">${escapeHTML(t('site.filter.label'))}</label><input class="field" id="filter" type="search" placeholder="${escapeHTML(t('site.mix.filterPlaceholder'))}" autocomplete="off" data-found="site.filter.foundMixes"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${nameText(artist.name)}</h3><ul class="mix-grid">
+${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${nameText(artistName(artist.name))}</h3><ul class="mix-grid">
 ${artist.items.map(record => {
-    const search = plainUserText([record.artist, record.name, record.text, ...(record.songs || []), ...record.authors].join(' '));
+    const search = plainUserText([artistSearchText(record.artist), record.name, record.text, ...(record.songs || []), ...record.authors].join(' '));
     const file = record.path.split('/').map(encodeURIComponent).join('/');
     return `<li class="group mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${nameText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
 <p class="chant">${nameText(record.text)}</p>

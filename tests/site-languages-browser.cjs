@@ -21,6 +21,48 @@ async function newLocalContext(browser, origin, options) {
   });
   return context;
 }
+async function videoLinkFeedback(browser, origin) {
+  const context = await newLocalContext(browser, origin, { locale: 'en', viewport: { width: 1512, height: 827 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(origin + '/editor/');
+    await page.locator('#more-button').click();
+    await page.locator('#open-video').click();
+    const input = page.locator('#video-link'), feedback = page.locator('#video-recognized');
+    const unknown = message('en', 'editor', 'editor.video.dialog.unknownLink');
+    const start = new Date('2026-01-01T00:00:00Z');
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 1000));
+    await input.fill('https://');
+    await page.clock.fastForward(700);
+    await page.keyboard.insertText('you');
+    await page.clock.fastForward(899);
+    assert.equal(await feedback.textContent(), '');
+    await page.clock.fastForward(1);
+    assert.equal(await feedback.textContent(), unknown);
+    await input.fill('https://short');
+    await page.keyboard.press('Tab');
+    assert.equal(await feedback.textContent(), unknown);
+    const link = 'https://youtu.be/SynthCover1';
+    await input.focus();
+    // A synthetic paste has no browser default action. Check the page lets it through,
+    // then insert its payload in one edit, leaving the system clipboard alone.
+    const allowed = await input.evaluate((el, link) => {
+      el.select();
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', link);
+      return el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, link);
+    assert.ok(allowed);
+    await page.keyboard.insertText(link);
+    assert.equal(await feedback.textContent(), message('en', 'editor', 'editor.video.dialog.youtube'));
+    assert.ok(await page.locator('#video-load').isEnabled());
+    console.log('PASS video link feedback on input, pause, blur and whole-link insertion');
+  } finally {
+    await context.close();
+  }
+}
+
 async function acceptance(browser, origin) {
   const ja = await newLocalContext(browser, origin, {locale:'ja-JP'});
   await ja.addInitScript(() => Object.defineProperty(navigator,'languages',{value:['fr','ko-KR','ja-JP']}));
@@ -310,6 +352,7 @@ async function run() {
       assert.deepEqual(errors.filter(text => !knownResize || text !== 'ResizeObserver loop completed with undelivered notifications.'),[]);
       await context.close();
     }
+    await videoLinkFeedback(browser, origin);
     await acceptance(browser,origin);
   } finally {
     await browser?.close(); server.close(); fs.rmSync(work,{recursive:true,force:true});

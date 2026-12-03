@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
-const { desktop, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const MENUS = [['#more-button', '#more-menu'], ['#video-more-button', '#video-more'], ['#beat-button', '#beat-menu'],
   ['#rate', '#rate-menu'], ['[data-locale-menu] summary', '[data-locale-menu] ul']];
 
@@ -67,7 +67,7 @@ async function main() {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
     browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
-    for (const { width, height } of desktop) {
+    for (const { width, height } of [...desktop, ...short]) {
       const context = await browser.newContext({ viewport: { width, height } });
       await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
       const page = await context.newPage();
@@ -82,7 +82,7 @@ async function main() {
         await page.waitForTimeout(400);
         await menusStayByTheirButtons(page, `${width}x${height} ${mode}`);
       }
-      if (width !== desktop[0].width) { await context.close(); assertNoErrors(); continue; }
+      if (width !== desktop[0].width || height !== desktop[0].height) { await context.close(); assertNoErrors(); continue; }
 
       // With no backup there is nothing to bring back, so the entry stays out of the menu.
       await page.locator('#mode-edit').evaluate(button => button.click());

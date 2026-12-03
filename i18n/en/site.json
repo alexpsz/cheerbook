@@ -717,8 +717,8 @@
       "src": "db21e9d8"
     },
     "site.takedown.handleRestore": {
-      "text": "If verification confirms the request, the file stays out of the library. If the request turns out to be mistaken (for example, the file really is the submitter's original work), the maintainer will explain why and will restore the file only after the requester agrees or the matter is clarified.",
-      "src": "3d6cb0f3"
+      "text": "If verification confirms the request, the file stays out of the library. If the request turns out to be mistaken (for example, the file really is the submitter's original work), the maintainer will explain why and will restore the file only after the requester agrees or the submitter provides further explanation.",
+      "src": "74a54728"
     },
     "site.takedown.handleVideo": {
       "text": "If you only object to a video attached to a file (for example, the video itself infringes rights, is unrelated to the song, or is an ad), just that video is removed from the file first and the timeline stays. If you also object to the timeline itself, the whole file is taken down.",

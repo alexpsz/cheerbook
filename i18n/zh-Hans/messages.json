@@ -17,6 +17,7 @@
     "messages.issue.eventTime": "时间不对：开始不能早于 0 秒，且至少要有 0.05 秒长。",
     "messages.issue.generator": "制作工具名称太长。",
     "messages.issue.isrc": "歌曲的 ISRC 编号格式不对。",
+    "messages.issue.language": "内容语言没有写成可识别的语言标签（如 ja、ko、zh-Hans、en），已忽略。",
     "messages.issue.licenseRequired": "选了开放许可时，请写明许可名称。",
     "messages.issue.lyricField": "文件里带有歌词内容。应援文件不能包含歌词，所以无法使用。",
     "messages.issue.lyricOverlap.note": "制作说明和歌词重合了，分享的文件不能带歌词原文，请删掉或改写。",

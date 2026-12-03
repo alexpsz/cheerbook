@@ -177,9 +177,23 @@ function focusField(input, { select = false } = {}) {
   if (select) input.select();
 }
 
+/**
+ * whether the page is wider than tall because the device is held sideways. On a touch device the
+ * page's own shape cannot say: a keyboard (or a browser's bars) in a browser that shrinks the page leaves
+ * a portrait phone with a page shorter than it is wide, and the landscape layout would take over mid-typing.
+ * So there the device's orientation decides; a window on a computer goes by its shape as before.
+ */
+function heldSideways() {
+  if (window.innerWidth <= window.innerHeight) return false;
+  if (!window.matchMedia?.('(pointer: coarse)').matches) return true;
+  const type = window.screen?.orientation?.type;
+  if (typeof type === 'string') return type.startsWith('landscape');
+  return typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : true;
+}
+
 /** data-phone: "tall" (portrait) or "wide" (landscape) on a phone-sized screen, absent otherwise. Whether it changed. */
 function syncPhone(force = false) {
-  const value = phoneLayout && phoneLayout.matches ? (window.innerWidth > window.innerHeight ? 'wide' : 'tall') : null;
+  const value = phoneLayout && phoneLayout.matches ? (heldSideways() ? 'wide' : 'tall') : null;
   if (!force && (root.dataset.phone || null) === value) return false;
   if (value) root.dataset.phone = value;
   else delete root.dataset.phone;
@@ -5082,6 +5096,7 @@ function wire() {
   };
   window.addEventListener('resize', () => { phoneChanged(); sizeVideo(); });
   if (phoneLayout && phoneLayout.addEventListener) phoneLayout.addEventListener('change', phoneChanged);
+  window.screen?.orientation?.addEventListener?.('change', phoneChanged);
   wireLayout();
   $('tap-tempo').addEventListener('click', tapTempo);
   $('grid-open').addEventListener('click', () => { $('more-dialog').close(); openGridDialog(); });

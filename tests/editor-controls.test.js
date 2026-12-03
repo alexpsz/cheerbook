@@ -1031,6 +1031,27 @@ test('video menu opens against its button, off the video, and scrolls when the w
   }
 });
 
+test('a portrait phone whose keyboard shrinks the page is not taken for a sideways one', () => {
+  const { run } = editor({ width: 393, height: 659 });
+  const held = (width, height, touch, type, legacy) => run(`(() => {
+    Object.assign(window, { innerWidth: ${width}, innerHeight: ${height}, orientation: ${JSON.stringify(legacy)},
+      matchMedia: () => ({ matches: ${touch} }), screen: ${type === undefined ? 'undefined' : JSON.stringify({ orientation: { type } })} });
+    return heldSideways();
+  })()`);
+  assert.equal(held(393, 659, true, 'portrait-primary'), false);
+  // The keyboard is up in a browser that shrinks the page: still portrait.
+  assert.equal(held(393, 300, true, 'portrait-primary'), false);
+  assert.equal(held(393, 300, true, 'portrait-secondary'), false);
+  assert.equal(held(734, 343, true, 'landscape-primary'), true);
+  // Before screen.orientation: the older angle says the same.
+  assert.equal(held(393, 300, true, undefined, 0), false);
+  assert.equal(held(734, 343, true, undefined, 90), true);
+  assert.equal(held(734, 343, true, undefined, -90), true);
+  // A window on a computer goes by its shape, whatever the monitor is.
+  assert.equal(held(500, 300, false, 'landscape-primary'), true);
+  assert.equal(held(300, 500, false, 'landscape-primary'), false);
+});
+
 test('menu navigation skips hidden and disabled choices, cycles, leaves Tab alone and restores the opener on Escape', () => {
   const { get, run, key, document } = editor();
   const menu = get('more-menu');

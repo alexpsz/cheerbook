@@ -1118,3 +1118,43 @@ test('leaving asks only when unsaved work could not be kept in this browser', ()
   // Nothing written yet (a change still waiting to be flushed is written before this is asked).
   assert.equal(asksBeforeLeaving({ dirty: true, draftKept: null }), false);
 });
+
+test('serialize keeps the content language of a file that names one, and writes nothing when it has none', () => {
+  const plain = cheer.parse(fs.readFileSync(SAMPLE)).chart;
+  for (const language of [undefined, null]) assert.equal(serialize({ ...plain, language }), fs.readFileSync(SAMPLE, 'utf8'));
+  const text = serialize({ ...plain, language: 'zh-Hans' });
+  assert.ok(text.includes('\n  "language" : "zh-Hans",\n'));
+  const again = cheer.parse(Buffer.from(text));
+  assert.equal(again.valid, true);
+  assert.equal(again.chart.language, 'zh-Hans');
+});
+
+test('a local save writes back the unknown top-level fields and a language that is not a tag; sharing leaves them out (§14 rule 7)', () => {
+  const { localSave } = editorModule;
+  const base = JSON.parse(fs.readFileSync(SAMPLE, 'utf8'));
+  const file = { ...base, language: 'ja_JP', 'x-tool': { a: [1, null, 'b'], n: null }, zz: null };
+  const read = cheer.parse(Buffer.from(JSON.stringify(file)));
+  assert.equal(read.valid, true);
+  assert.deepEqual(read.warnings, [{ code: 'language', path: 'language' }]);
+  // Edited in the editor, then saved: the unknown values come back exactly as they were.
+  const editor = new CheerEditor(read.chart);
+  editor.edit(value => { value.offset = 1; });
+  const saved = localSave(editor.chart);
+  assert.deepEqual(saved.errors, []);
+  const again = JSON.parse(saved.text);
+  assert.equal(again.language, 'ja_JP');
+  assert.deepEqual(again['x-tool'], { a: [1, null, 'b'], n: null });
+  assert.equal(again.zz, null);
+  assert.equal(again.offset, 1);
+  // Saved and read again, the file is the same: a round trip loses nothing.
+  const reread = cheer.parse(Buffer.from(saved.text));
+  assert.equal(localSave(reread.chart).text, saved.text);
+  // A recognised language written now wins over the kept value.
+  assert.equal(JSON.parse(localSave({ ...editor.chart, language: 'ko' }).text).language, 'ko');
+  // A shared file and the plain serialization have only the format's own fields.
+  const shared = JSON.parse(serialize(editor.chart));
+  assert.ok(!('language' in shared) && !('x-tool' in shared) && !('zz' in shared));
+  assert.ok(!('unknownFields' in again) && !('unknownFields' in shared));
+  // Without unknown fields a local save is exactly what it was before.
+  assert.equal(localSave(cheer.parse(fs.readFileSync(SAMPLE)).chart).text, fs.readFileSync(SAMPLE, 'utf8'));
+});

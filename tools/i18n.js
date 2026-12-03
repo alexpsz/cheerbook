@@ -26,7 +26,7 @@ const BUNDLES = Object.freeze({
   'mix-form': ['common', 'mix-form', 'messages'],
 });
 // Keys used by a computed name (`'messages.issue.' + code`); listed here, they count as used.
-const DYNAMIC_PREFIXES = Object.freeze(['messages.issue.', 'messages.place.', 'messages.worker.', 'mixLibrary.entry.']);
+const DYNAMIC_PREFIXES = Object.freeze(['messages.issue.', 'messages.place.', 'messages.worker.', 'mixLibrary.entry.', 'mixForm.problem.']);
 const KEY = /^[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_-]+)+$/;
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -84,8 +84,16 @@ function buildTranslator(catalogs, locale) {
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const MARKER = /\{\{t:([A-Za-z0-9_.-]+)\}\}/g;
-/** A page template (site/editor/page.html, mix.html) with every `{{t:key}}` replaced by the escaped word. */
-const renderTemplate = (markup, t) => markup.replace(MARKER, (whole, key) => escapeHTML(t(key)));
+// `{{rich:key}}`: a word with the page's own inline tags, <code> and <strong>, kept; everything else escaped.
+const RICH_TAGS = Object.freeze({ code: inner => `<code>${inner}</code>`, strong: inner => `<strong>${inner}</strong>` });
+/** A page template (site/editor/page.html, mix.html) with every `{{t:key}}` replaced by the escaped word,
+ *  and every `{{rich:key}}` by the word with its RICH_TAGS. A template word has no parameters, so its
+ *  braces, already read once by `t`, are doubled again for `richHTML`, which reads them a second time. */
+// One pass over the template, so a word's own text is never read again as a marker.
+const ANY_MARKER = /\{\{(t|rich):([A-Za-z0-9_.-]+)\}\}/g;
+const renderTemplate = (markup, t) => markup.replace(ANY_MARKER, (whole, kind, key) => (kind === 'rich'
+  ? I.richHTML(t(key).replace(/[{}]/g, brace => brace + brace), RICH_TAGS)
+  : escapeHTML(t(key))));
 
 /** The classic script that gives a page's own scripts their words: `globalThis.CB_MESSAGES`. */
 function bundleScript(catalogs, bundle, locale) {
@@ -186,7 +194,7 @@ function checkCatalogs(catalogs, { used = null } = {}) {
 
 // A key named in code: a quoted literal that starts with a namespace prefix, or a page template marker.
 const PREFIXES = Object.values(NAMESPACES).join('|');
-const USED = new RegExp(`(['"\`])((?:${PREFIXES})\\.[A-Za-z0-9_.-]*[A-Za-z0-9_-])\\1|\\{\\{t:([A-Za-z0-9_.-]+)\\}\\}`, 'g');
+const USED = new RegExp(`(['"\`])((?:${PREFIXES})\\.[A-Za-z0-9_.-]*[A-Za-z0-9_-])\\1|\\{\\{(?:t|rich):([A-Za-z0-9_.-]+)\\}\\}`, 'g');
 /** The keys named in the files that use catalogs (pages, scripts, the build). */
 function usedKeys(root) {
   const files = ['tools/build-site.js', 'tools/embed-page.js'];

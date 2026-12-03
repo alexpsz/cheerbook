@@ -1,0 +1,2062 @@
+{
+  "meta": {
+    "version": 1,
+    "status": "draft",
+    "updated": "2026-12-03",
+    "about": "CheerBook 网站与文档在中文、日文、英文、韩文之间统一用词的核心术语表。按概念建条，不按中文词建条。译文照此统一用词；母语圈内人审定之前不批量翻译。",
+    "source": "zh-Hans",
+    "locales": [
+      "ja",
+      "en",
+      "ko"
+    ],
+    "fields": {
+      "id": "概念编号，小写英文与连字符，唯一",
+      "zh": "中文界面里的主要写法",
+      "zhAlt": "中文里指同一概念的其他写法",
+      "pos": "词性：noun / verb / adjective / phrase / label（界面标签，按钮或种类名）",
+      "context": "出现在哪里：ui（界面）、docs（指南与规则文字）、content（写进文件的内容建议）",
+      "definition": "中文定义，供翻译者理解",
+      "<locale>.term": "推荐译法",
+      "<locale>.alt": "可以用的备选，或特定语境下的写法",
+      "<locale>.forbidden": "该语言的词条与指南里不得出现的写法（tests/glossary.test.js 拦截，全局按语言生效，不分概念）。拉丁词按整词匹配、不分大小写；若同语言推荐了只差大小写的写法（mix 对 MIX），则区分大小写。扫描前去掉 {占位}、`代码` 与路径。只放任何语境都错的词，语境相关的写在 note。",
+      "<locale>.note": "为什么这样译、圈内惯用说法",
+      "status": "draft：有推荐译法，待母语审定；candidates：并列候选，必须由母语者选定后才能批量翻译；reviewed：母语审定过",
+      "confidence": "high / medium / low：对三语推荐译法的把握"
+    },
+    "review": [
+      "推荐译法依据现有中文界面与 spec/mix-library.json 起草，各语言 note 写明取舍理由。",
+      "待：日文母语圈内人（受邀作者优先）审定；英文、韩文同理。"
+    ],
+    "falseFriends": "中日韩同形词陷阱（任何语言的译文都要避开）：打点（日韩=棒球打点）、応援棒（日=棒球加油棒）、映场→영장（韩=逮捕令）、口上→구상（韩=构想）、小节→소절（韩=歌曲的一段）、草稿（日=文学手稿）、署名（日=签名请愿）、勘誤（日文罕用）。"
+  },
+  "style": {
+    "ja": {
+      "register": "本文、说明与报错用です・ます体；不用だ・である。",
+      "buttons": "按钮与菜单用体言止め或动词辞書形：「投稿」「保存」「投稿する」「タップ入力を閉じる」；不写「保存します」「投稿してください」。",
+      "punctuation": "用全角「、」「。」与「」；日文与 MIX、BPM 等拉丁字母之间不加空格（例：スタンダードMIX、BPM 120）。",
+      "tone": "像圈内的熟人在说明，不用过度的敬语（お〜いただけます 一类），也不用网络流行语。"
+    },
+    "en": {
+      "register": "Plain, friendly American English; second person (you).",
+      "buttons": "Sentence case everywhere except proper names (CheerBook, MIX, Liveglow); imperative verbs for actions (Submit, Save draft, Hide tap input); nouns for tabs and labels (Members, Lyrics).",
+      "punctuation": "Straight ASCII punctuation in UI; curly quotes only in long-form docs.",
+      "tone": "Fan-to-fan, not corporate. Keep Japanese fandom words (MIX, kōjō, oshi) where the J-idol scene uses them, with a short gloss on first use in docs."
+    },
+    "ko": {
+      "register": "본문·안내·오류 메시지는 해요체로 통일합니다(합니다체·반말 혼용 금지).",
+      "buttons": "짧은 도구 버튼과 메뉴는 명사형(「편집」「시청」「저장」), 주요 실행 버튼은 「~하기」형(「제출하기」「탭 입력 접기」). 「제출하세요」처럼 쓰지 않습니다.",
+      "punctuation": "띄어쓰기는 국립국어원 규범을 따르고, MIX 같은 라틴 문자 앞뒤에는 띄어 씁니다(예: 아티스트 전용 MIX).",
+      "particles": "곡명·아티스트명 뒤 조사는 lib/i18n.js의 josa로 받침에 맞춰 붙입니다. 「을(를)」 같은 병기는 쓰지 않습니다."
+    }
+  },
+  "doNotTranslate": {
+    "terms": [
+      "CheerBook",
+      "Liveglow",
+      "MIX",
+      "BPM",
+      "ISRC",
+      "LRCLIB",
+      "名前",
+      "名前4連",
+      ".cheer.json",
+      "{name}"
+    ],
+    "rules": [
+      "spec/mix-library.json 的 name、text、romaji（MIX 名、口号、罗马字）四语都原样显示，不翻译、不加注音以外的改写；只有 note 与 readingNote 有译文附表。",
+      "投稿者写的喊的文字、成员名、歌名、艺人名原样显示（页面上加 translate=\"no\"）。",
+      "名前、名前4連 是写进文件、被 MIX 文本里 {name} 识别的专名，任何语言都不改写。",
+      "站名在 ja、en、ko 页面只写 CheerBook，副标题见 brand-subtitle。",
+      "映场在 ja、en、ko 页面只写 Liveglow。"
+    ]
+  },
+  "terms": [
+    {
+      "id": "brand-subtitle",
+      "zh": "应援本",
+      "zhAlt": [
+        "CheerBook 应援本"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "站名“CheerBook 应援本”里的中文副标题。海外页是否加副标题属于产品决定。",
+      "ja": {
+        "term": "（不加）",
+        "alt": [
+          "コール本",
+          "コール表"
+        ],
+        "forbidden": [
+          "応援本",
+          "チアブック"
+        ],
+        "note": "目前只写 CheerBook。若加副标题，候选「コール本」或「コール表」。首页标语候选为「アイドル楽曲のコール表を、みんなでつくる。」；「応援本」会被理解为鼓励人的书或同人应援合志。"
+      },
+      "en": {
+        "term": "(none)",
+        "alt": [
+          "Idol call guides",
+          "Cheer & MIX timelines"
+        ],
+        "forbidden": [
+          "Cheer Book"
+        ],
+        "note": "只写 CheerBook；需要一句说明时用 tagline 而不是副标题。标语候选：“Write idol call guides, together.”、“Community-made call & fanchant guides for idol songs.”。不用 support（追星圈指集资应援）。"
+      },
+      "ko": {
+        "term": "(없음)",
+        "alt": [
+          "응원법 모음"
+        ],
+        "forbidden": [
+          "응원책",
+          "서포트북"
+        ],
+        "note": "只写 CheerBook。标语候选「아이돌 노래의 응원법, 함께 만들어요.」。「응원책」不是韩语说法；「서포트」在追星圈指礼物、餐车应援。"
+      },
+      "status": "candidates",
+      "confidence": "medium",
+      "note": "海外副标题待维护者与母语审校人一起定。"
+    },
+    {
+      "id": "liveglow",
+      "zh": "映场",
+      "zhAlt": [
+        "映场 Liveglow"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "配套的 iPhone 应用名。",
+      "ja": {
+        "term": "Liveglow",
+        "forbidden": [
+          "映場",
+          "映场"
+        ],
+        "note": "日文页只写 Liveglow。"
+      },
+      "en": {
+        "term": "Liveglow"
+      },
+      "ko": {
+        "term": "Liveglow",
+        "forbidden": [
+          "영장"
+        ],
+        "note": "韩文页只写 Liveglow。"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "cheer",
+      "zh": "应援",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "现场观众配合歌曲喊、唱、举灯、跳的整套行为（泛称）。",
+      "ja": {
+        "term": "コール",
+        "alt": [
+          "コール・MIX"
+        ],
+        "note": "偶像现场的“喊”在圈内统称コール。它与事件种类 call 同词，所以泛称只在说明文字里用；标签、筛选等需要和种类区分的地方写「コール・MIX」。「応援」「声援」是一般的加油义，只在“支持某人”时用（推しを応援する），不用来指喊法。"
+      },
+      "en": {
+        "term": "calls",
+        "alt": [
+          "cheering",
+          "fanchant"
+        ],
+        "note": "J-idol 英文圈说 calls（复数泛称）；K-pop 圈说 fanchant。本站以 J 系为主，首页说明可并列一次 “calls (fanchants)”。"
+      },
+      "ko": {
+        "term": "응원법",
+        "alt": [
+          "응원"
+        ],
+        "note": "单独的「응원」偏加油打气，泛指喊法与单份攻略都用「응원법」；「응원」只用在복합어里（응원봉）。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "cheer-sheet",
+      "zh": "应援谱",
+      "zhAlt": [
+        "应援",
+        "一份应援",
+        "应援时间轴",
+        "应援文件"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "某一首歌的一整份应援记录（一个 .cheer.json 文件、一个作品）。界面里“这份应援”“社区库里的这份应援”都指它。",
+      "ja": {
+        "term": "コール表",
+        "alt": [
+          "コール"
+        ],
+        "forbidden": [
+          "応援譜",
+          "チアシート"
+        ],
+        "note": "圈内把一首歌的喊法整理成表叫「コール表」，配视频的叫「コール動画」。指文件本身时说「コール表ファイル」或「.cheer.json ファイル」。"
+      },
+      "en": {
+        "term": "call guide",
+        "alt": [
+          "cheer chart",
+          "call sheet"
+        ],
+        "forbidden": [
+          "cheer score",
+          "cheer sheet"
+        ],
+        "note": "曾考虑 cheer chart，推荐 call guide：J 系圈内说 call guide / call chart，K 系说 fanchant guide。cheer sheet 易看成 cheat sheet。指文件时说 “cheer file” 或 “.cheer.json file”。"
+      },
+      "ko": {
+        "term": "응원법",
+        "alt": [
+          "콜표",
+          "응원법 파일"
+        ],
+        "forbidden": [
+          "응원 악보",
+          "응원서"
+        ],
+        "note": "韩文“응원법”多指事务所发布的官方整套喊法，粉丝自制的也沿用此词；需要区分时说「팬 제작 응원법」。"
+      },
+      "status": "candidates",
+      "confidence": "medium",
+      "note": "英文主词待母语者在 call guide 与 cheer chart 之间选，目前倾向 call guide；ja、ko 推荐明确。「응원서」是请愿书。"
+    },
+    {
+      "id": "timeline",
+      "zh": "时间轴",
+      "zhAlt": [
+        "应援时间轴"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "按秒排列的应援事件；也指编辑器里那条可滚动的轴。",
+      "ja": {
+        "term": "タイムライン"
+      },
+      "en": {
+        "term": "timeline"
+      },
+      "ko": {
+        "term": "타임라인"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "call",
+      "zh": "call",
+      "zhAlt": [
+        "Call",
+        "CALL"
+      ],
+      "pos": "label",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "事件种类之一：一句短的喊声或口号（区别于整串的 MIX）。",
+      "ja": {
+        "term": "コール",
+        "forbidden": [
+          "通話"
+        ],
+        "note": "片假名コール是圈内固定用法；「掛け声」偏祭典或新闻用语，不作标签。"
+      },
+      "en": {
+        "term": "call",
+        "alt": [
+          "chant"
+        ],
+        "forbidden": [
+          "phone call",
+          "ring"
+        ],
+        "note": "种类标签写 “Call”，句中小写。K-pop 语境下 chant 也可理解。"
+      },
+      "ko": {
+        "term": "콜",
+        "forbidden": [
+          "전화"
+        ],
+        "note": "日偶圈韩国粉丝直接用「콜」。「구호」偏游行、军训口号，「슬로건」在饭圈指手幅，都不用。"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "mix",
+      "zh": "MIX",
+      "pos": "label",
+      "context": [
+        "ui",
+        "docs",
+        "content"
+      ],
+      "definition": "事件种类之一：タイガー！ファイヤー！一类的固定口号串。",
+      "ja": {
+        "term": "MIX",
+        "forbidden": [
+          "ミックス"
+        ],
+        "note": "圈内写作大写 MIX；「ミックス」会被理解为混音。"
+      },
+      "en": {
+        "term": "MIX",
+        "forbidden": [
+          "mix",
+          "remix"
+        ],
+        "note": "始终大写，复数 MIXes。小写 mix 会被理解为混音。"
+      },
+      "ko": {
+        "term": "MIX",
+        "alt": [
+          "MIX(믹스)"
+        ],
+        "forbidden": [
+          "리믹스"
+        ],
+        "note": "韩文圈没有对应物。首次出现的说明里写「MIX(믹스): 일본 아이돌 라이브에서 외치는 정해진 구호」，其后只写 MIX。"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "kojo",
+      "zh": "口上",
+      "pos": "noun",
+      "context": [
+        "docs",
+        "content"
+      ],
+      "definition": "长段的固定台词式喊词（ガチ恋口上 等），属日偶特有。",
+      "ja": {
+        "term": "口上"
+      },
+      "en": {
+        "term": "kōjō",
+        "alt": [
+          "Kojo"
+        ],
+        "note": "英文无对应，保留罗马字并在首次出现时注解 “a long recited chant”。也可写不带长音的 Kojo（英文日偶攻略常见写法，如 Gachikoi Kojo）；两种写法择一后全站统一。"
+      },
+      "ko": {
+        "term": "코죠",
+        "alt": [
+          "코죠(口上)"
+        ],
+        "forbidden": [
+          "구상"
+        ],
+        "note": "韩文无对应。韩国日偶圈用日语读音「코죠」（가치코이 코죠），首次出现写「코죠(口上)」并加解释；按韩文汉字音读作「구상」会变成“构想”。【推测，待韩文审校】"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "echo",
+      "zh": "跟唱",
+      "zhAlt": [
+        "跟唱这一句"
+      ],
+      "pos": "label",
+      "context": [
+        "ui"
+      ],
+      "definition": "Call 的一个开关：粉丝跟着歌词一起喊这一句，文件里不写文字（文件不能带歌词）。直接关系歌词重合检查的文案（lib/messages.js）。",
+      "ja": {
+        "term": "一緒に歌う",
+        "alt": [
+          "歌詞コール",
+          "歌詞に合わせて叫ぶ"
+        ],
+        "forbidden": [
+          "エコー"
+        ],
+        "note": "候选：「一緒に歌う」「歌詞コール」「歌詞に合わせて叫ぶ」。暂取「一緒に歌う」（勾选项「このフレーズを一緒に歌う」），须母语者定。「エコー」会被当成混响；「追っかけ」只指歌手唱完后的复读。"
+      },
+      "en": {
+        "term": "sing-along",
+        "alt": [
+          "shout the lyrics"
+        ],
+        "note": "勾选项 “Sing along with this line”。“echo” 是字段名，不上屏（同步跟唱语境下 Echo 会被理解为回声）。"
+      },
+      "ko": {
+        "term": "따라 부르기",
+        "alt": [
+          "떼창"
+        ],
+        "forbidden": [
+          "에코"
+        ],
+        "note": "勾选项「이 구간 따라 부르기」更直白；「떼창」是全场大合唱，适合说明文字。"
+      },
+      "status": "candidates",
+      "confidence": "low"
+    },
+    {
+      "id": "part",
+      "zh": "演唱段落",
+      "zhAlt": [
+        "演唱",
+        "演唱段"
+      ],
+      "pos": "label",
+      "context": [
+        "ui"
+      ],
+      "definition": "事件种类之一：某位成员在唱的时间段（按住成员按钮记录）。",
+      "ja": {
+        "term": "パート",
+        "alt": [
+          "歌割り",
+          "歌唱パート"
+        ],
+        "forbidden": [
+          "歌唱部分",
+          "演唱段落"
+        ],
+        "note": "曾考虑「歌唱パート」与「歌割り」。事件标签用「パート」，整首分配叫「歌割り」：单条事件是「〇〇のパート」，整体是歌割り。"
+      },
+      "en": {
+        "term": "vocal part",
+        "alt": [
+          "singing part",
+          "line"
+        ],
+        "note": "全称用 vocal part，标签写 “Part”。K-pop 圈整表叫 line distribution。"
+      },
+      "ko": {
+        "term": "파트",
+        "alt": [
+          "파트 분배"
+        ],
+        "note": "「파트」即某成员负责的段落；「파트 분배」指整首歌的分配。"
+      },
+      "status": "candidates",
+      "confidence": "medium"
+    },
+    {
+      "id": "note-event",
+      "zh": "提示",
+      "pos": "label",
+      "context": [
+        "ui"
+      ],
+      "definition": "事件种类之一：给看的人的提示（“举灯”“跳”“ケチャ”）。不是制作说明。",
+      "ja": {
+        "term": "メモ",
+        "alt": [
+          "合図"
+        ],
+        "note": "取メモ。「ヒント」是线索，「指示」像命令，「ノート」在音乐与音游语境里是音符，都不用。"
+      },
+      "en": {
+        "term": "cue",
+        "note": "“cue” 指现场的动作提示；不用 hint、prompt；note 留给制作说明（author's note）。"
+      },
+      "ko": {
+        "term": "안내",
+        "note": "内容多是举灯、跳一类动作提示，「안내」更贴切。「메모」留给制作说明（작성자 메모）；「노트」易被当成音符，「힌트」是线索。"
+      },
+      "status": "draft",
+      "confidence": "low"
+    },
+    {
+      "id": "name-call",
+      "zh": "喊名字",
+      "zhAlt": [
+        "喊名",
+        "喊名字 call"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "喊成员名字的 call。库里的「名前コール」是它的一种固定写法。",
+      "ja": {
+        "term": "名前コール",
+        "alt": [
+          "メンバーコール"
+        ]
+      },
+      "en": {
+        "term": "name call"
+      },
+      "ko": {
+        "term": "이름 콜",
+        "alt": [
+          "멤버 이름 콜"
+        ],
+        "note": "韩文응원법里喊成员名是固定段落；用「이름 콜」统称。"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "call-name",
+      "zh": "现场喊名",
+      "zhAlt": [
+        "现场喊法"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "成员名字在现场实际喊出来的写法（片假名或平假名），供喊名字 call 与 MIX 里的 {name} 使用；“换成现场喊法”是改用这种写法。",
+      "ja": {
+        "term": "コール名",
+        "alt": [
+          "コールでの呼び方",
+          "コール表記"
+        ],
+        "note": "成员资料里固定叫「コール名」（例：はなちゃん）。“换成现场喊法”的“写法”义可用「コール表記」（カタカナ／ひらがな）。「現場での呼び方」像工地。"
+      },
+      "en": {
+        "term": "call name",
+        "alt": [
+          "chant name"
+        ],
+        "forbidden": [
+          "callsign"
+        ],
+        "note": "曾考虑 chant name（call name 可能被误解）；保留 call name，与 name call 成对，首次出现加 “how fans call it”。"
+      },
+      "ko": {
+        "term": "콜 호칭",
+        "alt": [
+          "콜 이름",
+          "부르는 이름"
+        ],
+        "note": "用「콜 호칭」（호칭＝称呼）。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "oshi",
+      "zh": "推",
+      "zhAlt": [
+        "本命"
+      ],
+      "pos": "noun",
+      "context": [
+        "docs"
+      ],
+      "definition": "最支持的成员。界面目前不用，指南与说明里可能出现。",
+      "ja": {
+        "term": "推し"
+      },
+      "en": {
+        "term": "oshi",
+        "alt": [
+          "bias"
+        ],
+        "note": "J 系用 oshi，K 系用 bias；本站以 J 系为主。"
+      },
+      "ko": {
+        "term": "최애"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "penlight",
+      "zh": "应援棒",
+      "zhAlt": [
+        "灯"
+      ],
+      "pos": "noun",
+      "context": [
+        "docs",
+        "content"
+      ],
+      "definition": "现场挥舞的灯：日偶多用可换色的笔灯，K-pop 多用官方灯。",
+      "ja": {
+        "term": "ペンライト",
+        "alt": [
+          "ペンラ",
+          "サイリウム"
+        ],
+        "forbidden": [
+          "応援棒"
+        ],
+        "note": "サイリウム 本指化学荧光棒，口语里常混用；正文用ペンライト。「応援棒」在日文里像棒球的充气加油棒；「キンブレ」是商品名，不作通称。"
+      },
+      "en": {
+        "term": "penlight",
+        "alt": [
+          "lightstick"
+        ],
+        "note": "J 系 penlight；K-pop 官方灯叫 lightstick。"
+      },
+      "ko": {
+        "term": "응원봉",
+        "note": "K-pop 官方灯也叫응원봉。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "member-color",
+      "zh": "应援色",
+      "zhAlt": [
+        "成员色"
+      ],
+      "pos": "noun",
+      "context": [
+        "docs",
+        "ui"
+      ],
+      "definition": "成员的代表色，粉丝按它换灯色。",
+      "ja": {
+        "term": "メンバーカラー",
+        "alt": [
+          "メンカラ"
+        ]
+      },
+      "en": {
+        "term": "member color"
+      },
+      "ko": {
+        "term": "멤버 컬러",
+        "alt": [
+          "상징색"
+        ],
+        "note": "K-pop 传统说法「상징색」可作备选。"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "raise-light",
+      "zh": "举灯",
+      "pos": "phrase",
+      "context": [
+        "content"
+      ],
+      "definition": "常用提示之一：举起应援棒。",
+      "ja": {
+        "term": "ペンラを上げる",
+        "alt": [
+          "ペンラ上げ",
+          "ペンライトを上げる"
+        ],
+        "note": "常用提示（content.quickNotes）里日文用「ペンライト」。"
+      },
+      "en": {
+        "term": "Raise penlights",
+        "alt": [
+          "Penlights up"
+        ]
+      },
+      "ko": {
+        "term": "응원봉 들기"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "wotagei",
+      "zh": "ヲタ芸",
+      "pos": "noun",
+      "context": [
+        "docs"
+      ],
+      "definition": "日偶现场跳的一类动作舞，只在说明里出现，措辞中性并提醒遵守会场规则。",
+      "ja": {
+        "term": "ヲタ芸",
+        "note": "「打ち師」是跳ヲタ芸的人的叫法；本站界面不需要称呼他们，而它最容易被误用来称呼打点或喊 call 的人，所以在 tap 条里对 ja 全局禁用。"
+      },
+      "en": {
+        "term": "wotagei"
+      },
+      "ko": {
+        "term": "오타게이"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "quick-notes",
+      "zh": "常用提示",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "content"
+      ],
+      "definition": "编辑器里点一下就写进文件的固定提示词（content.quickNotes）。是内容建议，不是界面文字；zh 保持 ケチャ/クラップ/ジャンプ/振りコピ/举灯。",
+      "ja": {
+        "term": "よく使うメモ",
+        "note": "日文列表：ケチャ / クラップ / ジャンプ / 振りコピ / ペンライト。"
+      },
+      "en": {
+        "term": "Common cues",
+        "note": "英文列表待母语者定；草案：Clap / Jump / Kecha / Copy dance / Penlight。"
+      },
+      "ko": {
+        "term": "자주 쓰는 안내",
+        "note": "韩文列表待母语者定；草案：박수 / 점프 / 떼창 / 응원봉。"
+      },
+      "status": "candidates",
+      "confidence": "low"
+    },
+    {
+      "id": "song-section",
+      "zh": "歌曲段落",
+      "zhAlt": [
+        "前奏",
+        "A 段",
+        "B 段",
+        "副歌",
+        "落副歌",
+        "间奏",
+        "尾奏"
+      ],
+      "pos": "noun",
+      "context": [
+        "docs",
+        "content"
+      ],
+      "definition": "歌曲结构的段落名。",
+      "ja": {
+        "term": "イントロ / Aメロ / Bメロ / サビ / 落ちサビ / 間奏 / アウトロ",
+        "note": "日文偶像圈的标准叫法。"
+      },
+      "en": {
+        "term": "intro / verse / pre-chorus / chorus / quiet chorus (ochisabi) / interlude / outro",
+        "note": "落副歌英文无固定说法，写 “quiet chorus (ochisabi)”（也可直接写 Ochisabi）。不用 drop（EDM 里指重拍爆发，意思相反），间奏不用 bridge（那是 Cメロ）。"
+      },
+      "ko": {
+        "term": "인트로 / 벌스 / 프리코러스 / 후렴 / 오치사비(조용한 후렴) / 간주 / 아웃트로",
+        "alt": [
+          "A멜로 / B멜로",
+          "전주 / 후주"
+        ],
+        "forbidden": [
+          "낙후렴"
+        ],
+        "note": "落副歌：韩国日偶圈用音译「오치사비」，泛 K-pop 用「잔잔한 후렴」；这里取「오치사비(조용한 후렴)」【推测】。「1절」是第一整遍主副歌，不能指 A 段。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "beat",
+      "zh": "节拍",
+      "zhAlt": [
+        "拍"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "歌曲的拍点网格；“对齐到下一拍”。",
+      "ja": {
+        "term": "拍",
+        "alt": [
+          "ビート"
+        ],
+        "note": "“对齐到下一拍”→「次の拍に合わせる」。菜单名可用「ビート」。"
+      },
+      "en": {
+        "term": "beat",
+        "note": "“snap to the next beat”。"
+      },
+      "ko": {
+        "term": "박",
+        "alt": [
+          "박자",
+          "비트"
+        ],
+        "note": "“다음 박에 맞추기”。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "bar",
+      "zh": "小节",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "乐谱的小节。",
+      "ja": {
+        "term": "小節"
+      },
+      "en": {
+        "term": "bar",
+        "alt": [
+          "measure"
+        ]
+      },
+      "ko": {
+        "term": "마디",
+        "note": "乐理小节用「마디」，不用「소절」（韩文里常指歌曲的一句或一段）。「소절」不全局禁用：「이 소절 따라 부르기」是跟唱的正当说法。"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "song-start",
+      "zh": "歌曲起点",
+      "zhAlt": [
+        "起点"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "视频里歌曲开始的时刻，时间轴从这里起算。",
+      "ja": {
+        "term": "曲の開始位置",
+        "alt": [
+          "開始位置"
+        ]
+      },
+      "en": {
+        "term": "song start"
+      },
+      "ko": {
+        "term": "곡 시작점",
+        "alt": [
+          "곡 시작 위치",
+          "시작 지점"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "offset",
+      "zh": "整体偏移",
+      "zhAlt": [
+        "偏移"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "整份应援统一提前或推后的秒数。",
+      "ja": {
+        "term": "全体のオフセット",
+        "alt": [
+          "オフセット"
+        ]
+      },
+      "en": {
+        "term": "global offset",
+        "alt": [
+          "offset"
+        ]
+      },
+      "ko": {
+        "term": "전체 오프셋",
+        "alt": [
+          "오프셋"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "lyrics",
+      "zh": "歌词",
+      "zhAlt": [
+        "歌词原文"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "歌曲的歌词。文件不能包含歌词原文；“歌词原文”译为“歌词本身”。",
+      "ja": {
+        "term": "歌詞"
+      },
+      "en": {
+        "term": "lyrics"
+      },
+      "ko": {
+        "term": "가사"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "reading",
+      "zh": "读音",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "喊的文字的读法（假名或罗马字），字段 readings。",
+      "ja": {
+        "term": "読み",
+        "alt": [
+          "読み仮名"
+        ]
+      },
+      "en": {
+        "term": "reading",
+        "alt": [
+          "pronunciation"
+        ]
+      },
+      "ko": {
+        "term": "읽는 법",
+        "alt": [
+          "발음"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "romaji",
+      "zh": "罗马字",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "MIX 与喊词的拉丁字母注音。",
+      "ja": {
+        "term": "ローマ字"
+      },
+      "en": {
+        "term": "romaji",
+        "alt": [
+          "romanization"
+        ]
+      },
+      "ko": {
+        "term": "로마자"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "tap",
+      "zh": "打点",
+      "zhAlt": [
+        "打轴"
+      ],
+      "pos": "verb",
+      "context": [
+        "ui"
+      ],
+      "definition": "边听边按按钮记录时间点；“收起打点”指收起打点按钮区。",
+      "ja": {
+        "term": "タップ入力",
+        "alt": [
+          "タップ",
+          "打ち込み"
+        ],
+        "forbidden": [
+          "打点",
+          "打ち師"
+        ],
+        "note": "「タップ入力」是音游制谱与字幕工具的通行说法；「打ち込み」在 DTM 里指编曲输入，只作备选。日文「打点」是棒球的打点（RBI），绝不能照搬。“收起打点”→「タップ入力を閉じる」。"
+      },
+      "en": {
+        "term": "tap",
+        "alt": [
+          "tap input",
+          "tap in"
+        ],
+        "note": "“tap along to mark timings”。"
+      },
+      "ko": {
+        "term": "탭 입력",
+        "alt": [
+          "탭으로 찍기",
+          "싱크 찍기"
+        ],
+        "forbidden": [
+          "타점"
+        ],
+        "note": "「타점」是棒球用语。“收起打点”→「탭 입력 접기」。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "mode-edit",
+      "zh": "编辑",
+      "zhAlt": [
+        "编辑模式"
+      ],
+      "pos": "label",
+      "context": [
+        "ui"
+      ],
+      "definition": "工作台模式之一：修改应援。",
+      "ja": {
+        "term": "編集"
+      },
+      "en": {
+        "term": "Edit"
+      },
+      "ko": {
+        "term": "편집"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "mode-watch",
+      "zh": "观看",
+      "zhAlt": [
+        "观看模式",
+        "观看时"
+      ],
+      "pos": "label",
+      "context": [
+        "ui"
+      ],
+      "definition": "工作台模式之一：跟着播放看应援。",
+      "ja": {
+        "term": "視聴",
+        "alt": [
+          "見る"
+        ],
+        "note": "「観覧」是到现场看演出；「視聴」是看视频。"
+      },
+      "en": {
+        "term": "Watch"
+      },
+      "ko": {
+        "term": "시청",
+        "alt": [
+          "보기"
+        ],
+        "note": "与 ja「視聴」一致；「관람」是现场观看，「감상」偏欣赏，都不用。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "member",
+      "zh": "成员",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "组合里的成员。",
+      "ja": {
+        "term": "メンバー"
+      },
+      "en": {
+        "term": "member"
+      },
+      "ko": {
+        "term": "멤버"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "artist",
+      "zh": "艺人",
+      "zhAlt": [
+        "歌手"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "歌曲的演唱者（个人或组合）。",
+      "ja": {
+        "term": "アーティスト",
+        "alt": [
+          "歌手"
+        ],
+        "note": "偶像圈也常说「グループ」；字段名称处统一用アーティスト。"
+      },
+      "en": {
+        "term": "artist"
+      },
+      "ko": {
+        "term": "아티스트",
+        "alt": [
+          "가수"
+        ]
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "group",
+      "zh": "组合",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "偶像组合。",
+      "ja": {
+        "term": "グループ"
+      },
+      "en": {
+        "term": "group"
+      },
+      "ko": {
+        "term": "그룹"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "suggest",
+      "zh": "推荐",
+      "pos": "verb",
+      "context": [
+        "ui"
+      ],
+      "definition": "编辑器按歌词空位和节拍推荐 MIX，点一下才采纳。",
+      "ja": {
+        "term": "候補",
+        "alt": [
+          "おすすめ",
+          "提案"
+        ],
+        "note": "「MIX候補」表达“按节拍算出、待采纳”。「推し」是最支持的成员，绝不能用来译“推荐”；「レコメンド」电商味。"
+      },
+      "en": {
+        "term": "suggestion",
+        "alt": [
+          "suggested"
+        ]
+      },
+      "ko": {
+        "term": "추천"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "draft",
+      "zh": "草稿",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "浏览器本机保存的未完成文件。",
+      "ja": {
+        "term": "下書き",
+        "forbidden": [
+          "草稿"
+        ],
+        "note": "日文「草稿」是文学手稿。"
+      },
+      "en": {
+        "term": "draft"
+      },
+      "ko": {
+        "term": "임시 저장",
+        "alt": [
+          "초안"
+        ]
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "credits-note",
+      "zh": "制作说明",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "作者写在文件里的说明文字（credits.note）。",
+      "ja": {
+        "term": "作者コメント",
+        "alt": [
+          "制作コメント"
+        ],
+        "note": "不用メモ，避开与提示（メモ）撞词。"
+      },
+      "en": {
+        "term": "author's note",
+        "alt": [
+          "notes"
+        ]
+      },
+      "ko": {
+        "term": "작성자 메모",
+        "alt": [
+          "제작 노트"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "video",
+      "zh": "视频",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "对齐用的视频（YouTube、Bilibili）。",
+      "ja": {
+        "term": "動画"
+      },
+      "en": {
+        "term": "video"
+      },
+      "ko": {
+        "term": "영상",
+        "alt": [
+          "동영상"
+        ]
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "check",
+      "zh": "检查",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "对文件的自动检查。",
+      "ja": {
+        "term": "チェック",
+        "alt": [
+          "確認"
+        ]
+      },
+      "en": {
+        "term": "check"
+      },
+      "ko": {
+        "term": "검사",
+        "alt": [
+          "확인"
+        ]
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "problem",
+      "zh": "问题",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "检查结果里必须改好才能投稿的项（schema 的 error）。",
+      "ja": {
+        "term": "要修正",
+        "alt": [
+          "問題"
+        ],
+        "note": "“还有 3 个问题”→「要修正が 3 件あります」。"
+      },
+      "en": {
+        "term": "issue",
+        "alt": [
+          "problem"
+        ],
+        "note": "“3 issues to fix before you submit”。"
+      },
+      "ko": {
+        "term": "수정 필요",
+        "alt": [
+          "문제",
+          "수정할 항목"
+        ],
+        "note": "例：「수정해야 할 항목이 3개 있어요.」"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "warning",
+      "zh": "提醒",
+      "zhAlt": [
+        "警告"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "检查结果里建议改、可以不改的项（warning）。",
+      "ja": {
+        "term": "注意",
+        "alt": [
+          "お知らせ"
+        ],
+        "note": "与要修正区分；不用「警告」以免像系统报错。"
+      },
+      "en": {
+        "term": "warning",
+        "alt": [
+          "tip",
+          "heads-up"
+        ],
+        "note": "与必须改的 issue 区分，不写 error。曾考虑 tip，但 tip 容易被当成使用技巧，保留 warning。"
+      },
+      "ko": {
+        "term": "참고",
+        "alt": [
+          "주의",
+          "권장"
+        ],
+        "note": "提醒是建议性的，「참고」不吓人；与必须改的「수정 필요」区分。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "community-library",
+      "zh": "社区库",
+      "zhAlt": [
+        "库"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "公开的应援文件库本身。",
+      "ja": {
+        "term": "ライブラリ",
+        "alt": [
+          "コミュニティライブラリ",
+          "みんなのコール表"
+        ]
+      },
+      "en": {
+        "term": "library",
+        "alt": [
+          "community library"
+        ]
+      },
+      "ko": {
+        "term": "라이브러리",
+        "alt": [
+          "커뮤니티 라이브러리"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "submit",
+      "zh": "投稿",
+      "zhAlt": [
+        "投稿（动词）"
+      ],
+      "pos": "verb",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "把应援文件提交到社区库，由维护者审核后公开。",
+      "ja": {
+        "term": "投稿"
+      },
+      "en": {
+        "term": "submit",
+        "alt": [
+          "submission"
+        ]
+      },
+      "ko": {
+        "term": "제출",
+        "alt": [
+          "등록"
+        ],
+        "forbidden": [
+          "투고"
+        ],
+        "note": "候选「제출」与「등록」，倾向「제출」（主按钮「제출하기」，强调提交后等审核）。「투고」偏向报刊投稿，不自然。"
+      },
+      "status": "candidates",
+      "confidence": "medium",
+      "note": "韩文 제출 / 등록 待母语者定，目前倾向 제출。英文不用 post、publish：点完不会立刻公开。"
+    },
+    {
+      "id": "submit-without-account",
+      "zh": "免账号投稿",
+      "pos": "phrase",
+      "context": [
+        "ui"
+      ],
+      "definition": "不需要 GitHub 账号的投稿方式。",
+      "ja": {
+        "term": "アカウント不要で投稿"
+      },
+      "en": {
+        "term": "Submit without an account"
+      },
+      "ko": {
+        "term": "계정 없이 제출",
+        "alt": [
+          "로그인 없이 제출"
+        ],
+        "note": "动词随 submit 定稿。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "review",
+      "zh": "审核",
+      "pos": "verb",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "维护者检查投稿后决定是否收录。",
+      "ja": {
+        "term": "レビュー",
+        "alt": [
+          "審査",
+          "確認"
+        ],
+        "forbidden": [
+          "検閲"
+        ],
+        "note": "「レビュー待ち」比「審査」轻；「審査中」也可接受。「検閲」是言论审查，绝不能用。"
+      },
+      "en": {
+        "term": "review",
+        "forbidden": [
+          "censor"
+        ],
+        "note": "状态 “Pending review”。"
+      },
+      "ko": {
+        "term": "검토",
+        "alt": [
+          "검수",
+          "심사"
+        ],
+        "forbidden": [
+          "검열"
+        ],
+        "note": "「검열」是言论审查。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "accept",
+      "zh": "合并",
+      "zhAlt": [
+        "收录"
+      ],
+      "pos": "verb",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "投稿审核通过后进入社区库。面向投稿者的文字不用 git 术语。",
+      "ja": {
+        "term": "掲載",
+        "alt": [
+          "ライブラリに収録",
+          "マージ"
+        ],
+        "note": "对投稿者说「掲載」或「ライブラリに収録」；维护者文档可用「マージ」。"
+      },
+      "en": {
+        "term": "add to the library",
+        "alt": [
+          "merge",
+          "publish"
+        ],
+        "note": "对投稿者说 “added to the library”；维护者文档用 merge。"
+      },
+      "ko": {
+        "term": "게시",
+        "alt": [
+          "반영",
+          "병합"
+        ],
+        "note": "对投稿者说「게시」（「반영」也可）；维护者文档可用「병합」。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "takedown",
+      "zh": "下架",
+      "zhAlt": [
+        "下架请求"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "权利人要求移除已公开的文件（docs/takedown.md）。",
+      "ja": {
+        "term": "掲載取り下げ",
+        "alt": [
+          "公開停止",
+          "削除依頼"
+        ],
+        "forbidden": [
+          "下架"
+        ],
+        "note": "请求页标题「掲載取り下げの依頼」（「削除依頼」也可）。与「掲載」成对。"
+      },
+      "en": {
+        "term": "takedown",
+        "alt": [
+          "takedown request"
+        ]
+      },
+      "ko": {
+        "term": "게시 중단",
+        "alt": [
+          "게시 중단 요청",
+          "삭제 요청"
+        ],
+        "note": "「게시 중단 요청」是韩国平台处理权利人请求的标准说法。"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "correction",
+      "zh": "勘误",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "指出已公开文件里的错误并要求更正。",
+      "ja": {
+        "term": "修正依頼",
+        "alt": [
+          "訂正",
+          "誤りを報告"
+        ],
+        "forbidden": [
+          "勘誤"
+        ],
+        "note": "强调“提出修正”的动作；「勘誤」日文罕用。"
+      },
+      "en": {
+        "term": "correction",
+        "alt": [
+          "report an error"
+        ]
+      },
+      "ko": {
+        "term": "수정 요청",
+        "alt": [
+          "오류 제보",
+          "정정"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "author",
+      "zh": "作者",
+      "zhAlt": [
+        "制作者"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "制作应援文件的人。作者页按他列出作品。",
+      "ja": {
+        "term": "作者",
+        "alt": [
+          "作成者",
+          "制作者"
+        ],
+        "note": "也可写「作成者」；pixiv 等投稿站「作者」也通行，保留「作者」。"
+      },
+      "en": {
+        "term": "creator",
+        "alt": [
+          "author"
+        ],
+        "note": "粉丝社区说 creator 更自然；作者页 “Creator page”。"
+      },
+      "ko": {
+        "term": "작성자",
+        "alt": [
+          "제작자"
+        ],
+        "note": "「작가」偏作家、画家，太重。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "work",
+      "zh": "作品",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "一份公开的应援文件（作品页）。",
+      "ja": {
+        "term": "コール表",
+        "alt": [
+          "作品"
+        ],
+        "note": "一份应援直接叫「コール表」（作者页“投稿したコール表”）。"
+      },
+      "en": {
+        "term": "call guide",
+        "alt": [
+          "entry"
+        ],
+        "note": "英文 “work” 在这里生硬；用 cheer-sheet 的主词。"
+      },
+      "ko": {
+        "term": "응원법",
+        "alt": [
+          "작품"
+        ],
+        "note": "单份粉丝应援叫「작품」偏重，优先用「응원법」。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "maintainer",
+      "zh": "维护者",
+      "pos": "noun",
+      "context": [
+        "docs",
+        "ui"
+      ],
+      "definition": "审核、合并投稿的人（alexpsz）。",
+      "ja": {
+        "term": "管理人",
+        "alt": [
+          "メンテナー"
+        ]
+      },
+      "en": {
+        "term": "maintainer"
+      },
+      "ko": {
+        "term": "관리자"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "credit",
+      "zh": "署名",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "文件里写明的作者与来源（credits、submittedBy）。",
+      "ja": {
+        "term": "クレジット",
+        "forbidden": [
+          "署名"
+        ],
+        "note": "日文「署名」是签名请愿。"
+      },
+      "en": {
+        "term": "credit",
+        "forbidden": [
+          "signature"
+        ]
+      },
+      "ko": {
+        "term": "크레딧",
+        "alt": [
+          "출처 표시"
+        ],
+        "forbidden": [
+          "서명"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "nickname",
+      "zh": "昵称",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "投稿者自愿公开的署名（submittedBy）。",
+      "ja": {
+        "term": "ニックネーム",
+        "alt": [
+          "表示名"
+        ]
+      },
+      "en": {
+        "term": "display name",
+        "alt": [
+          "nickname"
+        ]
+      },
+      "ko": {
+        "term": "닉네임"
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "source-reference",
+      "zh": "来源 / 参考",
+      "pos": "noun",
+      "context": [
+        "ui"
+      ],
+      "definition": "credits.sources（改编自哪里）与 credits.references（参考了什么）。",
+      "ja": {
+        "term": "出典 / 参考"
+      },
+      "en": {
+        "term": "source / reference"
+      },
+      "ko": {
+        "term": "출처 / 참고"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "edit-key",
+      "zh": "编辑钥匙",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "免账号作者修改自己作品的凭证。",
+      "ja": {
+        "term": "編集キー"
+      },
+      "en": {
+        "term": "edit key"
+      },
+      "ko": {
+        "term": "편집 키"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "mix-library",
+      "zh": "内置 MIX 库",
+      "zhAlt": [
+        "MIX 库",
+        "内置库"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "网站与映场自带的 MIX 清单（spec/mix-library.json）。",
+      "ja": {
+        "term": "MIXライブラリ",
+        "alt": [
+          "内蔵MIX集",
+          "収録MIX"
+        ]
+      },
+      "en": {
+        "term": "built-in MIX library",
+        "alt": [
+          "MIX library"
+        ]
+      },
+      "ko": {
+        "term": "MIX 라이브러리",
+        "alt": [
+          "내장 MIX 라이브러리",
+          "기본 MIX 목록"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "mix-common",
+      "zh": "通用 MIX",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "任何艺人的歌都能用的 MIX。",
+      "ja": {
+        "term": "共通MIX",
+        "alt": [
+          "汎用MIX"
+        ],
+        "note": "用「共通MIX」。「スタンダードMIX」是库里一条 MIX 的专名，「定番MIX」与之易混，「限定MIX」像付费限定，都不用来指“通用”。"
+      },
+      "en": {
+        "term": "common MIX",
+        "alt": [
+          "general MIX"
+        ],
+        "note": "“Standard MIX” 是库里一条 MIX 的专名。"
+      },
+      "ko": {
+        "term": "공통 MIX",
+        "alt": [
+          "공용 MIX",
+          "범용 MIX"
+        ],
+        "note": "「스탠다드 MIX」是库里一条 MIX 的专名，不能用来指“通用”。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "mix-artist",
+      "zh": "艺人专属 MIX",
+      "zhAlt": [
+        "专属 MIX"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "只属于某位艺人（组合）的 MIX，放在 mix/artists/。",
+      "ja": {
+        "term": "アーティスト専用MIX",
+        "alt": [
+          "グループ専用MIX"
+        ]
+      },
+      "en": {
+        "term": "artist-specific MIX",
+        "alt": [
+          "artist MIX"
+        ],
+        "note": "不用 exclusive（像付费限定）。"
+      },
+      "ko": {
+        "term": "아티스트 전용 MIX"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "mix-proposal",
+      "zh": "MIX 提议",
+      "zhAlt": [
+        "提议"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "向内置库提交新的通用 MIX（mix/proposals/）。",
+      "ja": {
+        "term": "MIXの追加提案",
+        "alt": [
+          "提案"
+        ]
+      },
+      "en": {
+        "term": "MIX proposal"
+      },
+      "ko": {
+        "term": "MIX 추가 제안",
+        "alt": [
+          "제안"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "license-original",
+      "zh": "原创",
+      "zhAlt": [
+        "个人版本"
+      ],
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "许可种类 original：作者自己做的版本，可以投稿。界面里“个人版本”与“原创”都指它。",
+      "ja": {
+        "term": "オリジナル",
+        "alt": [
+          "自作",
+          "個人版"
+        ],
+        "note": "“个人版本”可写「個人版」或「個人アレンジ」。"
+      },
+      "en": {
+        "term": "original",
+        "alt": [
+          "personal version",
+          "your own version"
+        ]
+      },
+      "ko": {
+        "term": "직접 제작",
+        "alt": [
+          "오리지널",
+          "개인 버전"
+        ],
+        "note": "粉丝照着官方응원법自己打的时间轴也标 original，官方链接放参考。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "license-official",
+      "zh": "官方应援法",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "许可种类 official：事务所官方发布的应援，只能本机使用，不能投稿。",
+      "ja": {
+        "term": "公式コール",
+        "note": "选项旁注「この端末のみ」。"
+      },
+      "en": {
+        "term": "official call guide",
+        "alt": [
+          "official fanchant"
+        ],
+        "note": "官方发布的多是 K-pop 응원법，常说 official fanchant；为与全站 call guide 一致取 official call guide，说明文字可补 “(official fanchant)”。选项旁写 “local only”，免得选完被拦当成故障。"
+      },
+      "ko": {
+        "term": "공식 응원법",
+        "note": "K-pop 事务所发布的응원법正属此类；选项旁注「이 기기에서만」。"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "license-consented",
+      "zh": "作者同意转载",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "许可种类 consented：原作者同意转载。",
+      "ja": {
+        "term": "作者の許可を得て転載",
+        "alt": [
+          "転載許可あり",
+          "作者許諾済み"
+        ],
+        "note": "选项短标签可用「転載許可あり」。"
+      },
+      "en": {
+        "term": "reposted with permission"
+      },
+      "ko": {
+        "term": "작성자 허락을 받은 게시",
+        "alt": [
+          "작성자 허락",
+          "허락받은 재게시"
+        ]
+      },
+      "status": "draft",
+      "confidence": "medium"
+    },
+    {
+      "id": "license-open",
+      "zh": "开放许可",
+      "pos": "noun",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "许可种类 open-license：原作用开放许可（CC BY 等）。",
+      "ja": {
+        "term": "オープンライセンス"
+      },
+      "en": {
+        "term": "open license"
+      },
+      "ko": {
+        "term": "오픈 라이선스",
+        "alt": [
+          "자유이용 라이선스"
+        ]
+      },
+      "status": "draft",
+      "confidence": "high"
+    },
+    {
+      "id": "local-only",
+      "zh": "只在本机使用",
+      "zhAlt": [
+        "本机"
+      ],
+      "pos": "phrase",
+      "context": [
+        "ui",
+        "docs"
+      ],
+      "definition": "不能投稿、只能在自己设备上用的文件（localOnly）。",
+      "ja": {
+        "term": "この端末だけで使用",
+        "alt": [
+          "端末内のみ"
+        ]
+      },
+      "en": {
+        "term": "this device only",
+        "alt": [
+          "local only"
+        ]
+      },
+      "ko": {
+        "term": "이 기기에서만 사용"
+      },
+      "status": "draft",
+      "confidence": "medium"
+    }
+  ]
+}

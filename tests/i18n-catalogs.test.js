@@ -97,4 +97,10 @@ test('a translation’s tags must open and close in order: reversed or crossed t
     'i18n/en/site.json：site.one 的标签与中文不同',
     'i18n/en/site.json：site.two 的标签与中文不同',
   ]);
+  // A Chinese text whose tags do not pair up is text, not markup: its faithful translation is not refused.
+  const literal = { 'site.br': '第一行</b>' };
+  assert.deepEqual(C.checkCatalogs({
+    'zh-Hans': { site: file('zh-Hans', literal) },
+    en: { site: file('en', { 'site.br': translated(literal['site.br'], 'First line</b>') }) },
+  }).problems, []);
 });

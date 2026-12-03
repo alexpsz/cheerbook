@@ -63,9 +63,10 @@ function menuOf(choices = ['zh-Hans', 'ja', 'en', 'ko', 'auto']) {
   menu.querySelectorAll = () => links;
   menu.querySelector = selector => (selector === '[data-locale-auto]' ? auto : null);
   /** Follows a choice as a click does: the menu's listener runs, then the link's href is what the browser opens. */
-  menu.choose = choice => {
+  menu.choose = (choice, props = {}) => {
     const link = links.find(item => item.dataset.localeChoice === choice);
-    const event = new Event('click');
+    const event = Object.assign(new Event('click', { cancelable: true }), props);
+    menu.lastEvent = event;
     Object.defineProperty(event, 'target', { value: link });
     menu.dispatchEvent(event);
     return link.href;
@@ -227,4 +228,25 @@ test('while the page is still taking what its address brought (a draft from Live
     const odd = run({ stored: 'ja', search: '?a=1', arrival });
     assert.deepEqual(odd.replaced, ['/ja/editor/?a=1'], JSON.stringify(arrival));
   }
+});
+
+test('a menu choice followed in this tab stills the page; this page’s own language opens nothing again', () => {
+  const menu = menuOf();
+  const page = run({ hash: '', stored: 'zh-Hans', arrival: { search: '', hash: '#draft=abc' }, menu });
+  page.ready();
+  // This page's own language: the choice is stored, nothing is opened (the draft being taken stays here).
+  assert.equal(menu.link('zh-Hans').href, '/editor/');
+  menu.choose('zh-Hans');
+  assert.equal(menu.lastEvent.defaultPrevented, true);
+  assert.equal(page.store.get('cheerbook.locale.v1'), 'zh-Hans');
+  assert.equal(menu.link('zh-Hans').attributes['aria-current'], 'true');
+  assert.equal(page.window.__cbRedirecting, undefined);
+  // Another language opened in a new tab: this page carries on.
+  assert.equal(menu.choose('ja', { metaKey: true }), '/ja/editor/#draft=abc');
+  assert.equal(menu.lastEvent.defaultPrevented, false);
+  assert.equal(page.window.__cbRedirecting, undefined);
+  // Followed here: this page's scripts stand still, as when /locale.js replaces it at once.
+  assert.equal(menu.choose('en'), '/en/editor/#draft=abc');
+  assert.equal(menu.lastEvent.defaultPrevented, false);
+  assert.equal(page.window.__cbRedirecting, true);
 });

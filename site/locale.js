@@ -36,7 +36,8 @@
   function read() {
     var value;
     try { value = window.localStorage.getItem(KEY); } catch (error) { return { ok: false, value: null }; }
-    // A choice this tab made when it could not be stored for good (see write) wins over the stored one.
+    // A choice this tab made when it could not be stored for good (see write) wins over the stored one, also
+    // over one stored later from another tab, until a choice made here is stored.
     var tab = session();
     try { if (tab && tab.getItem(KEY) !== null) value = tab.getItem(KEY); } catch (error) { /* the stored one, then */ }
     return { ok: true, value: value };
@@ -73,14 +74,15 @@
     if (kept && typeof kept.search === 'string' && typeof kept.hash === 'string' && /^(\?|$)/.test(kept.search) && /^(#|$)/.test(kept.hash)) return kept.search + kept.hash;
     return (location.search || '') + (location.hash || '');
   }
-  /** This page's address in `locale`: Chinese at the root, the others under /ja/, /en/, /ko/. */
-  function addressIn(locale) {
+  /** This page's address in `locale`: Chinese at the root, the others under /ja/, /en/, /ko/. `kept` false:
+   *  the query and `#` part as the address is now, not what the page arrived with. */
+  function addressIn(locale, kept) {
     var path = String(location.pathname || '/');
     var match = /^\/(ja|en|ko)(\/.*)?$/.exec(path);
     // One leading slash only: '/ja//host/…' must never become '//host/…', an address on another site;
     // '/ja' without its slash is the Japanese home page.
     var rest = '/' + (match ? match[2] || '/' : path).replace(/^[\/\\]+/, '');
-    return (locale === 'zh-Hans' ? '' : '/' + locale) + rest + carried();
+    return (locale === 'zh-Hans' ? '' : '/' + locale) + rest + (kept === false ? (location.search || '') + (location.hash || '') : carried());
   }
   function go(locale) {
     if (locale === here || available.indexOf(locale) < 0) return false;
@@ -139,9 +141,14 @@
     var choices = menu.querySelectorAll('a[data-locale-choice]');
     /** Where a choice goes: this page in that language, with the query and the `#` part (a shared cheer, a
      *  draft) as the address is now. Read again on every use: the page may have moved within itself since. */
+    function localeOf(choice) {
+      if (choice === 'auto') return available.indexOf(preferred) >= 0 ? preferred : here;
+      return LOCALES.indexOf(choice) >= 0 ? choice : null;
+    }
+    // This page's own language opens this page as it is now: what it arrived with is being taken here.
     function hrefOf(choice) {
-      if (choice === 'auto') return addressIn(available.indexOf(preferred) >= 0 ? preferred : here);
-      return LOCALES.indexOf(choice) >= 0 ? addressIn(choice) : null;
+      var locale = localeOf(choice);
+      return locale === null ? null : addressIn(locale, locale !== here);
     }
     function refresh() {
       for (var i = 0; i < choices.length; i++) {
@@ -170,9 +177,24 @@
     menu.addEventListener('click', function (event) {
       var target = event.target && event.target.closest ? event.target.closest('[data-locale-choice]') : null;
       if (!target) return;
-      var href = hrefOf(target.getAttribute('data-locale-choice'));
-      if (href !== null) target.href = href;
-      write(target.getAttribute('data-locale-choice'));
+      var choice = target.getAttribute('data-locale-choice');
+      var locale = localeOf(choice);
+      if (locale === null) return;
+      write(choice);
+      var plain = !event.button && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.defaultPrevented;
+      if (locale === here && plain) {
+        // Already in that language: only the choice changes; nothing is opened again (a draft being taken stays).
+        event.preventDefault();
+        for (var i = 0; i < choices.length; i++) {
+          if (choices[i] === target) choices[i].setAttribute('aria-current', 'true');
+          else choices[i].removeAttribute('aria-current');
+        }
+        return;
+      }
+      target.href = hrefOf(choice);
+      // Followed in this tab: this page's scripts stand still from now on, as when the page is replaced at once.
+      // (A visitor who stays when the editor asks before leaving calls it off; see site/editor/app.js calledOff.)
+      if (plain && locale !== here) window.__cbRedirecting = true;
     });
   });
 })();

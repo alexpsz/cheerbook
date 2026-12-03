@@ -1125,23 +1125,27 @@ test('a draft from Liveglow goes along with a language switch until it is in; a 
   // The address is cleaned at once, but /locale.js is told what it came with.
   assert.equal(page.run('location.hash'), '');
   assert.deepEqual(JSON.parse(page.run('JSON.stringify(globalThis.__cbArrival)')), { search: '?cheer=%2Fcheers%2Fa.cheer.json', hash });
-  // A switch while the draft is being read: this page leaves it to the page in the other language.
-  page.run('globalThis.opened = 0; openParsed = () => { opened++; };');
+  // A switch while the draft is being read: this page waits, and leaves it to the page in the other language.
+  page.run('globalThis.opened = 0; openParsed = () => { opened++; }; handedOver = () => {}; confirmReplace = () => true;');
   const reading = page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`);
   page.run('globalThis.__cbRedirecting = true;');
-  assert.equal(await reading, false);
+  const later = new Promise(resolve => setTimeout(() => resolve('still waiting'), 50));
+  assert.equal(await Promise.race([reading, later]), 'still waiting');
   assert.equal(page.run('opened'), 0);
-  // Not leaving: the draft opens, and the address it came with is let go only by start() once it is in.
-  page.run('globalThis.__cbRedirecting = false;');
-  page.run('handedOver = () => {}; confirmReplace = () => true;');
-  assert.equal(await page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`), true);
+  // The visitor stayed when asked before leaving: the switch is off and the draft opens after all.
+  page.run('calledOff()');
+  assert.equal(page.run('globalThis.__cbRedirecting'), false);
+  assert.equal(await reading, true);
   assert.equal(page.run('opened'), 1);
+  // Not leaving: the draft opens at once, and the address it came with is let go only by start() once it is in.
+  assert.equal(await page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`), true);
+  assert.equal(page.run('opened'), 2);
   page.run('arrivalTaken()');
   assert.equal(page.run('globalThis.__cbArrival'), undefined);
   // start() stops after each wait once a switch began, before the draft is taken or the arrival let go.
   const start = source('app.js').slice(source('app.js').indexOf('async function start()'));
   const body = start.slice(0, start.indexOf('\n}\n'));
-  const order = ['await Promise.all(', 'if (leaving()) return;', 'await receiveHash(incomingHash)', 'if (leaving()) return;\n  arrivalTaken();'];
+  const order = ['await Promise.all(', 'if (leaving()) await stayedOn();', 'await receiveHash(incomingHash)', 'if (leaving()) await stayedOn();\n  arrivalTaken();'];
   let at = 0;
   for (const step of order) { at = body.indexOf(step, at); assert.ok(at >= 0, step); }
 });
@@ -1150,4 +1154,15 @@ test('without a draft in the address, nothing is kept for a language switch', ()
   const page = editor({ hash: '#other' });
   assert.equal(page.run('globalThis.__cbArrival'), undefined);
   assert.equal(page.run('location.hash'), '#other');
+});
+
+test('the editor asking before leaving calls a language switch off only once the visitor stays', () => {
+  const page = editor();
+  // Without a switch under way, nothing is called off.
+  page.run('globalThis.__cbRedirecting = undefined; calledOff();');
+  assert.equal(page.run('globalThis.__cbRedirecting'), undefined);
+  // The ask is wired with the rest of the page (wire()): it sets a timer that runs once the browser's question is answered.
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../site/editor/app.js'), 'utf8');
+  const ask = source.slice(source.indexOf("window.addEventListener('beforeunload'"));
+  assert.match(ask.slice(0, ask.indexOf('\n  });')), /event\.preventDefault\(\);[\s\S]*if \(leaving\(\)\) setTimeout\(calledOff, 0\);/);
 });

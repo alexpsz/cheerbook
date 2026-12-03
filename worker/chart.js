@@ -45,6 +45,18 @@ function knownFields(value, rule) {
 
 /** A format problem as the page can name it in its own language (lib/messages.js keys). */
 const issueOf = ({ code, path, detail }) => ({ code, path: path ?? '', ...(detail === undefined ? {} : { detail }) });
+// A community-rule refusal keeps the library's sentence. Its code is a catalog key, except a format
+// error or warning ('format:<code>', 'warning:<code>'): that goes out as 'issue' with the issue itself, as
+// cheer.parse gave it, so a page can say it in its own language.
+function refuse(problem, bytes) {
+  const found = /^(format|warning):(.+)$/.exec(problem.code);
+  if (found) {
+    const parsed = cheer.parse(bytes);
+    const issue = (found[1] === 'format' ? parsed.errors : parsed.warnings)?.find(item => item.code === found[2]);
+    if (issue) reject(422, 'issue', problem.message, { issue: issueOf(issue) });
+  }
+  reject(422, problem.code, problem.message);
+}
 // The language the submitter used the page in, written into the pull request for the maintainer.
 const LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
 
@@ -74,14 +86,14 @@ export function submission(input) {
     !part || part === '.' || part === '..' || /[\\\p{C}]/u.test(part));
   if (unsafe) reject(422, 'pathUnsafe', '只能投稿到这首歌的 cheers 路径。');
   const original = library.checkFile(path, bytes);
-  if (original.problems.length) reject(422, original.problems[0].code, original.problems[0].message);
+  if (original.problems.length) refuse(original.problems[0], bytes);
   chart.submittedBy = submittedBy;
   const content = JSON.stringify(chart, null, 2) + '\n';
   const enriched = encoder.encode(content);
   if (enriched.length > cheer.MAX_BYTES) reject(413, 'signedTooLarge', '附上公开署名后的应援文件超过 512 KiB，请缩小文件。');
   if (!validateSchema(chart)) reject(422, 'submitterSchema', '公开署名不符合应援文件格式。');
   const validated = library.checkFile(path, enriched);
-  if (validated.problems.length) reject(422, validated.problems[0].code, validated.problems[0].message);
+  if (validated.problems.length) refuse(validated.problems[0], enriched);
   const locale = LOCALES.includes(input.locale) ? input.locale : null;
   return { path, content, chart: parsed.chart, submittedBy, expected: target?.sha256 ?? null, locale };
 }

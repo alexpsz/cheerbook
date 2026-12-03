@@ -83,6 +83,9 @@ test('a stored language moves the page at once, sets the flag first, and keeps s
   // Back to Chinese from a prefixed page, and between two prefixes.
   assert.deepEqual(run({ stored: 'zh-Hans', pathname: '/en/mix/', locale: 'en' }).replaced, ['/mix/']);
   assert.deepEqual(run({ stored: 'ko', pathname: '/ja/', locale: 'ja' }).replaced, ['/ko/']);
+  // A doubled slash never turns into an address on another site.
+  assert.deepEqual(run({ stored: 'zh-Hans', pathname: '/ja//evil.example/x', locale: 'ja' }).replaced, ['/evil.example/x']);
+  assert.deepEqual(run({ stored: 'en', pathname: '//evil.example/x' }).replaced, ['/en/evil.example/x']);
 });
 
 test('Auto follows the browser by prefix, English when none matches; the page’s own language stays', () => {

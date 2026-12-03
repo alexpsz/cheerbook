@@ -47,7 +47,8 @@
   function addressIn(locale) {
     var path = String(location.pathname || '/');
     var match = /^\/(ja|en|ko)(\/.*)$/.exec(path);
-    var rest = match ? match[2] : path;
+    // One leading slash only: '/ja//host/…' must never become '//host/…', an address on another site.
+    var rest = '/' + (match ? match[2] : path).replace(/^\/+/, '');
     return (locale === 'zh-Hans' ? '' : '/' + locale) + rest + (location.search || '') + (location.hash || '');
   }
   function go(locale) {

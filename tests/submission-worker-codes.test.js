@@ -18,7 +18,7 @@ test('each reject call names a code: a literal camelCase word, or the code of a 
       if (/function reject\(/.test(source.slice(match.index - 9, match.index + 7))) continue;
       calls++;
       const literal = /^\s*\d{3},\s*'([a-z][A-Za-z]*)',\s*\S/.exec(match[1]);
-      const library = /^\s*422,\s*(original|validated)\.problems\[0\]\.code,/.exec(match[1]);
+      const library = /^\s*422,\s*problem\.code,/.exec(match[1]);
       assert.ok(literal || library, `${file}: reject(${match[1].slice(0, 60)}…) 没有 code`);
       if (literal) codes.set(literal[1], (codes.get(literal[1]) || []).concat(file));
     }
@@ -64,6 +64,13 @@ test('responses carry { error, code }: refusals, a format issue with its details
   const shared = await read(await handle(post(body({ chart: JSON.stringify(chart({ credits: { authors: [{ name: '时间轴作者' }], permission: 'unknown' } })) })), env(), challenge));
   assert.equal(shared.status, 422);
   assert.equal(shared.code, 'notShareable');
+  // A format warning the library refuses: its sentence as before, sent as an issue the page can name.
+  const derived = chart({ credits: { authors: [{ name: '时间轴作者' }], permission: 'original', sources: [{ kind: 'video', url: 'https://example.com/v' }] } });
+  const warned = await read(await handle(post(body({ chart: JSON.stringify(derived) })), env(), challenge));
+  assert.equal(warned.status, 422);
+  assert.equal(warned.code, 'issue');
+  assert.deepEqual(warned.issue, { code: 'derivedMarkedOriginal', path: 'credits.permission' });
+  assert.match(warned.error, /^格式警告 derivedMarkedOriginal/);
   // Anything unforeseen: the same sentence as before, and a code.
   const failing = async () => { throw new Error('network'); };
   assert.deepEqual(await read(await handle(post(body()), env(), failing)), { status: 503, error: '投稿服务暂时不可用。草稿还在，请稍后重试。', code: 'unavailable' });

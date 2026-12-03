@@ -48,7 +48,7 @@ function localeMenu({ t, locale, locales, pathname }) {
   if (locales.length < 2 || pathname === null) return '';
   const items = MENU_ORDER.filter(other => locales.includes(other)).map(other =>
     `<li><a href="${escapeHTML(I.localePath(other, pathname))}" hreflang="${escapeHTML(other)}" lang="${escapeHTML(other)}" data-locale-choice="${escapeHTML(other)}"${other === locale ? ' aria-current="true"' : ''}>${escapeHTML(LANGUAGE_NAMES[other])}</a></li>`);
-  const auto = `<li data-locale-auto hidden><a href="${escapeHTML(I.localePath(locale, pathname))}" data-locale-choice="auto">${escapeHTML(t('common.locale.auto'))}<span class="meta" data-locale-auto-note data-template="${escapeHTML(t('common.locale.autoNote'))}"></span></a></li>`;
+  const auto = `<li data-locale-auto hidden><a href="${escapeHTML(I.localePath(locale, pathname))}" data-locale-choice="auto">${escapeHTML(t('common.locale.auto'))}<span class="meta" data-locale-auto-note data-template="${escapeHTML(t('common.locale.autoNote', { language: '{language}' }))}"></span></a></li>`;
   return `<details class="locale-menu" data-locale-menu><summary>${escapeHTML(t('common.locale.label'))}</summary><ul>${auto}${items.join('')}</ul></details>`;
 }
 
@@ -531,11 +531,16 @@ function buildSite(root, output) {
   // The words of the pages. Chinese only for now; a missing word stops the build.
   const catalogs = T.loadCatalogs(root);
   for (const file of T.catalogFiles(root)) regularFile(root, file);
-  const locales = I.LOCALES.filter(locale => Object.hasOwn(catalogs, locale));
-  if (locales[0] !== I.SOURCE_LOCALE) throw new Error('缺少 i18n/zh-Hans，网站没有生成。');
+  const catalogLocales = I.LOCALES.filter(locale => Object.hasOwn(catalogs, locale));
+  if (catalogLocales[0] !== I.SOURCE_LOCALE) throw new Error('缺少 i18n/zh-Hans，网站没有生成。');
+  // The languages this build writes pages in, and the only ones it names: /locale.js, hreflang, the menu,
+  // _headers and the sitemap. A catalog alone never adds a language: naming one without its pages would
+  // send a visitor who chose it to a missing page from every page. For now this build writes Chinese only;
+  // later it writes each page in every language listed here.
+  const locales = [I.SOURCE_LOCALE];
   const site = { t: T.buildTranslator(catalogs, I.SOURCE_LOCALE), locale: I.SOURCE_LOCALE, locales };
   // The words each page's scripts read, one classic script per bundle and language.
-  const wordFiles = Object.keys(T.BUNDLES).flatMap(name => locales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(catalogs, name, locale)]));
+  const wordFiles = Object.keys(T.BUNDLES).flatMap(name => catalogLocales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(catalogs, name, locale)]));
   // Browsers keep this site's scripts and styles for hours (the host adds that to static files) but
   // fetch a page afresh every time. Right after an update a returning visitor would get the new page
   // with the old scripts, and buttons that do nothing. So every address a page or a script uses for

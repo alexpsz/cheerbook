@@ -118,3 +118,33 @@ test('a built site: /locale.js first on every page but /submit/, words as versio
   assert.deepEqual([...context.CB_MESSAGES.messages['editor.content.quickNotes']], ['ケチャ', 'クラップ', 'ジャンプ', '振りコピ', '举灯']);
   assert.equal(context.CB_MESSAGES.messages['editor.content.defaultNote'], '举灯');
 });
+
+test('with two languages the menu is drawn by the strict build translator, its Auto note left for /locale.js to fill', () => {
+  const T = require('../tools/i18n');
+  const path = require('node:path');
+  const t = T.buildTranslator(T.loadCatalogs(path.join(__dirname, '..')), 'zh-Hans');
+  const page = S.layout({ t, locales: ['zh-Hans', 'ja'], pathname: '/mix/', title: 'x', description: 'y', current: 'mix', body: '' });
+  assert.match(page, /data-locale-menu/);
+  assert.match(page, /data-template="[^"]*\{language\}"/);
+  assert.match(page, /href="\/ja\/mix\/" hreflang="ja"/);
+});
+
+test('a catalog alone never names a language: without its pages, nothing points to it', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const ROOT = path.join(__dirname, '..');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-i18n-ja-'));
+  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  fs.mkdirSync(path.join(root, 'cheers'));
+  fs.mkdirSync(path.join(root, 'i18n', 'ja'));
+  fs.writeFileSync(path.join(root, 'i18n', 'ja', 'common.json'), JSON.stringify({ meta: { locale: 'ja', status: 'machine' }, messages: {} }));
+  const out = path.join(root, '_site');
+  S.buildSite(root, out);
+  const read = file => fs.readFileSync(path.join(out, file), 'utf8');
+  assert.equal(fs.existsSync(path.join(out, 'ja')), false);
+  for (const page of ['index.html', 'editor/index.html', 'mix/index.html']) {
+    assert.match(read(page), /data-locales="zh-Hans"/, page);
+    assert.doesNotMatch(read(page), /hreflang|data-locale-menu/, page);
+  }
+  assert.doesNotMatch(read('sitemap.xml'), /\/ja\//);
+  assert.doesNotMatch(read('_headers'), /^\/ja\//m);
+});

@@ -383,6 +383,7 @@ function changed({ save = true, panel = true } = {}) {
   syncSource();
   check();
   renderAll({ panel });
+  if ($('share-dialog').open) renderShare();
   if (save) saveDraft();
 }
 
@@ -1339,8 +1340,8 @@ function writeVideo() {
 }
 
 /** Removes the file's entry for a video (the loaded one, or one listed when sharing); one step that can be undone. */
-function removeFileVideo(target) {
-  const list = (chart().videos || []).filter(entry => !VD.sameVideo(entry, target));
+function removeFileVideos(matches) {
+  const list = (chart().videos || []).filter((entry, index) => !matches(entry, index));
   if (list.length === (chart().videos || []).length) return;
   state.ed.edit(draft => { if (list.length) draft.videos = list; else delete draft.videos; });
   changed();
@@ -1350,26 +1351,65 @@ function removeFileVideo(target) {
   status(t('editor.status.video.attachmentRemoved'), true, { brief: true });
 }
 
-/** The share dialog lists the videos that go out with the file, with their kind and a way to remove each. */
-function renderShareVideos() {
-  const files = fileVideos();
+// Compare the raw fields: even an entry the player cannot open must be removable.
+function sameShareVideo(a, b) {
+  return a === b || (!!a && !!b && a.platform === b.platform && a.id === b.id &&
+    a.page === b.page && (a.start ?? 0) === (b.start ?? 0));
+}
+
+function shareVideoRow(entry, index) {
+  const identity = [entry?.platform, entry?.id].filter(value => typeof value === 'string').join(' ');
+  const name = { n: index + 1, video: identity };
+  const current = () => {
+    const files = chart().videos;
+    if (Array.isArray(files) && index < files.length && sameShareVideo(entry, files[index])) return true;
+    renderShare();
+    return false;
+  };
+  const label = h('span');
+  const remove = h('button', { type: 'button', 'aria-label': t('editor.video.attachment.removeNamed', name),
+    onclick: () => { if (current()) removeFileVideos((_, at) => at === index); },
+  }, t('editor.video.attachment.remove'));
+  const playable = VD.linkFromFile(entry);
+  const kind = playable ? h('select', { class: 'field', 'aria-label': t('editor.video.kind.labelNamed', name) },
+    h('option', { value: '' }, t('editor.video.kind.unspecified')),
+    ...Object.entries(VIDEO_KINDS).map(([value, title]) => h('option', { value }, title))) : null;
+  kind?.addEventListener('change', () => {
+    if (!current()) return;
+    state.ed.edit(draft => {
+      const target = draft.videos?.[index];
+      if (!target) return;
+      if (kind.value) target.kind = kind.value; else delete target.kind;
+    });
+    changed();
+  });
+  function update(video, problem) {
+    const description = playable ? describeFileVideo(video) : identity;
+    const text = [description, problem && issueText(problem)].filter(Boolean).join(' · ');
+    if (text !== label.textContent) label.textContent = text;
+    if (kind && kind.value !== (video.kind || '')) kind.value = video.kind || '';
+  }
+  return { entry, element: h('li', {}, label, kind, remove), kind, update };
+}
+
+let shareVideoRows = [];
+/** The list keeps the draft's indices and keeps its controls while only their values change. */
+function renderShareVideos(issues) {
+  const files = Array.isArray(chart().videos) ? chart().videos : [];
   renderFileVideoRow();
   $('share-videos').hidden = !files.length;
-  clear($('share-videos-list')).append(...files.map(entry => {
-    const kind = h('select', { class: 'field', 'aria-label': t('editor.video.kind.label') },
-      h('option', { value: '' }, t('editor.video.kind.unspecified')), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
-    kind.value = entry.kind || '';
-    kind.addEventListener('change', () => {
-      state.ed.edit(draft => {
-        const target = (draft.videos || []).find(video => VD.sameVideo(video, entry));
-        if (!target) return;
-        if (kind.value) target.kind = kind.value; else delete target.kind;
-      });
-      changed();
-    });
-    return h('li', {}, h('span', {}, describeFileVideo(entry)), kind,
-      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShare(); } }, t('editor.video.attachment.remove')));
-  }));
+  let restoreFocus;
+  if (files.length !== shareVideoRows.length || files.some((entry, i) => !sameShareVideo(entry, shareVideoRows[i].entry))) {
+    const focused = shareVideoRows.findIndex(row => row.kind && row.kind === document.activeElement);
+    shareVideoRows = files.map(shareVideoRow);
+    clear($('share-videos-list')).append(...shareVideoRows.map(row => row.element));
+    restoreFocus = shareVideoRows[focused]?.kind;
+  }
+  files.forEach((entry, index) => {
+    const path = `videos[${index}]`;
+    shareVideoRows[index].update(entry, issues.find(issue => issue.path === path || issue.path?.startsWith(path + '.')));
+  });
+  restoreFocus?.focus();
 }
 
 /** Leaves the audio file for the silent clock ("切回无声"), or clears a file that would not load. */
@@ -4066,12 +4106,17 @@ async function receiveHash(found) {
  *  the page lacks it, and writes nothing rather than a key. */
 async function fillShareNote(setNote) {
   const key = state.watched ? 'editor.share.watchedNote' : 'editor.share.unheardNote';
-  if (fileWord(key) === null) await loadSourceWords();
+  const input = $('share-note');
+  if (fileWord(key) === null) {
+    const draft = chart(), value = input.value, opening = shareOpening;
+    await loadSourceWords();
+    if (chart() !== draft || !$('share-dialog').open || shareOpening !== opening || input.value !== value) return false;
+  }
   const note = fileWord(key);
   if (note === null) return false;
-  $('share-note').value = note;
+  input.value = note;
   setNote(note);
-  $('share-note').focus();
+  input.focus();
   return true;
 }
 
@@ -4152,6 +4197,7 @@ async function openDraftInLiveglow() {
   }
 }
 
+let shareOpening = 0;
 let shareInitialCredits = null;
 let shareEditsPending = false;
 const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
@@ -4179,7 +4225,6 @@ function shareTarget(prepared) {
 }
 
 function renderShare() {
-  renderShareVideos();
   $('share-unheard').hidden = !unheard();
   $('share-unheard-text').textContent = t(state.watched ? 'editor.share.watchedHint' : 'editor.share.unheardHint');
   const choice = shareChoice();
@@ -4194,7 +4239,8 @@ function renderShare() {
   if (choice.kind === 'referenced') credits.references = current.credits.references;
   const basis = { ...current, credits };
   const prepared = published ? current : E.prepareForSharing(basis, author, choice);
-  const outcome = E.shareOutcome(prepared, lyricTexts(), $('share-confirm').checked);
+  const { outcome, issues } = E.reviewForSharing(prepared, lyricTexts(), $('share-confirm').checked);
+  renderShareVideos(issues);
   $('share-confirm-row').hidden = outcome.kind !== 'unchecked' && !$('share-confirm').checked;
   let message = '', mode = null;
   if (outcome.kind === 'blocked') {
@@ -4748,7 +4794,6 @@ function wire() {
   $('video-write').addEventListener('click', writeVideo);
   $('share-video-attach').addEventListener('click', () => {
     writeVideo();
-    renderShare();
     $('share-author').focus();
   });
   $('share-video-skip').addEventListener('click', () => {
@@ -4756,7 +4801,7 @@ function wire() {
     $('share-video-prompt').hidden = true;
     $('share-author').focus();
   });
-  $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
+  $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideos(entry => VD.sameVideo(entry, state.video.link)); });
   $('video-close').addEventListener('click', () => closeVideo());
   $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, 'editor.status.video.bilibiliManual', 'done'); });
   setupBilibiliEgg($);
@@ -5054,6 +5099,7 @@ function wire() {
     return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}), ...editKey.fields(!!editing) };
   }, result => editKey.report(result));
   $('open-share').addEventListener('click', () => {
+    shareOpening++;
     $('share-video-result').textContent = '';
     $('share-confirm').checked = false;
     const credits = chart().credits;
@@ -5093,7 +5139,6 @@ function wire() {
       else delete draft.credits.note;
     }, 'credits:note');
     changed({ panel: false });
-    renderShare();
   };
   $('share-note').addEventListener('input', e => { if (!e.isComposing) setNote(e.target.value); });
   $('share-note').addEventListener('compositionend', e => setNote(e.target.value));

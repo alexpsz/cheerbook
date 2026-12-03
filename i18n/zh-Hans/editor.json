@@ -628,6 +628,21 @@
     "editor.wordTap.title": "逐词跟拍",
     "editor.wordTap.titleWithKey": "逐词跟拍（T）",
     "editor.wordTap.waitDesktop": "该喊第一个词时按空格",
-    "editor.wordTap.waitPhone": "喊第一个词时，点“记下这个词”"
+    "editor.wordTap.waitPhone": "喊第一个词时，点“记下这个词”",
+    "editor.issues.errors": {
+      "other": "还有 {count} 个问题要改"
+    },
+    "editor.issues.warnings": {
+      "other": "格式检查通过，有 {count} 条提醒"
+    },
+    "editor.issues.ok": "格式检查通过",
+    "editor.issues.okLine": "格式检查通过。",
+    "editor.issues.creditsNote": "制作说明",
+    "editor.issues.where": "第 {n} 条 · {time} · {what}",
+    "editor.issues.echo": "跟唱这一句",
+    "editor.issues.quoted": "「{text}」",
+    "editor.issues.lyricHit": "撞上歌词 {time}「{text}」",
+    "editor.issues.lyricHitUntimed": "撞上歌词 「{text}」",
+    "editor.issues.title": "即时检查"
   }
 }

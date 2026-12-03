@@ -3496,15 +3496,17 @@ function ghostTag({ suggestion }) {
 // Issues panel.
 
 let issuesSummary = '';
+// The checks' sentences and places in the page's language (messages.issue.*, messages.place.*).
+const issueText = issue => M.issueMessage(issue, t.locale, globalThis.CB_MESSAGES?.messages || null);
 function renderIssues() {
   const list = clear($('issues'));
   const errors = state.issues.filter(found => found.error).length;
-  const summary = errors ? `还有 ${errors} 个问题要改` : state.issues.length ? `格式检查通过，有 ${state.issues.length} 条提醒` : '格式检查通过';
+  const summary = errors ? t('editor.issues.errors', { count: errors }) : state.issues.length ? t('editor.issues.warnings', { count: state.issues.length }) : t('editor.issues.ok');
   if (summary !== issuesSummary) { issuesSummary = summary; $('issues-summary').textContent = summary; }
   $('issues-line').textContent = summary;
   $('issues-line').title = summary;
   $('issues-bar').dataset.state = errors ? 'error' : state.issues.length ? 'warning' : 'ok';
-  if (!state.issues.length) { list.append(h('li', { class: 'ok' }, '格式检查通过。')); return; }
+  if (!state.issues.length) { list.append(h('li', { class: 'ok' }, t('editor.issues.okLine'))); return; }
   for (const found of state.issues) {
     const { index, where, sentence, detail } = issueParts(found, chart());
     const parts = [
@@ -3521,18 +3523,19 @@ function renderIssues() {
 // 点整行跳过去。
 const clip = (text, limit = 40) => ([...text].length > limit ? [...text].slice(0, limit).join('') + '…' : text);
 function issueParts(found, source) {
-  const sentence = M.issueSentence(found);
+  const catalog = globalThis.CB_MESSAGES?.messages || null;
+  const sentence = M.issueSentence(found, t.locale, catalog);
   let index = eventIndexOf(found.path);
   const event = index === null ? undefined : source.events[index];
   if (!event) {
     index = null;
     if (found.code === 'lyricOverlap' && (found.path || '').startsWith('credits.note')) {
-      return { index, where: '制作说明', sentence, detail: lyricHit(source.credits.note, { literal: false }) };
+      return { index, where: t('editor.issues.creditsNote'), sentence, detail: lyricHit(source.credits.note, { literal: false }) };
     }
-    return { index, where: M.issuePlace(found), sentence, detail: '' };
+    return { index, where: M.issuePlace(found, t.locale, catalog), sentence, detail: '' };
   }
-  const where = `第 ${index + 1} 条 · ${formatTime(playbackTime(event.start))} · ${describe(event)}`;
-  const shown = event.echo ? '跟唱这一句' : typeof event.text === 'string' && event.text ? `「${clip(event.text)}」` : '';
+  const where = t('editor.issues.where', { n: index + 1, time: formatTime(playbackTime(event.start)), what: describe(event) });
+  const shown = event.echo ? t('editor.issues.echo') : typeof event.text === 'string' && event.text ? t('editor.issues.quoted', { text: clip(event.text) }) : '';
   const hit = found.code === 'lyricOverlap' && /\.text$/.test(found.path) ? lyricHit(event.text, undefined, playbackTime(event.start)) : '';
   return { index, where, sentence, detail: [shown, hit].filter(Boolean).join(' · ') };
 }
@@ -3545,7 +3548,7 @@ function lyricHit(text, options, near) {
   const distance = i => (Number.isFinite(near) && Number.isFinite(lines[i].start) ? Math.abs(lines[i].start - near) : Infinity);
   const i = found.reduce((best, next) => (distance(next) < distance(best) ? next : best));
   const line = lines[i];
-  return `撞上歌词 ${Number.isFinite(line.start) ? formatTime(line.start) : ''}「${clip(line.text)}」`;
+  return Number.isFinite(line.start) ? t('editor.issues.lyricHit', { time: formatTime(line.start), text: clip(line.text) }) : t('editor.issues.lyricHitUntimed', { text: clip(line.text) });
 }
 
 // “查看”除了改选中项，还收起盖着“这一条”的检查列表、把时间轴滚到这一条：只改选中项看起来像没反应。
@@ -3802,7 +3805,7 @@ async function lookupLyrics() {
 /** Opens a cheer file; `path` is its place in the repository when it came from the community library. */
 function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) { status(t('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(M.issueMessage).join(' ') }), true); return false; }
+  if (!result.valid) { status(t('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(issueText).join(' ') }), true); return false; }
   if (!confirmReplace(`打开${source}`)) return false;
   return openParsed(result, source, { path, sha256 });
 }
@@ -3824,7 +3827,7 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   const song = chart().song;
   const playing = { title: song.title, artist: song.artist, duration: audio.duration };
   const mismatch = hasAudio() && audio.duration && !cheer.matchSong({ title: song.title, artist: song.artist, duration: song.duration }, playing);
-  const notes = result.warnings.length ? ' ' + result.warnings.map(M.issueMessage).join(' ') : '';
+  const notes = result.warnings.length ? ' ' + result.warnings.map(issueText).join(' ') : '';
   // On the silent clock a tempo belongs to the chart it was set for, not to the one opened now.
   if (!hasAudio()) {
     if (state.manualGrid && state.manualGrid.audioName === state.audioName) state.manualGrid = null;
@@ -3868,7 +3871,7 @@ const HANDOFF_REASONS = {
   grid: '草稿里的 BPM 或起拍偏移超出允许范围。',
   source: '草稿里的社区原文件信息无效。',
 };
-const handoffReason = result => (result.reason === 'chart' ? '应援文件有误：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ') : HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
+const handoffReason = result => (result.reason === 'chart' ? '应援文件有误：' + result.errors.slice(0, 2).map(issueText).join(' ') : HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
 
 /**
  * Before a handed-over draft replaces this one: the draft as it is now (pending edits written
@@ -3911,7 +3914,7 @@ function receivePastedText(text) {
   const bytes = text.length > cheer.MAX_BYTES ? null : new TextEncoder().encode(text);
   if (!bytes || bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
   const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
+  if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(issueText).join(' ');
   if (!confirmReplace('载入粘贴的草稿')) return '没有载入，当前草稿没有改动。';
   openParsed(result, '粘贴的草稿');
   handedOver();
@@ -3953,10 +3956,10 @@ const WATCHED_NOTE = '对着视频制作（请写明版本或场次），未对�
 function saveLocal() {
   // A file the reader would refuse to open (over 512 KB) is not written; the draft here stays.
   const saved = E.localSave(chart());
-  if (saved.text === null) { status(t('editor.status.file.saveFailed', { issues: saved.errors.map(M.issueMessage).join(' ') }), true); return; }
+  if (saved.text === null) { status(t('editor.status.file.saveFailed', { issues: saved.errors.map(issueText).join(' ') }), true); return; }
   download(fileName(chart().song), saved.text);
   markExported();
-  if (saved.errors.length) { status(t('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(M.issueMessage).join(' ') }), true, { kind: 'done' }); return; }
+  if (saved.errors.length) { status(t('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(issueText).join(' ') }), true, { kind: 'done' }); return; }
   status(t('editor.status.file.saved'), true, { brief: true });
 }
 
@@ -4002,7 +4005,7 @@ async function openDraftInLiveglow() {
     const result = await E.copyLocalDraft(snapshot, text => navigator.clipboard.writeText(text), extras);
     if (!current()) return;
     if (result.errors) {
-      $('draft-result').textContent = '请先修正应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
+      $('draft-result').textContent = '请先修正应援文件：' + result.errors.slice(0, 2).map(issueText).join(' ');
       return;
     }
     const link = $('draft-launch');

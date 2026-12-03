@@ -47,3 +47,8 @@ test('with the Chinese catalog the words are as before; another language reaches
   }
   assert.deepEqual(read(), before);
 });
+
+test('the Chinese default keeps literal braces as i18n does', () => {
+  assert.equal(E.useWords(null), undefined);
+  assert.equal(E.memberPosition([{ id: 'a', name: '{{x}}' }], 'a'), '{{x}}，第 1 位，共 1 位');
+});

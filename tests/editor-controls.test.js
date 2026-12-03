@@ -63,7 +63,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    lib: { cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash, search, pathname: '/editor/' },
     history: { replaceState(state, title, url) { const [, query = '', fragment = ''] = /^[^?#]*(\?[^#]*)?(#.*)?$/.exec(url); Object.assign(context.location, { search: query, hash: fragment }); } },
@@ -1187,6 +1187,149 @@ test('the issues panel gives the checks in the page language, places included', 
   assert.equal(editor().run(`issueText({ code: 'notJSON', path: 'members[1].name' })`), '第 2 位成员：这不是有效的应援文件，内容无法读取。');
 });
 
+// Restore the raw draft and exercise the share panel's row controls and download state.
+function shareVideoPanel(videos, referenced = false) {
+  const { get, run, document } = editor();
+  const list = get('share-videos-list');
+  list.append = (...rows) => {
+    if (list.rows?.some(row => row.children.includes(document.activeElement))) document.activeElement = document.body;
+    list.rows = rows;
+  };
+  get('share-dialog').open = true;
+  document.querySelector = () => ({ value: 'unsure' });
+  get('share-dialog').classList = { toggle() {} };
+  get('share-repost').checked = referenced;
+  get('share-link').value = 'https://example.com/source';
+  get('share-author').value = '合成作者';
+  get('share-citations').value = '';
+  run(`
+    const formatTime = String, clear = node => node;
+    const h = (tag, props, ...children) => ({ tag, ...props, children,
+      get textContent() { return this.children.join(''); },
+      set textContent(text) { this.children = [text]; },
+      focus() { document.activeElement = this; },
+      addEventListener(type, callback) { this['on' + type] = callback; } });
+    const draft = E.newChart({ title: '合成曲', artist: '合成组合', duration: 90 }, '合成作者');
+    draft.videos = ${JSON.stringify(videos)};
+    if (${referenced}) {
+      draft.credits.permission = 'public-only';
+      draft.credits.sources = [{ kind: 'video', url: 'https://example.com/source' }];
+    }
+    storage.set(DRAFT_KEY, { chart: draft });
+    state.ed = new E.CheerEditor(readDraft().chart);
+    syncSource = renderIssues = renderAll = status = () => {};
+    renderShare();
+  `);
+  const control = (index, tag) => list.rows[index].children.find(child => child?.tag === tag);
+  return { get, run, list, document, control, videos: () => JSON.parse(run('JSON.stringify(chart().videos || [])')) };
+}
+
+test('share rows retain unplayable draft entries in the order used by the warning', () => {
+  const { get, list } = shareVideoPanel([
+    { platform: 'niconico', id: 'sm0' }, { platform: 'niconico', id: 'sm9', page: 2 },
+  ]);
+  assert.equal(get('share-videos').hidden, false);
+  assert.equal(list.rows.length, 2);
+  assert.match(JSON.stringify(list.rows[0].children), /第 1 个对时视频.*编号不对/);
+  assert.match(JSON.stringify(list.rows[1].children), /第 2 个对时视频.*分 P/);
+  assert.equal(get('share-submit').disabled, true);
+  list.rows[0].children.find(child => child?.tag === 'button').onclick();
+  assert.match(JSON.stringify(list.rows[0].children), /第 1 个对时视频.*分 P/);
+  list.rows[0].children.find(child => child?.tag === 'button').onclick();
+  assert.equal(get('share-videos').hidden, true);
+  assert.equal(get('share-submit').disabled, false);
+});
+
+test('removing the second share row preserves the first start of the same video', () => {
+  const first = { platform: 'niconico', id: 'sm9', start: 12 };
+  const { list, run, get } = shareVideoPanel([first, { ...first, start: 25 }]);
+  assert.equal(get('share-submit').disabled, true);
+  list.rows[1].children.find(child => child?.tag === 'button').onclick();
+  assert.deepEqual(JSON.parse(run('JSON.stringify(chart().videos || [])')), [first]);
+  assert.equal(get('share-submit').disabled, false);
+});
+
+test('share enables the source note download for a public-only draft with an unusable video', () => {
+  const { get } = shareVideoPanel([{ platform: 'niconico', id: 'sm9', page: 2 }], true);
+  assert.equal(get('share-download').disabled, false);
+  assert.equal(get('share-download').textContent, editorMessages().messages['editor.share.downloadNote']);
+  assert.equal(get('share-submit').disabled, true);
+});
+
+test('share review refreshes rows and the outcome on undo and redo', () => {
+  const broken = { platform: 'niconico', id: 'sm0' };
+  const kept = { platform: 'youtube', id: 'Synth0Video', start: 3 };
+  const { run, get, list, control, videos } = shareVideoPanel([broken, kept]);
+  control(0, 'button').onclick();
+  run('undo()');
+  assert.equal(list.rows.length, 2);
+  assert.equal(get('share-submit').disabled, true);
+  run('redo()');
+  assert.equal(list.rows.length, 1);
+  assert.equal(get('share-submit').disabled, false);
+  run('undo()');
+  control(1, 'button').onclick();
+  assert.deepEqual(videos(), [broken]);
+});
+
+test('share review discards a stale removal when only the start has changed', () => {
+  const entry = { platform: 'niconico', id: 'sm9', start: 12 };
+  const { run, control, videos } = shareVideoPanel([entry]);
+  const stale = control(0, 'button');
+  run('state.ed.edit(draft => { draft.videos[0].start = 25; })');
+  stale.onclick();
+  assert.deepEqual(videos(), [{ ...entry, start: 25 }]);
+  assert.match(control(0, 'span').textContent, /25/);
+});
+
+test('share review ignores a stale kind control after redo removes its row', () => {
+  const entry = { platform: 'youtube', id: 'Synth0Video', start: 3 };
+  const { run, control, videos } = shareVideoPanel([{ platform: 'niconico', id: 'sm0' }, entry]);
+  const stale = control(1, 'select');
+  control(0, 'button').onclick();
+  run('undo(); redo();');
+  stale.value = 'mv';
+  stale.onchange();
+  assert.deepEqual(videos(), [entry]);
+});
+
+test('share review preserves the focused select across successive kind changes', () => {
+  const { control, document, videos } = shareVideoPanel([{ platform: 'niconico', id: 'sm9' }]);
+  const kind = control(0, 'select');
+  kind.focus();
+  for (const [value, label] of [['mv', 'MV'], ['live', '现场']]) {
+    kind.value = value;
+    kind.onchange();
+    assert.equal(control(0, 'select'), kind);
+    assert.equal(document.activeElement, kind);
+    assert.equal(videos()[0].kind, value);
+    assert.ok(control(0, 'span').textContent.includes(label));
+  }
+});
+
+test('share review shows the validator warning even when the outcome is a source note', () => {
+  const { control } = shareVideoPanel([{ platform: 'niconico', id: 'sm9', page: 2 }], true);
+  assert.match(control(0, 'span').textContent, /第 1 个对时视频.*分 P 只用于 Bilibili/);
+});
+
+test('share review restores select focus by index when a changed start requires rebuilding rows', () => {
+  const { control, document, run, videos } = shareVideoPanel([{ platform: 'niconico', id: 'sm9', start: 12 }]);
+  const stale = control(0, 'select');
+  stale.focus();
+  run('state.ed.edit(draft => { draft.videos[0].start = 25; })');
+  stale.value = 'mv';
+  stale.onchange();
+  assert.deepEqual(videos(), [{ platform: 'niconico', id: 'sm9', start: 25 }]);
+  assert.equal(document.activeElement, control(0, 'select'));
+});
+
+test('share review names the video and its ordinal on removal and kind controls', () => {
+  const { control } = shareVideoPanel([{ platform: 'niconico', id: 'sm0' }, { platform: 'niconico', id: 'sm9' }]);
+  assert.match(control(0, 'button')['aria-label'] || '', /移除.*第 1 个视频.*niconico sm0/);
+  assert.match(control(1, 'button')['aria-label'] || '', /移除.*第 2 个视频.*niconico sm9/);
+  assert.match(control(1, 'select')['aria-label'], /第 2 个视频.*niconico sm9/);
+});
+
 // When the page's words did not load, or lack one, the editor fetches the Chinese words and never writes a key
 // into the file.
 function wordsFallback({ messages, load = 'ok' }) {
@@ -1204,6 +1347,7 @@ function wordsFallback({ messages, load = 'ok' }) {
   run(`state.ed = new E.CheerEditor(E.newChart({ title: 'Fixture', duration: 100 }, '')); state.watched = false;
     var noteWritten = null;
     var setNoteForTest = text => { noteWritten = text; state.ed.edit(draft => { draft.credits.note = text; }, 'credits:note'); };`);
+  get('share-dialog').open = true;
   get('share-note').value = '';
   return { ...fixture, scripts, arrive, pending };
 }
@@ -1225,6 +1369,21 @@ test('with no words script, “填入制作说明” waits for the Chinese words
   assert.equal(run(`t('editor.share.watchedNote')`), editorMessages().messages['editor.share.watchedNote']);
   assert.doesNotMatch(run(`fileName({ title: '', artist: '' }, fileWord('editor.share.fileSuffix') ?? '')`), /editor\./);
 });
+
+for (const change of ['manual input', 'draft replaced', 'composing', 'dialog closed']) {
+  test(`late Chinese words leave the share note alone after ${change}`, async () => {
+    const { run, get, arrive } = wordsFallback({ messages: null });
+    const filled = run('fillShareNote(setNoteForTest)');
+    if (change === 'manual input' || change === 'composing') get('share-note').value = '手写说明';
+    if (change === 'manual input') run("setNoteForTest('手写说明')");
+    if (change === 'draft replaced') run('state.ed = new E.CheerEditor(chart())');
+    if (change === 'dialog closed') get('share-dialog').open = false;
+    const before = [get('share-note').value, run('chart().credits.note')];
+    arrive();
+    assert.equal(await filled, false);
+    assert.deepEqual([get('share-note').value, run('chart().credits.note')], before);
+  });
+}
 
 test('a page lacking one word keeps its own words and fills that one from Chinese', async () => {
   const own = { ...editorMessages().messages, 'editor.dialog.cancel': 'Cancel' };

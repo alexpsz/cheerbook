@@ -70,7 +70,7 @@ const t = lib.i18n.translator({
 });
 
 // The home page's cover, drawn where the video goes before the first frame (/editor/cover-sync.js), hands over to the player.
-cover.bind({ words: key => t(key), retry: () => { const video = state.video; if (video && video.mode === 'failed' && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
+cover.bind({ words: key => t(key), retry: () => { const video = state.video; if (video && (video.mode === 'failed' || video.loading) && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';

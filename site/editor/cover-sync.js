@@ -27,6 +27,9 @@
   var HOME = /^\/(?:(?:ja|en|ko)\/)?(?:index\.html)?$/;
   var ID = /^[A-Za-z0-9_-]{11}$/;
   var SRC = /^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\/(?:mq|hq|sd|maxres)default\.jpg$/;
+  // The covers switch (lib/browse.js COVERS_KEY, COVERS_ON; off unless turned on).
+  var COVERS_KEY = 'cheerbook.browse.covers.v1';
+  var COVERS_ON = 'on';
   var html = document.documentElement;
 
   // A skipped transition rejects its `ready` promise; nothing waits on it.
@@ -82,6 +85,8 @@
       play = window.sessionStorage.getItem(PLAY_KEY);
     } catch (error) { return null; }
     if (raw === null || raw.length > 8000 || play === null || play.length > 8000) return null;
+    // Less motion asked for: the editor opens as from any link, with nothing over its player.
+    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null; } catch (error) { return null; }
     var note, intent;
     try { note = JSON.parse(raw); intent = JSON.parse(play); } catch (error) { return null; }
     if (!note || typeof note !== 'object' || !intent || typeof intent !== 'object') return null;
@@ -100,6 +105,10 @@
       scale: typeof note.scale === 'number' && note.scale > 0 && note.scale < 1 ? note.scale : 0,
       src: src && src[1] === note.id ? note.src : '',
     };
+  }
+
+  function coversOn() {
+    try { return window.localStorage.getItem(COVERS_KEY) === COVERS_ON; } catch (error) { return false; }
   }
 
   function fromHome() {
@@ -131,7 +140,9 @@
     if (cover.scale) initial.style.setProperty('font-size', (cover.scale * 100).toFixed(3) + 'cqw');
     sleeve.appendChild(initial);
     element.appendChild(sleeve);
-    if (cover.src) {
+    // The image only while covers are still on: turned off since the click (in another tab, say), or unreadable,
+    // the sleeve alone is drawn and no image of another site is asked for.
+    if (cover.src && coversOn()) {
       var img = document.createElement('img');
       img.className = 'video-cover-img';
       img.alt = '';

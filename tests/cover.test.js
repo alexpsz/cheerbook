@@ -43,7 +43,7 @@ test('the editor’s head script uses the same keys and rules as lib/browse.js',
 });
 
 /** Runs cover-sync.js against a fake page; `parse()` then adds the editor's video area as the parser would. */
-function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '' } = {}) {
+function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '', covers = 'on', reduced = false } = {}) {
   const session = new Map();
   if (note !== undefined) session.set(B.COVER_KEY, typeof note === 'string' ? note : JSON.stringify(note));
   if (intent !== undefined) session.set(B.PLAY_KEY, JSON.stringify(intent));
@@ -68,6 +68,8 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   const window = {
     sessionStorage: { getItem: k => session.has(k) ? session.get(k) : null, removeItem: k => session.delete(k), setItem: (k, v) => session.set(k, v) },
     addEventListener: (type, fn) => { listeners[type] = fn; },
+    localStorage: { getItem: key => key === B.COVERS_KEY ? (covers instanceof Error ? (() => { throw covers; })() : covers) : null },
+    matchMedia: query => ({ matches: reduced && query === '(prefers-reduced-motion: reduce)' }),
   };
   if (redirecting) window.__cbRedirecting = true;
   const context = vm.createContext({
@@ -77,7 +79,7 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   });
   vm.runInContext(read('site/editor/cover-sync.js'), context);
   return {
-    attrs, session, listeners, head, window,
+    attrs, session, listeners, head, window, setCovers: value => { covers = value; },
     parse() {
       nodes['editor'] = element('div');
       nodes['video-panel'] = Object.assign(element('section'), { hidden: true });
@@ -110,6 +112,25 @@ test('the head script draws the clicked cover before the first frame, once', () 
   assert.equal(img.src, SRC);
   assert.equal(page.window.__cbCover.id, ID);
   assert.equal(page.window.__cbCover.element, cover);
+});
+
+test('covers turned off since the click (another tab), or unreadable: only the sleeve, no image of another site', () => {
+  assert.equal(B.COVERS_ON, 'on');
+  for (const [name, covers] of [['off now', null], ['stored off', 'off'], ['unreadable', new Error('blocked')]]) {
+    const page = syncPage({ note: goodNote(), intent: goodIntent() });
+    // Turned off in another tab after this page read the note, before its video area is parsed.
+    page.setCovers(covers);
+    const [cover] = page.parse()['video-frame'].children;
+    assert.equal(cover.children.length, 1, name);
+    assert.equal(cover.children[0].className, 'video-cover-sleeve', name);
+  }
+});
+
+test('less motion asked for: the editor draws nothing over its player, and the note is still taken away', () => {
+  const page = syncPage({ note: goodNote(), intent: goodIntent(), reduced: true });
+  assert.equal(page.attrs.has('data-cover'), false);
+  assert.equal(page.session.has(B.COVER_KEY), false);
+  assert.deepEqual(page.parse()['video-frame'].children, []);
 });
 
 test('without the image the same sleeve is drawn, and no image is asked for', () => {
@@ -179,14 +200,18 @@ function fakeCover() {
       addEventListener(type, fn) { this.listeners[type] = fn; },
       querySelector(selector) {
         const name = selector.replace(/^\./, '');
-        const walk = node => node.children.find(child => child.className === name) || node.children.map(walk).find(Boolean);
+        const walk = node => node.children.find(child => child.className === name || child.tag === name) || node.children.map(walk).find(Boolean);
         return walk(this) || null;
       },
+      contains(other) { return other === this || this.children.some(child => child.contains(other)); },
+      focus() { document.activeElement = this; },
       ownerDocument: null,
     };
     return node;
   };
-  const document = { documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: k => attrs.delete(k) }, createElement: make, defaultView: null };
+  const play = { disabled: false, focus() { document.activeElement = this; } };
+  const document = { documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: k => attrs.delete(k) }, createElement: make, defaultView: null,
+    activeElement: null, getElementById: id => (id === 'play' ? play : null) };
   const frame = make('div');
   const element = make('div');
   element.ownerDocument = document;
@@ -204,7 +229,7 @@ function fakeCover() {
     clock += ms;
     for (const timer of timers) if (!timer.done && timer.at <= clock) { timer.done = true; timer.fn(); }
   };
-  return { element, frame, attrs, timing, advance };
+  return { element, frame, attrs, timing, advance, document, play };
 }
 
 const video = (mode, extra = {}) => ({ mode, link: { platform: 'youtube', id: ID }, ...extra });
@@ -330,6 +355,47 @@ test('the editor’s hooks: watching taken ahead for a cover never hides a phone
   assert.match(app, /if \(entry === 'watch' && \$\('mode-watch'\)\.getAttribute\('aria-checked'\) !== 'true'\) setMode\(true\);/);
   // Only a mark that no setMode followed goes back to editing, before the cover settles.
   assert.match(app, /if \(\$\('mode-watch'\)\.getAttribute\('aria-checked'\) !== String\(root\.dataset\.mode === 'watch'\)\) setMode\(false\);\s*cover\.settle\(state\.video\);/);
-  // The cover's retry reloads only a failed video; one still loading goes on.
-  assert.match(app, /retry: \(\) => \{ const video = state\.video; if \(video && video\.mode === 'failed' && video\.link\)/);
+  // The cover's retry loads the video afresh, whether it failed or is still trying to connect.
+  assert.match(app, /retry: \(\) => \{ const video = state\.video; if \(video && \(video\.mode === 'failed' \|\| video\.loading\) && video\.link\) loadVideo\(/);
+});
+
+test('an error just after ready still wins: the cover offers retry instead of fading away', () => {
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  cover.track(video('youtube', { player: { paused: true } }));
+  assert.equal(cover.phase, 'ready');
+  cover.track(video('failed', { failure: 'embedDisabled' }));
+  assert.equal(cover.phase, 'failed');
+  page.advance(READY_HOLD * 2);
+  assert.equal(cover.phase, 'failed', 'the hand-over waiting to start was cancelled');
+  assert.ok(page.element.querySelector('.video-cover-problem'));
+});
+
+test('focus on the cover’s buttons goes somewhere stable when they go', () => {
+  // Retry from the keyboard: the cover's "connecting" message takes it, then the player when it takes over.
+  let page = fakeCover();
+  let cover = createCover({ id: ID, element: page.element }, page.timing);
+  cover.bind({ words: key => key });
+  cover.track(video('youtube', { loading: true }));
+  page.advance(STALL);
+  const [again] = page.element.querySelector('.video-cover-problem').children[1].children;
+  again.focus();
+  again.listeners.click();
+  assert.equal(page.document.activeElement, page.element);
+  assert.equal(page.element.attributes.get('role'), 'status');
+  assert.equal(page.element.attributes.get('aria-label'), 'editor.cover.loading');
+  assert.equal(page.element.attributes.has('aria-hidden'), false);
+  const iframe = Object.assign(page.document.createElement('iframe'), { focus() { page.document.activeElement = this; } });
+  page.frame.append(iframe);
+  cover.track(video('youtube', { player: { paused: false } }));
+  assert.equal(cover.phase, 'gone');
+  assert.equal(page.document.activeElement, iframe);
+  // The player recovers by itself while focus is on "在 YouTube 打开": the play button takes it (no player frame yet).
+  page = fakeCover();
+  cover = createCover({ id: ID, element: page.element }, page.timing);
+  cover.track(video('failed', { failure: 'failed' }));
+  const [, open] = page.element.querySelector('.video-cover-problem').children[1].children;
+  open.focus();
+  cover.track(video('youtube', { player: { paused: true } }));
+  assert.equal(page.document.activeElement, page.play);
 });

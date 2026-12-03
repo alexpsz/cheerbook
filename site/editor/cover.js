@@ -48,12 +48,40 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     try { load(); } finally { retrying = false; }
   }
 
+  /** Whether keyboard focus is on the cover (its message, its buttons). */
+  function focused() {
+    const active = element.ownerDocument.activeElement;
+    return !!active && (active === element || (typeof element.contains === 'function' && element.contains(active)));
+  }
+
+  /**
+   * Focus taken off the cover as what it was on goes: to the player if it is there, otherwise the play button, otherwise
+   * the video area itself; while the video loads again, to the cover's own "connecting" message.
+   */
+  function handFocus(toCover) {
+    const doc = element.ownerDocument;
+    if (toCover) {
+      element.removeAttribute('aria-hidden');
+      element.setAttribute('role', 'status');
+      element.setAttribute('aria-label', words('editor.cover.loading'));
+      element.tabIndex = -1;
+      element.focus({ preventScroll: true });
+      return;
+    }
+    const play = doc.getElementById('play');
+    const target = frame.querySelector('iframe') || (play && !play.disabled ? play : null) || frame;
+    if (target === frame) frame.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  }
+
   function end() {
     if (phase === 'gone') return;
     phase = 'gone';
     for (const timer of [stall, hold, fade]) if (timer !== null) cancel(timer);
     keep?.disconnect();
+    const had = focused();
     element.remove();
+    if (had) handFocus(false);
     root.removeAttribute('data-cover');
     root.removeAttribute('data-cover-morph');
     // The editor draws the video area again without the cover (it may close, if no video came).
@@ -81,7 +109,9 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
   }
 
   function fail(kind) {
-    if (phase !== 'waiting' && phase !== 'failed') return;
+    // A real error wins over a hand-over still waiting to start (ready, within READY_HOLD).
+    if (phase !== 'waiting' && phase !== 'failed' && phase !== 'ready') return;
+    if (hold !== null) { cancel(hold); hold = null; }
     phase = 'failed';
     failure = kind;
     showProblem();
@@ -100,13 +130,12 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     again.className = 'button primary';
     again.textContent = words('editor.cover.retry');
     again.addEventListener('click', () => {
-      // Back to waiting, under the cover, while the editor loads the video again.
+      // Back to waiting, under the cover, while the editor loads the video again (one still loading is let go and
+      // loaded afresh). Its closing the old one on the way is not a close.
       if (phase !== 'failed') return;
       phase = 'waiting';
-      clearProblem();
+      clearProblem({ reloading: true });
       wait();
-      // The editor closes the failed video before loading it again (a video still loading goes on loading):
-      // that moment without a video is not a close.
       reloading(retry);
     });
     const open = doc.createElement('a');
@@ -124,12 +153,17 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     element.append(box);
   }
 
-  function clearProblem() {
+  function clearProblem({ reloading: again = false } = {}) {
     if (!element) return;
-    element.querySelector('.video-cover-problem')?.remove();
+    const box = element.querySelector('.video-cover-problem');
+    const had = !!box && focused();
+    box?.remove();
     element.setAttribute('aria-hidden', 'true');
+    element.removeAttribute('role');
+    element.removeAttribute('aria-label');
     delete element.dataset.state;
     failure = null;
+    if (had) handFocus(again);
   }
 
   return {

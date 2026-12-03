@@ -19,6 +19,7 @@
     "editor.content.defaultNote": "举灯",
     "editor.cover.failed": "视频加载失败",
     "editor.cover.retry": "重试",
-    "editor.cover.open": "在 YouTube 打开"
+    "editor.cover.open": "在 YouTube 打开",
+    "editor.cover.loading": "正在连接 YouTube…"
   }
 }

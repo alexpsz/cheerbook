@@ -69,15 +69,20 @@ function unname() {
   named = null;
 }
 function leaveByCover(cover, tile, intent) {
+  // A visitor who asked for less motion goes straight to the editor, with nothing drawn over its player; and only a
+  // YouTube video has a cover to hand over. Both are known before anything of the page is measured.
+  if (safely(() => matchMedia('(prefers-reduced-motion: reduce)').matches, true)) return;
+  const own = tile.choice.own && tile.choice.link?.platform === 'youtube' ? tile.choice.link.id : null;
+  if (intent.own === true ? !own : intent.platform !== 'youtube') return;
   const poster = cover.querySelector('.poster');
   const initial = poster?.querySelector('.initial');
   const img = cover.querySelector('img.thumb');
+  const src = cover.classList.contains('has-thumb') && img ? img.currentSrc : null;
+  // Measured even with an image: the editor draws the sleeve instead when covers were turned off meanwhile.
   const width = cover.getBoundingClientRect().width;
-  const own = tile.choice.own && tile.choice.link?.platform === 'youtube' ? tile.choice.link.id : null;
   const note = B.coverNote(intent, {
     id: own, palette: poster?.dataset.palette, initial: initial?.textContent,
-    scale: width && initial ? parseFloat(getComputedStyle(initial).fontSize) / width : NaN,
-    src: cover.classList.contains('has-thumb') && img ? img.currentSrc : null,
+    scale: width && initial ? parseFloat(getComputedStyle(initial).fontSize) / width : NaN, src,
   });
   if (!note || !safely(() => { sessionStorage.setItem(B.COVER_KEY, JSON.stringify(note)); return true; })) return;
   cover.style.setProperty('view-transition-name', 'cb-cover');

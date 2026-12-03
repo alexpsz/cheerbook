@@ -5,41 +5,47 @@
 // the files give for them (credits.authors[].url). Chinese pages sit at the root, the other languages
 // under their prefix (/ja/songs/…), like every page of the site; tools/build-site.js writes them.
 //
-// Addresses (URL rules):
-// - A song is one song folder of cheers/, as the library already groups it: <artist folder>/<song folder>,
-//   compared case-insensitively (lib/paths.js nameKey). Its address is the two folder names, each made
-//   into a slug (below), spelled as in the first of its files by path.
-// - An author is one exact name (NFC, as credits.authors[].name is written; the library already trims
-//   it). Two files with the same name are one page; CheerBook does not check who is behind a name, and
-//   the page says so. Its address is the name made into a slug.
+// Addresses (URL rules). Each address depends on its own key only,
+// never on which other songs or names the library holds, so a link once shared keeps working however the
+// library grows (as long as the song or name is still in it).
+// - A song is one song folder of cheers/: <artist folder>/<song folder>, compared as a case-insensitive
+//   disk does (`fold`: macOS and Windows; "ẞ" = "ß"). Its address is /songs/<artist>/<song>/, each
+//   segment made from the folded folder name (so "Group" and "group" are the same address).
+// - An author is one name, trimmed and NFC (`authorKey`); the page shows it as the first file by path
+//   writes it. Two files with the same name are one page; CheerBook does not check who is behind a name,
+//   and the page says so. Its address is /authors/<segment>/, made from the name as written.
+// - A segment is plain, the text itself, only when the text is already one: written in lower case (as
+//   folded), nothing dropped or replaced by the slug below, not cut, not empty, not a name Windows reserves
+//   (CON, LPT1.log …), not ending like a file (.html) and not ending like a hashed segment (-0123abcd).
+//   Distinct plain keys therefore have distinct plain segments. Every other text gets its slug, "-" and
+//   the first 8 hex digits of the SHA-256 of its key: "Alexpsz" → "Alexpsz-…", "笑って フラジール" →
+//   "笑って-フラジール-…". A reserved name also gets "_" in front, so no segment is ever reserved.
 // - slug: NFC; invisible format and control characters dropped; whitespace and the characters that are
 //   awkward in a path or an address (/ \ : * ? " < > | # % & +) become "-", runs of "-" fold to one, and
-//   "-" or "." at either end go. Letters of every script and their case stay, so an address reads like the
-//   name. At most 120 UTF-8 bytes (a file name may hold 255), cut between characters.
-// - Clashes: addresses are compared as a case-insensitive disk does (macOS, Windows; "ẞ" = "ß"). When two
-//   songs or two names would share one, each of them gets "-" and the first 8 hex digits of the SHA-256 of
-//   its own key, so neither depends on the other or on the order of files. So does a slug that was cut,
-//   came out empty, is a name Windows reserves or ends like a file (.html), and a plain address that
-//   equals another's hashed one. A cut artist folder gets one hash for all its songs. Only a 32-bit hash
-//   collision can still stop the build.
+//   "-" or "." at either end go. Letters of every script and their case stay. At most 120 UTF-8 bytes
+//   (a file name may hold 255), cut between characters.
+// - Two keys can share an address only through a 32-bit hash collision; that stops the build.
 // - Author links: anyone may credit any name, so the page's own links are those every file crediting the
 //   name gives; a link only some files give is shown beside those files' works. A link with an invisible
 //   or control character is not shown.
 const crypto = require('node:crypto');
 const I = require('../lib/i18n');
-const { nameKey, RESERVED } = require('../lib/paths');
+const { RESERVED } = require('../lib/paths');
 
 const SLUG_BYTES = 120;
 const AWKWARD = /[\s/\\:*?"<>|#%&+]+/gu;
 const INVISIBLE = /[\p{Cf}\p{Cc}]/gu;
 // Names a static host may read as a file rather than a folder (Cloudflare Pages drops ".html").
 const FILE_LIKE = /\.html?$/i;
+const HASHED = /-[0-9a-f]{8}$/;
 const shortHash = text => crypto.createHash('sha256').update(text).digest('hex').slice(0, 8);
 // How two addresses compare on a case-insensitive disk. Folding down, up and down again also makes
 // "ẞ" and "ß" one name (both "ss"), as APFS does; lib/paths.js nameKey stops one step short of that.
 const fold = text => String(text).normalize('NFC').toLowerCase().toUpperCase().toLowerCase();
+/** The key of an author name: what the library compares, trimmed and NFC. */
+const authorKey = name => String(name).normalize('NFC').trim();
 
-/** `text` as one path segment, and whether it must carry a hash to stand on its own (cut, empty, reserved, file-like). */
+/** `text` as a slug, and whether it was cut to fit. */
 function slugPart(text) {
   let slug = String(text).normalize('NFC').replace(INVISIBLE, '').replace(AWKWARD, '-').replace(/-{2,}/g, '-').replace(/^[-.]+|[-.]+$/g, '');
   let cut = false;
@@ -52,49 +58,28 @@ function slugPart(text) {
     slug = kept.replace(/[-.]+$/, '');
     cut = true;
   }
-  return { slug, alone: !cut && slug !== '' && !RESERVED.test(slug) && !FILE_LIKE.test(slug) };
+  return { slug, cut };
 }
-const withHash = (slug, key) => (slug ? `${slug}-${shortHash(key)}` : shortHash(key));
 
-/**
- * Gives every key an address made of slugs. `items` is [{ key, parts: [text, …] }] with distinct keys;
- * the last part carries the hash when one is needed. Returns Map(key → [slug, …]).
- * An address keeps its plain form only when no other key's address, plain or hashed, folds to the same:
- * so a later name spelled like an earlier one's hashed address ("foo-2c26b46b") is hashed too, rather
- * than stopping the build. The result does not depend on the order of `items`.
- */
-function assignSlugs(items) {
-  const planned = items.map(({ key, parts }) => {
-    const slugs = parts.map(part => slugPart(part));
-    const last = slugs.length - 1;
-    // A part before the last (the artist) that needs a hash gets the same one for every song under it.
-    const segments = slugs.map((part, i) => (i < last && !part.alone ? withHash(part.slug, fold(parts.slice(0, i + 1).join('\0'))) : part.slug));
-    const hashed = [...segments];
-    hashed[last] = withHash(segments[last], key);
-    return { key, plain: segments, hashed, alone: slugs[last].alone };
-  });
-  const address = segments => fold(segments.join('/'));
-  const count = new Map();
-  for (const item of planned) count.set(address(item.plain), (count.get(address(item.plain)) || 0) + 1);
-  const hashedSet = new Set(planned.filter(item => !item.alone || count.get(address(item.plain)) > 1));
-  for (let changed = true; changed;) {
-    changed = false;
-    const hashedAddresses = new Set([...hashedSet].map(item => address(item.hashed)));
-    for (const item of planned) {
-      if (!hashedSet.has(item) && hashedAddresses.has(address(item.plain))) { hashedSet.add(item); changed = true; }
-    }
-  }
-  const out = new Map();
+/** One path segment for `text`, from it and `key` alone (rules above). */
+function segment(text, key) {
+  const value = String(text).normalize('NFC');
+  const { slug, cut } = slugPart(value);
+  const plain = !cut && slug === value && slug !== '' && fold(slug) === slug && !RESERVED.test(slug) && !FILE_LIKE.test(slug) && !HASHED.test(slug);
+  if (plain) return slug;
+  const hash = shortHash(key);
+  const base = RESERVED.test(slug) ? '_' + slug : slug;
+  return base ? `${base}-${hash}` : hash;
+}
+
+/** Stops the build if two different keys got one address (only a hash collision can do that). */
+function unique(pages) {
   const taken = new Map();
-  for (const item of planned) {
-    const segments = hashedSet.has(item) ? item.hashed : item.plain;
-    const where = address(segments);
-    // Only two keys with the same 32-bit hash prefix can still meet here.
-    if (taken.has(where)) throw new Error(`作品页或作者页的地址重复：${JSON.stringify(segments.join('/'))}（${JSON.stringify(taken.get(where))} 与 ${JSON.stringify(item.key)}）。`);
-    taken.set(where, item.key);
-    out.set(item.key, segments);
+  for (const page of pages) {
+    const where = fold(page.segments.join('/'));
+    if (taken.has(where) && taken.get(where) !== page.key) throw new Error(`作品页或作者页的地址重复：${JSON.stringify(page.segments.join('/'))}（${JSON.stringify(taken.get(where))} 与 ${JSON.stringify(page.key)}）。`);
+    taken.set(where, page.key);
   }
-  return out;
 }
 
 const encodePath = segments => '/' + segments.map(encodeURIComponent).join('/') + '/';
@@ -116,17 +101,17 @@ function catalog(entries, files) {
   const songs = new Map();
   for (const entry of sorted) {
     const [, artist, song] = entry.path.split('/');
-    const key = nameKey(artist + '/' + song);
-    if (!songs.has(key)) songs.set(key, { key, folders: [artist, song], entries: [] });
+    const key = fold(artist + '/' + song);
+    if (!songs.has(key)) songs.set(key, { key, segments: [segment(fold(artist), fold(artist)), segment(fold(song), key)], entries: [] });
     songs.get(key).entries.push(entry);
   }
   const authors = new Map();
   for (const entry of sorted) {
     const credited = files.get(entry.path)?.credits?.authors || [];
     for (const author of credited) {
-      const name = String(author.name).normalize('NFC');
-      if (!authors.has(name)) authors.set(name, { name, entries: [], links: new Map() });
-      const record = authors.get(name);
+      const key = authorKey(author.name);
+      if (!authors.has(key)) authors.set(key, { key, name: String(author.name), segments: [segment(key, key)], entries: [], links: new Map() });
+      const record = authors.get(key);
       if (!record.entries.includes(entry)) record.entries.push(entry);
       const links = record.links.get(entry.path) || [];
       if (usableURL(author.url) && !links.includes(author.url)) links.push(author.url);
@@ -137,20 +122,12 @@ function catalog(entries, files) {
     const lists = [...record.links.values()];
     record.urls = lists[0].filter(url => lists.every(list => list.includes(url)));
   }
-  const songSlugs = assignSlugs([...songs.values()].map(song => ({ key: song.key, parts: song.folders })));
-  const authorSlugs = assignSlugs([...authors.values()].map(author => ({ key: author.name, parts: [author.name] })));
   const byAddress = (a, b) => (a.pathname < b.pathname ? -1 : a.pathname > b.pathname ? 1 : 0);
-  return {
-    songs: [...songs.values()].map(song => {
-      const segments = songSlugs.get(song.key);
-      return { ...song, segments, pathname: encodePath(['songs', ...segments]) };
-    }).sort(byAddress),
-    authors: [...authors.values()].map(author => {
-      const segments = authorSlugs.get(author.name);
-      return { ...author, segments, pathname: encodePath(['authors', ...segments]) };
-    }).sort(byAddress),
-    files,
-  };
+  const songList = [...songs.values()].map(song => ({ ...song, pathname: encodePath(['songs', ...song.segments]) })).sort(byAddress);
+  const authorList = [...authors.values()].map(author => ({ ...author, pathname: encodePath(['authors', ...author.segments]) })).sort(byAddress);
+  unique(songList);
+  unique(authorList);
+  return { songs: songList, authors: authorList, files };
 }
 
 /** The Chinese addresses of every song and author page, for the sitemap. */
@@ -207,8 +184,8 @@ function pages(site, library, shell = require('./build-site')) {
   };
   const to = target => I.localePath(locale, target);
   const songOf = new Map(library.songs.flatMap(song => song.entries.map(entry => [entry.path, song])));
-  const authorPage = new Map(library.authors.map(author => [author.name, author]));
-  const authorsOf = entry => [...new Set((files.get(entry.path)?.credits?.authors || []).map(author => authorPage.get(String(author.name).normalize('NFC'))).filter(Boolean))];
+  const authorPage = new Map(library.authors.map(author => [author.key, author]));
+  const authorsOf = entry => [...new Set((files.get(entry.path)?.credits?.authors || []).map(author => authorPage.get(authorKey(author.name))).filter(Boolean))];
   const authorLinks = (entry, except = null) => authorsOf(entry).filter(author => author !== except)
     .map(author => `<a href="${escapeHTML(to(author.pathname))}">${name(author.name)}</a>`);
   const list = items => items.join(`<span class="sep">${escapeHTML(t('pages.listSeparator'))}</span>`);
@@ -298,4 +275,4 @@ ${works}
   return out;
 }
 
-module.exports = { ASSETS, catalog, pagePaths, pages, socialTags, socialImages, slugPart, assignSlugs, langOf, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };
+module.exports = { ASSETS, catalog, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, langOf, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };

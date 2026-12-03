@@ -7,6 +7,13 @@
 // Needs playwright-core and a Chrome or Chromium (CHROME_PATH, or the installed Google Chrome); neither is a
 // dependency of the site. Each card shows the brand, the language's tagline (pages.og.tagline in
 // i18n/<locale>/pages.json, else the draft below) and the address.
+// The pictures in the repository were made on 2026-12-03 on macOS 27.0.1 with Google Chrome 158 and
+// playwright-core 1.61.0, in the system fonts named in FONTS (PingFang SC, Hiragino Sans, Helvetica Neue,
+// Apple SD Gothic Neo); another system's fonts give a slightly different picture.
+// What each card is made from (its whole HTML: template, words, logo) is recorded as a SHA-256 in
+// tools/og-cards.json; npm test compares it, so changing the words or the design without making the
+// pictures again fails with a reminder to run this script.
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const T = require('./i18n');
@@ -14,6 +21,7 @@ const I = require('../lib/i18n');
 const { OG_SIZE, ogImage } = require('./build-pages');
 
 const ROOT = path.join(__dirname, '..');
+const RECORD = path.join(__dirname, 'og-cards.json');
 // Drafts for the languages whose pages.json does not exist yet (each language's own pages.json replaces them).
 const DRAFT = {
   ja: { name: '応援本', tagline: 'アイドル曲のコール・MIX、みんなで書く応援本。' },
@@ -50,16 +58,24 @@ small { display: block; margin-top: 36px; font-size: 26px; color: #A1A1AA; lette
 </style></head><body><div class="logo">${logo}</div><div><h1>CheerBook<span>${escapeHTML(name)}</span></h1><p>${escapeHTML(tagline)}</p><small>cheerbook.kozueginko.com</small></div></body></html>`;
 }
 
+/** Each language's card as HTML, from the repository at `root`. */
+function cards(root = ROOT) {
+  const catalogs = T.loadCatalogs(root);
+  const logo = fs.readFileSync(path.join(root, 'site', 'favicon.svg'), 'utf8');
+  return Object.fromEntries(I.LOCALES.map(locale => [locale, card(locale, words(catalogs, locale), logo)]));
+}
+/** { locale: SHA-256 of its card's HTML }, as recorded in tools/og-cards.json. */
+const digests = (root = ROOT) => Object.fromEntries(Object.entries(cards(root)).map(([locale, html]) => [locale, crypto.createHash('sha256').update(html).digest('hex')]));
+
 async function main() {
   const playwright = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-  const catalogs = T.loadCatalogs(ROOT);
-  const logo = fs.readFileSync(path.join(ROOT, 'site', 'favicon.svg'), 'utf8');
+  const html = cards();
   const executablePath = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   const browser = await playwright.chromium.launch({ executablePath });
   try {
     const page = await browser.newPage({ viewport: OG_SIZE, deviceScaleFactor: 1 });
     for (const locale of I.LOCALES) {
-      await page.setContent(card(locale, words(catalogs, locale), logo));
+      await page.setContent(html[locale]);
       await page.evaluate(() => document.fonts.ready);
       const file = path.join(ROOT, 'site', ogImage(locale));
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -69,6 +85,8 @@ async function main() {
   } finally {
     await browser.close();
   }
+  fs.writeFileSync(RECORD, JSON.stringify(digests(), null, 2) + '\n');
 }
 
-main().catch(error => { console.error(error.message); process.exitCode = 1; });
+module.exports = { cards, digests, RECORD };
+if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });

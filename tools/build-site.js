@@ -63,7 +63,7 @@ function localeMenu({ t, locales }) {
   const items = MENU_ORDER.filter(locale => locales.includes(locale)).map(locale =>
     `<li><button type="button" lang="${locale}" data-locale-choice="${locale}">${LANGUAGE_NAMES[locale]}</button></li>`);
   const auto = `<li><button type="button" data-locale-choice="auto">${escapeHTML(t('common.locale.auto'))}<span class="meta" data-locale-auto-note data-template="${escapeHTML(t('common.locale.autoNote', {language:'{language}'}))}"></span></button></li>`;
-  return `<details class="locale-menu" data-locale-menu hidden><summary>${escapeHTML(t('common.locale.label'))}</summary><ul>${auto}${items.join('')}</ul></details>`;
+  return `<details class="locale-menu" data-locale-menu hidden><summary><svg class="locale-globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span class="visually-hidden">${escapeHTML(t('common.locale.label'))}</span></summary><ul>${auto}${items.join('')}</ul></details>`;
 }
 
 function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = null, pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footer = null, head = '', blocking = [] }) {

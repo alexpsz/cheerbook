@@ -124,9 +124,9 @@ footer.site a { font-size: var(--cb-type-body); }
 }
 @media (max-width: 540px) {
   header.site .wrap { padding-block-start: var(--cb-space-1); column-gap: var(--cb-space-2); }
-  nav.site { inline-size: 100%; gap: 0 var(--cb-space-1); }
-  /* 窄屏时语言菜单换到行首，面板从左缘展开，不伸出屏幕。 */
-  .locale-menu > ul { inset-inline: 0 auto; }
+  /* 窄屏时地球留在站名那一行的右端，导航整行排在下面。 */
+  nav.site { order: 1; inline-size: 100%; gap: 0 var(--cb-space-1); }
+  .locale-menu { margin-inline-start: auto; }
 }
 @media (forced-colors: active) {
   nav.site a[aria-current="page"]::after { forced-color-adjust: none; background-color: LinkText; }
@@ -340,10 +340,16 @@ input.choice:is([type="radio"], [type="checkbox"]) {
 /* The language menu in the header (drawn only when a page exists in several languages) and the
    one-time offer /locale.js puts at the top of a page in another language than the browser's. */
 .locale-menu { position: relative; }
+/* The same globe everywhere (the phone editor's top bar draws its own button with this icon); the word is kept for screen readers. */
 .locale-menu > summary {
-  display: inline-flex; align-items: center; min-block-size: var(--cb-hit); padding-inline: var(--cb-space-2);
-  border-radius: var(--cb-radius-control); color: var(--cb-text); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); cursor: pointer;
+  display: inline-grid; place-items: center; min-block-size: var(--cb-hit); min-inline-size: var(--cb-hit);
+  border-radius: var(--cb-radius-control); color: var(--cb-text); cursor: pointer;
 }
+.locale-menu > summary::-webkit-details-marker { display: none; }
+.locale-menu > summary:hover { background: var(--cb-hover); }
+.locale-menu[open] > summary { background: var(--cb-press); }
+.locale-globe { inline-size: 1.25rem; block-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (forced-colors: active) { .locale-globe { stroke: ButtonText; } }
 .locale-menu > ul {
   position: absolute; inset-inline-end: 0; z-index: var(--cb-layer-floating); min-inline-size: 12rem; margin: 0; padding: var(--cb-space-1);
   list-style: none; background: var(--cb-paper); border: var(--cb-border-width) solid var(--cb-line); border-radius: var(--cb-radius-panel); box-shadow: var(--cb-shadow-sheet);

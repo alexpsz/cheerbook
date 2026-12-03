@@ -28,7 +28,17 @@ const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp
 // Text contributors wrote: bidirectional controls removed (they could make one name look like
 // another), escaped, and isolated with <bdi> so it cannot reorder the text around it.
 const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
-const userText = value => `<bdi>${escapeHTML(String(value).replace(BIDI_CONTROLS, ''))}</bdi>`;
+// Text with kana is marked Japanese and text with Hangul Korean, for the fonts and line breaking
+// of that language whatever the page's; names and chants (`name`) are never machine-translated (translate="no"),
+// notes are left to the browser's translator (data-user-content on their container).
+const KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/u;
+const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/u;
+const contentLang = value => (KANA.test(value) ? ' lang="ja"' : HANGUL.test(value) ? ' lang="ko"' : '');
+function userText(value, { name = false } = {}) {
+  const text = String(value).replace(BIDI_CONTROLS, '');
+  return `<bdi${contentLang(text)}${name ? ' translate="no"' : ''}>${escapeHTML(text)}</bdi>`;
+}
+const nameText = value => userText(value, { name: true });
 const plainUserText = value => String(value).replace(BIDI_CONTROLS, '');
 /** A site path with every segment percent-encoded, for href attributes. */
 const href = file => '/' + file.split('/').map(encodeURIComponent).join('/');
@@ -64,11 +74,11 @@ function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = nu
   const to = link || (target => I.localePath(locale, target));
   const listed = indexable && pathname !== null;
   blocking = [{ src: '/locale.js', data: { locale, locales: (listed ? locales : [locale]).join(' ') } }, ...blocking];
-  head = (listed ? alternateLinks(pathname, locale, locales) : '') + head;
+  head = (listed ? alternateLinks(pathname, locale, locales) + socialCard({ t, title, description, pathname, locale, locales }) : '') + head;
   if (bundle && scripts.length) scripts = [{ src: `/i18n/${bundle}.${locale}.js` }, ...scripts];
-  const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', t('common.nav.contribute'), ''], [REPO, t('common.nav.github'), '']];
+  const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [to('/guide/'), t('common.nav.contribute'), 'guide'], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [REPO + '/blob/main/docs/takedown.md', t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/takedown/'), t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
     .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="${escapeHTML(locale)}">
@@ -126,6 +136,20 @@ function licenseLabel({ t }, entry) {
   if (entry.license) return LICENSE_NAMES[entry.license] || entry.license;
   return t('site.license.consented');
 }
+/**
+ * A file's authors (`credits.authors`, each `{ name, url? }`), each name a link to the page the author gave
+ * (credit sends readers to the author). Only web addresses are links; `ugc nofollow`: the
+ * address is the contributor's, not the site's recommendation. Without the file's list, the index's names.
+ */
+function authorsHTML(site, authors, names) {
+  const list = Array.isArray(authors) && authors.length ? authors : names.map(name => ({ name }));
+  return joinList(site, list.map(author => {
+    const name = nameText(author.name);
+    let url = null;
+    try { url = typeof author.url === 'string' && /^https?:$/.test(new URL(author.url).protocol) ? author.url : null; } catch { url = null; }
+    return url ? `<a href="${escapeHTML(url)}" rel="noreferrer nofollow ugc">${name}</a>` : name;
+  }));
+}
 /** Pieces of HTML joined the way the page's language lists things (、 in Chinese and Japanese). */
 const joinList = ({ t }, items) => items.join(escapeHTML(t('common.list.separator')));
 
@@ -146,7 +170,7 @@ function referenceLinks(site, items, collapsible = false) {
     } else if (reference.title) links.push(userText(reference.title));
   }
   if (collapsible) return mixSources(site, escapeHTML(site.t('site.references.title')), links);
-  return links.length ? `<span class="meta">${escapeHTML(site.t('site.references.label'))}${joinList(site, links)}</span>` : '';
+  return links.length ? `<span class="meta" data-user-content>${escapeHTML(site.t('site.references.label'))}${joinList(site, links)}</span>` : '';
 }
 
 // One card per cheer file, in path order (artist folder, then song folder, then file), so no-video cheers
@@ -165,7 +189,7 @@ function tileHTML(site, entry) {
   const palette = edition % 2 ? 'blue' : 'rose';
   const coverLabel = first ? t('site.tile.coverPlay', { title, video: labels[0] }) : t('site.tile.coverNoVideo', { title });
   const cover = `<a class="cover" href="${plain}"${first ? ' data-video="0"' : ''} aria-label="${escapeHTML(coverLabel)}">
-<span class="poster" data-palette="${palette}" aria-hidden="true"><span class="initial">${escapeHTML(firstGlyph(title))}</span></span>
+<span class="poster" data-palette="${palette}" aria-hidden="true"><span class="initial" translate="no">${escapeHTML(firstGlyph(title))}</span></span>
 <span class="chip badge${first ? ' play' : ''}"${first ? ' data-chip' : ''}>${escapeHTML(first ? labels[0] : t('site.tile.noVideo'))}</span></a>`;
   // With one video the list starts hidden: the page shows it when the cover plays the listener's own choice.
   const separator = `<span class="sep">${escapeHTML(t('common.list.separator'))}</span>`;
@@ -179,12 +203,12 @@ function tileHTML(site, entry) {
   return `<li class="tile" data-search="${escapeHTML(search)}" ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
 ${cover}
 <div class="tile-body">
-<div class="tile-heading"><h3>${userText(entry.song.title)}</h3>
-<p class="byline">${userText(entry.song.artist)} · ${userText(entry.authors.join(t('common.list.separator')))}</p></div>
+<div class="tile-heading"><h3>${nameText(entry.song.title)}</h3>
+<p class="byline">${nameText(entry.song.artist)} · ${authorsHTML(site, entry.credits, entry.authors)}</p></div>
 <p class="meta">${facts}</p>
 <details class="more"><summary aria-label="${escapeHTML(t('site.tile.more', { title }))}" title="${escapeHTML(more)}"><span class="visually-hidden">${escapeHTML(more)}</span></summary>
 ${others}
-${entry.note ? `<p class="meta">${escapeHTML(t('site.tile.noteLabel'))}${userText(entry.note)}</p>` : ''}${videos.length ? `<p class="meta">${escapeHTML(t('site.tile.videosUnchecked'))}</p>` : ''}${referenceLinks(site, entry.references)}
+${entry.note ? `<p class="meta" data-user-content>${escapeHTML(t('site.tile.noteLabel'))}${userText(entry.note)}</p>` : ''}${videos.length ? `<p class="meta">${escapeHTML(t('site.tile.videosUnchecked'))}</p>` : ''}${referenceLinks(site, entry.references)}
 <p class="actions">${videos.length ? `<a href="${plain}">${escapeHTML(t('site.tile.watchOnly'))}</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a><a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
 </details>
 </div>
@@ -196,9 +220,9 @@ function homePage(site, { entries, library, mixRecords }) {
   const songCount = new Set(entries.map(entry => entry.path.split('/').slice(1, 3).join('/').toLowerCase())).size;
   const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
   const withVideos = listed.some(entry => entry.videos && entry.videos.length);
-  const contributing = REPO + '/blob/main/CONTRIBUTING.md';
+  const guide = to('/guide/');
   const browse = entries.length === 0
-    ? `<div class="group empty"><p>${escapeHTML(t('site.home.empty'))}</p><p><a href="${contributing}">${escapeHTML(t('site.home.emptyGuide'))}</a></p></div>`
+    ? `<div class="group empty"><p>${escapeHTML(t('site.home.empty'))}</p><p><a href="${escapeHTML(guide)}">${escapeHTML(t('site.home.emptyGuide'))}</a></p></div>`
     : `<div class="browse-bar"><div class="filter" hidden><label for="filter">${escapeHTML(t('site.filter.label'))}</label><input class="field" id="filter" type="search" placeholder="${escapeHTML(t('site.home.filterPlaceholder'))}" autocomplete="off" data-found="site.filter.foundCheers"><span id="filter-status" role="status" aria-live="polite"></span></div>
 ${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>${escapeHTML(t('site.home.covers'))}</button>` : ''}</div>
 <ul class="tiles">
@@ -231,7 +255,7 @@ ${browse}
 <div class="guide group">
 <div class="group-row"><h3>${escapeHTML(t('site.home.webTitle'))}</h3><ol class="steps"><li>${rich('site.home.webStep1', { editor })}</li><li>${rich('site.home.webStep2')}</li><li>${rich('site.home.webStep3')}</li></ol></div>
 <div class="group-row"><h3>${escapeHTML(t('site.home.appTitle'))}</h3><ol class="steps"><li>${rich('site.home.appStep1')}</li><li>${rich('site.home.appStep2', { liveglow: anchor(LIVEGLOW) })}</li><li>${rich('site.home.appStep3')}</li></ol></div>
-<div class="group-row"><h3>${escapeHTML(t('site.home.contributeTitle'))}</h3><p>${rich('site.home.contributeText', { editor, guide: anchor(contributing) })}</p></div>
+<div class="group-row"><h3>${escapeHTML(t('site.home.contributeTitle'))}</h3><p>${rich('site.home.contributeText', { editor, guide: anchor(guide) })}</p></div>
 <div class="group-row"><h3>${escapeHTML(t('site.home.mixTitle'))}</h3><p>${rich('site.home.mixText', { mix: anchor(to('/mix/')), proposal: anchor(to('/editor/mix/?type=proposal')), artist: anchor(to('/editor/mix/?type=artist')) })}</p></div>
 <div class="group-row"><h3>${escapeHTML(t('site.home.devTitle'))}</h3><p>${rich('site.home.devText', { spec: anchor(`${REPO}/blob/main/spec/README.md`), index: anchor('/index.json'), schema: anchor('/spec/cheer.schema.json'), library: anchor('/spec/mix-library.json'), artists: anchor('/mix/artists.json') })}</p></div>
 </div>
@@ -255,13 +279,13 @@ function artistMixSection(site, mixRecords) {
     artists.set(folder, artist);
   }
   return `<div class="filter" hidden><label for="filter">${escapeHTML(t('site.filter.label'))}</label><input class="field" id="filter" type="search" placeholder="${escapeHTML(t('site.mix.filterPlaceholder'))}" autocomplete="off" data-found="site.filter.foundMixes"><span id="filter-status" role="status" aria-live="polite"></span></div>
-${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${userText(artist.name)}</h3><ul class="mix-grid">
+${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${nameText(artist.name)}</h3><ul class="mix-grid">
 ${artist.items.map(record => {
     const search = plainUserText([record.artist, record.name, record.text, ...(record.songs || []), ...record.authors].join(' '));
     const file = record.path.split('/').map(encodeURIComponent).join('/');
-    return `<li class="group mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${userText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
-<p class="chant">${userText(record.text)}</p>
-<p class="meta">${record.songs ? `${escapeHTML(t('site.mix.onlyFor'))}${joinList(site, record.songs.map(userText))}` : escapeHTML(t('site.mix.allSongs'))} · ${userText(record.authors.join(t('common.list.separator')))} · ${escapeHTML(permissionLabel(site, record.permission))} · ${escapeHTML(licenseLabel(site, record))}</p>
+    return `<li class="group mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${nameText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
+<p class="chant">${nameText(record.text)}</p>
+<p class="meta">${record.songs ? `${escapeHTML(t('site.mix.onlyFor'))}${joinList(site, record.songs.map(nameText))}` : escapeHTML(t('site.mix.allSongs'))} · ${authorsHTML(site, record.credits, record.authors)} · ${escapeHTML(permissionLabel(site, record.permission))} · ${escapeHTML(licenseLabel(site, record))}</p>
 ${referenceLinks(site, record.references, true)}
 <p class="actions"><a href="${escapeHTML(to(`/editor/mix/?mix=${encodeURIComponent(href(record.path))}`))}">${escapeHTML(t('site.mix.editInWeb'))}</a><a href="${href(record.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${REPO}/blob/main/${file}">GitHub</a></p></li>`;
   }).join('\n')}
@@ -289,9 +313,9 @@ function mixPage(site, { library, listedMixes: mixRecords }) {
   // Entry ids get a prefix so they can never clash with the page's own ids.
   // Name, kind and length on one line; the chant and its romaji; then the quieter facts.
   const items = library.entries.map(entry => `<article class="group mix-card" id="mix-${escapeHTML(entry.id)}">
-<header class="mix-head"><h3 lang="ja">${escapeHTML(entry.name)}</h3><span class="badge">${entry.kind === 'call' ? 'CALL' : 'MIX'}</span><span class="bars">${escapeHTML(bars(entry.bars))}</span></header>
-<p class="chant" lang="ja">${escapeHTML(entry.text)}</p>
-<p class="romaji" lang="ja-Latn">${escapeHTML(entry.romaji)}</p>
+<header class="mix-head"><h3 lang="ja" translate="no">${escapeHTML(entry.name)}</h3><span class="badge">${entry.kind === 'call' ? 'CALL' : 'MIX'}</span><span class="bars">${escapeHTML(bars(entry.bars))}</span></header>
+<p class="chant" lang="ja" translate="no">${escapeHTML(entry.text)}</p>
+<p class="romaji" lang="ja-Latn" translate="no">${escapeHTML(entry.romaji)}</p>
 <dl class="facts">
 ${entry.positions.length ? `<dt>${escapeHTML(t('site.mix.positions'))}</dt><dd>${joinList(site, entry.positions.map(position => escapeHTML(POSITION_KEYS[position] ? t(POSITION_KEYS[position]) : position)))}</dd>` : ''}
 ${entry.note ? `<dt>${escapeHTML(t('site.mix.note'))}</dt><dd>${libraryNote(site, entry, 'note')}</dd>` : ''}
@@ -306,7 +330,7 @@ ${mixSources(site, escapeHTML(t('site.mix.sources')), entry.sources.map(code => 
 <nav class="jump" aria-label="${escapeHTML(t('site.mix.jumpLabel'))}"><a href="#builtin">${escapeHTML(t('site.mix.builtin'))} <span>${library.entries.length}</span></a><a href="#artists">${escapeHTML(t('site.mix.artists'))} <span>${mixRecords.length}</span></a></nav>
 </div>
 <section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">${escapeHTML(t('site.mix.builtin'))}</h2>
-<p class="meta">${rich('site.mix.builtinText', { json: anchor('/spec/mix-library.json') }, { credit: library.credit })}</p></div>
+<p class="meta">${rich('site.mix.builtinText', { json: anchor('/spec/mix-library.json'), credit: inner => (site.locale === I.SOURCE_LOCALE ? inner : `<span lang="${I.SOURCE_LOCALE}" translate="no">${inner}</span>`) }, { credit: library.credit })}</p></div>
 <a class="button" href="${escapeHTML(to('/editor/mix/?type=proposal'))}">${escapeHTML(t('site.mix.propose'))}</a></div>
 <div class="mix-grid">
 ${items}
@@ -330,10 +354,10 @@ function notFoundPage(site) {
 // uses YouTube API Services, whose terms ask for this page: that the site says so, links YouTube's
 // terms and Google's privacy policy, and tells what it does with user information (nothing).
 function privacyPage(site) {
-  const { t, rich } = site;
+  const { t, rich, to } = site;
   const strong = inner => `<strong>${inner}</strong>`;
   const list = keys => `<ul>\n${keys.map(([key, tags]) => `<li>${rich(key, { strong, ...tags })}</li>`).join('\n')}\n</ul>`;
-  const body = `<div class="hero"><h1>${escapeHTML(t('site.privacy.heading'))}</h1><p>${escapeHTML(t('site.privacy.intro'))}</p></div>
+  const body = `<div class="hero"><h1>${escapeHTML(t('site.privacy.heading'))}</h1>${referenceNote(site)}<p>${escapeHTML(t('site.privacy.intro'))}</p></div>
 <section aria-labelledby="privacy-local"><h2 id="privacy-local">${escapeHTML(t('site.privacy.localHeading'))}</h2>
 ${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localCovers'], ['site.privacy.localHandoff']])}</section>
 <section aria-labelledby="privacy-third"><h2 id="privacy-third">${escapeHTML(t('site.privacy.thirdHeading'))}</h2>
@@ -342,16 +366,73 @@ ${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.pr
 <p>${escapeHTML(t('site.privacy.thirdVideos'))}</p>
 <p>${escapeHTML(t('site.privacy.thirdHost'))}</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">${escapeHTML(t('site.privacy.publicHeading'))}</h2>
-<p>${rich('site.privacy.publicText', { takedown: anchor(`${REPO}/blob/main/docs/takedown.md`) })}</p></section>
+<p>${rich('site.privacy.publicText', { takedown: anchor(to('/takedown/')) })}</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">${escapeHTML(t('site.privacy.contactHeading'))}</h2>
 <p>${rich('site.privacy.contactText', { github: anchor(`${REPO}/issues`) })}</p></section>`;
   return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t('site.privacy.title'), description: t('site.privacy.description'), current: '', body, scripts: [] });
 }
 
+// Rules and policies are Chinese first: every other language says it is a reference translation and
+// links the Chinese page, which decides.
+function referenceNote(site) {
+  if (site.locale === I.SOURCE_LOCALE) return '';
+  return `<p class="meta doc-note">${site.rich('site.doc.referenceNote', { source: anchor(site.pathname, ` hreflang="${I.SOURCE_LOCALE}" lang="${I.SOURCE_LOCALE}"`) })}</p>`;
+}
+/** A page of rules (guide, takedown): sections of a heading and paragraphs or a list, each item a word with tags. */
+function rulesPage(site, { keys, current = '', sections, tags = {} }) {
+  const { t, rich } = site;
+  const strong = inner => `<strong>${inner}</strong>`;
+  const block = part => (Array.isArray(part)
+    ? `<ul>\n${part.map(key => `<li>${rich(key, { strong, ...tags })}</li>`).join('\n')}\n</ul>`
+    : `<p>${rich(part, { strong, ...tags })}</p>`);
+  const body = `<div class="hero"><h1>${escapeHTML(t(keys.heading))}</h1>${referenceNote(site)}${sections.intro ? `<p>${rich(sections.intro, tags)}</p>` : ''}</div>
+${sections.list.map(([id, heading, ...parts]) => `<section aria-labelledby="${id}"><h2 id="${id}">${escapeHTML(t(heading))}</h2>
+${parts.map(block).join('\n')}</section>`).join('\n')}`;
+  return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t(keys.title), description: t(keys.description), current, body, scripts: [] });
+}
+
+// What contributors need to read, in the site's languages; CONTRIBUTING.md stays the full rules.
+function guidePage(site) {
+  const { to } = site;
+  return rulesPage(site, {
+    keys: { heading: 'site.guide.heading', title: 'site.guide.title', description: 'site.guide.description' }, current: 'guide',
+    tags: { editor: anchor(to('/editor/')), contributing: anchor(`${REPO}/blob/main/CONTRIBUTING.md`), takedown: anchor(to('/takedown/')), mixform: anchor(to('/editor/mix/')) },
+    sections: {
+      intro: 'site.guide.intro',
+      list: [
+        ['guide-what', 'site.guide.whatHeading', ['site.guide.whatOriginal', 'site.guide.whatRepost', 'site.guide.whatOfficial', 'site.guide.whatNoLyrics', 'site.guide.whatCredit', 'site.guide.whatVideos']],
+        ['guide-how', 'site.guide.howHeading', 'site.guide.howEditor', 'site.guide.howLiveglow', 'site.guide.howGithub'],
+        ['guide-license', 'site.guide.licenseHeading', 'site.guide.licenseText'],
+        ['guide-review', 'site.guide.reviewHeading', ['site.guide.reviewNew', 'site.guide.reviewEdit', 'site.guide.reviewMix'], 'site.guide.reviewAfter'],
+        ['guide-update', 'site.guide.updateHeading', 'site.guide.updateText'],
+        ['guide-mix', 'site.guide.mixHeading', 'site.guide.mixText'],
+      ],
+    },
+  });
+}
+
+// docs/takedown.md on the site, so rights holders who do not read Chinese can ask; a request
+// may be written in any language.
+const TAKEDOWN_ISSUE = `${REPO}/issues/new?template=takedown.yml`;
+function takedownPage(site) {
+  return rulesPage(site, {
+    keys: { heading: 'site.takedown.heading', title: 'site.takedown.title', description: 'site.takedown.description' },
+    tags: { issue: anchor(TAKEDOWN_ISSUE), rules: anchor(`${REPO}/blob/main/docs/takedown.md`) },
+    sections: {
+      intro: 'site.takedown.intro',
+      list: [
+        ['takedown-who', 'site.takedown.whoHeading', ['site.takedown.whoRights', 'site.takedown.whoAuthor', 'site.takedown.whoVideo', 'site.takedown.whoSubmitter']],
+        ['takedown-how', 'site.takedown.howHeading', 'site.takedown.howText', ['site.takedown.howFiles', 'site.takedown.howRelation', 'site.takedown.howReason'], 'site.takedown.howLanguage'],
+        ['takedown-handle', 'site.takedown.handleHeading', ['site.takedown.handleFirst', 'site.takedown.handleRestore', 'site.takedown.handleVideo', 'site.takedown.handleHistory'], 'site.takedown.handleResult'],
+      ],
+    },
+  });
+}
+
 function editorPage(site, { editorMarkup }) {
   return layout({ ...site,
-    title: '制作应援 · CheerBook 应援本', current: 'editor', body: T.renderTemplate(editorMarkup, site.t), wide: true, viewportFit: true,
-    description: '在浏览器里边听本地歌曲边打应援：歌词卷轴、应援棒打点、通用 MIX、节拍分析与智能推荐，即时检查格式；音频不会上传。',
+    title: site.t('site.pages.editor.title'), current: 'editor', body: T.renderTemplate(editorMarkup, site.t), wide: true, viewportFit: true,
+    description: site.t('site.pages.editor.description'),
     scripts: [{ src: '/editor/app.js', module: true }], styles: ['/editor/editor.css'],
   });
 }
@@ -360,8 +441,8 @@ function editorPage(site, { editorMarkup }) {
 // the artist MIX being edited.
 function mixFormPage(site, { mixFormMarkup }) {
   return layout({ ...site,
-    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: T.renderTemplate(mixFormMarkup, site.t), page: 'p-mixform',
-    description: '提议一条通用 MIX，或投稿某位艺人的专属 MIX：填写口号、读音与小节数，即时检查，一键打开 GitHub 投稿。',
+    title: site.t('site.pages.mixForm.title'), current: 'mix', body: T.renderTemplate(mixFormMarkup, site.t), page: 'p-mixform',
+    description: site.t('site.pages.mixForm.description'),
     scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/mix.css'],
   });
 }
@@ -377,6 +458,8 @@ const PAGES = [
   { pathname: '/editor/', file: 'editor/index.html', bundle: 'editor', render: editorPage },
   { pathname: '/editor/mix/', file: 'editor/mix/index.html', bundle: 'mix-form', when: data => data.mixFormMarkup !== null, render: mixFormPage },
   { pathname: '/privacy/', file: 'privacy/index.html', bundle: null, render: privacyPage },
+  { pathname: '/guide/', file: 'guide/index.html', bundle: null, render: guidePage },
+  { pathname: '/takedown/', file: 'takedown/index.html', bundle: null, render: takedownPage },
   { pathname: '/404.html', file: '404.html', bundle: 'site', indexable: false, render: notFoundPage },
 ];
 
@@ -538,6 +621,16 @@ function alternateLinks(pathname, locale, locales) {
   }
   return lines.map(line => line + '\n').join('');
 }
+// Social cards: the page's own title and description in its language, and which other languages it is in.
+// No image yet; each language is to get its own.
+const OG_LOCALES = { 'zh-Hans': 'zh_CN', ja: 'ja_JP', en: 'en_US', ko: 'ko_KR' };
+function socialCard({ t, title, description, pathname, locale, locales }) {
+  const meta = (attribute, key, value) => `<meta ${attribute}="${key}" content="${escapeHTML(value)}">\n`;
+  return meta('property', 'og:type', 'website') + meta('property', 'og:site_name', t('common.brand')) + meta('property', 'og:title', title)
+    + meta('property', 'og:description', description) + meta('property', 'og:url', absolute(I.localePath(locale, pathname)))
+    + meta('property', 'og:locale', OG_LOCALES[locale]) + locales.filter(other => other !== locale).map(other => meta('property', 'og:locale:alternate', OG_LOCALES[other])).join('')
+    + meta('name', 'twitter:card', 'summary');
+}
 /** sitemap.xml: every listed page in every language it is in (`locales`, or `locales(pathname)` page by page),
  *  each with its other languages (xhtml:link) when there are any. */
 function sitemap(pathnames, localesOf) {
@@ -604,7 +697,7 @@ function libraryNotes(catalogs, locale) {
 function writePages(pages, catalogs, catalogLocales, data, write) {
   const words = Object.fromEntries(catalogLocales.map(locale => [locale, pageWords(catalogs, locale)]));
   const bundleKeys = name => Object.keys(T.flatten(catalogs, I.SOURCE_LOCALE, T.BUNDLES[name]));
-  const site = (page, locale, locales, to = null) => ({
+  const site = (page, locale, locales, to = target => I.localePath(locale, target)) => ({
     t: words[locale].t, rich: words[locale].rich, locale, locales, to, mixNotes: libraryNotes(catalogs, locale),
     pathname: page.pathname, bundle: page.bundle, indexable: page.indexable !== false,
   });
@@ -708,10 +801,10 @@ function buildSite(root, output) {
   };
   const listedEntries = entries.map(entry => {
     const file = publishFile(entry);
-    return { ...entry, references: file.credits?.references, videos: B.cardVideos(file.videos) };
+    return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos) };
   });
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
-  const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references }));
+  const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references, credits: artistMixes[i].credits?.authors }));
   write('mix/artists.json', JSON.stringify({
     format: 'cheerbook-artist-mixes', version: 1,
     description: 'Every artist MIX in CheerBook (mix/artists/), each file\'s content plus its path, for the web editor. Generated by tools/build-site.js.',

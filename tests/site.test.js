@@ -79,7 +79,7 @@ test('the home page escapes the production note on its own cheer entry', () => {
   const entries = entryRows(home);
   assert.equal(entries.length, 2);
   const escaped = '合成&lt;甲&gt; &amp; 乙';
-  const owner = entries.find(entry => entry.includes('<bdi>甲</bdi>'));
+  const owner = entries.find(entry => entry.includes('<bdi translate="no">甲</bdi>'));
   assert.ok(owner?.includes(escaped), 'the escaped note belongs to its submitting author');
   assert.equal(home.split(escaped).length - 1, 1);
   assert.ok(!home.includes(withNote.credits.note));
@@ -253,7 +253,7 @@ test('bidirectional controls are removed from contributors’ text and each piec
   buildSite(root, out);
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   assert.ok(!home.includes(override));
-  assert.match(home, /<bdi>abcdef<\/bdi>/);
+  assert.match(home, /<bdi translate="no">abcdef<\/bdi>/);
 });
 
 test('the search box is hidden until the script shows it, and the 404 page marks no link as current', () => {

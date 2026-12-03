@@ -9,7 +9,6 @@
     "site.notFound.text": "链接可能已经失效，或者文件已被下架。",
     "site.notFound.home": "回到首页",
     "site.notFound.mix": "看看 MIX",
-
     "site.home.title": "CheerBook 应援本 · 偶像歌曲应援时间轴",
     "site.home.description": "偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。",
     "site.home.heroLine1": "偶像歌曲的应援本，",
@@ -19,10 +18,18 @@
     "site.home.ctaNote": "选一首本地歌曲边听边点，没有音频也能按歌词做；音频不会上传。",
     "site.home.browseHeading": "浏览应援",
     "site.home.statsLabel": "收录情况",
-    "site.home.stat.cheers": { "other": "份应援" },
-    "site.home.stat.songs": { "other": "首歌" },
-    "site.home.stat.mixes": { "other": "条通用 MIX" },
-    "site.home.stat.artistMixes": { "other": "条艺人专属 MIX" },
+    "site.home.stat.cheers": {
+      "other": "份应援"
+    },
+    "site.home.stat.songs": {
+      "other": "首歌"
+    },
+    "site.home.stat.mixes": {
+      "other": "条通用 MIX"
+    },
+    "site.home.stat.artistMixes": {
+      "other": "条艺人专属 MIX"
+    },
     "site.home.empty": "还没有投稿。第一份应援可以由你来做。",
     "site.home.emptyGuide": "阅读投稿指南",
     "site.home.filterPlaceholder": "艺人、歌名或作者",
@@ -47,19 +54,23 @@
     "site.home.devTitle": "给开发者",
     "site.home.devText": "格式说明见 <spec>spec/README.md</spec>；机器可读的 <index>index.json</index>、<schema>JSON Schema</schema>、<library>MIX 库</library>与<artists>艺人专属 MIX</artists>都可以直接获取。",
     "site.home.videoNote": "视频由投稿者提供，点封面直接加载。YouTube 视频适用<terms>YouTube 服务条款</terms>，详见<privacy>隐私说明</privacy>。",
-
     "site.filter.label": "搜索",
-    "site.filter.foundCheers": { "other": "找到 {count} 份应援" },
-    "site.filter.foundMixes": { "other": "找到 {count} 条 MIX" },
+    "site.filter.foundCheers": {
+      "other": "找到 {count} 份应援"
+    },
+    "site.filter.foundMixes": {
+      "other": "找到 {count} 条 MIX"
+    },
     "site.filter.none": "没有找到，换个关键词试试",
-
     "site.tile.coverPlay": "{title}，播放 {video}",
     "site.tile.coverPlayLast": "{title}，播放上次看的 {video}",
     "site.tile.chipLast": "上次 · {video}",
     "site.tile.coverNoVideo": "{title}，打开应援（无视频）",
     "site.tile.noVideo": "无视频",
     "site.tile.otherVideos": "其他视频：",
-    "site.tile.marks": { "other": "{count} 处标记" },
+    "site.tile.marks": {
+      "other": "{count} 处标记"
+    },
     "site.tile.more": "{title}，更多",
     "site.tile.moreShort": "更多",
     "site.tile.noteLabel": "说明：",
@@ -67,20 +78,17 @@
     "site.tile.watchOnly": "只看应援",
     "site.tile.openInLiveglow": "在映场中打开",
     "site.tile.download": "下载",
-
     "site.permission.original": "个人版本",
     "site.permission.openLicense": "开放许可",
     "site.permission.consented": "作者同意转载",
     "site.license.consented": "按原作者同意的条件（见投稿说明）",
     "site.references.title": "参考资料",
     "site.references.label": "参考资料：",
-
     "site.video.kind.mv": "MV",
     "site.video.kind.audio": "音频",
     "site.video.kind.performance": "表演版",
     "site.video.kind.live": "现场",
     "site.video.kind.other": "其他视频",
-
     "site.mix.title": "MIX · CheerBook 应援本",
     "site.mix.description": "偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。",
     "site.mix.intro": "偶像现场的 MIX 与 call。<code>{{name}}</code> 处填入成员名字。",
@@ -96,7 +104,9 @@
     "site.mix.onlyFor": "只用于：",
     "site.mix.allSongs": "用于这位艺人的所有歌",
     "site.mix.editInWeb": "在网页中编辑",
-    "site.mix.bars": { "other": "约 {bars} 小节" },
+    "site.mix.bars": {
+      "other": "约 {bars} 小节"
+    },
     "site.mix.positions": "常见位置",
     "site.mix.note": "说明",
     "site.mix.readingNote": "读音",
@@ -109,7 +119,6 @@
     "site.mix.position.chorusLead": "副歌前",
     "site.mix.position.outro": "尾奏",
     "site.mix.position.verse": "有人唱时",
-
     "site.privacy.title": "隐私说明 · CheerBook 应援本",
     "site.privacy.description": "CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。",
     "site.privacy.heading": "隐私说明",
@@ -132,6 +141,58 @@
     "site.privacy.publicHeading": "投稿后公开的",
     "site.privacy.publicText": "投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<takedown>下架请求</takedown>。",
     "site.privacy.contactHeading": "有问题",
-    "site.privacy.contactText": "可以在 <github>GitHub</github> 上提出。"
+    "site.privacy.contactText": "可以在 <github>GitHub</github> 上提出。",
+    "site.doc.referenceNote": "这一页的正本是<source>简体中文版</source>，这里是参考译文；两者不一致时以中文版为准。",
+    "site.pages.editor.title": "制作应援 · CheerBook 应援本",
+    "site.pages.editor.description": "在浏览器里边听本地歌曲边打应援：歌词卷轴、应援棒打点、通用 MIX、节拍分析与智能推荐，即时检查格式；音频不会上传。",
+    "site.pages.mixForm.title": "制作 MIX · CheerBook 应援本",
+    "site.pages.mixForm.description": "提议一条通用 MIX，或投稿某位艺人的专属 MIX：填写口号、读音与小节数，即时检查，一键打开 GitHub 投稿。",
+    "site.guide.title": "投稿指南 · CheerBook 应援本",
+    "site.guide.description": "怎样在 CheerBook 发布自己做的应援：能投什么、怎样免账号投稿、许可、审核、修改与撤回，以及 MIX 投稿。",
+    "site.guide.heading": "投稿指南",
+    "site.guide.intro": "一个应援文件对应一首歌的一个录音版本。投稿会先自动检查，再按改动的类型自动或人工入库；入库后文件出现在首页，任何人都可以按它的许可下载。",
+    "site.guide.whatHeading": "可以投什么",
+    "site.guide.whatOriginal": "<strong>自己做的版本</strong>：你在现场听到的喊法、成员名 call，或看视频后自己编排、校准的时间轴，都可以发布，文件标为“个人版本”。参考视频和演出链接可以选填。同一首歌可以有多个版本。",
+    "site.guide.whatRepost": "<strong>转载别人的成品</strong>：只有原作开放许可，或原作者同意转载时才可以，并要写明来源。",
+    "site.guide.whatOfficial": "<strong>官方应援法</strong>：照着官方应援法自己打的时间轴按个人版本投稿，官方链接放进参考资料；直接转载官方材料只能自己在本机用，不能投稿。",
+    "site.guide.whatNoLyrics": "<strong>不含歌词</strong>：口号和提示里不要抄写唱词；跟着唱的那一句用“跟唱”标记，不写文字。",
+    "site.guide.whatCredit": "<strong>署名</strong>：至少写一位作者，可以用昵称，可以附上自己的公开主页；不要写邮箱、电话等个人信息。",
+    "site.guide.whatVideos": "<strong>对好时的视频（可选）</strong>：对时用过的 YouTube 或 Bilibili 视频可以附上，最多 4 个，只附与录音同一版本的。视频会随文件公开，网站会标明“视频由投稿者提供，未经核对”。",
+    "site.guide.howHeading": "怎样投稿",
+    "site.guide.howEditor": "在<editor>制作页</editor>做好后点“分享 / 投稿”，选择免账号投稿：填写公开昵称（社交主页可以选填，会随文件公开），确认许可和不含歌词，完成人机验证后提交。保存返回的链接，不用登录就能查看检查结果和入库进度。",
+    "site.guide.howLiveglow": "用映场制作的，在“应援”标签点“分享…”导出文件，再到制作页打开它投稿。",
+    "site.guide.howGithub": "熟悉 GitHub 的话，也可以按 GitHub 上<contributing>完整的投稿指南</contributing>自己提交 Pull Request。",
+    "site.guide.licenseHeading": "许可",
+    "site.guide.licenseText": "个人版本默认以 CC BY 4.0 发布：任何人可以使用、修改和再分享，须保留你的署名。也可以改选 CC BY-SA 4.0 或 CC0。提交即表示你有权按所选许可分享这个文件。",
+    "site.guide.reviewHeading": "审核与入库",
+    "site.guide.reviewNew": "只新增应援文件或艺人专属 MIX：自动检查全部通过后自动入库，附带视频的也一样。",
+    "site.guide.reviewEdit": "修改、移动或删除已有文件：原作者或维护者核准后人工合并。",
+    "site.guide.reviewMix": "通用 MIX（包括提议）：一律人工审核。",
+    "site.guide.reviewAfter": "入库后网站会自动重新生成，文件随之出现在首页。",
+    "site.guide.updateHeading": "修改或撤回",
+    "site.guide.updateText": "从首页打开已有的应援，改好后在“分享 / 投稿”里选择修改原文件，就会作为修改提交审核。要撤回文件，见<takedown>下架请求</takedown>。",
+    "site.guide.mixHeading": "MIX 投稿",
+    "site.guide.mixText": "在<mixform>制作 MIX</mixform> 页面可以提议一条通用 MIX，或投稿某位艺人的专属 MIX。通用 MIX 只收偶像现场普遍使用的口号，要附至少两个能看到它的公开网页；艺人专属 MIX 是某个组合或某首歌自己的口号，可以只用于指定的歌。",
+    "site.takedown.title": "下架请求 · CheerBook 应援本",
+    "site.takedown.description": "CheerBook 的下架规则：谁可以提出、怎样提出，以及维护者怎样处理（7 天内处理，先下架、再核实）。",
+    "site.takedown.heading": "下架请求",
+    "site.takedown.intro": "CheerBook 只收投稿者自己听写、或有开放许可、原作者同意的应援时间轴，文件不含歌词。即便如此，仍可能有文件侵犯了你的权利，或是未经同意从你的作品转来的。遇到这种情况，请告诉我们。",
+    "site.takedown.whoHeading": "谁可以提出",
+    "site.takedown.whoRights": "歌曲、编舞、官方应援法等内容的权利人或其代理人；",
+    "site.takedown.whoAuthor": "某个文件所依据的 call 表、视频等材料的原作者；",
+    "site.takedown.whoVideo": "文件附带的对时视频的权利人（只针对视频）；",
+    "site.takedown.whoSubmitter": "文件的投稿者本人（撤回自己的文件）。",
+    "site.takedown.howHeading": "怎样提出",
+    "site.takedown.howText": "在 GitHub 上<issue>新建“下架请求”</issue>，写明：",
+    "site.takedown.howFiles": "要下架的文件路径或链接（可以是多个）；",
+    "site.takedown.howRelation": "你与这些内容的关系（权利人、原作者、投稿者等）；",
+    "site.takedown.howReason": "理由，例如它转自你的哪份作品。",
+    "site.takedown.howLanguage": "可以用任何语言填写。不需要提供身份证件、住址等个人信息；如需私下沟通，请在请求中说明，维护者会回复联系方式。",
+    "site.takedown.handleHeading": "处理方式",
+    "site.takedown.handleFirst": "维护者在收到请求后 <strong>7 天内</strong>处理，<strong>先下架、再核实</strong>：先从仓库当前版本中删除相关文件，网站随之重新生成，再与提出者和投稿者核对。",
+    "site.takedown.handleRestore": "核实后确认无误的，文件不再收录；确认请求有误的（例如文件确为投稿者原创），维护者会说明理由，经提出者同意或补充说明后再恢复。",
+    "site.takedown.handleVideo": "只对文件附带的视频有异议时（例如视频本身侵权、与这首歌无关、是广告），先从文件中去掉那一项视频，时间轴保留。对时间轴本身也有异议时，按整份下架处理。",
+    "site.takedown.handleHistory": "已删除的文件仍可能留在 Git 历史与他人下载的副本中。如需从仓库历史中清除，请在请求中说明，维护者会另行处理。",
+    "site.takedown.handleResult": "处理结果会在原请求里回复。规则的正本是 GitHub 上的<rules>下架规则</rules>。"
   }
 }

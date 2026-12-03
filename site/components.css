@@ -10,6 +10,9 @@ body {
   overflow-wrap: anywhere;
 }
 :lang(ja) { font-family: var(--cb-font-ja); }
+/* 韩文按词断行（不在词中间折行）；中文和日文不让小假名、收尾标点落到行首。 */
+:lang(ko) { font-family: var(--cb-font-ko); word-break: keep-all; }
+:lang(zh-Hans), :lang(ja) { line-break: strict; }
 a { color: var(--cb-accent); text-underline-offset: .18em; }
 code { font-family: var(--cb-mono); }
 h1, h2, h3, p, ol { margin: 0; }

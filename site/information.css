@@ -9,6 +9,8 @@
 .p-doc main .wrap > * { max-inline-size: 48rem; }
 .p-doc .hero { margin-block-end: var(--cb-space-6); }
 .p-doc .hero > p { margin-block-start: var(--cb-space-2); color: var(--cb-muted); }
+/* 规则与隐私的其他语言版是参考译文，标在标题下面，链回中文正本。 */
+.p-doc .hero > .doc-note { font-size: var(--cb-type-label); }
 .p-doc section {
   padding: var(--cb-space-4) var(--cb-space-6);
   background: var(--cb-paper);

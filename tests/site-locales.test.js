@@ -92,7 +92,20 @@ test('a complete language gets every page, named by every copy, with links to pa
     }
   }
   const sitemap = read('sitemap.xml');
-  assert.equal((sitemap.match(/<url>/g) || []).length, LISTED.length * 4);
+  // Song and author pages (tools/build-pages.js) come in every complete language too, each linking within it.
+  const works = (sitemap.match(/<loc>[^<]*\/(?:songs|authors)\/[^<]*<\/loc>/g) || []).map(loc => decodeURIComponent(loc.slice(5 + S.SITE_ORIGIN.length, -6)));
+  assert.ok(works.length > 0 && works.length % 4 === 0, String(works.length));
+  for (const pathname of works.filter(p => /^\/(?:ja|en|ko)\//.test(p))) {
+    const locale = pathname.split('/')[1];
+    const html = read(pathname.slice(1) + 'index.html');
+    assert.match(html, new RegExp(`<html lang="${locale}">`));
+    for (const [, target] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
+      if (/^\/(?:cheers\/|spec\/)/.test(target)) continue;
+      if (/data-locale-choice/.test(html.slice(html.indexOf(`href="${target}"`) - 200, html.indexOf(`href="${target}"`)))) continue;
+      assert.ok(target.startsWith(`/${locale}/`), `${pathname} → ${target}`);
+    }
+  }
+  assert.equal((sitemap.match(/<url>/g) || []).length, LISTED.length * 4 + works.length);
   assert.doesNotMatch(sitemap, /404|submit/);
   assert.match(read('_headers'), /^\/ko\/editor\/$/m);
 });

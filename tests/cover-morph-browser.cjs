@@ -1,108 +1,260 @@
-// 封面变形的真实浏览器验收（不进入 npm test）：用键盘 Enter 打开卡片，核对编辑器首帧与首页封面配对成功，
-// 后退后立即改点另一张，断言最终打开的歌曲、浏览历史与残留过渡名；再在“减少动态”下确认不留封面、不画遮层。
-// node tools/build-site.js 后，在 _site 上启动任一保留 _headers CSP 的本地服务器，然后：
-// PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] [SITE=http://127.0.0.1:8787] node tests/cover-morph-browser.cjs
-// chromium 用本机 Chrome（channel: chrome）；webkit 用 playwright 自带的 WebKit，版本须与 playwright-core 对应。
+// 封面变形的真实浏览器验收（不进入 npm test）。用合成数据自建网站：tests/fixtures/snapshot 的合成库，
+// 再加一首路径不同、默认视频为 YouTube 的合成歌曲；在本机起一个按 _headers 加 CSP 的服务器；
+// YouTube 的播放器脚本由测试替身代答（不联网，也不向第三方请求任何东西）。依次核对：
+// 1. 键盘 Enter 打开卡片：首页 pageswap 时被点卡片的实际过渡名，与编辑器首帧的封面名配对，并按 cheer 路径断言歌曲；
+// 2. 后退由往返缓存恢复（pageshow.persisted），不留过渡名；立即改点另一张，最终打开的是它，历史只多一条；
+// 3. 封面上的“重试”：API 脚本请求失败才给重试；Enter 重试后焦点仍在同一个封面节点；请求仍在进行时
+//    显示“正在连接 YouTube…”而不给重试；脚本到达后播放器接手，焦点交给播放器；
+// 4. “减少动态”：不留封面记录、不画遮层、没有过渡。
+// 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/cover-morph-browser.cjs
+// chromium 用本机 Chrome（channel: chrome），并去掉 Playwright 默认关闭往返缓存的参数；webkit 用 playwright 自带的 WebKit，版本须与 playwright-core 对应。
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const { buildSite } = require('../tools/build-site');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
-const site = process.env.SITE || 'http://127.0.0.1:8787';
 
-async function launch() {
-  return engine === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ channel: 'chrome' });
+const ROOT = path.join(__dirname, '..');
+const SONG_A = { path: '/cheers/合成组合/合成之歌/合成作者.cheer.json', title: '合成之歌' };
+const SONG_B = { path: '/cheers/合成组合/封面之歌/合成作者.cheer.json', title: '封面之歌' };
+
+/** The synthetic site: the snapshot library plus a second song whose default video is YouTube. */
+function build() {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-cover-'));
+  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(work, dir), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'tests', 'fixtures', 'snapshot'), work, { recursive: true });
+  const second = path.join(work, 'cheers', '合成组合', '封面之歌');
+  fs.mkdirSync(second, { recursive: true });
+  fs.writeFileSync(path.join(second, '合成作者.cheer.json'), JSON.stringify({
+    format: 'liveglow-cheer', version: 1,
+    song: { title: SONG_B.title, artist: '合成组合', duration: 150 },
+    events: [{ start: 1, end: 3, kind: 'note', text: '举灯' }],
+    videos: [{ platform: 'youtube', id: 'SynthCover1', kind: 'mv' }],
+    credits: { authors: [{ name: '合成作者' }], permission: 'original' },
+  }, null, 2));
+  const out = path.join(work, '_site');
+  buildSite(work, out);
+  return { work, out };
 }
 
-/** What the editor saw as it was revealed: the transition, whether it paired the cover, the cover itself. */
-async function watchReveal(page) {
+/** A static server with the pages' CSP from _headers; pages may be kept for Back (no `no-store`). */
+function serve(site) {
+  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.xml': 'application/xml' };
+  const policies = new Map();
+  for (const block of fs.readFileSync(path.join(site, '_headers'), 'utf8').trim().split(/\n\s*\n/)) {
+    const csp = /^\s+Content-Security-Policy: (.+)$/m.exec(block);
+    if (csp) policies.set(block.split('\n')[0].trim(), csp[1]);
+  }
+  const server = http.createServer((req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let file = path.join(site, pathname);
+    if (pathname.endsWith('/')) file = path.join(file, 'index.html');
+    if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    const ext = path.extname(file);
+    const headers = { 'Content-Type': mime[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' };
+    if (ext === '.html') headers['Content-Security-Policy'] = policies.get(pathname) || policies.get('/*');
+    res.writeHead(200, headers);
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+// A stand-in for YouTube's IFrame Player API: an empty frame, ready shortly after, paused.
+const FAKE_API = `(() => {
+  const PlayerState = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 };
+  class Player {
+    constructor(mount, options) {
+      const frame = document.createElement('iframe');
+      frame.title = 'stand-in player';
+      frame.style.cssText = 'width:100%;height:100%;border:0';
+      mount.replaceWith(frame);
+      this.time = (options.playerVars && options.playerVars.start) || 0;
+      setTimeout(() => options.events.onReady({ target: this }), 300);
+    }
+    getCurrentTime() { return this.time; } getPlayerState() { return PlayerState.PAUSED; } getPlaybackRate() { return 1; }
+    getDuration() { return 150; } playVideo() {} pauseVideo() {} seekTo(time) { this.time = time; } setPlaybackRate() {} destroy() {}
+  }
+  window.YT = { Player, PlayerState };
+  if (typeof window.onYouTubeIframeAPIReady === 'function') window.onYouTubeIframeAPIReady();
+})();`;
+
+/** Every request to YouTube: the player script by `api(route)` (default: the stand-in), anything else refused. */
+async function youtube(context, api = route => route.fulfill({ contentType: 'text/javascript', body: FAKE_API })) {
+  await context.route(/^https:\/\/([a-z0-9-]+\.)*(youtube\.com|ytimg\.com|youtube-nocookie\.com)\//, route =>
+    (route.request().url() === 'https://www.youtube.com/iframe_api' ? api(route) : route.abort()));
+}
+
+/** On the home page: the transition names on its covers as it is left, and whether Back brought it from the cache. */
+async function watch(page) {
   await page.addInitScript(() => {
-    if (location.pathname !== '/editor/') return;
-    window.__reveal = null;
-    addEventListener('pagereveal', event => {
-      const cover = document.getElementById('video-cover');
-      const named = cover ? getComputedStyle(cover).viewTransitionName : null;
-      const record = window.__reveal = { transition: !!event.viewTransition, cover: !!cover, named, paired: null };
-      // `ready` settles once the browser has paired old and new and started animating; a skipped one rejects.
-      event.viewTransition?.ready.then(() => { record.paired = true; }, () => { record.paired = false; });
-    });
+    if (location.pathname === '/') {
+      addEventListener('pageswap', event => {
+        const named = [...document.querySelectorAll('a.cover')].filter(cover => getComputedStyle(cover).viewTransitionName === 'cb-cover');
+        sessionStorage.setItem('test.swap', JSON.stringify({ transition: !!event.viewTransition, named: named.map(cover => decodeURIComponent(new URL(cover.href).searchParams.get('cheer'))) }));
+      });
+      addEventListener('pageshow', event => { sessionStorage.setItem('test.show', JSON.stringify({ persisted: event.persisted })); });
+    }
+    if (location.pathname === '/editor/') {
+      window.__reveal = null;
+      addEventListener('pagereveal', event => {
+        const cover = document.getElementById('video-cover');
+        const record = window.__reveal = { transition: !!event.viewTransition, cover: !!cover, named: cover ? getComputedStyle(cover).viewTransitionName : null, paired: null };
+        // `ready` settles once old and new are paired and animating; a skipped transition rejects it.
+        event.viewTransition?.ready.then(() => { record.paired = true; }, () => { record.paired = false; });
+      });
+    }
   });
 }
 
-async function openByEnter(page, index) {
-  const tile = page.locator('.tile:has(a.cover[data-video])').nth(index);
-  const cover = tile.locator('a.cover');
-  const title = (await tile.locator('h3').textContent()).trim();
-  await cover.focus();
+/** The cheer a cover link opens, as the library path (the link carries it encoded). */
+const cheerOf = href => decodeURIComponent(new URL(href, 'http://x').searchParams.get('cheer'));
+
+/** Focuses the visible cover of `song`'s card and presses Enter. */
+async function openByEnter(page, song) {
+  const links = page.locator('a.cover[data-video]:visible');
+  const hrefs = await links.evaluateAll(all => all.map(link => link.getAttribute('href')));
+  const index = hrefs.findIndex(href => cheerOf(href) === song.path);
+  assert.ok(index >= 0, `a card with a video for ${song.path}`);
+  await links.nth(index).focus();
   await page.keyboard.press('Enter');
-  return title;
 }
 
+/** The editor has opened `song`, by its path in the address, and shows it. */
+async function opened(page, song) {
+  await page.waitForURL(url => url.pathname === '/editor/' && cheerOf(url.href) === song.path);
+  await page.waitForFunction(title => document.getElementById('song-summary-text')?.textContent.includes(title), song.title, { timeout: 10000 });
+}
+
+const namesLeft = page => page.evaluate(() => [...document.querySelectorAll('a.cover')].filter(cover => getComputedStyle(cover).viewTransitionName !== 'none').length);
+
 async function main() {
-  const browser = await launch();
+  const { work, out } = build();
+  const server = await serve(out);
+  const site = `http://127.0.0.1:${server.address().port}`;
+  const browser = await (engine === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ channel: 'chrome', ignoreDefaultArgs: ['--disable-back-forward-cache'] }));
   const errors = [];
-  try {
-    // 1. Enter on a cover: the first frame of the editor pairs with the home page's cover.
-    const context = await browser.newContext({ viewport: { width: 1512, height: 827 } });
+  const results = [];
+  const newPage = async (options = {}) => {
+    const context = await browser.newContext({ viewport: { width: 1512, height: 827 }, ...options });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
-    await watchReveal(page);
-    await page.goto(site + '/');
-    const startLength = await page.evaluate(() => history.length);
-    const first = await openByEnter(page, 1);
-    await page.waitForURL(/\/editor\//);
-    await page.waitForFunction(() => window.__reveal && window.__reveal.paired !== null, null, { timeout: 5000 });
-    const reveal = await page.evaluate(() => window.__reveal);
-    assert.deepEqual(reveal, { transition: true, cover: true, named: 'cb-cover', paired: true }, 'first frame pairs with the clicked cover');
-    await page.waitForFunction(title => document.getElementById('song-summary-text')?.textContent.includes(title), first, { timeout: 10000 });
-    // The transition's name does not outlive it.
-    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-cover-morph'), null, { timeout: 5000 });
+    await watch(page);
+    return { context, page };
+  };
+  try {
+    // 1. Enter on a cover: the card the home page named as it left is the one the editor's first frame shows.
+    {
+      const { context, page } = await newPage();
+      await youtube(context);
+      await page.goto(site + '/');
+      const startLength = await page.evaluate(() => history.length);
+      await openByEnter(page, SONG_A);
+      await opened(page, SONG_A);
+      await page.waitForFunction(() => window.__reveal && window.__reveal.paired !== null, null, { timeout: 5000 });
+      const swap = await page.evaluate(() => JSON.parse(sessionStorage.getItem('test.swap')));
+      const reveal = await page.evaluate(() => window.__reveal);
+      assert.deepEqual(swap, { transition: true, named: [SONG_A.path] }, 'the home page named exactly the clicked card as it left');
+      assert.deepEqual(reveal, { transition: true, cover: true, named: 'cb-cover', paired: true }, 'the first frame has the same name and pairs');
+      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-cover-morph') && !document.getElementById('video-cover'), null, { timeout: 5000 });
+      results.push('1 首页 pageswap 命名被点卡片，与编辑器首帧配对；cheer 路径正确');
 
-    // 2. Back, then at once Enter on another card: the second one is what opens, by its own transition.
-    await page.goBack();
-    await page.waitForURL(site + '/');
-    const named = await page.evaluate(() => [...document.querySelectorAll('a.cover')].filter(cover => cover.style.viewTransitionName).length);
-    assert.equal(named, 0, 'no transition name left on the home page after Back');
-    const second = await openByEnter(page, 2);
-    await page.waitForURL(/\/editor\//);
-    await page.waitForFunction(title => document.getElementById('song-summary-text')?.textContent.includes(title), second, { timeout: 10000 });
-    assert.notEqual(first, second);
-    const after = await page.evaluate(() => ({ reveal: window.__reveal, length: history.length, note: sessionStorage.getItem('cheerbook.cover.v1') }));
-    assert.equal(after.reveal.transition, true);
-    assert.equal(after.reveal.cover, true);
-    assert.equal(after.length, startLength + 1, 'Back then a new link replaces the forward entry: home and one editor');
-    assert.equal(after.note, null, 'the note is used once');
-    await page.goBack();
-    await page.waitForURL(site + '/');
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll('a.cover')].filter(cover => cover.style.viewTransitionName).length), 0);
-    await context.close();
+      // 2. Back from the cache, then at once Enter on another card: that one opens, by its own transition.
+      await page.evaluate(() => sessionStorage.removeItem('test.show'));
+      await page.goBack({ waitUntil: 'commit' });
+      await page.waitForURL(site + '/', { waitUntil: 'commit' });
+      await page.waitForFunction(() => sessionStorage.getItem('test.show') !== null);
+      const show = await page.evaluate(() => JSON.parse(sessionStorage.getItem('test.show')));
+      // Playwright's own WebKit never keeps a page for Back (and has no switch for it): there the page loads again,
+      // and the rest still holds; Chrome must restore it from the cache.
+      if (engine !== 'webkit') assert.equal(show.persisted, true, 'Back restored the home page from the back/forward cache');
+      assert.equal(await namesLeft(page), 0, 'no transition name left on the home page after Back');
+      await openByEnter(page, SONG_B);
+      await opened(page, SONG_B);
+      await page.waitForFunction(() => window.__reveal && window.__reveal.paired !== null, null, { timeout: 5000 });
+      const again = await page.evaluate(() => ({ swap: JSON.parse(sessionStorage.getItem('test.swap')), reveal: window.__reveal, length: history.length, note: sessionStorage.getItem('cheerbook.cover.v1') }));
+      assert.deepEqual(again.swap, { transition: true, named: [SONG_B.path] }, 'only the second card was named');
+      assert.equal(again.reveal.paired, true);
+      assert.equal(again.length, startLength + 1, 'Back then a new link replaces the forward entry: home and one editor');
+      assert.equal(again.note, null, 'the note is used once');
+      await page.goBack({ waitUntil: 'commit' });
+      await page.waitForURL(site + '/', { waitUntil: 'commit' });
+      assert.equal(await namesLeft(page), 0);
+      results.push(`2 后退${show.persisted ? '由往返缓存恢复（persisted: true）' : '重新加载（persisted: false，Playwright 的 WebKit 不保留往返缓存）'}，无残留名；改点另一张打开的是它，历史只多一条`);
+      await context.close();
+    }
 
-    // 3. Less motion: Enter still opens the video, with no cover note and nothing drawn over the player.
-    const calm = await browser.newContext({ viewport: { width: 1512, height: 827 }, reducedMotion: 'reduce' });
-    const still = await calm.newPage();
-    still.on('pageerror', error => errors.push(error.message));
-    await watchReveal(still);
-    await still.goto(site + '/');
-    // First held on the home page (the page's own listener runs first, in the capture phase): what did the click leave?
-    await still.evaluate(() => {
-      window.__hold = event => { event.preventDefault(); window.__left = { note: sessionStorage.getItem('cheerbook.cover.v1'), play: sessionStorage.getItem('cheerbook.play.v1') }; };
-      addEventListener('click', window.__hold);
-    });
-    await openByEnter(still, 1);
-    const left = await still.evaluate(() => { removeEventListener('click', window.__hold); return window.__left; });
-    assert.equal(left.note, null, 'no cover note under reduced motion');
-    assert.notEqual(left.play, null, 'the choice to play the video is still passed on');
-    await openByEnter(still, 1);
-    await still.waitForURL(/\/editor\//);
-    const calmReveal = await still.evaluate(() => window.__reveal);
-    assert.equal(calmReveal.transition, false);
-    assert.equal(calmReveal.cover, false);
-    await calm.close();
+    // 3. The cover's retry: offered after the script failed; the focused cover node stays; while connecting, no retry.
+    {
+      const { context, page } = await newPage();
+      let calls = 0, held = null;
+      await youtube(context, route => {
+        calls += 1;
+        if (calls === 1) return route.abort();
+        held = route; // the second request stays out until released below
+        return undefined;
+      });
+      await page.goto(site + '/');
+      await openByEnter(page, SONG_A);
+      await opened(page, SONG_A);
+      const retry = page.locator('#video-cover .video-cover-problem button');
+      await retry.waitFor({ timeout: 8000 });
+      await retry.focus();
+      await page.evaluate(() => { window.__coverNode = document.getElementById('video-cover'); });
+      await page.keyboard.press('Enter');
+      for (let i = 0; !held && i < 50; i++) await page.waitForTimeout(100);
+      const during = await page.evaluate(() => ({ same: document.activeElement === window.__coverNode, connected: window.__coverNode.isConnected, label: window.__coverNode.getAttribute('aria-label') }));
+      assert.deepEqual(during, { same: true, connected: true, label: '正在连接 YouTube…' }, 'focus stays on the same cover node while the video loads again');
+      assert.ok(held, 'the retry asked for the player script again');
+      // Nothing ready after the wait, but the script is still on its way: connecting, and no retry offered.
+      await page.waitForSelector('#video-cover .video-cover-problem[data-kind="connecting"]', { timeout: 8000 });
+      const connecting = await page.evaluate(() => {
+        const box = document.querySelector('#video-cover .video-cover-problem');
+        return { text: box.querySelector('p').textContent, buttons: box.querySelectorAll('button').length, links: box.querySelectorAll('a').length, same: document.getElementById('video-cover') === window.__coverNode };
+      });
+      assert.deepEqual(connecting, { text: '正在连接 YouTube…', buttons: 0, links: 1, same: true });
+      // The script arrives: the player takes over, and focus goes to it.
+      await held.fulfill({ contentType: 'text/javascript', body: FAKE_API });
+      await page.waitForFunction(() => !document.getElementById('video-cover'), null, { timeout: 5000 });
+      assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME', 'focus handed to the player');
+      results.push('3 失败才给重试；Enter 重试焦点留在同一封面节点；连接中显示“正在连接 YouTube…”无重试；脚本到达后焦点交给播放器');
+      await context.close();
+    }
+
+    // 4. Less motion: Enter still opens the video, with no cover note and nothing drawn over the player.
+    {
+      const { context, page } = await newPage({ reducedMotion: 'reduce' });
+      await youtube(context);
+      await page.goto(site + '/');
+      // First held on the home page (the page's own listener runs first, in the capture phase): what did the click leave?
+      await page.evaluate(() => {
+        window.__hold = event => { event.preventDefault(); window.__left = { note: sessionStorage.getItem('cheerbook.cover.v1'), play: sessionStorage.getItem('cheerbook.play.v1') }; };
+        addEventListener('click', window.__hold);
+      });
+      await openByEnter(page, SONG_A);
+      const left = await page.evaluate(() => { removeEventListener('click', window.__hold); return window.__left; });
+      assert.equal(left.note, null, 'no cover note under reduced motion');
+      assert.notEqual(left.play, null, 'the choice to play the video is still passed on');
+      await openByEnter(page, SONG_A);
+      await opened(page, SONG_A);
+      const reveal = await page.evaluate(() => window.__reveal);
+      assert.equal(reveal.transition, false);
+      assert.equal(reveal.cover, false);
+      results.push('4 减少动态：无封面记录、无遮层、无过渡');
+      await context.close();
+    }
   } finally {
     await browser.close();
+    server.close();
+    fs.rmSync(work, { recursive: true, force: true });
   }
-  // WebKit reports a ResizeObserver loop when the editor lays out a video a home-page click loads, before this line
-  // too: harmless, and not this check's concern.
+  // WebKit reports a ResizeObserver loop when the editor lays out a video a home-page click loads, before this
+  // feature too: harmless, and not this check's concern.
   assert.deepEqual(errors.filter(message => !/^ResizeObserver loop completed with undelivered notifications\.$/.test(message)), [], 'no page errors');
+  for (const line of results) console.log(line);
   console.log(`封面变形真实浏览器验收通过（${engine}）。`);
 }
 

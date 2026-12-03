@@ -6,7 +6,9 @@
 //   play button), by fading out;
 // - when the editor turns out not to load that video (another video, none, or the visitor closed it): at once;
 // - when the video fails, or nothing is ready after STALL: it stays, saying so, with "重试" (the editor loads the
-//   video again) and "在 YouTube 打开"; a player that becomes ready after all still takes over.
+//   video again) and "在 YouTube 打开"; a player that becomes ready after all still takes over. While YouTube's
+//   player script itself is still being fetched (a retry could only wait for that same request), it says
+//   "正在连接 YouTube…" with "在 YouTube 打开" alone, and offers "重试" only once loading has actually failed.
 // The editor tells it what its video is doing through track() whenever it draws the video area, and once through
 // settle() when it has decided what to load; while the cover holds the place, the area stays open (renderVideo).
 // Pure DOM, no network; the words come from the editor (bind).
@@ -28,7 +30,7 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
   let phase = element ? 'waiting' : 'gone';
   let seen = false, settled = false, retrying = false, failure = null;
   let stall = null, hold = null, fade = null;
-  let words = key => key, retry = () => {}, changed = () => {};
+  let words = key => key, retry = () => {}, changed = () => {}, connecting = () => false;
   const frame = element ? element.parentNode : null;
   const root = element ? element.ownerDocument.documentElement : null;
 
@@ -38,7 +40,15 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
   }) : null;
   if (keep && frame) keep.observe(frame, { childList: true });
   // Counted from when the editor starts loading the cover's video, not from the page's start.
-  const wait = () => { if (stall !== null) cancel(stall); stall = later(() => { if (phase === 'waiting') fail('stalled'); }, STALL); };
+  const wait = () => { if (stall !== null) cancel(stall); stall = later(stalled, STALL); };
+
+  /** Nothing ready after STALL: still connecting (asked again after another STALL), or failed. */
+  function stalled() {
+    stall = null;
+    if (phase !== 'waiting') return;
+    if (connecting()) { showBox('connecting'); wait(); return; }
+    fail('stalled');
+  }
 
   function holding() { return phase !== 'gone'; }
 
@@ -114,17 +124,44 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     if (hold !== null) { cancel(hold); hold = null; }
     phase = 'failed';
     failure = kind;
-    showProblem();
+    showBox('failed');
   }
 
-  function showProblem() {
-    if (!element || element.querySelector('.video-cover-problem')) return;
+  /** The cover's message: 'connecting' (the player script is still on its way) or 'failed' (with "重试"). */
+  function showBox(kind) {
+    if (!element) return;
+    const old = element.querySelector('.video-cover-problem');
+    if (old && old.dataset.kind === kind) return;
     const doc = element.ownerDocument;
+    const had = !!old && focused();
     const box = doc.createElement('div');
     box.className = 'video-cover-problem';
-    box.setAttribute('role', 'alert');
+    box.dataset.kind = kind;
+    box.setAttribute('role', kind === 'failed' ? 'alert' : 'status');
     const text = doc.createElement('p');
-    text.textContent = words('editor.cover.failed');
+    text.textContent = words(kind === 'failed' ? 'editor.cover.failed' : 'editor.cover.loading');
+    const open = doc.createElement('a');
+    open.href = 'https://www.youtube.com/watch?v=' + note.id;
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+    open.className = 'button';
+    open.textContent = words('editor.cover.open');
+    const actions = doc.createElement('div');
+    actions.className = 'video-cover-actions';
+    box.append(text, actions);
+    if (kind === 'failed') actions.append(retryButton(doc));
+    actions.append(open);
+    element.removeAttribute('aria-hidden');
+    element.removeAttribute('role');
+    element.removeAttribute('aria-label');
+    element.dataset.state = kind;
+    if (old) old.replaceWith(box);
+    else element.append(box);
+    // Focus on the message that was replaced goes to the new one's first control.
+    if (had) actions.firstChild.focus({ preventScroll: true });
+  }
+
+  function retryButton(doc) {
     const again = doc.createElement('button');
     again.type = 'button';
     again.className = 'button primary';
@@ -138,19 +175,7 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
       wait();
       reloading(retry);
     });
-    const open = doc.createElement('a');
-    open.href = 'https://www.youtube.com/watch?v=' + note.id;
-    open.target = '_blank';
-    open.rel = 'noopener noreferrer';
-    open.className = 'button';
-    open.textContent = words('editor.cover.open');
-    const actions = doc.createElement('div');
-    actions.className = 'video-cover-actions';
-    actions.append(again, open);
-    box.append(text, actions);
-    element.removeAttribute('aria-hidden');
-    element.dataset.state = 'failed';
-    element.append(box);
+    return again;
   }
 
   function clearProblem({ reloading: again = false } = {}) {
@@ -172,9 +197,15 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     /** The cover's state, for tests: 'waiting', 'ready', 'leaving', 'failed' or 'gone'. */
     get phase() { return phase; },
     get failure() { return failure; },
-    /** `words(key)` gives the editor's words; `retry()` loads the cover's video again; `changed()` redraws the video area. */
+    /** Whether `node` is the cover, still holding the place: the editor leaves it in the video area when it empties it. */
+    owns(node) { return holding() && !!node && node === element; },
+    /**
+     * `words(key)` gives the editor's words; `retry()` loads the cover's video again; `changed()` redraws the video
+     * area; `connecting()` says whether YouTube's player script is still being fetched.
+     */
     bind(options) {
       if (typeof options?.words === 'function') words = options.words;
+      if (typeof options?.connecting === 'function') connecting = options.connecting;
       if (typeof options?.retry === 'function') retry = options.retry;
       if (typeof options?.changed === 'function') changed = options.changed;
     },

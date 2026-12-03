@@ -8,7 +8,7 @@ import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
-import { createYouTubePlayer } from '/editor/youtube.js';
+import { createYouTubePlayer, youtubeAPILoading } from '/editor/youtube.js';
 import { cover } from '/editor/cover.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
@@ -73,7 +73,7 @@ const t = lib.i18n.translator({
 lib.editor.useWords(t);
 
 // The home page's cover, drawn where the video goes before the first frame (/editor/cover-sync.js), hands over to the player.
-cover.bind({ words: key => t(key), retry: () => { const video = state.video; if (video && (video.mode === 'failed' || video.loading) && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
+cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry: () => { const video = state.video; if (video && (video.mode === 'failed' || video.loading) && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -839,7 +839,7 @@ function videoFailed(video, kind) {
   const again = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked === true } : video.again || {};
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
-  clear($('video-frame'));
+  clearVideoFrame();
   state.video = { mode: 'failed', link: video.link, failure: kind, again };
   syncSource();
   renderVideo();
@@ -936,6 +936,11 @@ function currentVideoOffer(video) {
   return { ...timing, link: video.link, start: video.start, songStart: video.synced ? transport.videoOffset : video.songStart };
 }
 
+/** Empties the video area, but for the home page's cover while it still holds the place (the same node, so it keeps focus). */
+function clearVideoFrame() {
+  for (const child of [...$('video-frame').childNodes]) if (!cover.owns(child)) child.remove();
+}
+
 function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   const video = state.video;
   if (!video) return;
@@ -945,7 +950,7 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
   if (video.bridge) video.bridge.destroy();
-  clear($('video-frame'));
+  clearVideoFrame();
   state.video = null;
   $('rate').disabled = false;
   syncSource();

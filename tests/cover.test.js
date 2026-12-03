@@ -196,7 +196,10 @@ function fakeCover() {
       get isConnected() { return !!this.parentNode; },
       setAttribute(k, v) { this.attributes.set(k, v); }, removeAttribute(k) { this.attributes.delete(k); },
       append(...items) { for (const item of items) { item.parentNode = this; this.children.push(item); } },
-      remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(child => child !== this); this.parentNode = null; },
+      remove() { this.removed = (this.removed || 0) + 1; if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(child => child !== this); this.parentNode = null; },
+      replaceWith(next) { const parent = this.parentNode; parent.children[parent.children.indexOf(this)] = next; next.parentNode = parent; this.parentNode = null; },
+      get firstChild() { return this.children[0] || null; },
+      get childNodes() { return this.children; },
       addEventListener(type, fn) { this.listeners[type] = fn; },
       querySelector(selector) {
         const name = selector.replace(/^\./, '');
@@ -398,4 +401,89 @@ test('focus on the cover’s buttons goes somewhere stable when they go', () => 
   open.focus();
   cover.track(video('youtube', { player: { paused: true } }));
   assert.equal(page.document.activeElement, page.play);
+});
+
+test('while YouTube’s player script is still on its way the cover says it is connecting, and offers retry only on a real failure', () => {
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  let connecting = true;
+  const retried = [];
+  cover.bind({ words: key => key, connecting: () => connecting, retry: () => retried.push(true) });
+  cover.track(video('youtube', { loading: true }));
+  page.advance(STALL);
+  assert.equal(cover.phase, 'waiting', 'not failed: the request is still out');
+  let box = page.element.querySelector('.video-cover-problem');
+  assert.equal(box.dataset.kind, 'connecting');
+  assert.equal(box.attributes.get('role'), 'status');
+  assert.equal(box.children[0].textContent, 'editor.cover.loading');
+  assert.deepEqual(box.children[1].children.map(child => child.textContent), ['editor.cover.open'], 'no retry while connecting');
+  // Asked again after another STALL: still connecting, the same message.
+  page.advance(STALL);
+  assert.equal(page.element.querySelector('.video-cover-problem'), box);
+  // The script's own timeout fails the load: the editor's video fails, and now retry is offered, focus following.
+  box.children[1].children[0].focus();
+  cover.track(video('failed', { failure: 'failed' }));
+  assert.equal(cover.phase, 'failed');
+  box = page.element.querySelector('.video-cover-problem');
+  assert.equal(box.dataset.kind, 'failed');
+  const [again] = box.children[1].children;
+  assert.equal(again.textContent, 'editor.cover.retry');
+  assert.equal(page.document.activeElement, again, 'focus on the replaced message goes to the new first control');
+  // The script arrived but no player came: after STALL that is a failure with retry.
+  const late = fakeCover();
+  const other = createCover({ id: ID, element: late.element }, late.timing);
+  let still = true;
+  other.bind({ words: key => key, connecting: () => still });
+  other.track(video('youtube', { loading: true }));
+  late.advance(STALL);
+  assert.equal(late.element.querySelector('.video-cover-problem').dataset.kind, 'connecting');
+  still = false;
+  late.advance(STALL);
+  assert.equal(other.phase, 'failed');
+  assert.equal(late.element.querySelector('.video-cover-problem').dataset.kind, 'failed');
+});
+
+test('Enter on retry: the focused cover stays the same node while the editor empties the area and loads again', () => {
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  // The editor's own emptying of the video area (site/editor/app.js clearVideoFrame), run as it is.
+  const app = read('site/editor/app.js');
+  const body = /function clearVideoFrame\(\) \{\n([^]*?)\n\}/.exec(app)[1];
+  const clearVideoFrame = new Function('$', 'cover', body).bind(null, id => (id === 'video-frame' ? page.frame : null), cover);
+  const player = page.document.createElement('div');
+  let during = null;
+  // The editor's retry (loadVideo): closes the failed video, emptying the area, then puts a new player in front.
+  cover.bind({ words: key => key, retry: () => {
+    clearVideoFrame();
+    cover.track(null);
+    page.frame.children.unshift(player);
+    player.parentNode = page.frame;
+    cover.track(video('youtube', { loading: true }));
+    during = page.document.activeElement;
+  } });
+  const old = page.document.createElement('iframe');
+  page.frame.children.unshift(old);
+  old.parentNode = page.frame;
+  cover.track(video('failed', { failure: 'failed' }));
+  const [again] = page.element.querySelector('.video-cover-problem').children[1].children;
+  again.focus();
+  again.listeners.click();
+  assert.equal(during, page.element, 'focus was on the cover while the editor reloaded');
+  assert.equal(page.document.activeElement, page.element);
+  assert.equal(page.element.removed || 0, 0, 'the cover was never taken out');
+  assert.equal(page.element.parentNode, page.frame);
+  assert.equal(old.parentNode, null, 'the old player went');
+  assert.deepEqual(page.frame.children, [player, page.element]);
+  assert.equal(cover.phase, 'waiting');
+  // Gone, the cover is no longer kept: the editor empties the area of it like anything else.
+  cover.track(video('youtube', { player: { paused: false } }));
+  assert.equal(cover.owns(page.element), false);
+});
+
+test('the editor empties the video area around the cover, and tells the cover whether YouTube is still connecting', () => {
+  const app = read('site/editor/app.js');
+  assert.equal((app.match(/clearVideoFrame\(\);/g) || []).length, 2, 'closeVideo and videoFailed');
+  assert.match(app, /if \(!cover\.owns\(child\)\) child\.remove\(\)/);
+  assert.match(app, /connecting: \(\) => youtubeAPILoading\(\)/);
+  assert.match(read('site/editor/youtube.js'), /if \(!child\.classList\?\.contains\('video-cover'\)\) child\.remove\(\);\s*container\.prepend\(holder\);/);
 });

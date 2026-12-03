@@ -175,13 +175,16 @@ test('a remembered video comes before the file’s only when the listener chose 
   // Records from before files had videos: loaded as the file has it, it is not the listener's own.
   assert.equal(V.isCustomRecord({ link: youtube, offset: 2, marked: true }, file), false);
   assert.equal(V.isCustomRecord({ link: youtube, offset: 2.1, marked: true }, file), true);
-  // A video loaded and never given a start is not a choice: the file's start for that video wins.
+  // Records from before 2026-12-03 that loaded the file's video at 0 and never set a start: the file's start wins.
   assert.equal(V.isCustomRecord({ link: youtube, offset: 0, marked: false }, file), false);
   assert.equal(V.isCustomRecord({ link: youtube, offset: 0, marked: false, custom: true }, file), false);
   assert.equal(V.isCustomRecord({ link: bilibili, start: null, songStart: 0, custom: true }, file), false);
   assert.equal(V.lastFileVideo({ link: youtube, offset: 0, marked: false, custom: true }, file), 0);
-  // Marked at 0 on purpose, or nudged away from 0, it stays the listener's own.
-  assert.equal(V.isCustomRecord({ link: youtube, offset: 0, marked: true, custom: true }, file), true);
+  // A record written now says what it is: "归零" writes offset 0 unmarked, and it stays the listener's own.
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 0, marked: false, custom: true, v: V.RECORD_VERSION }, file), true);
+  assert.equal(V.isCustomRecord({ link: bilibili, start: 0, songStart: 0, custom: true, v: V.RECORD_VERSION }, file), true);
+  assert.equal(V.isCustomRecord({ link: youtube, offset: 2, marked: true, custom: false, v: V.RECORD_VERSION }, file), false);
+  // Nudged away from 0, an old record stays the listener's own.
   assert.equal(V.isCustomRecord({ link: youtube, offset: 0.3, marked: false, custom: true }, file), true);
   // A video the file does not have is the listener's own at any start.
   assert.equal(V.isCustomRecord({ link: V.parseVideoLink('https://youtu.be/xx_Fake-Id9'), offset: 0, marked: false }, file), true);

@@ -58,6 +58,8 @@ const state = {
   audioName: '',
   lyrics: null,
   lyricsText: '',
+  // The song the loaded lyrics were loaded for (lib/lyrics.js songLyricsKey); null when not known.
+  lyricsKey: null,
   grid: null,
   gridNote: '',
   // The last analysis of the loaded audio, to go back to after tapping or typing a grid.
@@ -294,7 +296,7 @@ const saveDraft = debounce(() => {
 /** The draft as this browser keeps it, from the editor as it is now. */
 function draftRecord() {
   return {
-    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, dirty: state.dirty,
+    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, lyricsKey: state.lyricsKey || '', dirty: state.dirty,
     audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid, savedAt: new Date().toISOString(),
   };
 }
@@ -458,7 +460,7 @@ function rememberVideo() {
   const songStart = songStartOf(video);
   all[key] = {
     link: video.link, offset: video.mode === 'youtube' ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null,
-    ...(video.mode === 'bilibili' ? { songStart } : {}), custom: !VD.matchesFile(video.link, songStart ?? 0, fileVideos()), at: Date.now(),
+    ...(video.mode === 'bilibili' ? { songStart } : {}), custom: !VD.matchesFile(video.link, songStart ?? 0, fileVideos()), v: VD.RECORD_VERSION, at: Date.now(),
   };
   storage.set(VIDEOS_KEY, Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)));
 }
@@ -646,9 +648,18 @@ function loadFromDialog() {
     if (start === null) { $('video-recognized').textContent = '歌曲起点请按 分:秒 填写，例如 1:23；不填就从头加载。'; return; }
   }
   $('video-dialog').close('load');
-  // 贴的正是这份应援附带的视频、又没另填起点时，沿用文件里对好的起点，不从 0 开始。
-  const fromFile = fileVideos().find(entry => VD.sameVideo(entry, link));
-  if (fromFile && start === null && !link.start) { loadFileVideo(fromFile); return; }
+  // 贴进不带起点的 YouTube 链接时，若正是这份应援用过或附带的视频，沿用对好的起点，不从 0 开始。
+  // 本机自定义过的优先。Bilibili 的起点由对话框里的起点框决定，不在此列。
+  if (link.platform === 'youtube' && !link.start) {
+    const key = chartKey(), saved = key ? videoHistory()[key] : null, files = fileVideos();
+    const same = saved && VD.sameVideo(saved.link, link);
+    const fromFile = files.find(entry => VD.sameVideo(entry, link));
+    if (same && (VD.isCustomRecord(saved, files) || !fromFile)) {
+      loadVideo(link, { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true });
+      return;
+    }
+    if (fromFile) { loadFileVideo(fromFile); return; }
+  }
   loadVideo(link, { start });
 }
 
@@ -3473,10 +3484,25 @@ function parsedLyrics(text) {
   return parsed.lines.some(line => Number.isFinite(line.start)) ? parsed : L.parsePlain(text);
 }
 
-/** Keeps the lyrics now loaded for this chart's song, so they come back when the song is opened again. */
+/**
+ * Keeps the lyrics now loaded for the song they were loaded for (`state.lyricsKey`), so they come back when that
+ * song is opened again. Returns whether they are kept: not without a song, or when this browser's storage refuses.
+ */
 function keepSongLyrics() {
-  const key = L.songLyricsKey(chart().song);
-  if (key) storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now()));
+  const key = state.lyricsKey;
+  if (!key) return false;
+  return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now()));
+}
+
+/**
+ * The song restored lyrics belong to: the one the draft says, or for an older draft the chart's song when the
+ * LRC's own title and artist name it (a draft from before lyrics followed the song may hold another song's).
+ */
+function restoredLyricsKey(draft, lyrics) {
+  if (typeof draft.lyricsKey === 'string') return draft.lyricsKey || null;
+  const meta = lyrics && lyrics.meta;
+  const named = meta && meta.ti && meta.ar ? L.songLyricsKey({ title: meta.ti, artist: meta.ar }) : null;
+  return named && named === L.songLyricsKey(chart().song) ? named : null;
 }
 
 /**
@@ -3485,19 +3511,21 @@ function keepSongLyrics() {
  * Returns a sentence for the status line.
  */
 function lyricsForNextSong(nextSong) {
-  const before = state.ed ? L.songLyricsKey(chart().song) : null;
   const next = L.songLyricsKey(nextSong);
-  if (next && next === before) return '';
-  if (state.ed) keepSongLyrics();
+  if (next && state.ed && next === L.songLyricsKey(chart().song)) return '';
   const had = !!state.lyricsText.trim();
+  const kept = had && keepSongLyrics();
   const text = L.songLyrics(storage.get(LYRICS_KEY), next);
   state.lyricsText = text;
   state.lyrics = parsedLyrics(text);
+  state.lyricsKey = text ? next : null;
   state.suggestions = null;
-  return text ? '已换上这首歌上次用的歌词。' : had ? '上一首的歌词已收起，这首歌请另外加载歌词。' : '';
+  if (text) return '已换上这首歌上次用的歌词。';
+  if (!had) return '';
+  return kept ? '上一首的歌词已记在这个浏览器里，这首歌请另外加载歌词。' : '上一首的歌词没能记在这个浏览器里，已清除。';
 }
 
-function applyLyrics(text, { restoring = false } = {}) {
+function applyLyrics(text, { restoring = false, lyricsKey = null } = {}) {
   state.lyricsText = text;
   state.lyrics = parsedLyrics(text);
   const timed = !!state.lyrics && state.lyrics.lines.some(line => Number.isFinite(line.start));
@@ -3521,7 +3549,9 @@ function applyLyrics(text, { restoring = false } = {}) {
   }
   state.lyricsDuration = null;
   state.suggestions = null;
-  keepSongLyrics();
+  // Lyrics loaded now are this song's; restored ones belong to the song the draft says, if any (not stored again).
+  state.lyricsKey = restoring ? lyricsKey : L.songLyricsKey(chart().song);
+  if (!restoring) keepSongLyrics();
   changed();
   // "对齐首句" comes and goes with synced lyrics.
   if (state.video) renderVideo();
@@ -5524,7 +5554,11 @@ async function start() {
   const typed = draft && draft.grid;
   state.manualGrid = typed && typeof typed === 'object' && typeof typed.audioName === 'string' && Number.isFinite(typed.duration) && typed.duration > 0 &&
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? { bpm: typed.bpm, anchor: typed.anchor, audioName: typed.audioName, duration: typed.duration } : null;
-  if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText) { state.lyricsText = draft.lyricsText; applyLyrics(draft.lyricsText, { restoring: true }); state.dirty = !!draft.dirty; }
+  if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText) {
+    state.lyricsText = draft.lyricsText;
+    applyLyrics(draft.lyricsText, { restoring: true, lyricsKey: restoredLyricsKey(draft, parsedLyrics(draft.lyricsText)) });
+    state.dirty = !!draft.dirty;
+  }
   if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`, false, { brief: !draft.audioName });
   else status('选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。');
   // A draft from Liveglow (taken out of the address when the page started).

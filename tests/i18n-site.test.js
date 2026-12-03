@@ -82,3 +82,39 @@ test('a page in another language gets its <html lang> and prefixes its links to 
   assert.ok(blocking.indexOf('<meta charset="utf-8">') < blocking.indexOf('/locale.js'));
   assert.ok(blocking.indexOf('rel="canonical"') < blocking.indexOf('rel="icon"'));
 });
+
+test('a built site: /locale.js first on every page but /submit/, words as versioned classic scripts, sitemap, canonical', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const ROOT = path.join(__dirname, '..');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-i18n-'));
+  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  fs.mkdirSync(path.join(root, 'cheers'));
+  const out = path.join(root, '_site');
+  S.buildSite(root, out);
+  const read = file => fs.readFileSync(path.join(out, file), 'utf8');
+  for (const [page, bundle, canonical] of [['index.html', 'site', '/'], ['mix/index.html', 'site', '/mix/'], ['editor/index.html', 'editor', '/editor/'], ['editor/mix/index.html', 'mix-form', '/editor/mix/'], ['privacy/index.html', null, '/privacy/'], ['404.html', 'site', null]]) {
+    const html = read(page);
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.ok(head.indexOf('<script src="/locale.js?v=') < head.indexOf('rel="stylesheet"'), page);
+    assert.equal((head.match(/locale\.js/g) || []).length, 1, page);
+    if (bundle) {
+      const words = head.indexOf(`<script src="/i18n/${bundle}.zh-Hans.js?v=`);
+      assert.ok(words > 0, page);
+      // Before the page's own scripts, so they find their words; deferred like them, so the order holds.
+      assert.ok(words < head.lastIndexOf('<script'), page);
+      assert.ok(fs.existsSync(path.join(out, 'i18n', `${bundle}.zh-Hans.js`)), bundle);
+    }
+    if (canonical) assert.ok(head.includes(`<link rel="canonical" href="${S.SITE_ORIGIN}${canonical}">`), page);
+    else assert.doesNotMatch(head, /rel="canonical"/, page);
+    assert.doesNotMatch(head, /hreflang/, page);
+    assert.doesNotMatch(html, /data-locale-menu/, page);
+    for (const reference of html.matchAll(/\/i18n\/[^"']+/g)) assert.match(reference[0], /\?v=[0-9a-f]{10}$/, page);
+  }
+  assert.doesNotMatch(read('submit/index.html'), /locale\.js|hreflang|canonical/);
+  assert.match(read('sitemap.xml'), /<loc>https:\/\/cheerbook\.kozueginko\.com\/editor\/mix\/<\/loc>/);
+  assert.doesNotMatch(read('sitemap.xml'), /404|submit/);
+  const context = {};
+  require('node:vm').runInNewContext(read('i18n/editor.zh-Hans.js'), context);
+  assert.deepEqual([...context.CB_MESSAGES.messages['editor.content.quickNotes']], ['ケチャ', 'クラップ', 'ジャンプ', '振りコピ', '举灯']);
+  assert.equal(context.CB_MESSAGES.messages['editor.content.defaultNote'], '举灯');
+});

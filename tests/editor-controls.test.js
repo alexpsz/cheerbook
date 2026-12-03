@@ -59,7 +59,7 @@ function editor({ width = 1280, height = 720, rem = 16 } = {}) {
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff') },
+    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n') },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash: '' },
     matchMedia: () => ({ matches: false }),

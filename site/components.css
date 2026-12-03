@@ -324,3 +324,23 @@ input.choice:is([type="radio"], [type="checkbox"]) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The language menu in the header (drawn only when a page exists in several languages) and the
+   one-time offer /locale.js puts at the top of a page in another language than the browser's. */
+.locale-menu { position: relative; }
+.locale-menu > summary {
+  display: inline-flex; align-items: center; min-block-size: var(--cb-hit); padding-inline: var(--cb-space-2);
+  border-radius: var(--cb-radius-control); color: var(--cb-text); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); cursor: pointer;
+}
+.locale-menu > ul {
+  position: absolute; inset-inline-end: 0; z-index: var(--cb-layer-floating); min-inline-size: 12rem; margin: 0; padding: var(--cb-space-1);
+  list-style: none; background: var(--cb-paper); border: var(--cb-border-width) solid var(--cb-line); border-radius: var(--cb-radius-panel); box-shadow: var(--cb-shadow-sheet);
+}
+.locale-menu a { display: flex; flex-direction: column; justify-content: center; min-block-size: var(--cb-hit); padding-inline: var(--cb-space-3); border-radius: var(--cb-radius-control); color: var(--cb-text); text-decoration: none; }
+.locale-menu a[aria-current="true"] { font-weight: var(--cb-weight-emphasis); }
+.locale-menu a:hover { background: var(--cb-hover); }
+.locale-offer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--cb-space-2) var(--cb-space-3);
+  padding: var(--cb-space-2) var(--cb-space-4); background: var(--cb-paper); border-block-end: var(--cb-border-width) solid var(--cb-line);
+}
+.locale-offer p { margin: 0; font-size: var(--cb-type-body); }

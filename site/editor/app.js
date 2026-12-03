@@ -42,6 +42,13 @@ const playIntent = (() => {
   } catch { return null; }
 })();
 
+// The page's words: /i18n/editor.<locale>.js runs before this module. `?i18n-debug` makes a
+// missing word an error; otherwise it falls back and warns once.
+const t = lib.i18n.translator({
+  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages,
+  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
+});
+
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const BAND_LEAD = 5;
@@ -1960,10 +1967,10 @@ function placeAt(kind, start, end, { member = null, echo = false, focusText = fa
   }
 }
 
-/** Notes offered with one click in "这一条": things the audience does without shouting. */
-const QUICK_NOTES = ['ケチャ', 'クラップ', 'ジャンプ', '振りコピ', '举灯'];
-/** What a new note says until the maker writes something: the usual silent move. */
-const DEFAULT_NOTE = '举灯';
+/** Notes offered with one click in "这一条": things the audience does without shouting (content, per language). */
+const QUICK_NOTES = t.list('editor.content.quickNotes');
+/** What a new note says until the maker writes something: the usual silent move. Never a key in a file. */
+const DEFAULT_NOTE = t.has('editor.content.defaultNote') ? t('editor.content.defaultNote') : '';
 
 /** The member a name call on this lyric line is for, and whether the line's own singer said so. */
 function singerOf(row) {

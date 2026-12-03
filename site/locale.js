@@ -1,0 +1,119 @@
+// CheerBook's language choice. A classic script that runs first in
+// <head>, before any stylesheet, so a visitor who chose a language never sees a page in another.
+// - Chosen (the menu stored 'auto' or a language under cheerbook.locale.v1): a page that also exists in
+//   that language is replaced by it at once, keeping the query and the `#` part (a draft from Liveglow),
+//   and window.__cbRedirecting is set so this page's own scripts stand still (they check it first).
+// - Never chosen: nothing moves (search engines and first visits stay where they are). When the browser
+//   prefers another language this page exists in, a bar offers it; either answer is remembered.
+// - Without local storage (blocked, private modes): nothing happens, quietly.
+// The page says what it is in (data-locale) and which languages it exists in (data-locales).
+(function () {
+  'use strict';
+  var KEY = 'cheerbook.locale.v1';
+  var LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
+  var NAMES = { 'zh-Hans': '简体中文', ja: '日本語', en: 'English', ko: '한국어' };
+  // The bar speaks the language it offers: a visitor who cannot read this page can read the offer.
+  var OFFER = {
+    'zh-Hans': ['这个页面有简体中文版。', '切换', '关闭'],
+    ja: ['このページは日本語でもご覧いただけます。', '切り替える', '閉じる'],
+    en: ['This page is available in English.', 'Switch', 'Close'],
+    ko: ['이 페이지는 한국어로도 볼 수 있어요.', '전환', '닫기'],
+  };
+
+  var script = document.currentScript;
+  var data = (script && script.dataset) || {};
+  var here = LOCALES.indexOf(data.locale) >= 0 ? data.locale : 'zh-Hans';
+  var available = String(data.locales || here).split(/\s+/).filter(function (locale) { return LOCALES.indexOf(locale) >= 0; });
+
+  function read() {
+    try { return { ok: true, value: window.localStorage.getItem(KEY) }; } catch (error) { return { ok: false, value: null }; }
+  }
+  function write(value) {
+    try { window.localStorage.setItem(KEY, value); return true; } catch (error) { return false; }
+  }
+  /** The browser's first language CheerBook has, by prefix (zh, ja, en, ko); English when none. */
+  function browserLocale() {
+    var nav = window.navigator || {};
+    var list = nav.languages && nav.languages.length ? nav.languages : [nav.language || ''];
+    for (var i = 0; i < list.length; i++) {
+      var tag = String(list[i] || '').toLowerCase();
+      if (/^zh\b/.test(tag)) return 'zh-Hans';
+      var prefix = tag.split('-')[0];
+      if (prefix === 'ja' || prefix === 'en' || prefix === 'ko') return prefix;
+    }
+    return 'en';
+  }
+  /** This page's address in `locale`: Chinese at the root, the others under /ja/, /en/, /ko/. */
+  function addressIn(locale) {
+    var path = String(location.pathname || '/');
+    var match = /^\/(ja|en|ko)(\/.*)$/.exec(path);
+    var rest = match ? match[2] : path;
+    return (locale === 'zh-Hans' ? '' : '/' + locale) + rest + (location.search || '') + (location.hash || '');
+  }
+  function go(locale) {
+    if (locale === here || available.indexOf(locale) < 0) return false;
+    window.__cbRedirecting = true;
+    location.replace(addressIn(locale));
+    return true;
+  }
+  function chosen(value) {
+    if (value === 'auto') return browserLocale();
+    return LOCALES.indexOf(value) >= 0 ? value : null;
+  }
+
+  var stored = read();
+  if (stored.ok && stored.value !== null && go(chosen(stored.value) || here)) return;
+
+  function onReady(run) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+  }
+
+  // Never chosen, and the browser prefers another language this page has: offer it once, in that language.
+  var preferred = browserLocale();
+  if (stored.ok && stored.value === null && preferred !== here && available.indexOf(preferred) >= 0) {
+    onReady(function () {
+      var words = OFFER[preferred];
+      var bar = document.createElement('div');
+      bar.className = 'locale-offer';
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', NAMES[preferred]);
+      bar.lang = preferred;
+      var text = document.createElement('p');
+      text.textContent = words[0];
+      var change = document.createElement('button');
+      change.type = 'button';
+      change.className = 'button primary';
+      change.textContent = words[1];
+      change.addEventListener('click', function () { write(preferred); go(preferred); });
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'button';
+      close.textContent = words[2];
+      close.addEventListener('click', function () { write(here); bar.remove(); });
+      bar.append(text, change, close);
+      document.body.prepend(bar);
+    });
+  }
+
+  // The language menu in the page header: its links are plain links without this script; with it, a
+  // choice is remembered before the link is followed, and "Auto" appears, naming the browser's language.
+  onReady(function () {
+    var menu = document.querySelector('[data-locale-menu]');
+    if (!menu || !stored.ok) return;
+    var auto = menu.querySelector('[data-locale-auto]');
+    if (auto) {
+      var link = auto.querySelector('a');
+      link.href = addressIn(available.indexOf(preferred) >= 0 ? preferred : here);
+      var note = auto.querySelector('[data-locale-auto-note]');
+      if (note) note.textContent = String(note.dataset.template || '').replace('{language}', NAMES[preferred]);
+      if (stored.value === 'auto') link.setAttribute('aria-current', 'true');
+      auto.hidden = false;
+    }
+    menu.addEventListener('click', function (event) {
+      var target = event.target && event.target.closest ? event.target.closest('[data-locale-choice]') : null;
+      if (!target) return;
+      write(target.dataset.localeChoice);
+    });
+  });
+})();

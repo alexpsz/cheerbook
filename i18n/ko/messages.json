@@ -449,7 +449,7 @@
       "src": "0a482dbf"
     },
     "messages.worker.license": {
-      "text": "라이선스 {license|은} 라이브러리가 받는 범위(CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0)에 들어가지 않아요. license를 적지 않으면 직접 받아 적은 파일은 CC-BY-4.0으로 공개돼요.",
+      "text": "{license} 라이선스는 라이브러리가 받는 범위(CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0)에 들어가지 않아요. license를 적지 않으면 직접 받아 적은 파일은 CC-BY-4.0으로 공개돼요.",
       "src": "2ad71c7a"
     },
     "messages.worker.lyricsMatch": {

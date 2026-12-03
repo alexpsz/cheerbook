@@ -345,7 +345,7 @@
       "src": "20147863"
     },
     "mixForm.editing": {
-      "text": "사이트에 있는 {path|을} 수정하고 있어요.",
+      "text": "사이트에 있는 {path} 파일을 수정하고 있어요.",
       "src": "cf4044ec"
     },
     "mixForm.songs.rowLabel": {
@@ -555,7 +555,7 @@
       "src": "10ec30fe"
     },
     "mixForm.submit.noteNewFile": {
-      "text": "새 파일로 만들어져요. 따로 삭제하지 않는 한 기존 {path|은} 그대로 남아요.",
+      "text": "새 파일로 만들어져요. 따로 삭제하지 않는 한 기존 {path} 파일은 그대로 남아요.",
       "src": "2d17cad8"
     },
     "mixForm.submit.noteConsented": {
@@ -575,11 +575,11 @@
       "src": "01b39984"
     },
     "mixForm.open.cannot": {
-      "text": "{file|을} 열 수 없어요: {reason}",
+      "text": "{file} 파일을 열 수 없어요: {reason}",
       "src": "602e4124"
     },
     "mixForm.open.notMix": {
-      "text": "{file|을} 열 수 없어요: format은 {proposal}(공통 MIX 제안) 또는 {artist}(아티스트 전용 MIX)여야 해요.",
+      "text": "{file} 파일을 열 수 없어요: format은 {proposal}(공통 MIX 제안) 또는 {artist}(아티스트 전용 MIX)여야 해요.",
       "src": "6c56da38"
     },
     "mixForm.import.confirm": {
@@ -587,11 +587,11 @@
       "src": "365fb951"
     },
     "mixForm.import.openedArtist": {
-      "text": "{file|을} 열었어요(아티스트 전용 MIX). {note}",
+      "text": "{file} 파일을 열었어요(아티스트 전용 MIX). {note}",
       "src": "d6273504"
     },
     "mixForm.import.openedProposal": {
-      "text": "{file|을} 열었어요(공통 MIX 제안). {note}",
+      "text": "{file} 파일을 열었어요(공통 MIX 제안). {note}",
       "src": "cc0efc15"
     },
     "mixForm.open.badParam": {
@@ -599,23 +599,23 @@
       "src": "f638ebaf"
     },
     "mixForm.open.notFound": {
-      "text": "사이트에 {path|이} 없어요(이름이 바뀌었거나 게시 중단되었을 수 있어요).",
+      "text": "사이트에 {path} 파일이 없어요(이름이 바뀌었거나 게시 중단되었을 수 있어요).",
       "src": "88ed608c"
     },
     "mixForm.open.serverError": {
-      "text": "{path|을} 불러오지 못했어요(서버 응답 {status}).",
+      "text": "{path} 파일을 불러오지 못했어요(서버 응답 {status}).",
       "src": "ae1ec6b4"
     },
     "mixForm.open.network": {
-      "text": "{path|을} 불러오지 못했어요. 네트워크를 확인한 뒤 새로고침해 주세요.",
+      "text": "{path} 파일을 불러오지 못했어요. 네트워크를 확인한 뒤 새로고침해 주세요.",
       "src": "2de551fd"
     },
     "mixForm.open.notArtist": {
-      "text": "{path|은} 아티스트 전용 MIX 파일이 아니라서 열지 않았어요.",
+      "text": "{path} 파일은 아티스트 전용 MIX 파일이 아니라서 열지 않았어요.",
       "src": "796dcd61"
     },
     "mixForm.open.confirm": {
-      "text": "사이트의 {path|을} 열면 이 브라우저의 임시 저장본이 바뀌어요. 계속할까요?",
+      "text": "사이트의 {path} 파일을 열면 이 브라우저의 임시 저장본이 바뀌어요. 계속할까요?",
       "src": "3218b80c"
     },
     "mixForm.open.kept": {
@@ -623,7 +623,7 @@
       "src": "ab3dd2c9"
     },
     "mixForm.open.opened": {
-      "text": "{path|을} 열었어요. 다 고친 뒤 '수정 제출하기'를 누르세요. {note}",
+      "text": "{path} 파일을 열었어요. 다 고친 뒤 '수정 제출하기'를 누르세요. {note}",
       "src": "e444f1dd"
     },
     "mixForm.download.problems": {
@@ -633,7 +633,7 @@
       "src": "034490ad"
     },
     "mixForm.download.done": {
-      "text": "{file|을} 다운로드했어요.",
+      "text": "{file} 파일을 다운로드했어요.",
       "src": "2540aac3"
     },
     "mixForm.submit.editCopied": {
@@ -657,7 +657,7 @@
       "src": "a1615e32"
     },
     "mixForm.import.failed": {
-      "text": "{file|을} 읽지 못했어요.",
+      "text": "{file} 파일을 읽지 못했어요.",
       "src": "cde7ea16"
     },
     "mixForm.reset.confirm": {
@@ -737,7 +737,7 @@
       "src": "a1180a89"
     },
     "mixForm.problem.duplicateKey": {
-      "text": "필드 {path|이} 두 번 적혀 있어요.",
+      "text": "{path} 필드가 두 번 적혀 있어요.",
       "src": "c4758e0c"
     },
     "mixForm.problem.notObject": {
@@ -817,11 +817,11 @@
       "src": "79d5ebf5"
     },
     "mixForm.problem.idTaken": {
-      "text": "내장 라이브러리에 이미 ID {id|이} 있어요. 다른 ID를 써 주세요.",
+      "text": "내장 라이브러리에 이미 같은 ID({id})가 있어요. 다른 ID를 써 주세요.",
       "src": "52c98e9b"
     },
     "mixForm.problem.proposalInLibrary": {
-      "text": "내장 라이브러리의 {name|과} 구호가 같아서 따로 제안할 필요가 없어요.",
+      "text": "내장 라이브러리의 '{name}' MIX와 구호가 같아서 따로 제안할 필요가 없어요.",
       "src": "3edd6aa6"
     },
     "mixForm.problem.sources": {

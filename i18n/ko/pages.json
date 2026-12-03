@@ -34,7 +34,7 @@
     },
     "pages.author.description": {
       "text": {
-        "other": "{name|이} 만든 아이돌 곡 응원법 {count}개를 웹에서 시청하거나 내려받을 수 있어요."
+        "other": "{name} 님이 만든 아이돌 곡 응원법 {count}개를 웹에서 시청하거나 내려받을 수 있어요."
       },
       "src": "b8ed3c0c"
     },

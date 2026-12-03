@@ -153,7 +153,7 @@ test('the site gets a page per song and per author, linked both ways and into th
   // Pages hold no inline script or style (CSP) and load only their stylesheet and /locale.js.
   assert.doesNotMatch(song, /<script(?![^>]*\bsrc=)/);
   assert.doesNotMatch(song, /<style|\sstyle=/);
-  assert.deepEqual(song.match(/<script[^>]*>/g), [`<script src="/locale.js?v=${song.match(/locale\.js\?v=([0-9a-f]{10})/)[1]}" data-locale="zh-Hans" data-locales="${song.match(/data-locales="(zh-Hans[a-z -]*)"/)[1]}">`]);
+  assert.deepEqual(song.match(/<script[^>]*>/g), [`<script src="/locale.js?v=${song.match(/locale\.js\?v=([0-9a-f]{10})/)[1]}" data-locale="zh-Hans" data-locales="${require('../lib/i18n').LOCALES.filter(locale => Object.keys(T.loadCatalogs(ROOT)).includes(locale)).join(' ')}">`]);
   assert.match(song, /<link rel="stylesheet" href="\/works\.css\?v=[0-9a-f]{10}">/);
   // Social card: this language's picture, the page's own address and words.
   assert.match(song, new RegExp(`<meta property="og:image" content="${SITE_ORIGIN}/og/zh-Hans\\.png">`));

@@ -3330,9 +3330,9 @@
       "text": "添付した動画を外しました。取り消せます。",
       "src": "b66a942b"
     },
-    "editor.video.kind.label": {
-      "text": "動画の種類",
-      "src": "9a08472d"
+    "editor.video.kind.labelNamed": {
+      "text": "{n}本目の動画の種類：{video}",
+      "src": "cd45aa1b"
     },
     "editor.video.kind.unspecified": {
       "text": "種類を指定しない",
@@ -3341,6 +3341,10 @@
     "editor.video.attachment.remove": {
       "text": "外す",
       "src": "6135d415"
+    },
+    "editor.video.attachment.removeNamed": {
+      "text": "{n}本目の動画を外す：{video}",
+      "src": "86f83486"
     },
     "editor.video.offer.loadLastNamed": {
       "text": "前回の動画を読み込む：{what}",

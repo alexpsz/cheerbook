@@ -422,7 +422,7 @@
       "src": "cc9574f9"
     },
     "editor.welcome.lyricsText": {
-      "text": ": paste timed lyrics or look them up online, then hit \"Play\" and the lyrics and calls follow the page's own timer (no sound). No lyrics? You can also just",
+      "text": ": paste timed lyrics or look them up online, then hit \"Play\" and the lyrics and calls follow the page's own timer (no sound). No lyrics? You can also just ",
       "src": "73b91cfd"
     },
     "editor.welcome.duration": {
@@ -3402,9 +3402,9 @@
       "text": "Attached video removed. You can undo this.",
       "src": "b66a942b"
     },
-    "editor.video.kind.label": {
-      "text": "Video type",
-      "src": "9a08472d"
+    "editor.video.kind.labelNamed": {
+      "text": "Video {n} type: {video}",
+      "src": "cd45aa1b"
     },
     "editor.video.kind.unspecified": {
       "text": "Unspecified",
@@ -3413,6 +3413,10 @@
     "editor.video.attachment.remove": {
       "text": "Remove",
       "src": "6135d415"
+    },
+    "editor.video.attachment.removeNamed": {
+      "text": "Remove video {n}: {video}",
+      "src": "86f83486"
     },
     "editor.video.offer.loadLastNamed": {
       "text": "Load last video: {what}",
@@ -4306,7 +4310,7 @@
       "src": "1a9bb746"
     },
     "editor.niconico.consent": {
-      "text": "When you click \"Load video\", the page connects to niconico, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to niconico. The video link and start are saved only in this browser by default; they're made public with the file when you share/submit only after you click \"Attach to this call guide\". The page reads the playback position, duration, and playback state through niconico's embedded player so the calls can follow the video. niconico's player only plays at 1× speed. See the",
+      "text": "When you click \"Load video\", the page connects to niconico, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to niconico. The video link and start are saved only in this browser by default; they're made public with the file when you share/submit only after you click \"Attach to this call guide\". The page reads the playback position, duration, and playback state through niconico's embedded player so the calls can follow the video. niconico's player only plays at 1× speed. For details, see our ",
       "src": "6a0d7f00"
     },
     "editor.niconico.privacyLink": {

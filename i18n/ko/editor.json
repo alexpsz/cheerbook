@@ -845,18 +845,18 @@
       "src": "b3a7db63"
     },
     "editor.status.file.invalid": {
-      "text": "{source|을} 열 수 없어요: {issues}",
+      "text": "{source} 파일을 열 수 없어요: {issues}",
       "src": "dd326110"
     },
     "editor.status.file.opened": {
       "text": {
-        "other": "{source|을} 열었어요(항목 {count}개). {lyricsNote}{tempo}{notes}"
+        "other": "{source} 파일을 열었어요(항목 {count}개). {lyricsNote}{tempo}{notes}"
       },
       "src": "03782c92"
     },
     "editor.status.file.openedMismatch": {
       "text": {
-        "other": "{source|을} 열었어요(항목 {count}개). {lyricsNote}{tempo}주의: 길이가 현재 오디오와 맞지 않아 같은 녹음 버전이 아닐 수도 있어요. {notes}"
+        "other": "{source} 파일을 열었어요(항목 {count}개). {lyricsNote}{tempo}주의: 길이가 현재 오디오와 맞지 않아 같은 녹음 버전이 아닐 수도 있어요. {notes}"
       },
       "src": "31679dab"
     },
@@ -1799,7 +1799,7 @@
       "src": "a52eef9d"
     },
     "editor.members.confirmRemove": {
-      "text": "멤버 {name|을} 삭제할까요? 이 멤버의 파트도 함께 삭제돼요.",
+      "text": "'{name}' 멤버를 삭제할까요? 이 멤버의 파트도 함께 삭제돼요.",
       "src": "aad364cb"
     },
     "editor.members.group": {
@@ -3330,9 +3330,9 @@
       "text": "첨부된 영상을 제거했어요. 실행 취소할 수 있어요.",
       "src": "b66a942b"
     },
-    "editor.video.kind.label": {
-      "text": "영상 종류",
-      "src": "9a08472d"
+    "editor.video.kind.labelNamed": {
+      "text": "{n}번째 영상 종류: {video}",
+      "src": "cd45aa1b"
     },
     "editor.video.kind.unspecified": {
       "text": "종류 지정 안 함",
@@ -3341,6 +3341,10 @@
     "editor.video.attachment.remove": {
       "text": "제거",
       "src": "6135d415"
+    },
+    "editor.video.attachment.removeNamed": {
+      "text": "{n}번째 영상 제거: {video}",
+      "src": "86f83486"
     },
     "editor.video.offer.loadLastNamed": {
       "text": "지난번 영상 불러오기: {what}",
@@ -3617,7 +3621,7 @@
       "src": "81409e57"
     },
     "editor.draft.openSource": {
-      "text": "{source|을} 열기",
+      "text": "{source} 열기",
       "src": "cf96362a"
     },
     "editor.draft.invalidChart": {

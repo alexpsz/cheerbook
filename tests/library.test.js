@@ -241,6 +241,16 @@ test('a file whose video is on a platform this checker does not know is refused,
   assert.deepEqual(codes(result), ['warning:unknownPlatform']);
 });
 
+test('a niconico entry that breaks a rule opens in a reader but is refused by the library, as warnings are', () => {
+  const bad = chart();
+  bad.videos = [{ platform: 'niconico', id: 'sm9', page: 2 }];
+  const result = library.checkLibrary(makeLibrary({ [HOME + 'a.cheer.json']: bad }));
+  assert.deepEqual(codes(result), ['warning:unusableVideo']);
+  const good = chart();
+  good.videos = [{ platform: 'niconico', id: 'sm9', start: 2, kind: 'mv' }];
+  assert.deepEqual(library.checkLibrary(makeLibrary({ [HOME + 'a.cheer.json']: good })).problems, []);
+});
+
 test('a video entry in a community file holds only the format’s five fields', () => {
   const extra = chart();
   extra.videos = [{ platform: 'youtube', id: 'Synth0Video', start: 2, title: '合成标题' }];

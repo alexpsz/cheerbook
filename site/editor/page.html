@@ -91,7 +91,7 @@
   <h2 id="welcome-title">开始制作应援</h2>
   <ul class="steps">
     <li><button type="button" data-start="audio">选择本地音频</button>：边听边打点，浏览器本地分析节拍，音频不会上传。</li>
-    <li><button type="button" data-start="video">贴视频链接</button>：粘贴 YouTube 或 Bilibili 的完整链接，边看视频边做应援。</li>
+    <li><button type="button" data-start="video">贴视频链接</button>：粘贴 YouTube、Bilibili 或 niconico 的完整链接，边看视频边做应援。</li>
     <li><button type="button" data-start="lyrics">只用歌词</button>：粘贴或在线查找带时间的歌词，点“播放”，歌词和应援就跟着页面计时走（没有声音）。没有歌词也可以只<button type="button" data-start="duration">填时长</button>，直接打点。</li>
   </ul>
   <p class="phone-audio-note">音频只在本机处理，不会上传。</p>
@@ -365,7 +365,7 @@
   <div class="dialog-body">
     <h2 id="video-dialog-title">贴视频链接</h2>
     <div class="dialog-scroll">
-      <label class="ed-field block"><span>视频链接</span><input id="video-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="粘贴 YouTube 或 Bilibili 的完整网页链接" class="field"></label>
+      <label class="ed-field block"><span>视频链接</span><input id="video-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="粘贴 YouTube、Bilibili 或 niconico 的完整网页链接" class="field"></label>
       <p id="video-recognized" role="status" aria-live="polite"></p>
       <label class="ed-field" id="video-start-row" hidden><span>视频里歌曲起点（选填）</span><input id="video-start" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 1:23" aria-describedby="video-start-note" class="field"></label>
       <p class="meta" id="video-start-note" hidden>播放器会停在这里加载，不会自动播放。</p>

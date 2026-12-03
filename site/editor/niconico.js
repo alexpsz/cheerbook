@@ -28,22 +28,44 @@ export function niconicoErrorKind(code) {
   return 'failed';
 }
 
+// How far the position is carried forward on the page's clock past the player's last report of a new
+// position. Reports come about every 0.27 s; when they stop moving while the player still says it is
+// playing (a stall it does not report), the clock stops this far on instead of running ahead.
+const MAX_AHEAD = 1;
+// A seek is over when the player reports a position this close to it: reports still on their way from
+// before the seek are not taken for the visitor moving the video back.
+const SEEK_NEAR = 1;
+// How long a seek waits for that report once the player plays (seconds); then it follows the player again.
+const SEEK_WAIT = 4;
+// A video longer than a day is not one this page can use (lib/video.js FILE_START).
+const MAX_SECONDS = 86400;
+
+/** A number of milliseconds the player reported, in seconds; null for anything else (`true`, `null`, a string, NaN). */
+const reportedSeconds = (value, { positive = false } = {}) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (positive && value === 0)) return null;
+  const seconds = value / 1000;
+  return seconds <= MAX_SECONDS ? seconds : null;
+};
+
 /**
  * Puts the player at `src` (from lib/video.js `niconicoEmbedURL`, made with `playerId`) into
  * `container` and resolves with a source for the transport (site/editor/timesource.js `useVideo`)
  * once the player says the video is loaded.
  *
  * `start` is where the video opens (the `from` the address carries, here exact); `videoId`, when given,
- * is the id the player must report, so another video it moves on to is not followed. `notify(name)` is told
- * 'play', 'pause', 'ended', 'seeked' and 'durationchange'; `onError(kind)` gets 'embedDisabled', 'gone'
- * or 'failed' after it is ready; `onBlocked()` when the browser refused a play the page asked for.
+ * is the id the player must report. `notify(name)` is told 'play', 'pause', 'ended', 'seeked' and
+ * 'durationchange'; `onError(kind)` gets 'embedDisabled', 'gone' or 'failed' after it is ready;
+ * `onBlocked()` when the browser refused a play the page asked for; `onSwitched()` once, when the
+ * player moves on to another video (one it recommends): from then on nothing it reports is followed.
+ * `onCreate(cancel)` is called at once with a function that lets this load go while it waits (the
+ * promise then rejects with 'cancelled'), so closing or replacing the video frees it straight away.
  * `current()` says whether this load is still wanted: one closed or replaced while it waited rejects
  * with 'cancelled'. Rejects with 'timeout' when the player does not come up in time ('failed' when it
  * sent an unclear error meanwhile), or at once with 'embedDisabled' or 'gone'.
  */
 export function createNiconicoPlayer(container, src, playerId, {
-  start = 0, videoId = null, title = 'niconico', notify = () => {}, onError = () => {}, onBlocked = () => {}, current = () => true,
-  win = window, doc = document, now = () => performance.now() / 1000, timeout = 15000,
+  start = 0, videoId = null, title = 'niconico', notify = () => {}, onError = () => {}, onBlocked = () => {}, onSwitched = () => {},
+  onCreate = () => {}, current = () => true, win = window, doc = document, now = () => performance.now() / 1000, timeout = 15000,
 } = {}) {
   return new Promise((resolve, reject) => {
     const frame = doc.createElement('iframe');
@@ -55,16 +77,20 @@ export function createNiconicoPlayer(container, src, playerId, {
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation');
     container.replaceChildren(frame);
 
-    let ready = false, gone = false, length = 0, played = false, pendingSeek = null, askedPlay = false, reported = null, earlyError = false, foreign = false;
+    let ready = false, gone = false, length = 0, played = false, askedPlay = false, earlyError = false, foreign = false;
+    // A seek the player has not yet shown: `{ to, until }`; until it first plays, the player ignores
+    // seeks, so one asked for then is sent again when it plays, and waits from there.
+    let seeking = null;
+    // `time` is the player's last report of a new position and `at` when it came.
     let sample = { time: start, at: now(), playing: false };
-    const expected = () => (sample.playing ? sample.time + (now() - sample.at) : sample.time);
+    const expected = () => (sample.playing ? sample.time + Math.min(now() - sample.at, MAX_AHEAD) : sample.time);
     const post = (eventName, data) => {
       if (gone || !frame.contentWindow) return;
       const message = { eventName, sourceConnectorType: 1, playerId, ...(data ? { data } : {}) };
       try { frame.contentWindow.postMessage(message, ORIGIN); } catch { /* the frame went away */ }
     };
     const setLength = seconds => {
-      if (Number.isFinite(seconds) && seconds > 0 && Math.abs(seconds - length) > 0.001) { length = seconds; if (ready) notify('durationchange'); }
+      if (seconds !== null && Math.abs(seconds - length) > 0.001) { length = seconds; if (ready) notify('durationchange'); }
     };
     const setPlaying = playing => {
       const before = sample.playing;
@@ -74,17 +100,23 @@ export function createNiconicoPlayer(container, src, playerId, {
     };
 
     const onMessage = event => {
-      if (gone || event.origin !== ORIGIN || event.source !== frame.contentWindow) return;
+      if (gone || foreign || event.origin !== ORIGIN || event.source !== frame.contentWindow) return;
       const message = event.data;
       if (!message || typeof message !== 'object' || message.playerId !== playerId) return;
       const data = message.data && typeof message.data === 'object' ? message.data : {};
       switch (message.eventName) {
         case 'loadComplete': {
-          // The player may move on to another video (one it recommends at the end): that one is not followed.
           const info = data.videoInfo && typeof data.videoInfo === 'object' ? data.videoInfo : {};
-          foreign = videoId !== null && info.watchId !== videoId && info.videoId !== videoId;
-          if (foreign) { setPlaying(false); return; }
-          setLength(Number(info.lengthInSeconds));
+          if (videoId !== null && info.watchId !== videoId && info.videoId !== videoId) {
+            // Another video: before ours loads it is not ours to wait for; after, the player moved on.
+            if (!ready) return;
+            foreign = true;
+            setPlaying(false);
+            onSwitched();
+            return;
+          }
+          const seconds = info.lengthInSeconds;
+          setLength(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_SECONDS ? seconds : null);
           if (ready) return;
           if (!current()) { fail('cancelled'); return; }
           ready = true;
@@ -93,16 +125,16 @@ export function createNiconicoPlayer(container, src, playerId, {
           return;
         }
         case 'playerMetadataChange': {
-          if (foreign) return;
-          setLength(Number(data.duration) / 1000);
-          const time = Number(data.currentTime) / 1000;
-          if (!Number.isFinite(time) || time < 0) return;
-          // A seek asked for before the first play waits for it (the player ignores it until then): its
-          // reports of the opening second meanwhile do not take the position back.
-          if (pendingSeek !== null) return;
-          // The player sometimes sends the same position twice; taken again, it would set the clock back.
-          if (time === reported && sample.playing) return;
-          reported = time;
+          setLength(reportedSeconds(data.duration, { positive: true }));
+          const time = reportedSeconds(data.currentTime);
+          if (time === null) return;
+          if (seeking) {
+            if (Math.abs(time - seeking.to) > SEEK_NEAR && now() < seeking.until) return;
+            seeking = null;
+          }
+          // The same position again (the player sends some twice, and keeps sending one while it stalls):
+          // the clock goes on from the last new one, at most MAX_AHEAD past it.
+          if (time === sample.time && sample.playing) return;
           // The visitor dragged niconico's own progress bar (as youtube.js judges a jump).
           const jumped = Math.abs(time - expected()) > 0.35;
           sample = { ...sample, time, at: now() };
@@ -111,13 +143,12 @@ export function createNiconicoPlayer(container, src, playerId, {
         }
         case 'statusChange':
         case 'playerStatusChange': {
-          if (foreign) return;
           const status = data.playerStatus;
           if (status === STATUS.playing) {
             askedPlay = false;
             if (!played) {
               played = true;
-              if (pendingSeek !== null) { const to = pendingSeek; pendingSeek = null; post('seek', { time: Math.round(to * 1000) }); }
+              if (seeking) { seeking.until = now() + SEEK_WAIT; post('seek', { time: Math.round(seeking.to * 1000) }); }
             }
             setPlaying(true);
           } else if (status === STATUS.paused || status === STATUS.ended || status === STATUS.loading) {
@@ -134,8 +165,8 @@ export function createNiconicoPlayer(container, src, playerId, {
           return;
         case 'error': {
           const kind = niconicoErrorKind(typeof data.code === 'string' ? data.code : '');
-          // Before the video loads, an error that says nothing definite may pass (a first load on a
-          // phone has been seen to fail once and then load): it is kept, and the wait goes on.
+          // Before the video loads, an error that says nothing definite may pass (a first load has been
+          // seen to fail once and then load): it is kept, and the wait goes on.
           if (!ready && kind === 'failed') { earlyError = true; return; }
           if (!ready) fail(kind); else onError(kind);
           return;
@@ -154,7 +185,7 @@ export function createNiconicoPlayer(container, src, playerId, {
       pause: () => post('pause'),
       seek: seconds => {
         const to = Math.max(0, seconds);
-        if (!played) pendingSeek = to;
+        seeking = { to, until: played ? now() + SEEK_WAIT : Infinity };
         post('seek', { time: Math.round(to * 1000) });
         sample = { ...sample, time: to, at: now() };
         notify('seeked');
@@ -171,5 +202,7 @@ export function createNiconicoPlayer(container, src, playerId, {
     const fail = reason => { source.destroy(); reject(new Error(reason)); };
     const waiting = setTimeout(() => { if (!ready) fail(earlyError ? 'failed' : 'timeout'); }, timeout);
     win.addEventListener('message', onMessage);
+    // Letting go while it waits; once it is ready the source's own destroy() does it.
+    onCreate(() => { if (!ready && !gone) fail('cancelled'); });
   });
 }

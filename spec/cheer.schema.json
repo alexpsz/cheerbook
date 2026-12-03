@@ -170,7 +170,7 @@
       }
     },
     "video": {
-      "description": "A video and where the song's 0 s falls in it. Entries on a platform other than youtube, bilibili or niconico are skipped with a warning; only their field types are checked.",
+      "description": "A video and where the song's 0 s falls in it. Entries on a platform other than youtube or bilibili are skipped with a warning; only their field types are checked. niconico, added within version 1, is checked here only for field types too, so a file that was valid before it was added stays valid; a reader skips a niconico entry that breaks its rules with the warning unusableVideo.",
       "type": "object",
       "required": ["platform", "id"],
       "properties": {
@@ -194,13 +194,7 @@
           }
         },
         {
-          "if": { "properties": { "platform": { "const": "niconico" } } },
-          "then": {
-            "properties": { "id": { "pattern": "^(?:sm|so|nm)[1-9][0-9]{0,11}$" }, "page": { "type": "null" } }
-          }
-        },
-        {
-          "if": { "properties": { "platform": { "enum": ["youtube", "bilibili", "niconico"] } } },
+          "if": { "properties": { "platform": { "enum": ["youtube", "bilibili"] } } },
           "then": {
             "properties": {
               "start": { "minimum": -7200, "maximum": 86400 },

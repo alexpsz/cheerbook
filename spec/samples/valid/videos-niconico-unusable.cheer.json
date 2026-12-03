@@ -29,12 +29,18 @@
     },
     {
       "platform": "niconico",
-      "id": "lv3000"
+      "id": "sm9",
+      "page": 2
     },
     {
       "platform": "niconico",
       "id": "sm9",
-      "page": 2
+      "start": 3
+    },
+    {
+      "platform": "niconico",
+      "id": "sm9",
+      "kind": "mv"
     }
   ]
 }

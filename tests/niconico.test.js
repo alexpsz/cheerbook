@@ -112,7 +112,7 @@ function setup() {
   };
   const open = (options = {}) => context.api.createNiconicoPlayer(container, 'https://embed.nicovideo.jp/watch/sm9?jsapi=1&playerId=p-1', 'p-1',
     { win, doc, now: () => clock.now, timeout: 5000, ...options });
-  return { api: context.api, open, send, posted, container, listeners, advance, clock };
+  return { api: context.api, open, send, posted, container, listeners, advance, clock, pendingTimers: () => timers.size };
 }
 
 test('the error codes become what the visitor is told', () => {
@@ -273,4 +273,91 @@ test('a player that never answers times out, and one nobody wants any more is ca
   second.send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
   await assert.rejects(unwanted, /cancelled/);
   assert.equal(second.listeners.size, 0);
+});
+
+test('reports of the wrong type or out of range change nothing (duration true, currentTime null)', async () => {
+  const { open, send, advance } = setup();
+  const told = [];
+  const pending = open({ start: 10, notify: name => told.push(name) });
+  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
+  const source = await pending;
+  for (const data of [
+    { duration: true, currentTime: null }, { duration: '60000', currentTime: '0' }, { duration: null, currentTime: true },
+    { duration: -1, currentTime: -5 }, { duration: 0, currentTime: NaN }, { duration: Infinity, currentTime: 1e12 }, {},
+  ]) send('playerMetadataChange', data);
+  send('loadComplete', { videoInfo: { lengthInSeconds: true } });
+  send('statusChange', { playerStatus: '2' });
+  advance(1);
+  assert.equal(source.duration(), 60);
+  assert.equal(source.position(), 10);
+  assert.equal(source.paused, true);
+  assert.deepEqual(told, []);
+});
+
+test('while the same position keeps coming, the clock stops a second past it, and goes on when the video does', async () => {
+  const { open, send, advance } = setup();
+  const pending = open();
+  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
+  const source = await pending;
+  send('statusChange', { playerStatus: 2 });
+  send('playerMetadataChange', { currentTime: 10000, duration: 60000 });
+  // Six seconds of reports, every 0.25 s, all still at 10 s.
+  for (let i = 0; i < 24; i++) { advance(0.25); send('playerMetadataChange', { currentTime: 10000, duration: 60000 }); }
+  assert.equal(source.position(), 11);
+  // It moves again: the clock follows from there.
+  send('playerMetadataChange', { currentTime: 10250, duration: 60000 });
+  assert.equal(source.position(), 10.25);
+  advance(0.2);
+  assert.ok(Math.abs(source.position() - 10.45) < 1e-9);
+});
+
+test('after a seek, reports still on their way from before it do not take the position back', async () => {
+  const { open, send, advance, posted } = setup();
+  const told = [];
+  const pending = open({ notify: name => told.push(name) });
+  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
+  const source = await pending;
+  // Before the first play: sent again when it plays, and a report of 0 s queued behind that is let pass.
+  source.seek(25);
+  send('statusChange', { playerStatus: 2 });
+  assert.deepEqual(posted.at(-1).message, { eventName: 'seek', sourceConnectorType: 1, playerId: 'p-1', data: { time: 25000 } });
+  send('playerMetadataChange', { currentTime: 0, duration: 60000 });
+  assert.ok(source.position() >= 25);
+  send('playerMetadataChange', { currentTime: 25100, duration: 60000 });
+  assert.equal(source.position(), 25.1);
+  assert.deepEqual(told, ['seeked', 'play']);
+  // Once playing, a seek waits for a report near it, but not for ever.
+  source.seek(40);
+  send('playerMetadataChange', { currentTime: 25400, duration: 60000 });
+  assert.equal(source.position(), 40);
+  advance(4.1);
+  send('playerMetadataChange', { currentTime: 26000, duration: 60000 });
+  assert.equal(source.position(), 26);
+});
+
+test('a load that is let go while it waits frees its listener and timer at once', async () => {
+  const { open, listeners, container, pendingTimers } = setup();
+  let cancel = null;
+  const pending = open({ onCreate: fn => { cancel = fn; } });
+  assert.equal(listeners.size, 1);
+  assert.equal(pendingTimers(), 1);
+  cancel();
+  await assert.rejects(pending, /cancelled/);
+  assert.equal(listeners.size, 0);
+  assert.equal(pendingTimers(), 0);
+  assert.equal(container.children.length, 0);
+});
+
+test('when the player moves on to another video, it is said once and nothing from it is followed', async () => {
+  const { open, send } = setup();
+  let switched = 0;
+  const pending = open({ videoId: 'sm9', onSwitched: () => switched++ });
+  send('loadComplete', { videoInfo: { watchId: 'sm9', lengthInSeconds: 60 } });
+  const source = await pending;
+  send('statusChange', { playerStatus: 2 });
+  send('loadComplete', { videoInfo: { watchId: 'sm10', lengthInSeconds: 30 } });
+  send('loadComplete', { videoInfo: { watchId: 'sm9', lengthInSeconds: 60 } });
+  send('statusChange', { playerStatus: 2 });
+  assert.equal(switched, 1);
+  assert.equal(source.paused, true);
 });

@@ -757,7 +757,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
       notify: name => transport.notify(name), current: () => state.video === video,
       onError: kind => { if (state.video === video) videoFailed(video, kind); },
     };
-    const player = video.mode === 'niconico' ? await loadNiconico(link, from, events)
+    const player = video.mode === 'niconico' ? await loadNiconico(video, from, events)
       : await createYouTubePlayer($('video-frame'), link.id, { start: from, ...events });
     // Closed, or another one chosen, while this one was loading.
     if (state.video !== video) { player.destroy(); return; }
@@ -793,7 +793,8 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
 // niconico: its embed player is followed like YouTube's, at 1× only (site/editor/niconico.js).
 let niconicoPlayers = 0;
 /** Opens a niconico link's player at a whole second (the most its address can say) and resolves with its source. */
-function loadNiconico(link, from, events) {
+function loadNiconico(video, from, events) {
+  const link = video.link;
   const playerId = 'cheerbook-' + ++niconicoPlayers;
   const opensAt = Math.max(0, Math.floor(from));
   const src = VD.niconicoEmbedURL(link, { start: opensAt, playerId });
@@ -801,6 +802,10 @@ function loadNiconico(link, from, events) {
   return createNiconicoPlayer($('video-frame'), src, playerId, {
     ...events, start: opensAt, videoId: link.id, title: t('editor.niconico.frameTitle'),
     onBlocked: () => status(t('editor.niconico.playBlocked'), true),
+    // Closing or replacing the video while it loads lets it go at once (closeVideo, videoFailed).
+    onCreate: cancel => { video.cancelLoad = cancel; },
+    // The visitor (or the player at the end) moved on to another video inside the frame: no longer followed.
+    onSwitched: () => { if (state.video === video) videoFailed(video, 'switched'); },
   });
 }
 
@@ -818,6 +823,7 @@ function videoFailed(video, kind) {
   const again = transport.kind === 'video' ? { offset: transport.videoOffset, marked: video.marked === true } : video.again || {};
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
+  else if (video.cancelLoad) video.cancelLoad();
   clear($('video-frame'));
   state.video = { mode: 'failed', link: video.link, failure: kind, again };
   syncSource();
@@ -920,6 +926,7 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   // The silent clock takes over from where the video was, so it is asked before the player goes.
   if (transport.kind === 'video') transport.useSilent(chart().song.duration || 0);
   if (video.player) video.player.destroy();
+  else if (video.cancelLoad) video.cancelLoad();
   if (video.bridge) video.bridge.destroy();
   clear($('video-frame'));
   state.video = null;
@@ -1112,6 +1119,7 @@ function markEnd() {
 const VIDEO_FAILURES = {
   embedDisabled: '上传者禁止在其他网站播放这个视频。可以换一个视频，或在原网站打开它，再在这里用“手动对时”。',
   gone: '这个视频不存在，或者已被删除、设为不公开。可以换一个视频。',
+  switched: t('editor.niconico.switched'),
 };
 
 function renderVideo() {
@@ -1123,6 +1131,8 @@ function renderVideo() {
   // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
   const youtube = follows(video), failed = video.mode === 'failed', hand = manual();
   $('video-panel').dataset.platform = video.mode;
+  // Why the last load failed ('timeout', 'failed', 'gone', …), for whoever looks into it; nothing shows it.
+  if (failed) $('video-panel').dataset.failure = String(video.failure || ''); else delete $('video-panel').dataset.failure;
   $('video-panel').dataset.sync = video.mode === 'bilibili' && video.synced ? 'on' : 'off';
   $('video-mark').hidden = !youtube;
   $('video-mark-more').hidden = !youtube;

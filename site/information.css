@@ -6,7 +6,8 @@
 
 /* 隐私说明是一篇连续文章。段落共用一张纸面，标题和细线划分章节。 */
 .p-doc main { padding-block: var(--cb-space-8); }
-.p-doc main .wrap > * { max-inline-size: 48rem; }
+/* 文章栏限宽便于阅读，并居中：贴左时宽屏右侧空出一大片。页脚与它同宽同轴。 */
+.p-doc :is(main, footer.site) .wrap > * { max-inline-size: 48rem; margin-inline: auto; }
 .p-doc .hero { margin-block-end: var(--cb-space-6); }
 .p-doc .hero > p { margin-block-start: var(--cb-space-2); color: var(--cb-muted); }
 /* 规则与隐私的其他语言版是参考译文，标在标题下面，链回中文正本。 */

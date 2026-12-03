@@ -4,6 +4,7 @@
 .p-mix .jump { display: flex; flex-wrap: wrap; gap: var(--cb-space-4); margin-block-start: var(--cb-space-2); }
 .p-mix .jump a { display: flex; align-items: center; gap: var(--cb-space-1); min-block-size: var(--cb-hit); }
 .p-mix .jump span, .p-mix .bars { font-variant-numeric: tabular-nums; }
+.p-mix h2 .count { color: var(--cb-muted); font-weight: var(--cb-weight-body, 400); font-variant-numeric: tabular-nums; }
 .p-mix section { margin-block-start: var(--cb-space-6); }
 .p-mix section [id] { scroll-margin-block-start: var(--cb-space-4); }
 .p-mix .section-head { display: grid; justify-items: start; gap: var(--cb-space-3); margin-block-end: var(--cb-space-4); }

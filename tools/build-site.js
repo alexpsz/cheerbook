@@ -326,19 +326,21 @@ ${entry.readingNote ? `<dt>${escapeHTML(t('site.mix.readingNote'))}</dt><dd>${Lo
 ${mixSources(site, escapeHTML(t('site.mix.sources')), entry.sources.map(code => `<a href="${escapeHTML(library.sources[code])}">${escapeHTML(host(library.sources[code]))}</a>`), entry.retrieved || library.retrieved)}
 </article>`).join('\n');
   // Each kind keeps its own way in beside its own heading, so the page has no row of equal buttons.
+  // The general list starts right under the title, so nothing links to it; its count sits in its heading.
+  // Only the artist list, far below, gets a way down, and only when it has entries.
   const body = `<div class="hero">
 <h1>MIX</h1>
 <p>${rich('site.mix.intro', { code: inner => `<code>${inner}</code>` })}</p>
-<nav class="jump" aria-label="${escapeHTML(t('site.mix.jumpLabel'))}"><a href="#builtin">${escapeHTML(t('site.mix.builtin'))} <span>${library.entries.length}</span></a><a href="#artists">${escapeHTML(t('site.mix.artists'))} <span>${mixRecords.length}</span></a></nav>
+${mixRecords.length ? `<nav class="jump" aria-label="${escapeHTML(t('site.mix.jumpLabel'))}"><a href="#artists">${escapeHTML(t('site.mix.artists'))} <span>${mixRecords.length}</span></a></nav>` : ''}
 </div>
-<section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">${escapeHTML(t('site.mix.builtin'))}</h2>
+<section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">${escapeHTML(t('site.mix.builtin'))} <span class="count">${library.entries.length}</span></h2>
 <p class="meta">${rich('site.mix.builtinText', { json: anchor('/spec/mix-library.json'), credit: inner => (site.locale === I.SOURCE_LOCALE ? inner : `<span lang="${I.SOURCE_LOCALE}" translate="no">${inner}</span>`) }, { credit: library.credit })}</p></div>
 <a class="button" href="${escapeHTML(to('/editor/mix/?type=proposal'))}">${escapeHTML(t('site.mix.propose'))}</a></div>
 <div class="mix-grid">
 ${items}
 </div>
 </section>
-<section aria-labelledby="artists"><div class="section-head"><div><h2 id="artists">${escapeHTML(t('site.mix.artists'))}</h2>
+<section aria-labelledby="artists"><div class="section-head"><div><h2 id="artists">${escapeHTML(t('site.mix.artists'))}${mixRecords.length ? ` <span class="count">${mixRecords.length}</span>` : ''}</h2>
 <p class="meta">${rich('site.mix.artistsText', { json: anchor('/mix/artists.json') })}</p></div>
 <a class="button" href="${escapeHTML(to('/editor/mix/?type=artist'))}">${escapeHTML(t('site.mix.submitArtist'))}</a></div>
 ${artistMixSection(site, mixRecords)}

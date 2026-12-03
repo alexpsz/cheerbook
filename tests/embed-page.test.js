@@ -32,14 +32,14 @@ function chart(song, author, extra = {}) {
     ...extra,
   };
 }
-const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8');
+const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8').replace(/ data-cb="\d+"/g, '');
 /** _headers as [[address, csp]]. */
 const policies = headers => [...('\n' + headers).matchAll(/\n(\/[^\n]*)\n(?: {2}[^\n]*\n)*? {2}Content-Security-Policy: ([^\n]*)\n/g)].map(([, route, csp]) => [route, csp]);
 
 test('an embed page address follows the cheer file path, and nothing else is one', () => {
   assert.equal(E.embedPath('cheers/合成组合/合成曲目/甲.cheer.json'), '/embed/合成组合/合成曲目/甲/');
   assert.equal(E.embedFile('cheers/A/S/f.cheer.json', 'zh-Hans'), 'embed/A/S/f/index.html');
-  assert.equal(E.embedFile('cheers/A/S/f.cheer.json', 'ja'), 'ja/embed/A/S/f/index.html');
+  assert.equal(E.embedFile('cheers/A/S/f.cheer.json', 'ja'), 'embed/A/S/f/index.html');
   assert.equal(E.embedHref('cheers/合成 组合/S/f.cheer.json', 'zh-Hans', 'https://example.com'), 'https://example.com/embed/%E5%90%88%E6%88%90%20%E7%BB%84%E5%90%88/S/f/');
   for (const bad of ['mix/artists/A/x.mix.json', 'cheers/A/f.cheer.json', 'cheers/A/S/f.json']) assert.throws(() => E.embedPath(bad));
 });
@@ -48,7 +48,7 @@ test('only /embed/* may be framed by other sites; every other page keeps frame-a
   for (const locales of [['zh-Hans'], ['zh-Hans', 'ja', 'en', 'ko']]) {
     const found = policies(S.headersFor(locales));
     const framed = found.filter(([, csp]) => !/frame-ancestors 'none'(;|$)/.test(csp)).map(([route]) => route);
-    assert.deepEqual(framed, locales.map(locale => (locale === 'zh-Hans' ? '' : '/' + locale) + '/embed/*'), locales.join());
+    assert.deepEqual(framed, ['/embed/*'], locales.join());
     for (const [route, csp] of found) if (framed.includes(route)) assert.equal(csp, E.VIEWER_CSP, route);
   }
   // The embed policy is the site's own, with frame-ancestors opened and nothing else of another site.
@@ -77,7 +77,7 @@ test('a built site has a read-only embed page per cheer file: escaped, offset ap
   S.buildSite(root, out);
   const page = read(out, 'embed/合成组合/合成曲目/甲/index.html');
   // Its own script and styles only, versioned; no /locale.js (the embedding site chose the language), no inline code.
-  assert.deepEqual(page.match(/<script[^>]*>/g).map(tag => tag.replace(/\?v=[0-9a-f]{10}/, '')), ['<script src="/viewer.js" defer>']);
+  assert.deepEqual([...page.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js','/viewer.js']);
   assert.match(page, /href="\/viewer\.css\?v=[0-9a-f]{10}"/);
   assert.doesNotMatch(page, /<style|\son[a-z]+=/i);
   assert.doesNotMatch(page.replace(/<textarea[\s\S]*?<\/textarea>/, ''), /\sstyle=/);
@@ -91,7 +91,7 @@ test('a built site has a read-only embed page per cheer file: escaped, offset ap
   // Downloads are marked so a framed page can hide them (the snippet's sandbox has no allow-downloads).
   assert.match(page, /<a href="\/cheers\/[^"]+" download data-download>/);
   assert.match(page, /<bdi>成员甲！<\/bdi>/);
-  assert.match(page, />跟唱</);
+  assert.match(page, />Sing-along</);
   assert.match(page, /data-color="#E05A47"/);
   assert.match(page, /<bdi>&lt;b&gt;开场&lt;\/b&gt;<\/bdi>/);
   // The snippet: an absolute, encoded address on the site, sandboxed.
@@ -106,7 +106,7 @@ test('a built site has a read-only embed page per cheer file: escaped, offset ap
   assert.match(other, /&lt;img src=x onerror=alert\(1\)&gt;/);
   // Never in the sitemap; the home card links to it.
   assert.doesNotMatch(read(out, 'sitemap.xml'), /embed/);
-  assert.match(read(out, 'index.html'), /<a href="\/embed\/%E5%90%88%E6%88%90%E7%BB%84%E5%90%88\/%E5%90%88%E6%88%90%E6%9B%B2%E7%9B%AE\/%E7%94%B2\/">嵌入<\/a>/);
+  assert.match(read(out, 'index.html'), /<a href="\/embed\/%E5%90%88%E6%88%90%E7%BB%84%E5%90%88\/%E5%90%88%E6%88%90%E6%9B%B2%E7%9B%AE\/%E7%94%B2\/">Embed<\/a>/);
   assert.match(read(out, '_headers'), /\n\/embed\/\*\n {2}! Content-Security-Policy\n {2}Content-Security-Policy: [^\n]*frame-ancestors \*\n/);
 });
 
@@ -140,7 +140,7 @@ test('a file’s language goes through the real reader: index, home filter, embe
   const out = path.join(makeRepo(files), '_site');
   S.buildSite(path.dirname(out), out);
   const home = read(out, 'index.html');
-  assert.match(home, /<div class="language-filter" hidden><label for="language-filter">内容语言<\/label><select class="field" id="language-filter"><option value="\*">全部语言（3）<\/option><option value="ja">日语（1）<\/option><option value="zh">中文（1）<\/option><option value="">未标注（1）<\/option><\/select><\/div>/);
+  assert.match(home, /<div class="language-filter" hidden><label for="language-filter">Content language<\/label><select class="field" id="language-filter"><option value="\*">All languages \(3\)<\/option><option value="ja">Japanese \(1\)<\/option><option value="zh">Chinese \(1\)<\/option><option value="">Not labeled \(1\)<\/option><\/select><\/div>/);
   assert.match(home, /<script src="\/langfilter\.js\?v=[0-9a-f]{10}" defer>/);
   const tiles = home.match(/<li class="tile"[^>]*>/g);
   assert.equal(tiles.filter(tag => /data-lang="ja"/.test(tag)).length, 1);
@@ -187,7 +187,7 @@ test('a home card links to the embed page in the home page’s own language', ()
   const { t, rich } = S.pageWords(require('../tools/i18n').loadCatalogs(ROOT), 'zh-Hans');
   const entry = { path: 'cheers/A/S/f.cheer.json', song: { title: 'S', artist: 'A', duration: 60 }, authors: ['甲'], permission: 'original', license: 'CC-BY-4.0', events: 1 };
   const site = locale => ({ t, rich, locale, to: target => target });
-  assert.match(S.tileHTML({ ...site('ja'), embedLocale: 'ja' }, entry), /<a href="\/ja\/embed\/A\/S\/f\/">嵌入<\/a>/);
+  assert.match(S.tileHTML({ ...site('ja'), embedLocale: 'ja' }, entry), /<a href="\/embed\/A\/S\/f\/">嵌入<\/a>/);
   // A language without the embed pages links to the Chinese one.
   assert.match(S.tileHTML({ ...site('ja'), embedLocale: 'zh-Hans' }, entry), /<a href="\/embed\/A\/S\/f\/">嵌入<\/a>/);
   assert.match(S.tileHTML(site('zh-Hans'), entry), /<a href="\/embed\/A\/S\/f\/">嵌入<\/a>/);

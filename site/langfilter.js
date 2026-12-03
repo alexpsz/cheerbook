@@ -4,7 +4,6 @@
 // search box (site/app.js) leaves marked cards out, so the two filters combine and its count and
 // animation stay right. Without the search box the cards are hidden directly. Nothing is stored.
 (function () {
-  if (globalThis.__cbRedirecting === true) return;
   const select = document.getElementById('language-filter');
   if (!select) return;
   const cards = [...document.querySelectorAll('.tile[data-search]')];

@@ -56,7 +56,7 @@ function serve(site) {
     if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
     const ext = path.extname(file);
     const headers = { 'Content-Type': mime[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' };
-    if (ext === '.html') headers['Content-Security-Policy'] = policies.get(pathname) || policies.get('/*');
+    if (ext === '.html') headers['Content-Security-Policy'] = policies.get(pathname) || (pathname.startsWith('/embed/') && policies.get('/embed/*')) || policies.get('/*');
     res.writeHead(200, headers);
     fs.createReadStream(file).pipe(res);
   });
@@ -140,6 +140,7 @@ async function main() {
   const results = [];
   const newPage = async (options = {}) => {
     const context = await browser.newContext({ viewport: { width: 1512, height: 827 }, ...options });
+    await context.route('**/*', route => new URL(route.request().url()).origin === site ? route.continue() : route.abort());
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await watch(page);
@@ -258,4 +259,5 @@ async function main() {
   console.log(`封面变形真实浏览器验收通过（${engine}）。`);
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { build, serve, youtube, openByEnter, SONG_A };
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

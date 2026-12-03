@@ -6,7 +6,7 @@
 // cheers, and the snippet's sandbox does not allow downloads. It asks nothing of any site, stores
 // nothing, and never moves the page.
 
-(function () {
+function setupViewer() {
   const main = document.querySelector('.viewer-main');
   if (!main) return;
   const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
@@ -59,8 +59,8 @@
       // Past the song's end (a negative offset): listed, never reached, never jumped to (the build disables it).
       reachable: !element.hasAttribute('data-unreachable'),
       // "Now" shows what is shouted; "next" its name (spec/README.md §4.3, built with lib/editor.js eventTitle).
-      title: element.dataset.title || '',
-      text: shout ? shout.textContent : element.dataset.title || '',
+      get title() { return element.dataset.title || ''; },
+      get text() { return shout ? shout.textContent : element.dataset.title || ''; },
     };
   }) : [];
   // Shouted lines lead the cue; a part (who sings) is marked in the list only.
@@ -114,6 +114,7 @@
     show();
     if (playing) frame = requestAnimationFrame(tick);
   }
+  document.addEventListener('cb-locale-change', () => { play.textContent = playing ? play.dataset.pauseLabel : play.dataset.playLabel; show(); });
   function start() {
     if (time >= duration) time = 0;
     playing = true;
@@ -150,4 +151,5 @@
     });
   }
   show();
-})();
+}
+if (globalThis.CBLocale) globalThis.CBLocale.ready.then(setupViewer); else setupViewer();

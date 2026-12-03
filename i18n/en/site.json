@@ -32,61 +32,9 @@
       "text": "A community library of call and MIX timelines for idol songs: submit without an account, download under each file's license. The files contain no lyrics.",
       "src": "da4235dc"
     },
-    "site.home.heroLine1": {
-      "text": "Idol call guides,",
-      "src": "c0c4dce0"
-    },
-    "site.home.heroLine2": {
-      "text": "written together.",
-      "src": "baecfadc"
-    },
-    "site.home.heroText": {
-      "text": "When to shout a MIX or a call, which member is singing, when to raise your penlight: CheerBook records it all to the second in <code>.cheer.json</code> files. The community adds them through pull requests, and anyone can download and use them under each file's license. The files are just timelines, with no lyrics.",
-      "src": "c2dc1b0e"
-    },
-    "site.home.cta": {
-      "text": "Make a call guide on the web",
-      "src": "6cb2e206"
-    },
-    "site.home.ctaNote": {
-      "text": "Pick a song on your device and tap along as you listen, or work from the lyrics if you don't have the audio. Your audio is never uploaded.",
-      "src": "60bb5144"
-    },
     "site.home.browseHeading": {
       "text": "Browse calls",
       "src": "bb7cf9ba"
-    },
-    "site.home.statsLabel": {
-      "text": "Library stats",
-      "src": "39c65617"
-    },
-    "site.home.stat.cheers": {
-      "text": {
-        "one": "call guide",
-        "other": "call guides"
-      },
-      "src": "b07c9b13"
-    },
-    "site.home.stat.songs": {
-      "text": {
-        "one": "song",
-        "other": "songs"
-      },
-      "src": "7a3ab6ab"
-    },
-    "site.home.stat.mixes": {
-      "text": {
-        "one": "common MIX",
-        "other": "common MIXes"
-      },
-      "src": "e8d9eba1"
-    },
-    "site.home.stat.artistMixes": {
-      "text": {
-        "one": "artist-specific MIX",
-        "other": "artist-specific MIXes"
-      },
-      "src": "362886cb"
     },
     "site.home.empty": {
       "text": "No submissions yet. The first call guide could be yours.",
@@ -119,62 +67,6 @@
     "site.home.coversConfirm": {
       "text": "Show thumbnails",
       "src": "34b1b023"
-    },
-    "site.home.useHeading": {
-      "text": "How to use it",
-      "src": "401c2527"
-    },
-    "site.home.webTitle": {
-      "text": "On the web",
-      "src": "233020c3"
-    },
-    "site.home.webStep1": {
-      "text": "Open <editor>Make a call guide</editor> and pick an audio file on your device. No audio? Enter the song length or look up the lyrics online.",
-      "src": "04a8e4d1"
-    },
-    "site.home.webStep2": {
-      "text": "Load the lyrics, then hold member buttons or number keys to tap along as you listen, or insert a common MIX with one click.",
-      "src": "f5090795"
-    },
-    "site.home.webStep3": {
-      "text": "Save it to your device, or submit it straight to CheerBook.",
-      "src": "1ddd3189"
-    },
-    "site.home.appTitle": {
-      "text": "In Liveglow",
-      "src": "2b8217e2"
-    },
-    "site.home.appStep1": {
-      "text": "Click \"Open in Liveglow\" next to a cheer file to preview it and confirm the import in a Liveglow version that supports community call guides.",
-      "src": "b278ca48"
-    },
-    "site.home.appStep2": {
-      "text": "On older versions, download the file, then in <liveglow>Liveglow</liveglow>'s Now Playing sidebar, open the Calls tab and click \"Import…\".",
-      "src": "8176740b"
-    },
-    "site.home.appStep3": {
-      "text": "When a matching recording plays, MIXes and calls show up along with the lyrics.",
-      "src": "7463a199"
-    },
-    "site.home.contributeTitle": {
-      "text": "Submit",
-      "src": "d627c377"
-    },
-    "site.home.contributeText": {
-      "text": "You can submit your own call guide; a reference video is optional. Files hold only the calls, never the song's lyrics. In the <editor>editor</editor>, choose to submit without an account, then follow your submission's progress with the link you get. Or, if you prefer, submit on GitHub yourself by following the <guide>submission guide</guide>.",
-      "src": "0e533088"
-    },
-    "site.home.mixTitle": {
-      "text": "MIX",
-      "src": "a45a4955"
-    },
-    "site.home.mixText": {
-      "text": "The <mix>MIX page</mix> lists common MIXes and artist-specific MIXes. You can <proposal>propose a common MIX</proposal> to be added to the built-in library after review, or <artist>submit an artist-specific MIX</artist> so it can be inserted with one click when making a call guide for that artist's songs.",
-      "src": "06c28277"
-    },
-    "site.home.devTitle": {
-      "text": "For developers",
-      "src": "f5e8a3b9"
     },
     "site.home.devText": {
       "text": "See <spec>spec/README.md</spec> for the format spec. The machine-readable <index>index.json</index>, <schema>JSON Schema</schema>, <library>MIX library</library>, and <artists>artist-specific MIXes</artists> are all available directly.",
@@ -481,8 +373,8 @@
       "src": "890139e5"
     },
     "site.privacy.thirdTurnstile": {
-      "text": "<strong>Cloudflare Turnstile</strong>: loads when you open \"Submit without an account\" or the takedown and corrections page, to confirm you're not a bot. The submission endpoint rate-limits by source IP address.",
-      "src": "d5ec59a6"
+      "text": "<strong>Cloudflare Turnstile</strong>: loads when you open \"Submit without an account\", to confirm you're not a bot. The submission endpoint rate-limits by source IP address.",
+      "src": "f68ec457"
     },
     "site.privacy.thirdYoutube": {
       "text": "<strong>YouTube</strong>: the YouTube player loads only after you paste a YouTube link in the editor and click \"Load video\". This feature uses YouTube API Services (the YouTube IFrame Player API): by using it, you agree to be bound by the <terms>YouTube Terms of Service</terms>. For how YouTube handles your information, see the <google>Google Privacy Policy</google>. CheerBook reads only the playback position, duration, and playback state from the player, so the calls can follow the video. It doesn't read, collect, or store your YouTube account information or watch history, and doesn't send your calls to YouTube. The YouTube player may store or access cookies or similar technologies on your device.",
@@ -513,8 +405,8 @@
       "src": "fc601f7e"
     },
     "site.privacy.publicText": {
-      "text": "The cheer file you submit, the display name you enter, and any public contact info you choose to add appear in the public files and GitHub submission history, and stay viewable long term. Videos you write into the cheer file (platform, video ID, and where the song starts in the video) are part of the file and are public too. To have something removed, see <takedown>Takedown requests</takedown> (no GitHub account needed).",
-      "src": "10cc34d6"
+      "text": "The cheer file you submit, the display name you enter, and any public contact info you choose to add appear in the public files and GitHub submission history, and stay viewable long term. Videos you write into the cheer file (platform, video ID, and where the song starts in the video) are part of the file and are public too. To have something removed, see <takedown>Takedown requests</takedown>.",
+      "src": "68a320b0"
     },
     "site.privacy.contactHeading": {
       "text": "Questions",
@@ -747,6 +639,10 @@
     "site.langFilter.unlabeled": {
       "text": "Not labeled ({count})",
       "src": "c09faeab"
+    },
+    "site.home.footer.about": {
+      "text": "About and help",
+      "src": "7f965120"
     }
   }
 }

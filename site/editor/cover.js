@@ -192,6 +192,16 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
   }
 
   return {
+    refreshWords() {
+      if (!element) return;
+      const box = element.querySelector('.video-cover-problem');
+      if (box) {
+        box.querySelector('p').textContent = words(box.dataset.kind === 'failed' ? 'editor.cover.failed' : 'editor.cover.loading');
+        box.querySelector('a').textContent = words('editor.cover.open');
+        const again = box.querySelector('button');
+        if (again) again.textContent = words('editor.cover.retry');
+      } else if (element.hasAttribute('aria-label')) element.setAttribute('aria-label', words('editor.cover.loading'));
+    },
     /** Whether the cover still holds the video area open. */
     holding,
     /** The cover's state, for tests: 'waiting', 'ready', 'leaving', 'failed' or 'gone'. */

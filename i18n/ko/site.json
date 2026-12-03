@@ -32,57 +32,9 @@
       "text": "아이돌 곡 응원법 / MIX 타임라인 커뮤니티 라이브러리: 계정 없이 제출하고, 라이선스에 따라 내려받을 수 있어요. 파일에는 가사가 없어요.",
       "src": "da4235dc"
     },
-    "site.home.heroLine1": {
-      "text": "아이돌 노래의 응원법,",
-      "src": "c0c4dce0"
-    },
-    "site.home.heroLine2": {
-      "text": "함께 만들어요.",
-      "src": "baecfadc"
-    },
-    "site.home.heroText": {
-      "text": "언제 MIX와 콜을 외치는지, 어느 멤버가 부르는지, 언제 응원봉을 드는지—CheerBook은 이런 내용을 초 단위로 <code>.cheer.json</code> 파일에 기록해요. 커뮤니티가 Pull Request로 받아 게시하고, 누구나 각 파일의 라이선스에 따라 내려받아 쓸 수 있어요. 파일에는 타임라인만 있고 가사는 없어요.",
-      "src": "c2dc1b0e"
-    },
-    "site.home.cta": {
-      "text": "웹에서 응원법 만들기",
-      "src": "6cb2e206"
-    },
-    "site.home.ctaNote": {
-      "text": "내 기기의 곡을 골라 들으면서 탭하면 돼요. 오디오가 없어도 가사만으로 만들 수 있어요. 오디오는 업로드되지 않아요.",
-      "src": "60bb5144"
-    },
     "site.home.browseHeading": {
       "text": "응원법 둘러보기",
       "src": "bb7cf9ba"
-    },
-    "site.home.statsLabel": {
-      "text": "게시 현황",
-      "src": "39c65617"
-    },
-    "site.home.stat.cheers": {
-      "text": {
-        "other": "개의 응원법"
-      },
-      "src": "b07c9b13"
-    },
-    "site.home.stat.songs": {
-      "text": {
-        "other": "곡"
-      },
-      "src": "7a3ab6ab"
-    },
-    "site.home.stat.mixes": {
-      "text": {
-        "other": "개의 공통 MIX"
-      },
-      "src": "e8d9eba1"
-    },
-    "site.home.stat.artistMixes": {
-      "text": {
-        "other": "개의 아티스트 전용 MIX"
-      },
-      "src": "362886cb"
     },
     "site.home.empty": {
       "text": "아직 제출된 응원법이 없어요. 첫 응원법을 만들어 보세요.",
@@ -115,62 +67,6 @@
     "site.home.coversConfirm": {
       "text": "썸네일 표시",
       "src": "34b1b023"
-    },
-    "site.home.useHeading": {
-      "text": "사용 방법",
-      "src": "401c2527"
-    },
-    "site.home.webTitle": {
-      "text": "웹에서",
-      "src": "233020c3"
-    },
-    "site.home.webStep1": {
-      "text": "<editor>응원법 만들기</editor>를 열고 내 기기의 오디오를 골라요. 오디오가 없으면 곡 길이를 입력하거나 온라인에서 가사를 찾아요.",
-      "src": "04a8e4d1"
-    },
-    "site.home.webStep2": {
-      "text": "가사를 불러온 뒤 들으면서 멤버 버튼이나 숫자 키를 눌러 탭하거나, 공통 MIX를 한 번에 넣어요.",
-      "src": "f5090795"
-    },
-    "site.home.webStep3": {
-      "text": "내 기기에 저장하거나 바로 CheerBook에 제출해요.",
-      "src": "1ddd3189"
-    },
-    "site.home.appTitle": {
-      "text": "Liveglow에서",
-      "src": "2b8217e2"
-    },
-    "site.home.appStep1": {
-      "text": "응원법 파일 옆의 'Liveglow에서 열기'를 누르면, 커뮤니티 응원법을 지원하는 버전에서 미리 보고 확인한 뒤 가져올 수 있어요.",
-      "src": "b278ca48"
-    },
-    "site.home.appStep2": {
-      "text": "이전 버전에서는 파일을 내려받은 뒤 <liveglow>Liveglow</liveglow>의 '재생 중' 사이드바에 있는 '응원법' 탭에서 '가져오기…'를 눌러요.",
-      "src": "8176740b"
-    },
-    "site.home.appStep3": {
-      "text": "일치하는 음원을 재생하면 MIX와 콜이 가사에 맞춰 나타나요.",
-      "src": "7463a199"
-    },
-    "site.home.contributeTitle": {
-      "text": "제출",
-      "src": "d627c377"
-    },
-    "site.home.contributeText": {
-      "text": "직접 정리한 응원법을 공개할 수 있으며, 참고 영상은 선택 사항이에요. 파일에는 응원법 내용만 담고 노래 가사는 넣지 않아요. <editor>만들기 페이지</editor>에서 계정 없이 제출을 고르면, 제출 후 링크로 진행 상황을 확인할 수 있어요. <guide>제출 가이드</guide>를 따라 GitHub에서 직접 제출해도 돼요.",
-      "src": "0e533088"
-    },
-    "site.home.mixTitle": {
-      "text": "MIX",
-      "src": "a45a4955"
-    },
-    "site.home.mixText": {
-      "text": "<mix>MIX 페이지</mix>에는 공통 MIX와 아티스트별 전용 MIX가 모여 있어요. <proposal>공통 MIX를 제안</proposal>하면 검토 후 내장 라이브러리에 추가돼요. <artist>아티스트 전용 MIX를 제출</artist>하면 그 아티스트의 곡을 만들 때 한 번에 넣을 수 있어요.",
-      "src": "06c28277"
-    },
-    "site.home.devTitle": {
-      "text": "개발자용",
-      "src": "f5e8a3b9"
     },
     "site.home.devText": {
       "text": "형식 설명은 <spec>spec/README.md</spec>를 보세요. 기계가 읽을 수 있는 <index>index.json</index>, <schema>JSON Schema</schema>, <library>MIX 라이브러리</library>, <artists>아티스트 전용 MIX</artists>를 바로 가져올 수 있어요.",
@@ -473,8 +369,8 @@
       "src": "890139e5"
     },
     "site.privacy.thirdTurnstile": {
-      "text": "<strong>Cloudflare Turnstile</strong>: '계정 없이 제출'이나 게시 중단·수정 요청 페이지를 열 때 불러오며, 자동 프로그램이 아닌지 확인하는 데 써요. 제출 API는 요청을 보낸 IP 주소별로 횟수를 제한해요.",
-      "src": "d5ec59a6"
+      "text": "<strong>Cloudflare Turnstile</strong>: '계정 없이 제출'을 열 때 불러오며, 자동 프로그램이 아닌지 확인하는 데 써요. 제출 API는 요청을 보낸 IP 주소별로 횟수를 제한해요.",
+      "src": "f68ec457"
     },
     "site.privacy.thirdYoutube": {
       "text": "<strong>YouTube</strong>: 만들기 페이지에 YouTube 링크를 붙여 넣고 '영상 불러오기'를 누른 뒤에야 YouTube 플레이어를 불러와요. 이 기능은 YouTube API 서비스(YouTube IFrame Player API)를 이용하며, 이를 사용하면 <terms>YouTube 서비스 약관</terms>에 동의하는 것으로 간주돼요. YouTube가 정보를 어떻게 처리하는지는 <google>Google 개인정보처리방침</google>을 보세요. CheerBook은 플레이어에서 재생 위치, 길이, 재생 상태만 읽어 응원법이 영상을 따라가게 하며, YouTube 계정 정보나 시청 기록은 읽거나 수집하거나 저장하지 않고, 응원법 내용을 YouTube로 보내지도 않아요. YouTube 플레이어는 기기에서 쿠키나 유사한 기술을 저장하거나 읽을 수 있어요.",
@@ -505,8 +401,8 @@
       "src": "fc601f7e"
     },
     "site.privacy.publicText": {
-      "text": "제출한 응원법 파일, 입력한 닉네임, 자발적으로 적은 공개 연락처는 공개 파일과 GitHub 제출 기록에 나타나며 오랫동안 볼 수 있어요. 응원법 파일에 기록한 영상(플랫폼, 영상 ID, 영상 속 곡 시작점)도 파일의 일부이므로 마찬가지로 공개돼요. 내려야 할 때는 <takedown>게시 중단 요청</takedown>을 보세요(GitHub 계정이 필요 없어요).",
-      "src": "10cc34d6"
+      "text": "제출한 응원법 파일, 입력한 닉네임, 자발적으로 적은 공개 연락처는 공개 파일과 GitHub 제출 기록에 나타나며 오랫동안 볼 수 있어요. 응원법 파일에 기록한 영상(플랫폼, 영상 ID, 영상 속 곡 시작점)도 파일의 일부이므로 마찬가지로 공개돼요. 내려야 할 때는 <takedown>게시 중단 요청</takedown>을 보세요.",
+      "src": "68a320b0"
     },
     "site.privacy.contactHeading": {
       "text": "문의",
@@ -739,6 +635,10 @@
     "site.langFilter.unlabeled": {
       "text": "언어 표시 없음({count})",
       "src": "c09faeab"
+    },
+    "site.home.footer.about": {
+      "text": "사이트 소개 및 도움말",
+      "src": "7f965120"
     }
   }
 }

@@ -6,11 +6,12 @@
 //    another site is in the page. Turning them off removes every cover image at once.
 import lib from '/browse-lib.js';
 
+await globalThis.CBLocale?.ready;
+
 const B = lib.browse;
 // The page's words (/i18n/site.<locale>.js, loaded before this script).
-const words = globalThis.CB_MESSAGES || { locale: 'zh-Hans', messages: {} };
-const t = lib.i18n.translator({ locale: words.locale, messages: words.messages, warn: message => console.warn(message) });
-const KINDS = { mv: t('site.video.kind.mv'), audio: t('site.video.kind.audio'), performance: t('site.video.kind.performance'), live: t('site.video.kind.live'), other: t('site.video.kind.other') };
+const t = lib.i18n.liveTranslator(() => globalThis.CB_MESSAGES);
+const kinds = () => ({ mv: t('site.video.kind.mv'), audio: t('site.video.kind.audio'), performance: t('site.video.kind.performance'), live: t('site.video.kind.live'), other: t('site.video.kind.other') });
 const EDITOR_VIDEOS_KEY = 'cheerbook.editor.videos.v1';
 const safely = (action, fallback = null) => { try { return action(); } catch { return fallback; } };
 const local = {
@@ -19,12 +20,7 @@ const local = {
   remove: key => safely(() => localStorage.removeItem(key)),
 };
 
-// Leaving for another language (/locale.js): the page the visitor lands on does everything, and this one
-// nothing. No card is touched, no listener is added (Back, another tab's storage, a click would otherwise drop
-// the video choice in session storage or fetch covers), and no image of another site is asked for.
-const leaving = globalThis.__cbRedirecting === true;
-
-const tiles = leaving ? [] : [...document.querySelectorAll('.tile[data-videos]')].map(element => {
+const tiles = [...document.querySelectorAll('.tile[data-videos]')].map(element => {
   const videos = B.cardVideos(safely(() => JSON.parse(element.dataset.videos), []));
   return { element, videos, key: element.dataset.key || '', choice: { index: 0 } };
 }).filter(tile => tile.videos.length);
@@ -37,7 +33,7 @@ function applyChoice(tile) {
   const history = safely(() => JSON.parse(local.get(EDITOR_VIDEOS_KEY)));
   const choice = B.cardChoice(tile.videos, B.savedRecord(history, tile.key)) || { index: 0 };
   tile.choice = choice;
-  const labels = B.videoLabels(tile.videos, KINDS);
+  const labels = B.videoLabels(tile.videos, kinds());
   const last = choice.own || choice.index > 0;
   const label = choice.own ? B.linkLabel(choice.link) : labels[choice.index];
   const title = tile.element.querySelector('h3')?.textContent || '';
@@ -55,6 +51,7 @@ function applyChoice(tile) {
   also.hidden = !shown.length;
 }
 tiles.forEach(applyChoice);
+document.addEventListener('cb-locale-change', () => tiles.forEach(applyChoice));
 // Set below once the covers switch is wired: shows the covers again for what each card now plays.
 let refreshCovers = () => {};
 const rechoose = () => { tiles.forEach(applyChoice); refreshCovers(); };
@@ -92,7 +89,7 @@ function leaveByCover(cover, tile, intent) {
   cover.style.setProperty('view-transition-name', 'cb-cover');
   named = cover;
 }
-if (!leaving) {
+{
   // A plain click (or Enter) on a card opens the editor with that video loaded. Any other click first drops a
   // choice an earlier click left behind (a navigation that was stopped), so only this click's link can use one;
   // a click that opens a new tab or window is left a plain link, which asks first.
@@ -210,7 +207,7 @@ function showCovers(on) {
   }
 }
 
-if (!leaving && toggle && dialog && tiles.length) {
+if (toggle && dialog && tiles.length) {
   showCovers(B.coversOn(local.get(B.COVERS_KEY)));
   toggle.hidden = false;
   const chooseCovers = on => {

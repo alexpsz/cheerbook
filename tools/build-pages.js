@@ -197,7 +197,7 @@ function pages(site, library, shell = require('./build-site')) {
   const name = value => {
     const text = plain(value);
     const lang = langOf(text);
-    return `<bdi translate="no"${lang && lang !== locale ? ` lang="${lang}"` : ''}>${escapeHTML(text)}</bdi>`;
+    return `<bdi translate="no"${lang ? ` lang="${lang}"` : ''}>${escapeHTML(text)}</bdi>`;
   };
   const to = target => I.localePath(locale, target);
   const songOf = new Map(library.songs.flatMap(song => song.entries.map(entry => [entry.path, song])));
@@ -234,7 +234,7 @@ function pages(site, library, shell = require('./build-site')) {
     trail.map(item => `<li>${item}</li>`).join('') + '</ol></nav>';
   const page = ({ pathname, title, description, body }) => layout({
     ...site, pathname, title, description, current: '', body, page: 'p-work', styles: ['/works.css'], scripts: [],
-    head: socialTags({ t, locale, origin: SITE_ORIGIN, pathname, title, description, escapeHTML }),
+
   });
   const fileOf = pathname => decodeURIComponent(I.localePath(locale, pathname)).slice(1) + 'index.html';
 

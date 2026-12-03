@@ -15,13 +15,14 @@ const { checkLibrary, buildIndex, regularFile } = require('../lib/library');
 const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const B = require('../lib/browse');
 const T = require('./i18n');
+const Localized = require('./localized-page');
 const I = require('../lib/i18n');
 const P = require('./build-pages');
 const E = require('./embed-page');
 const CL = require('../lib/contentlang');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
-// The site's own address, for canonical links, hreflang and the sitemap (lib/handoff.js and worker/index.js name the same).
+// The site's own address, for canonical links and the sitemap (lib/handoff.js and worker/index.js name the same).
 const SITE_ORIGIN = 'https://cheerbook.kozueginko.com';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
@@ -55,38 +56,26 @@ const clock = seconds => { const total = Math.round(seconds); return `${Math.flo
 
 // `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
 // the editor, whose phone watching layout fills the screen.
-// The language menu, in MyPick's order: Auto, 简体中文, English, 日本語, 한국어. Each
-// language is a plain link to this page in it, named in its own language; /locale.js remembers the
-// choice and shows Auto, which needs the script. Not drawn while the page exists in one language only.
 const MENU_ORDER = ['zh-Hans', 'en', 'ja', 'ko'];
 const LANGUAGE_NAMES = { 'zh-Hans': '简体中文', ja: '日本語', en: 'English', ko: '한국어' };
-function localeMenu({ t, locale, locales, pathname }) {
-  if (locales.length < 2 || pathname === null) return '';
-  const items = MENU_ORDER.filter(other => locales.includes(other)).map(other =>
-    `<li><a href="${escapeHTML(I.localePath(other, pathname))}" hreflang="${escapeHTML(other)}" lang="${escapeHTML(other)}" data-locale-choice="${escapeHTML(other)}"${other === locale ? ' aria-current="true"' : ''}>${escapeHTML(LANGUAGE_NAMES[other])}</a></li>`);
-  const auto = `<li data-locale-auto hidden><a href="${escapeHTML(I.localePath(locale, pathname))}" data-locale-choice="auto">${escapeHTML(t('common.locale.auto'))}<span class="meta" data-locale-auto-note data-template="${escapeHTML(t('common.locale.autoNote', { language: '{language}' }))}"></span></a></li>`;
-  return `<details class="locale-menu" data-locale-menu><summary>${escapeHTML(t('common.locale.label'))}</summary><ul>${auto}${items.join('')}</ul></details>`;
+function localeMenu({ t, locales }) {
+  if (locales.length < 2) return '';
+  const items = MENU_ORDER.filter(locale => locales.includes(locale)).map(locale =>
+    `<li><button type="button" lang="${locale}" data-locale-choice="${locale}">${LANGUAGE_NAMES[locale]}</button></li>`);
+  const auto = `<li><button type="button" data-locale-choice="auto">${escapeHTML(t('common.locale.auto'))}<span class="meta" data-locale-auto-note data-template="${escapeHTML(t('common.locale.autoNote', {language:'{language}'}))}"></span></button></li>`;
+  return `<details class="locale-menu" data-locale-menu hidden><summary>${escapeHTML(t('common.locale.label'))}</summary><ul>${auto}${items.join('')}</ul></details>`;
 }
 
-// The site a page belongs to: `t` its words, `locale` its language, `locales` every language
-// the site is built in. Every page function takes it first and passes it on here.
-// - `locale` sets <html lang> and the language of every link to another page (lib/i18n.js localePath), or
-//   `to(target)` does: the page in this language where it exists, else in Chinese (buildSite).
-// - `pathname` (the page's Chinese address) gives its canonical link, and hreflang when the site has
-//   several languages; `indexable: false` (404) gives neither, and /locale.js never moves it.
-// - `bundle`: the page's words for its scripts, /i18n/<bundle>.<locale>.js, run before them.
-// - `head`: more links before the stylesheets. `blocking`: classic scripts that must run before anything
-//   is drawn, first in <head>, ahead of the stylesheets; /locale.js is always the first.
-function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = null, pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '', head = '', blocking = [] }) {
+function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = null, pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footer = null, head = '', blocking = [] }) {
   const to = link || (target => I.localePath(locale, target));
   const listed = indexable && pathname !== null;
-  blocking = [{ src: '/locale.js', data: { locale, locales: (listed ? locales : [locale]).join(' ') } }, ...blocking];
-  head = (listed ? alternateLinks(pathname, locale, locales) + socialCard({ t, title, description, pathname, locale, locales }) : '') + head;
+  blocking = [{ src: '/locale.js' }, ...blocking];
+  head = (listed ? alternateLinks(pathname) + P.socialTags({ t, locale, title, description, pathname, origin: SITE_ORIGIN, escapeHTML }) :
+    indexable ? '' : '<meta name="robots" content="noindex">\n') + head;
   if (scripts.some(script => script.src === '/app.js')) scripts = [{ src: '/i18n-lib.js' }, ...scripts];
-  if (bundle && scripts.length) scripts = [{ src: `/i18n/${bundle}.${locale}.js` }, ...scripts];
   const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [to('/guide/'), t('common.nav.contribute'), 'guide'], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/report/'), t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/takedown/'), t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
     .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="${escapeHTML(locale)}">
@@ -99,22 +88,23 @@ ${blocking.map(script => `<script src="${escapeHTML(script.src)}"${Object.entrie
 ${head}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css">
 ${sheets.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).join('\n')}
+<script defer src="/locale-ready.js"${bundle ? ` data-fallback="/i18n/${bundle}.en.js"` : ''}></script>
 ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML(script.src)}"></script>` : `<script src="${escapeHTML(script.src)}" defer></script>`).join('\n')}
 </head>
 <body${page ? ` class="${escapeHTML(page)}"` : ''}>
 <a class="skip" href="#main">${escapeHTML(t('common.skip'))}</a>
 <header class="site"><div class="wrap">
 <a class="brand" href="${escapeHTML(to('/'))}"><img src="/favicon.svg" alt="" width="28" height="28">${escapeHTML(t('common.brand'))}</a>
-<nav class="site" aria-label="${escapeHTML(t('common.nav.label'))}">${nav.map(([link, label, key]) => `<a href="${escapeHTML(link)}"${key && key === current ? ' aria-current="page"' : ''}>${escapeHTML(label)}</a>`).join('')}</nav>${localeMenu({ t, locale, locales: listed ? locales : [locale], pathname })}
+<nav class="site" aria-label="${escapeHTML(t('common.nav.label'))}">${nav.map(([link, label, key]) => `<a href="${escapeHTML(link)}"${key && key === current ? ' aria-current="page"' : ''}>${escapeHTML(label)}</a>`).join('')}</nav>${localeMenu({ t, locales })}
 </div></header>
 <main id="main"><div class="wrap${wide ? ' wide' : ''}">
 ${body}
 </div></main>
 <footer class="site"><div class="wrap">
-${footerNote}
+${footer ?? `
 <p>${escapeHTML(t('common.footer.about'))}</p>
 <p>${escapeHTML(t('common.footer.licenses'))}</p>
-<nav class="actions" aria-label="${escapeHTML(t('common.footer.label'))}">${footerLinks}</nav>
+<nav class="actions" aria-label="${escapeHTML(t('common.footer.label'))}">${footerLinks}</nav>`}
 </div></footer>
 </body>
 </html>
@@ -188,10 +178,8 @@ function referenceLinks(site, items, collapsible = false) {
 // script it is a plain link to the editor, which then asks before loading a video.
 function tileHTML(site, entry) {
   const { t, to } = site;
-  // The song's and authors' pages (tools/build-pages.js), in this page's language where they exist in it.
-  const workPath = pathname => (entry.pages?.locales.includes(site.locale) ? to(pathname) : pathname);
-  const songPage = entry.pages?.song ? workPath(entry.pages.song) : null;
-  const authorPages = entry.pages ? new Map([...entry.pages.authors].map(([name, pathname]) => [name, workPath(pathname)])) : null;
+  const songPage = entry.pages?.song;
+  const authorPages = entry.pages?.authors;
   const videos = entry.videos || [];
   const title = plainUserText(entry.song.title);
   const plain = to(`/editor/?cheer=${encodeURIComponent(href(entry.path))}`);
@@ -214,10 +202,8 @@ function tileHTML(site, entry) {
   const facts = [permissionLabel(site, entry.permission), clock(entry.song.duration), t('site.tile.marks', { count: entry.events }), licenseLabel(site, entry)]
     .map(fact => `<span class="fact">${escapeHTML(fact)}</span>`).join(' · ');
   const more = t('site.tile.moreShort');
-  // The card's content-language group (lib/contentlang.js), and its embed page in the home page's language
-  // where the embed pages are in it (the site's embedLocale, set by homePage), else in Chinese.
   const language = CL.languageGroup(entry.language);
-  const embed = E.embedHref(entry.path, site.embedLocale || site.locale);
+  const embed = E.embedHref(entry.path);
   return `<li class="tile" data-search="${escapeHTML(search)}"${language ? ` data-lang="${escapeHTML(language)}"` : ''} ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
 ${cover}
 <div class="tile-body">
@@ -244,10 +230,8 @@ function languageFilter({ t, locale }, entries) {
   return `<div class="language-filter" hidden><label for="language-filter">${escapeHTML(t('site.langFilter.label'))}</label><select class="field" id="language-filter">${options.join('')}</select></div>`;
 }
 
-function homePage(site, { entries, library, mixRecords, embedLocales = [I.SOURCE_LOCALE] }) {
+function homePage(site, { entries }) {
   const { t, rich, to } = site;
-  const embedLocale = embedLocales.includes(site.locale) ? site.locale : I.SOURCE_LOCALE;
-  const songCount = new Set(entries.map(entry => entry.path.split('/').slice(1, 3).join('/').toLowerCase())).size;
   const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
   const withVideos = listed.some(entry => entry.videos && entry.videos.length);
   const guide = to('/guide/');
@@ -257,42 +241,29 @@ function homePage(site, { entries, library, mixRecords, embedLocales = [I.SOURCE
 ${languageFilter(site, entries)}
 ${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>${escapeHTML(t('site.home.covers'))}</button>` : ''}</div>
 <ul class="tiles">
-${listed.map(entry => tileHTML({ ...site, embedLocale }, entry)).join('\n')}
+${listed.map(entry => tileHTML(site, entry)).join('\n')}
 </ul>
 ${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
 <h2 id="covers-dialog-title">${escapeHTML(t('site.home.coversDialogTitle'))}</h2>
 <p id="covers-dialog-text">${escapeHTML(t('site.home.coversDialogText'))}</p>
 <div class="dialog-actions"><button type="button" class="button" id="covers-cancel" autofocus>${escapeHTML(t('site.home.coversCancel'))}</button><button type="button" class="button primary" id="covers-confirm">${escapeHTML(t('site.home.coversConfirm'))}</button></div>
 </dialog>` : ''}`;
-  const code = inner => `<code>${inner}</code>`;
-  const editor = anchor(to('/editor/'));
-  const stat = (count, key) => `<li><strong>${count}</strong><span>${escapeHTML(t(key, { count }))}</span></li>`;
-  const body = `<div class="hero">
-<div class="hero-copy"><h1><span>${escapeHTML(t('site.home.heroLine1'))}</span><span>${escapeHTML(t('site.home.heroLine2'))}</span></h1>
-<p>${rich('site.home.heroText', { code })}</p>
-</div>
-<p class="cta"><a class="button primary" href="${escapeHTML(to('/editor/'))}">${escapeHTML(t('site.home.cta'))}</a><span class="meta">${escapeHTML(t('site.home.ctaNote'))}</span></p>
-</div>
-<section class="catalog" aria-labelledby="browse"><div class="catalog-heading"><h2 id="browse">${escapeHTML(t('site.home.browseHeading'))}</h2>
-<ul class="stats" aria-label="${escapeHTML(t('site.home.statsLabel'))}">
-${stat(entries.length, 'site.home.stat.cheers')}
-${stat(songCount, 'site.home.stat.songs')}
-${stat(library.entries.length, 'site.home.stat.mixes')}
-${stat(mixRecords.length, 'site.home.stat.artistMixes')}
-</ul></div>
+  const body = `<section class="catalog" aria-labelledby="browse"><h1 id="browse">${escapeHTML(t('site.home.browseHeading'))}</h1>
 ${browse}
-</section>
-<section aria-labelledby="use"><h2 id="use">${escapeHTML(t('site.home.useHeading'))}</h2>
-<div class="guide group">
-<div class="group-row"><h3>${escapeHTML(t('site.home.webTitle'))}</h3><ol class="steps"><li>${rich('site.home.webStep1', { editor })}</li><li>${rich('site.home.webStep2')}</li><li>${rich('site.home.webStep3')}</li></ol></div>
-<div class="group-row"><h3>${escapeHTML(t('site.home.appTitle'))}</h3><ol class="steps"><li>${rich('site.home.appStep1')}</li><li>${rich('site.home.appStep2', { liveglow: anchor(LIVEGLOW) })}</li><li>${rich('site.home.appStep3')}</li></ol></div>
-<div class="group-row"><h3>${escapeHTML(t('site.home.contributeTitle'))}</h3><p>${rich('site.home.contributeText', { editor, guide: anchor(guide) })}</p></div>
-<div class="group-row"><h3>${escapeHTML(t('site.home.mixTitle'))}</h3><p>${rich('site.home.mixText', { mix: anchor(to('/mix/')), proposal: anchor(to('/editor/mix/?type=proposal')), artist: anchor(to('/editor/mix/?type=artist')) })}</p></div>
-<div class="group-row"><h3>${escapeHTML(t('site.home.devTitle'))}</h3><p>${rich('site.home.devText', { spec: anchor(`${REPO}/blob/main/spec/README.md`), index: anchor('/index.json'), schema: anchor('/spec/cheer.schema.json'), library: anchor('/spec/mix-library.json'), artists: anchor('/mix/artists.json') })}</p></div>
-</div>
 </section>`;
-  return layout({ ...site, title: t('site.home.title'), description: t('site.home.description'), current: 'home', body, page: 'home-page',
-    footerNote: withVideos ? `<p class="meta browse-note">${rich('site.home.videoNote', { terms: anchor(YOUTUBE_TERMS, ' rel="noreferrer"'), privacy: anchor(to('/privacy/')) })}</p>` : '',
+  const helpLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/takedown/'), t('common.footer.takedown')],
+    [to('/editor/mix/?type=proposal'), t('site.mix.propose')], [to('/editor/mix/?type=artist'), t('site.mix.submitArtist')],
+    [LIVEGLOW, t('common.footer.liveglow')], [REPO, t('common.footer.source')]];
+  const footer = `<details class="home-help"><summary><span translate="no">CheerBook</span><span class="help-label">${escapeHTML(t('site.home.footer.about'))}</span></summary>
+<nav aria-label="${escapeHTML(t('common.footer.label'))}">${helpLinks.map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('')}</nav>
+<div class="help-notes">
+<p>${escapeHTML(t('common.footer.about'))}</p>
+<p>${escapeHTML(t('common.footer.licenses'))}</p>
+${withVideos ? `<p>${rich('site.home.videoNote', { terms: anchor(YOUTUBE_TERMS, ' rel="noreferrer"'), privacy: anchor(to('/privacy/')) })}</p>` : ''}
+<p>${rich('site.home.devText', { spec: anchor(`${REPO}/blob/main/spec/README.md`), index: anchor('/index.json'), schema: anchor('/spec/cheer.schema.json'), library: anchor('/spec/mix-library.json'), artists: anchor('/mix/artists.json') })}</p>
+</div>
+</details>`;
+  return layout({ ...site, title: t('site.home.title'), description: t('site.home.description'), current: 'home', body, page: 'home-page', footer,
     scripts: [{ src: '/app.js' }, ...(CL.languageGroups(entries).groups.length ? [{ src: '/langfilter.js' }] : []), { src: '/browse.js', module: true }] });
 }
 
@@ -349,8 +320,8 @@ function mixPage(site, { library, listedMixes: mixRecords }) {
 <p class="romaji" lang="ja-Latn" translate="no">${escapeHTML(entry.romaji)}</p>
 <dl class="facts">
 ${entry.positions.length ? `<dt>${escapeHTML(t('site.mix.positions'))}</dt><dd>${joinList(site, entry.positions.map(position => escapeHTML(POSITION_KEYS[position] ? t(POSITION_KEYS[position]) : position)))}</dd>` : ''}
-${entry.note ? `<dt>${escapeHTML(t('site.mix.note'))}</dt><dd>${libraryNote(site, entry, 'note')}</dd>` : ''}
-${entry.readingNote ? `<dt>${escapeHTML(t('site.mix.readingNote'))}</dt><dd>${libraryNote(site, entry, 'readingNote')}</dd>` : ''}
+${entry.note ? `<dt>${escapeHTML(t('site.mix.note'))}</dt><dd>${Localized.raw(libraryNote(site, entry, 'note'))}</dd>` : ''}
+${entry.readingNote ? `<dt>${escapeHTML(t('site.mix.readingNote'))}</dt><dd>${Localized.raw(libraryNote(site, entry, 'readingNote'))}</dd>` : ''}
 </dl>
 ${mixSources(site, escapeHTML(t('site.mix.sources')), entry.sources.map(code => `<a href="${escapeHTML(library.sources[code])}">${escapeHTML(host(library.sources[code]))}</a>`), entry.retrieved || library.retrieved)}
 </article>`).join('\n');
@@ -397,7 +368,7 @@ ${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.pr
 <p>${escapeHTML(t('site.privacy.thirdVideos'))}</p>
 <p>${escapeHTML(t('site.privacy.thirdHost'))}</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">${escapeHTML(t('site.privacy.publicHeading'))}</h2>
-<p>${rich('site.privacy.publicText', { takedown: anchor(to('/report/')) })}</p></section>
+<p>${rich('site.privacy.publicText', { takedown: anchor(to('/takedown/')) })}</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">${escapeHTML(t('site.privacy.contactHeading'))}</h2>
 <p>${rich('site.privacy.contactText', { github: anchor(`${REPO}/issues`) })}</p></section>`;
   return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t('site.privacy.title'), description: t('site.privacy.description'), current: '', body, scripts: [] });
@@ -406,7 +377,6 @@ ${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.pr
 // Rules and policies are Chinese first: every other language says it is a reference translation and
 // links the Chinese page, which decides.
 function referenceNote(site) {
-  if (site.locale === I.SOURCE_LOCALE) return '';
   return `<p class="meta doc-note">${site.rich('site.doc.referenceNote', { source: anchor(site.pathname, ` hreflang="${I.SOURCE_LOCALE}" lang="${I.SOURCE_LOCALE}" data-locale-stay`) })}</p>`;
 }
 /** A page of rules (guide, takedown): sections of a heading and paragraphs or a list, each item a word with tags. */
@@ -462,7 +432,7 @@ function takedownPage(site) {
 
 function editorPage(site, { editorMarkup }) {
   return layout({ ...site,
-    title: site.t('site.pages.editor.title'), current: 'editor', body: T.renderTemplate(editorMarkup, site.t), wide: true, viewportFit: true,
+    title: site.t('site.pages.editor.title'), current: 'editor', body: T.renderTemplate(editorMarkup, site.t, site.rich), wide: true, viewportFit: true,
     description: site.t('site.pages.editor.description'),
     scripts: [{ src: '/editor/app.js', module: true }], styles: ['/editor/editor.css'],
     // The home page's cover, drawn where the video goes before the first frame (site/editor/cover-sync.js).
@@ -474,28 +444,14 @@ function editorPage(site, { editorMarkup }) {
 // the artist MIX being edited.
 function mixFormPage(site, { mixFormMarkup }) {
   return layout({ ...site,
-    title: site.t('site.pages.mixForm.title'), current: 'mix', body: T.renderTemplate(mixFormMarkup, site.t), page: 'p-mixform',
+    title: site.t('site.pages.mixForm.title'), current: 'mix', body: T.renderTemplate(mixFormMarkup, site.t, site.rich), page: 'p-mixform',
     description: site.t('site.pages.mixForm.description'),
     scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/mix.css'],
   });
 }
 
-// A page template names this site's pages by their Chinese address; each language's copy links to its own.
-const localLinks = (html, to) => html.replace(/href="(\/(?:editor|mix|privacy|guide|takedown|report)\/[^"]*)"/g, (whole, pathname) => `href="${escapeHTML(to(pathname))}"`);
-
-// Takedown requests and corrections without a GitHub account: the form posts to the submission
-// service, which opens the issue (worker/reports.js). Its script and style live in site/report/.
-function reportPage(site, { reportMarkup }) {
-  return layout({ ...site, title: site.t('takedown.page.title'), description: site.t('takedown.page.description'),
-    current: '', body: localLinks(T.renderTemplate(reportMarkup, site.t), site.to), page: 'p-doc p-report', styles: ['/information.css', '/report/report.css'],
-    scripts: [{ src: '/report/report.js', module: true }] });
-}
-
-// Every page the site writes in each of its languages, in one list, so a new page is one entry:
-// `pathname` its Chinese address (the others put /ja/, /en/, /ko/ in front), `file` where it is written for
-// Chinese, `bundle` the words its scripts read (/i18n/<bundle>.<locale>.js), `indexable: false` never listed
-// (no canonical, hreflang, menu or sitemap entry), `when(data)` written only when it holds, `render(site, data)`
-// the page. A page is written in a language only when every word it and its scripts use is there (see buildSite).
+// Each page has one URL and output file. Its bundle names the dictionary used by its scripts.
+// A missing template can omit a page. Non-indexable pages stay out of the sitemap.
 const PAGES = [
   { pathname: '/', file: 'index.html', bundle: 'site', render: homePage },
   { pathname: '/mix/', file: 'mix/index.html', bundle: 'site', render: mixPage },
@@ -504,13 +460,15 @@ const PAGES = [
   { pathname: '/privacy/', file: 'privacy/index.html', bundle: null, render: privacyPage },
   { pathname: '/guide/', file: 'guide/index.html', bundle: null, render: guidePage },
   { pathname: '/takedown/', file: 'takedown/index.html', bundle: null, render: takedownPage },
-  { pathname: '/report/', file: 'report/index.html', bundle: 'takedown', when: data => data.reportMarkup !== null, render: reportPage },
+  { pathname: '/submit/', file: 'submit/index.html', bundle: 'submission', indexable: false, render: submitPage },
   { pathname: '/404.html', file: '404.html', bundle: 'site', indexable: false, render: notFoundPage },
 ];
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET_PATH = /\/(?:(?:editor|submit|report)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|works|app|browse|browse-lib|i18n-lib|locale|viewer|langfilter)\.(?:js|css)/.source;
+const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|works|app|browse|browse-lib|i18n-lib|locale-ready|locale|viewer|langfilter)\.(?:js|css)/.source;
 const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
+/** Whether the build stamps its version into `file` (an output path): pages and the scripts that name other files. */
+const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
@@ -550,23 +508,25 @@ export default lib;
 
 // The page Liveglow embeds to submit without leaving the app: only the challenge and this site's
 // own script, no site chrome. Never indexed; opened in a browser it only points to the editor.
-function submitPage() {
+function submitPage({t, rich, locale}) {
   return `<!doctype html>
-<html lang="zh-Hans">
+<html lang="${locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>投稿验证 · CheerBook 应援本</title>
+<title>${escapeHTML(t('messages.bridge.title'))}</title>
+<script src="/locale.js" data-submission></script>
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/components.css">
 <link rel="stylesheet" href="/submit/embed.css">
+<script defer src="/locale-ready.js" data-fallback="/i18n/submission.en.js"></script>
 <script src="/submit/embed.js" defer></script>
 </head>
 <body>
 <div id="challenge"></div>
-<p id="standalone" class="group" hidden>这个页面供映场（Liveglow）里的投稿面板使用。在浏览器里请到<a href="/editor/">制作页</a>投稿。</p>
+<p id="standalone" class="group">${rich('messages.bridge.standalone', {editor: anchor('/editor/')})}</p>
 </body>
 </html>
 `;
@@ -595,8 +555,6 @@ const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.clou
 // (lib/browse.js COVER_ORIGINS), which its script asks for only after the visitor turns covers on.
 const SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const HOME_CSP = SITE_CSP.replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
-// The takedown and correction form (/report/) runs the challenge and posts to this site.
-const REPORT_CSP = SITE_CSP.replace("script-src 'self';", "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self';");
 // The headers every file gets, and those of the data files other players and tools read.
 const COMMON_HEADERS = `/*
   Content-Security-Policy: ${SITE_CSP}
@@ -625,11 +583,8 @@ const COMMON_HEADERS = `/*
 /spec/*
   Access-Control-Allow-Origin: *
 `;
-// The pages whose policy is not SITE_CSP, each in every language the site is built in, named
-// one by one: no `/ja/*` pattern, whose overlap with `!` removals is easy to get wrong. `/submit/` is
-// Liveglow's and exists in Chinese only.
-const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP], ['/report/', REPORT_CSP]];
-const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
+// Exceptions to the default site policy apply to a canonical URL in every language.
+const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP], ['/submit/', EMBED_CSP]];
 // Cloudflare Pages reads at most 100 rules from _headers, and ignores a line over 2,000 characters
 // (developers.cloudflare.com/pages/configuration/headers/). A rule is one URL block with all its header
 // lines: Wrangler's parser (workers-sdk, packages/workers-shared/utils/configuration/parseHeaders.ts,
@@ -638,21 +593,14 @@ const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
 const MAX_HEADER_RULES = 90;
 const MAX_HEADER_LINE = 2000;
 
-/** `_headers` for a site built in `locales` (Chinese first), whose embed pages are in `embedLocales`. */
-function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES, embedLocales = locales) {
+/** All locales share these route policies. Retain the existing positional pages argument. */
+function headersFor(_locales = [], pages = PAGE_POLICIES) {
   const rules = [];
   const page = (pathname, csp) => {
     for (const address of [pathname, pathname + 'index.html']) rules.push(`${address}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp}\n`);
   };
-  for (const locale of locales) {
-    for (const [pathname, csp] of pages) page(I.localePath(locale, pathname), csp);
-    if (locale === I.SOURCE_LOCALE) for (const [pathname, csp] of SINGLE_LANGUAGE_POLICIES) page(pathname, csp);
-  }
-  // The read-only embed pages, the only ones other sites may frame (tools/embed-page.js), in the
-  // languages they are written in.
-  for (const locale of I.LOCALES.filter(other => embedLocales.includes(other))) {
-    rules.push(`${I.localePath(locale, E.PREFIX)}*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${E.VIEWER_CSP}\n`);
-  }
+  for (const [pathname, csp] of pages) page(pathname, csp);
+  rules.push(`${E.PREFIX}*\n  ! Content-Security-Policy\n  Content-Security-Policy: ${E.VIEWER_CSP}\n`);
   const text = [COMMON_HEADERS, ...rules].join('\n');
   const count = (text.match(/^\/\S*$/gm) || []).length;
   const longest = Math.max(...text.split('\n').map(line => line.trim().length));
@@ -663,46 +611,13 @@ function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES, embedLoc
 }
 const HEADERS = headersFor();
 
-// Search engines. Every page that may be listed names itself as canonical; where the
-// page exists in more than one language, each copy names all of them and x-default points to English.
-// /submit/ and the 404 page are never listed.
-const HREFLANG = { 'zh-Hans': 'zh-Hans', ja: 'ja', en: 'en', ko: 'ko' };
-const X_DEFAULT = 'en';
 const absolute = pathname => SITE_ORIGIN + pathname;
-/** The <link> lines for `pathname` (Chinese address) in `locale`, given the locales it exists in. */
-function alternateLinks(pathname, locale, locales) {
-  const lines = [`<link rel="canonical" href="${escapeHTML(absolute(I.localePath(locale, pathname)))}">`];
-  if (locales.length > 1) {
-    for (const other of locales) lines.push(`<link rel="alternate" hreflang="${HREFLANG[other]}" href="${escapeHTML(absolute(I.localePath(other, pathname)))}">`);
-    if (locales.includes(X_DEFAULT)) lines.push(`<link rel="alternate" hreflang="x-default" href="${escapeHTML(absolute(I.localePath(X_DEFAULT, pathname)))}">`);
-  }
-  return lines.map(line => line + '\n').join('');
+function alternateLinks(pathname) {
+  return `<link rel="canonical" href="${escapeHTML(absolute(pathname))}">\n`;
 }
-// Social cards: the page's own title and description in its language, and which other languages it is in.
-// No image yet; each language is to get its own.
-const OG_LOCALES = { 'zh-Hans': 'zh_CN', ja: 'ja_JP', en: 'en_US', ko: 'ko_KR' };
-function socialCard({ t, title, description, pathname, locale, locales }) {
-  const meta = (attribute, key, value) => `<meta ${attribute}="${key}" content="${escapeHTML(value)}">\n`;
-  return meta('property', 'og:type', 'website') + meta('property', 'og:site_name', t('common.brand')) + meta('property', 'og:title', title)
-    + meta('property', 'og:description', description) + meta('property', 'og:url', absolute(I.localePath(locale, pathname)))
-    + meta('property', 'og:locale', OG_LOCALES[locale]) + locales.filter(other => other !== locale).map(other => meta('property', 'og:locale:alternate', OG_LOCALES[other])).join('')
-    + meta('name', 'twitter:card', 'summary');
-}
-/** sitemap.xml: every listed page in every language it is in (`locales`, or `locales(pathname)` page by page),
- *  each with its other languages (xhtml:link) when there are any. */
-function sitemap(pathnames, localesOf) {
-  const urls = [];
-  for (const pathname of pathnames) {
-    const locales = typeof localesOf === 'function' ? localesOf(pathname) : localesOf;
-    for (const locale of locales) {
-      const links = locales.length > 1
-        ? [...locales.map(other => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[other]}" href="${escapeHTML(absolute(I.localePath(other, pathname)))}"/>`),
-          ...(locales.includes(X_DEFAULT) ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeHTML(absolute(I.localePath(X_DEFAULT, pathname)))}"/>`] : [])]
-        : [];
-      urls.push(`  <url>\n    <loc>${escapeHTML(absolute(I.localePath(locale, pathname)))}</loc>\n${links.map(link => link + '\n').join('')}  </url>`);
-    }
-  }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
+function sitemap(pathnames) {
+  const urls = [...new Set(pathnames)].map(pathname => `  <url><loc>${escapeHTML(absolute(pathname))}</loc></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
 // A word a page needs and its language does not have yet. Only this, and never any other error, keeps a
@@ -775,57 +690,43 @@ function libraryNotes(catalogs, locale) {
   };
 }
 
-/**
- * Writes `pages` (see PAGES) in Chinese and in every other language of `catalogLocales` they can be written in,
- * and returns `{ written: [{ pathname, indexable, locales }], skipped: ['/ja/mix/（缺少 …）'] }`.
- * A page is in a language when every word it uses there is in that language's catalog, and so is every word its
- * scripts read (its bundle, as in Chinese): no page shows a word of another language, and none falls back at run
- * time. npm test (tools/i18n.js checkCatalogs) still asks every catalog to be complete; this is the safety net for a
- * build that runs without the tests (the host), so one missing or broken word costs a page, not the site.
- * Each copy then names exactly the languages its page is in (menu, hreflang, /locale.js), and its links go to
- * another page in the same language where that page is in it, else to the Chinese page.
- */
-function writePages(pages, catalogs, catalogLocales, data, write) {
-  const words = Object.fromEntries(catalogLocales.map(locale => [locale, pageWords(catalogs, locale)]));
-  const bundleKeys = name => Object.keys(T.flatten(scriptCatalogs(catalogs, name), I.SOURCE_LOCALE, T.BUNDLES[name]));
-  const site = (page, locale, locales, to = target => I.localePath(locale, target)) => ({
-    t: words[locale].t, rich: words[locale].rich, locale, locales, to, mixNotes: libraryNotes(catalogs, locale),
-    pathname: page.pathname, bundle: page.bundle, indexable: page.indexable !== false,
-  });
-  const exists = new Map(pages.map(page => [page.pathname, new Set([I.SOURCE_LOCALE])]));
+// An incomplete translation disables that choice for this page. Every published page
+// has a complete English static document. Shared runtime words also have to be usable.
+function writePages(pages, catalogs, locales, data, write) {
   const skipped = [];
-  for (const locale of catalogLocales.filter(other => other !== I.SOURCE_LOCALE)) {
-    for (const page of pages) {
-      const absent = page.bundle ? bundleKeys(page.bundle).find(key => !words[locale].usable(key)) : undefined;
-      let missing = absent === undefined ? undefined : `缺少 ${absent}`;
-      if (missing === undefined) {
-        try { page.render(site(page, locale, [I.SOURCE_LOCALE, locale]), data); }
-        catch (error) { if (!(error instanceof MissingWord)) throw error; missing = error.message; }
-      }
-      if (missing === undefined) exists.get(page.pathname).add(locale);
-      else skipped.push(`${I.localePath(locale, page.pathname)}（${missing}）`);
-    }
-  }
-  const written = [];
+  const words = Object.fromEntries(locales.map(locale => [locale, pageWords(catalogs, locale)]));
   for (const page of pages) {
-    const locales = I.LOCALES.filter(locale => exists.get(page.pathname).has(locale));
+    const variants = {}, dictionaries = {};
     for (const locale of locales) {
-      const to = target => {
-        const known = exists.get(target.replace(/[?#][\s\S]*$/, ''));
-        return known && !known.has(locale) ? target : I.localePath(locale, target);
-      };
-      write(I.localePath(locale, '/' + page.file).slice(1), page.render(site(page, locale, locales, to), data));
+      const { t, rich, usable } = words[locale];
+      try {
+        if (page.bundle) {
+          const source = scriptCatalogs(catalogs, page.bundle);
+          const namespaces = T.BUNDLES[page.bundle];
+          const missing = Object.keys(T.flatten(source, I.SOURCE_LOCALE, namespaces)).find(key => !usable(key));
+          if (missing) throw new MissingWord(locale, missing);
+          dictionaries[locale] = T.flatten(source, locale, namespaces);
+        }
+        const site = { t, rich: (...args) => Localized.raw(rich(...args)), locale, locales,
+          to: target => I.localePath(locale, target), mixNotes: libraryNotes(catalogs, locale),
+          bundle: page.bundle, pathname: page.pathname, indexable: page.indexable !== false };
+        variants[locale] = page.render(site, data);
+      } catch (error) {
+        if (!(error instanceof MissingWord) || locale === 'en' || locale === I.SOURCE_LOCALE) throw error;
+        skipped.push(`${page.pathname} (${error.message})`);
+        delete dictionaries[locale];
+      }
     }
-    written.push({ pathname: page.pathname, indexable: page.indexable !== false, locales });
+    Localized.writePage(page.file, variants, dictionaries, write);
   }
-  return { written, skipped };
+  return skipped;
 }
 
-/** Writes the site into `output`, which must be missing, empty or an earlier build of this tool. */
 const USER_SCRIPT = 'extras/bilibili-sync.user.js';
-const REPORT_FILES = ['report.js', 'report.css'];
 
-function buildSite(root, output) {
+/** Writes the site into `output`, which must be missing, empty or an earlier build of this tool. `onVersion`: called
+ *  with the version this build stamps into its pages and scripts. */
+function buildSite(root, output, { onVersion = null } = {}) {
   if (fs.existsSync(output)) {
     const existing = fs.readdirSync(output);
     if (existing.length && !existing.includes(MARKER)) throw new Error(`${output} 不是空文件夹，也不是之前生成的网站，不会覆盖。`);
@@ -850,6 +751,7 @@ function buildSite(root, output) {
   for (const file of T.catalogFiles(root)) regularFile(root, file);
   const catalogLocales = I.LOCALES.filter(locale => Object.hasOwn(catalogs, locale));
   if (catalogLocales[0] !== I.SOURCE_LOCALE) throw new Error('缺少 i18n/zh-Hans，网站没有生成。');
+  if (!catalogLocales.includes('en')) throw new Error('缺少 i18n/en，网站没有生成。');
   // The words each page's scripts read, one classic script per bundle and language.
   const wordFiles = Object.keys(T.BUNDLES).flatMap(name => catalogLocales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(scriptCatalogs(catalogs, name), name, locale)]));
   // Browsers keep this site's scripts and styles for hours (the host adds that to static files) but
@@ -868,10 +770,11 @@ function buildSite(root, output) {
   const i18nLib = `// Generated by tools/build-site.js from lib/i18n.js (GPL-3.0-only); do not edit.\n(function () {\nconst module = { exports: {} };\n${read('lib/i18n.js').toString('utf8')}\nglobalThis.CB_I18N = Object.freeze(module.exports);\n})();\n`;
   hash.update('\0i18n-lib.js\0').update(i18nLib);
   for (const [file, text] of wordFiles) hash.update('\0' + file + '\0').update(text);
-  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js', 'viewer.css', 'viewer.js', 'langfilter.js', ...P.ASSETS];
-  for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css', ...REPORT_FILES.map(name => 'report/' + name)]) hash.update('\0' + file + '\0').update(read('site/' + file));
+  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js', 'locale-ready.js', 'viewer.css', 'viewer.js', 'langfilter.js', ...P.ASSETS];
+  for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
-  const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit|report)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
+  // Told to whoever asks (tools/site-snapshot.js takes out exactly this version, nothing else).
+  if (typeof onVersion === 'function') onVersion(version);
   const write = (file, content) => {
     fs.mkdirSync(path.dirname(path.join(output, file)), { recursive: true });
     fs.writeFileSync(path.join(output, file), stamped(file) ? stampAssets(content.toString('utf8'), version) : content);
@@ -888,9 +791,8 @@ function buildSite(root, output) {
   // The user script a visitor may install for "Bilibili 自动跟随", as it is in the
   // repository and at a fixed address (no version in it), so script managers can check for updates.
   write(USER_SCRIPT, read('site/' + USER_SCRIPT));
-  write('submit/index.html', submitPage());
+
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
-  for (const file of REPORT_FILES) write('report/' + file, read('site/report/' + file));
   write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
   const publishFile = record => {
     const bytes = read(record.path);
@@ -901,23 +803,9 @@ function buildSite(root, output) {
   // their words; one missing keeps them out of that language (as writePages does for the fixed pages).
   const works = P.catalog(entries, new Map(entries.map(entry => [entry.path, JSON.parse(read(entry.path).toString('utf8'))])));
   const shell = { escapeHTML, href, layout, REPO, SITE_ORIGIN };
-  const workSite = (locale, locales) => {
-    const words = pageWords(catalogs, locale);
-    return { t: words.t, rich: words.rich, locale, locales, to: target => I.localePath(locale, target), mixNotes: libraryNotes(catalogs, locale), bundle: null, indexable: true };
-  };
-  const workSkipped = [];
-  const workLocales = catalogLocales.filter(locale => {
-    if (locale === I.SOURCE_LOCALE) return true;
-    try { P.pages(workSite(locale, [I.SOURCE_LOCALE, locale]), works, shell); return true; } catch (error) {
-      if (!(error instanceof MissingWord)) throw error;
-      workSkipped.push(`${I.localePath(locale, '/songs/')}、${I.localePath(locale, '/authors/')}（${error.message}）`);
-      return false;
-    }
-  });
-  const workLanguages = I.LOCALES.filter(locale => workLocales.includes(locale));
   const listedEntries = entries.map(entry => {
     const file = publishFile(entry);
-    const pages = { ...P.entryPages(works, entry), locales: workLanguages };
+    const pages = P.entryPages(works, entry);
     return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos), pages };
   });
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
@@ -930,31 +818,29 @@ function buildSite(root, output) {
 
   // The pages, in every language they can be written in.
   const template = file => (fs.existsSync(path.join(root, file)) ? read(file).toString('utf8') : null);
-  // The embed pages are in Chinese and in every language with all their words (the `embed` catalog);
-  // one missing keeps them out of that language, as writePages does for the fixed pages.
-  const embedKeys = Object.keys(T.flatten(catalogs, I.SOURCE_LOCALE, ['embed']));
-  const embedSkipped = [];
-  const embedLocales = catalogLocales.filter(locale => {
-    if (locale === I.SOURCE_LOCALE) return true;
-    const words = pageWords(catalogs, locale);
-    const absent = embedKeys.find(key => !words.usable(key));
-    if (absent !== undefined) embedSkipped.push(`${I.localePath(locale, E.PREFIX)} ${new MissingWord(locale, absent).message}`);
-    return absent === undefined;
-  });
-  const data = { embedLocales, entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html'), reportMarkup: template('site/report/page.html') };
-  const { written, skipped } = writePages(PAGES.filter(page => !page.when || page.when(data)), catalogs, catalogLocales, data, write);
-  skipped.push(...workSkipped, ...embedSkipped);
-  for (const locale of embedLocales) {
+  const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html') };
+  const pages = PAGES.filter(page => !page.when || page.when(data));
+  const skipped = writePages(pages, catalogs, catalogLocales, data, write);
+  const workVariants = new Map();
+  for (const locale of catalogLocales) {
     const { t } = pageWords(catalogs, locale);
-    for (const entry of entries) write(E.embedFile(entry.path, locale), E.embedPage({ t, locale }, entry, read(entry.path), SITE_ORIGIN, library));
+    try {
+      for (const [file, html] of P.pages({ t, locale, locales: catalogLocales }, works, shell)) {
+        if (!workVariants.has(file)) workVariants.set(file, {});
+        workVariants.get(file)[locale] = html;
+      }
+    } catch (error) {
+      if (!(error instanceof MissingWord) || locale === 'en' || locale === I.SOURCE_LOCALE) throw error;
+      skipped.push(`/songs/、/authors/ (${error.message})`);
+    }
   }
-  for (const locale of workLanguages) for (const [file, html] of P.pages(workSite(locale, workLanguages), works, shell)) write(file, html);
+  for (const [file, variants] of workVariants) Localized.writePage(file, variants, {}, write);
+  const embeds = entries.map(entry => ({ file: E.embedFile(entry.path), pathname: E.embedPath(entry.path),
+    render: site => E.embedPage(site, entry, read(entry.path), SITE_ORIGIN, library) }));
+  skipped.push(...writePages(embeds, catalogs, catalogLocales, data, write));
   for (const [file, bytes] of P.socialImages(read)) write(file, bytes);
-  // The languages any page is in name the policies of every page in them; a policy for a page a language
-  // lacks is harmless. A catalog alone adds nothing: without its pages a language is named nowhere.
-  write('_headers', headersFor(I.LOCALES.filter(locale => written.some(page => page.locales.includes(locale))), PAGE_POLICIES, embedLocales));
-  const localesOf = new Map(written.map(page => [page.pathname, page.locales]));
-  write('sitemap.xml', sitemap([...written.filter(page => page.indexable).map(page => page.pathname), ...P.pagePaths(works)], pathname => localesOf.get(pathname) || workLanguages));
+  write('_headers', headersFor());
+  write('sitemap.xml', sitemap([...pages.filter(page => page.indexable !== false).map(page => page.pathname), ...P.pagePaths(works)]));
   for (const file of ['cheer.schema.json', 'mix-library.json']) write('spec/' + file, read('spec/' + file));
   for (const file of [...sharedAssets, 'favicon.svg']) write(file, read('site/' + file));
   // Pages left out of a language for a missing word, for the command line to name; absent when there are none.
@@ -970,11 +856,11 @@ if (require.main === module) {
   try {
     const { entries, mixes, skipped = [] } = buildSite(root, output);
     console.log(`网站已生成：${output}（${entries} 份应援，${mixes} 条艺人专属 MIX）。`);
-    if (skipped.length) console.log(`以下页面缺少词条，这次只生成了中文或其他已齐全的语言：\n${skipped.join('\n')}`);
+    if (skipped.length) console.log(`以下页面缺少词条，这次仅生成词条齐全的语种：\n${skipped.join('\n')}`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
   }
 }
 
-module.exports = { REPO, buildSite, tileHTML, VIEWER_CSP: E.VIEWER_CSP, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, REPORT_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };
+module.exports = { REPO, buildSite, tileHTML, VIEWER_CSP: E.VIEWER_CSP, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH, stamped };

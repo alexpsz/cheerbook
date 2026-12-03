@@ -16,7 +16,7 @@ const settled = () => new Promise(resolve => setImmediate(resolve));
 const success = { ok: true, json: async () => ({ url: 'https://github.com/alexpsz/cheerbook/pull/17' }) };
 const confirmed = { chart: '{"events":[]}', nickname: ' 合成昵称 ', contact: '', rightsConfirmed: true };
 
-function page({ host = true, configured = true, replies = [], broken = '', modules = null } = {}) {
+function page({ host = true, configured = true, replies = [], broken = '', modules = null, words = null } = {}) {
   const messages = [], requests = [], widgets = [], removed = [];
   const standalone = { hidden: true }, challenge = {};
   let answer, refuse;
@@ -28,7 +28,7 @@ function page({ host = true, configured = true, replies = [], broken = '', modul
     },
   };
   const context = {
-    AbortSignal, setTimeout, clearTimeout,
+    AbortSignal, setTimeout, clearTimeout, CB_MESSAGES: words,
     document: { getElementById: id => ({ challenge, standalone })[id], head: { append() {} }, createElement: () => ({ remove() {} }) },
     window: {
       turnstile: {
@@ -91,10 +91,22 @@ test('the chart is sent once, with the token, only after the challenge and the c
   assert.equal(options.method, 'POST');
   assert.equal(options.credentials, 'omit');
   assert.equal(options.redirect, 'error');
-  assert.deepEqual(JSON.parse(options.body), { chart: '{"events":[]}', nickname: '合成昵称', contact: '', token: 'fixture-token', rightsConfirmed: true });
+  assert.deepEqual(JSON.parse(options.body), { chart: '{"events":[]}', nickname: '合成昵称', contact: '', token: 'fixture-token', rightsConfirmed: true, locale: 'en' });
   assert.deepEqual(p.removed, [0], 'the spent challenge is removed');
   assert.deepEqual(p.messages.at(-1), { type: 'result', url: 'https://github.com/alexpsz/cheerbook/pull/17' });
   assert.deepEqual(p.states().at(-1), 'sending');
+});
+
+test('the host, challenge and submission service receive the selected language', async () => {
+  const words = { locale: 'ko', messages: { 'messages.submit.loading': '원고 준비' } };
+  const p = page({ words, replies: [success] });
+  await settled();
+  assert.equal(p.messages[0].message, words.messages['messages.submit.loading']);
+  assert.equal(p.widgets[0].language, 'ko');
+  p.widgets[0].callback('fixture-token');
+  p.confirm(confirmed);
+  await settled();
+  assert.equal(JSON.parse(p.requests[1].options.body).locale, 'ko');
 });
 
 test('nothing is posted without rights confirmed, a nickname, a chart, or a live token', async () => {
@@ -175,8 +187,8 @@ test('the site serves the embedded page bare, with its own policy and no inline 
   buildSite(root, out);
   const html = fs.readFileSync(path.join(out, 'submit', 'index.html'), 'utf8');
   const scripts = html.match(/<script[^>]*>/g);
-  assert.equal(scripts.length, 1);
-  assert.match(scripts[0], /^<script src="\/submit\/embed\.js\?v=[0-9a-f]{10}" defer>$/);
+  assert.equal(scripts.length, 3);
+  assert.match(scripts[2], /^<script src="\/submit\/embed\.js\?v=[0-9a-f]{10}" defer>$/);
   const links = pageLinks(html, 'https://example.com/submit/');
   assert.deepEqual(links.map(link => link.url.pathname), ['/tokens.css', '/components.css', '/submit/embed.css']);
   for (const { rel, url } of links) {
@@ -220,7 +232,7 @@ test('a format issue is said as the editor says it; other refusals keep the serv
   let p = page({ replies: [{ ok: false, json: async () => issue }], modules });
   await settled();
   // The challenge is asked for in the page's language.
-  assert.equal(p.widgets[0].language, 'zh-cn');
+  assert.equal(p.widgets[0].language, 'en');
   p.widgets[0].callback('fixture-token');
   p.confirm(confirmed);
   assert.deepEqual(await failure(p), { type: 'failure', message: '第 3 条应援：文字太长了，最多 60 个字。' });

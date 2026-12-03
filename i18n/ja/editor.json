@@ -3886,10 +3886,6 @@
       "text": "作者コメント（任意、最大200文字）",
       "src": "94ae6382"
     },
-    "editor.share.confirmNoLyrics": {
-      "text": "照合できる歌詞がありません。ファイルに歌詞の原文が含まれていないことを確認しました",
-      "src": "5fdabeb4"
-    },
     "editor.share.downloadFile": {
       "text": "共有用ファイルをダウンロード",
       "src": "6257d8b4"
@@ -3953,10 +3949,6 @@
     "editor.share.watchedNote": {
       "text": "動画に合わせて作成（バージョンや公演を明記してください）。音源とは照らし合わせていません。",
       "src": "5fe869bf"
-    },
-    "editor.share.unchecked": {
-      "text": "タイム付きの歌詞を読み込んでいないため、ファイルに歌詞の原文が含まれているか照合できません。含まれていないことを確認してから、上の項目にチェックを入れてください。",
-      "src": "9822828d"
     },
     "editor.share.noteOnly": {
       "text": "他の人が作ったコール表を転載するには、オープンライセンスか元の作者の許可が必要です。今は出典の説明を共有できます。",
@@ -4025,8 +4017,8 @@
       "src": "ce580006"
     },
     "editor.share.defaultLicense": {
-      "text": "投稿できます。あなたのバージョンは、デフォルトでCC BY 4.0で共有されます。",
-      "src": "e8b15bf2"
+      "text": "既定のライセンスは CC BY 4.0 です。あなたの名前を明記すれば、ほかの人もこの譜面を共有・改変できます。",
+      "src": "0c46d89b"
     },
     "editor.calibrate.press": {
       "text": "ピッ！ここを押す",
@@ -4255,6 +4247,18 @@
     "editor.niconico.connecting": {
       "text": "niconicoに接続中…",
       "src": "78ce0526"
+    },
+    "editor.share.moreDetails": {
+      "text": "参考リンク・出典を追記",
+      "src": "6c319b9a"
+    },
+    "editor.share.licenseDetails": {
+      "text": "共有条件を確認",
+      "src": "d59ffab8"
+    },
+    "editor.share.confirmExport": {
+      "text": "応援の文面に歌詞の転載がないことを確認してから書き出してください。",
+      "src": "6a30908e"
     }
   }
 }

@@ -428,6 +428,126 @@ test('a change an earlier Worker already opened is found under its old branch na
   assert.equal(v.state.calls.filter(call => call.endsWith('/pulls')).length, 2);
 });
 
+const treeOf = (base, content) => createHash('sha1').update(base + '\0' + content).digest('hex');
+
+/** `upstream` with trees named by what they hold, and a submission branch already there (`branch`: its commit's
+ *  tree content and parent) without a pull request, as a Worker stopped between the branch and the pull request
+ *  leaves it. Records ref moves in state.moved and the content of the tree the new commit is made from. */
+function strandedBranch(options, branch) {
+  const u = upstream(options);
+  const stranded = sha(9);
+  let head = stranded;
+  u.state.moved = [];
+  u.state.trees = [];
+  const fetcher = async (address, init = {}) => {
+    const url = new URL(address);
+    if (url.hostname !== 'api.github.com' || !url.pathname.startsWith('/repos/')) return u.fetcher(address, init);
+    const api = url.pathname.slice('/repos/alexpsz/cheerbook'.length);
+    const body = init.body === undefined ? undefined : JSON.parse(init.body);
+    if (api === '/git/trees') {
+      u.state.calls.push(api);
+      u.state.trees.push(JSON.parse(body.tree[0].content));
+      return resp({ sha: treeOf(body.base_tree, body.tree[0].content) }, 201);
+    }
+    if (api === '/git/commits' && body) {
+      u.state.calls.push(api);
+      u.state.committed = body;
+      return resp({ sha: body.parents[0] === stranded ? sha(8) : sha(4) }, 201);
+    }
+    if (api === '/git/refs') { u.state.calls.push(api); return resp({}, 422); }
+    if (api.startsWith('/git/ref/heads/submission/')) { u.state.calls.push(api); return resp({ object: { sha: head } }); }
+    if (api === '/git/commits/' + stranded) { u.state.calls.push(api); return resp({ tree: { sha: treeOf(branch.baseTree || sha(2), branch.content) }, parents: [{ sha: branch.parent }] }); }
+    if (api === '/git/commits/' + sha(8)) return resp(u.state.adopted);
+    if (api.startsWith('/compare/' + stranded + '...')) return resp({ merge_base_commit: { sha: branch.parent } });
+    // An older main the branch was made on: in main's history, with a tree of its own.
+    if (branch.baseTree && api.startsWith('/compare/')) { u.state.calls.push(api); return resp({ merge_base_commit: { sha: branch.parent } }); }
+    if (branch.baseTree && api === '/git/commits/' + branch.parent) { u.state.calls.push(api); return resp({ tree: { sha: branch.baseTree } }); }
+    if (api.startsWith('/git/refs/heads/submission/')) {
+      u.state.calls.push(api);
+      assert.equal(init.method, 'PATCH');
+      u.state.moved.push({ ref: api.slice('/git/refs/heads/'.length), ...body });
+      if (options.movedAfterCheck) return resp({}, 422);
+      head = body.sha;
+      u.state.adopted = { tree: { sha: u.state.committed.tree }, parents: u.state.committed.parents.map(sha => ({ sha })) };
+      return resp({ object: { sha: body.sha } });
+    }
+    return u.fetcher(address, init);
+  };
+  return { state: u.state, fetcher };
+}
+
+test('a change whose branch an earlier Worker made under its old name, with no pull request yet, is taken over (only that one)', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = changeOf(original);
+  const sent = chart('合成口号');
+  // What the earlier Worker wrote on the branch: the change signed by its sender, on the same main.
+  const legacy = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
+  const legacyBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, legacy])).digest('hex');
+  const u = strandedBranch({ original }, { content: legacy, parent: sha(1) });
+  const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), u.fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.equal(r.status, 201, JSON.stringify(await r.clone().json()));
+  assert.deepEqual(await r.json(), { url: 'https://github.com/alexpsz/cheerbook/pull/42' });
+  // The branch moves to this change, which keeps the original credit; the pull request opens from it.
+  assert.deepEqual(u.state.moved, [{ ref: legacyBranch, sha: sha(8), force: false }]);
+  const own = JSON.stringify({ ...sent, submittedBy: { name: '原投稿者' } }, null, 2) + '\n';
+  assert.deepEqual(u.state.committed.parents, [sha(9)]);
+  assert.equal(u.state.committed.tree, treeOf(sha(2), own));
+  assert.deepEqual(u.state.trees[0].submittedBy, { name: '原投稿者' });
+  assert.equal(u.state.pr.head.ref, legacyBranch);
+  assert.match(u.state.pr.body, /文件保留的原署名\n\n {4}原投稿者/);
+  // Anything else on that branch (edited by hand, another change) still stops, and nothing is moved.
+  for (const other of [legacy.replace('合成口号', '别的口号'), JSON.stringify({ ...sent, submittedBy: { name: '别人' } }, null, 2) + '\n']) {
+    const v = strandedBranch({ original }, { content: other, parent: sha(1) });
+    const refused = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), v.fetcher);
+    assert.equal(refused.status, 409);
+    assert.equal((await refused.json()).code, 'branchDiffers');
+    assert.deepEqual(v.state.moved, []);
+    assert.equal(v.state.pr, null);
+  }
+  // Made on an older main: taken over the same way, and fast-forwarded on its original base.
+  const older = strandedBranch({ original }, { content: legacy, parent: sha(5), baseTree: sha(6) });
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), older.fetcher)).status, 201);
+  assert.deepEqual(older.state.errors, []);
+  assert.deepEqual(older.state.moved, [{ ref: legacyBranch, sha: sha(8), force: false }]);
+  assert.deepEqual(older.state.committed.parents, [sha(9)]);
+  assert.equal(older.state.committed.tree, treeOf(sha(6), own));
+  // If opening the PR was interrupted after the fast-forward, a retry reuses both commits.
+  older.state.pr = null;
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), older.fetcher)).status, 201);
+  assert.equal(older.state.moved.length, 1);
+  // …but not when the branch holds it on another base than its own parent's.
+  const mismatched = strandedBranch({ original }, { content: legacy, parent: sha(5), baseTree: sha(6) });
+  const wrongBase = mismatched.fetcher;
+  mismatched.fetcher = (address, init) => (new URL(address).pathname.endsWith('/git/commits/' + sha(5)) ? Promise.resolve(resp({ tree: { sha: sha(7) } })) : wrongBase(address, init));
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), mismatched.fetcher)).status, 409);
+  assert.deepEqual(mismatched.state.moved, []);
+  // This Worker's own stranded branch (the original credit kept) is reused as before, without moving it.
+  const w = strandedBranch({ original }, { content: own, parent: sha(1) });
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), w.fetcher)).status, 201);
+  assert.deepEqual(w.state.moved, []);
+  // A new file has no earlier way of writing it: a branch that differs stops.
+  const fresh = strandedBranch({}, { content: '{}', parent: sha(1) });
+  const refusedNew = await handle(request(input()), env(), fresh.fetcher);
+  assert.equal(refusedNew.status, 409);
+  assert.deepEqual(fresh.state.moved, []);
+});
+
+test('a legacy submission branch moved after verification returns a conflict without opening a PR', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const sent = chart('合成口号');
+  const data = { ...input('合成口号'), chart: JSON.stringify(sent), target: changeOf(original) };
+  const legacy = JSON.stringify({ ...sent, submittedBy: { name: data.nickname, url: data.contact } }, null, 2) + '\n';
+  const u = strandedBranch({ original, movedAfterCheck: true }, { content: legacy, parent: sha(1) });
+  const result = await handle(request(data), env(), u.fetcher);
+  assert.equal(u.state.moved.length, 1);
+  assert.equal(result.status, 409);
+  assert.equal((await result.json()).code, 'branchDiffers');
+  assert.equal(u.state.pr, null);
+});
+
 test('an original that names a key twice cannot say which credit it has, so the change stops', async () => {
   const { handle } = await worker;
   const body = JSON.stringify(chart()).slice(1, -1);

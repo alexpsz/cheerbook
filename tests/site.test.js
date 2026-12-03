@@ -14,7 +14,7 @@ const ROOT = path.join(__dirname, '..');
 function makeRepo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-site-'));
   // Chinese only: each test adds the languages it is about, so the repository's own translations change nothing here.
-  for (const dir of ['spec', 'site', 'lib', 'i18n/zh-Hans']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   for (const [file, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -40,8 +40,8 @@ test('an empty library builds a home page that invites the first contribution', 
   const root = makeRepo({});
   const out = path.join(root, '_site');
   assert.deepEqual(buildSite(root, out), { entries: 0, mixes: 0 });
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  assert.match(home, /还没有投稿/);
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
+  assert.match(home, /No submissions yet/);
   assert.doesNotMatch(home, /id="filter"/);
   for (const file of ['mix/index.html', '404.html', '_headers', 'index.json', 'spec/cheer.schema.json', 'spec/mix-library.json', 'components.css', 'app.js', 'favicon.svg']) {
     assert.ok(fs.existsSync(path.join(out, file)), file);
@@ -55,7 +55,7 @@ test('contributors’ text is escaped and their files are published under their 
   const root = makeRepo({ [file]: chart({ title: '曲', artist: evil, duration: 200 }, '<img src=x onerror=1>') });
   const out = path.join(root, '_site');
   assert.deepEqual(buildSite(root, out), { entries: 1, mixes: 0 });
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   assert.doesNotMatch(home, /<script>alert|<img src=x/);
   assert.match(home, /&lt;script&gt;alert\(1\)&lt;\/script&gt;&quot;&#39;&amp;/);
   assert.match(home, new RegExp(`href="${href(file).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" download`));
@@ -76,7 +76,7 @@ test('the home page escapes the production note on its own cheer entry', () => {
   });
   const out = path.join(root, '_site');
   buildSite(root, out);
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   const entries = entryRows(home);
   assert.equal(entries.length, 2);
   const escaped = '合成&lt;甲&gt; &amp; 乙';
@@ -93,7 +93,7 @@ test('a card with videos names their sites and plays one, with no address or req
   const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': withVideos, 'cheers/合成组合/合成曲目/b.cheer.json': chart({ ...song, duration: 181 }, '乙') });
   const out = path.join(root, '_site');
   buildSite(root, out);
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   const tiles = entryRows(home);
   assert.equal(tiles.length, 2);
   // The first video in the file is the one a click plays; the others stay a click away.
@@ -116,15 +116,15 @@ test('a card with videos names their sites and plays one, with no address or req
   const videoIndices = markup => [...markup.matchAll(/<a\b[^>]*\bdata-video="(\d+)"/g)].map(match => Number(match[1]));
   assert.deepEqual(videoIndices(tiles[0].replace(disclosure, '')), [0]);
   assert.deepEqual(videoIndices(disclosure), [0, 1]);
-  assert.match(videoLinks[0][1], /aria-label="合成曲目，播放 Bilibili P2"/);
+  assert.match(videoLinks[0][1], /aria-label="合成曲目, play Bilibili P2"/);
   assert.match(videoLinks[0][2], /\bdata-chip[^>]*>Bilibili P2</);
   assert.equal(videoLinks.find(([, attributes]) => attributes.includes('data-video="1"'))[2], 'YouTube · MV');
-  assert.match(tiles[0], /视频由投稿者提供，未经核对/);
+  assert.match(tiles[0], /Videos are provided by the submitter/);
   // The ids are only data for the page's script, already reduced to the format's fields.
   const data = JSON.parse(tiles[0].match(/data-videos="([^"]*)"/)[1].replace(/&quot;/g, '"'));
   assert.deepEqual(data, [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }]);
   // A file without videos is listed the same way, as a plain link, with nothing to play.
-  assert.ok(tiles[1].includes('无视频'));
+  assert.ok(tiles[1].includes('No video'));
   assert.doesNotMatch(tiles[1], /data-video|data-videos/);
   // No address of a video site or its images, no image at all of another site, no player; the covers
   // switch starts off and hidden, and its confirmation is in the page.
@@ -134,7 +134,7 @@ test('a card with videos names their sites and plays one, with no address or req
   assert.match(toggle, /role="switch"/);
   assert.match(toggle, /aria-checked="false"/);
   assert.match(toggle, /\shidden\b/);
-  assert.match(home, /<dialog\b[^>]*\bid="covers-dialog"[^>]*>[\s\S]*从 YouTube 加载[\s\S]*网络地址[\s\S]*<\/dialog>/);
+  assert.match(home, /<dialog\b[^>]*\bid="covers-dialog"[^>]*>[\s\S]*Thumbnails load from YouTube[\s\S]*IP address[\s\S]*<\/dialog>/);
   assert.match(home, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
   const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));
   assert.deepEqual(index.cheers.map(entry => entry.videoPlatforms ?? null), [['bilibili', 'youtube'], null]);
@@ -144,7 +144,7 @@ test('without a video in the library there is no covers switch, and no link play
   const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
   const out = path.join(root, '_site');
   buildSite(root, out);
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   assert.doesNotMatch(home, /id="covers"|covers-dialog|data-video/);
 });
 
@@ -188,8 +188,8 @@ test('pages load only this site’s own script and style, with no inline code', 
     const html = fs.readFileSync(path.join(out, page), 'utf8');
     // /locale.js first, blocking; then the page's words, then its own scripts.
     const [locale, words, formatter, ...scripts] = html.match(/<script[^>]*>/g) || [];
-    assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-locale="zh-Hans" data-locales="zh-Hans">$/, page);
-    assert.match(words, /^<script src="\/i18n\/site\.zh-Hans\.js\?v=[0-9a-f]{10}" defer>$/, page);
+    assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-pack-[^>]+>$/, page);
+    assert.match(words, /^<script defer src="\/locale-ready\.js\?v=[0-9a-f]{10}" data-fallback="\/i18n\/site\.en\.js\?v=[0-9a-f]{10}">$/, page);
     assert.match(formatter, /^<script src="\/i18n-lib\.js\?v=[0-9a-f]{10}" defer>$/, page);
     assert.equal(scripts.length, page === 'index.html' ? 2 : 1, page);
     assert.match(scripts[0], /^<script src="\/app\.js\?v=[0-9a-f]{10}" defer>$/, page);
@@ -208,7 +208,7 @@ test('the MIX page lists every built-in entry with its sources', () => {
   const out = path.join(root, '_site');
   buildSite(root, out);
   const library = JSON.parse(fs.readFileSync(path.join(ROOT, 'spec', 'mix-library.json'), 'utf8'));
-  const page = fs.readFileSync(path.join(out, 'mix/index.html'), 'utf8');
+  const page = fs.readFileSync(path.join(out, 'mix/index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   for (const entry of library.entries) assert.match(page, new RegExp(`id="mix-${entry.id}"`));
   assert.equal((page.match(/<article /g) || []).length, library.entries.length);
 });
@@ -237,17 +237,38 @@ test('song lengths read as m:ss', () => {
   assert.equal(clock(180), '3:00');
 });
 
-test('one artist and one song per folder, whatever the case or spacing the files use', () => {
+test('each chart remains searchable and editions in one song folder link to the same song', () => {
   const root = makeRepo({
     'cheers/BiSH/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: 'BiSH', duration: 180 }, '甲'),
     'cheers/BiSH/合成曲目/b.cheer.json': chart({ title: '合成曲目 ', artist: 'BISH', duration: 181 }, '乙'),
   });
   const out = path.join(root, '_site');
   buildSite(root, out);
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
-  // One card per file, but one artist and one song in the count.
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   assert.equal(entryRows(home).length, 2);
-  assert.match(home, /<li><strong>2<\/strong><span>份应援<\/span><\/li>\n<li><strong>1<\/strong><span>首歌<\/span><\/li>/);
+  const songs = [...home.matchAll(/<h3><a href="(\/songs\/[^"]+)"/g)].map(link => link[1]);
+  assert.equal(songs.length, 2);
+  assert.equal(songs[0], songs[1]);
+});
+
+test('the home footer keeps help, publication and data links available without the old manual', () => {
+  const root = makeRepo({});
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const footer = home.split('<footer class="site">')[1];
+  assert.match(home, /<h1[^>]* id="browse">/);
+  assert.doesNotMatch(home, /class="stats"|id="use"/);
+  for (const url of ['/editor/mix/?type=proposal', '/editor/mix/?type=artist', '/privacy/', '/takedown/', '/index.json', '/spec/cheer.schema.json', '/spec/mix-library.json', '/mix/artists.json']) {
+    assert.ok(footer.includes(`href="${url}"`), url);
+    assert.ok(fs.existsSync(path.join(out, url.split('?')[0])), url);
+  }
+  assert.equal((footer.match(/<details\b/g) || []).length, 1);
+  assert.match(footer, /<details class="home-help"><summary>[^]*?<span translate="no">CheerBook<\/span>[^]*?About and help[^]*?<\/summary>/);
+  assert.doesNotMatch(footer, /<h2\b|<details[^>]* open/);
+  assert.match(footer, /CC BY 4.0/);
+  assert.match(footer, /href="https:\/\/github.com\/alexpsz\/cheerbook\/blob\/main\/spec\/README.md"/);
+  assert.doesNotMatch(fs.readFileSync(path.join(out, 'privacy/index.html'), 'utf8'), /class="home-help"/);
 });
 
 test('bidirectional controls are removed from contributors’ text and each piece is isolated', () => {
@@ -255,7 +276,7 @@ test('bidirectional controls are removed from contributors’ text and each piec
   const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, 'abc' + override + 'def') });
   const out = path.join(root, '_site');
   buildSite(root, out);
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   assert.ok(!home.includes(override));
   assert.match(home, /<bdi translate="no">abcdef<\/bdi>/);
 });
@@ -264,10 +285,10 @@ test('the search box is hidden until the script shows it, and the 404 page marks
   const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
   const out = path.join(root, '_site');
   buildSite(root, out);
-  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, '');
   assert.match(home, /<div\b[^>]*\shidden\b[^>]*>\s*<label\b[^>]*for="filter"/);
-  assert.doesNotMatch(fs.readFileSync(path.join(out, '404.html'), 'utf8'), /aria-current/);
-  assert.match(fs.readFileSync(path.join(out, 'mix/index.html'), 'utf8'), /<a href="\/mix\/" aria-current="page">/);
+  assert.doesNotMatch(fs.readFileSync(path.join(out, '404.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, ''), /aria-current/);
+  assert.match(fs.readFileSync(path.join(out, 'mix/index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, ''), /<a href="\/mix\/" aria-current="page">/);
 });
 
 test('a symbolic link anywhere among the copied files stops the build', () => {
@@ -296,9 +317,9 @@ test('the editor page loads only its own module script and stylesheet, under its
   // /locale.js first, blocking; then the page's words, then its own module.
   // Then the home page's cover, drawn before the first frame (site/editor/cover-sync.js), also blocking.
   const [locale, cover, words, ...scripts] = page.match(/<script[^>]*>/g);
-  assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-locale="zh-Hans" data-locales="zh-Hans">$/);
+  assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-pack-[^>]+>$/);
   assert.match(cover, /^<script src="\/editor\/cover-sync\.js\?v=[0-9a-f]{10}">$/);
-  assert.match(words, /^<script src="\/i18n\/editor\.zh-Hans\.js\?v=[0-9a-f]{10}" defer>$/);
+  assert.match(words, /^<script defer src="\/locale-ready\.js\?v=[0-9a-f]{10}" data-fallback="\/i18n\/editor\.en\.js\?v=[0-9a-f]{10}">$/);
   assert.equal(scripts.length, 1);
   assert.match(scripts[0], /^<script type="module" src="\/editor\/app\.js\?v=[0-9a-f]{10}">$/);
   assert.match(page, /<link rel="stylesheet" href="\/editor\/editor\.css\?v=[0-9a-f]{10}">/);
@@ -405,14 +426,14 @@ test('the privacy page says which services are reached and links the terms YouTu
   const out = path.join(root, '_site');
   buildSite(root, out);
   const page = fs.readFileSync(path.join(out, 'privacy', 'index.html'), 'utf8');
-  assert.match(page, /YouTube API 服务/);
+  assert.match(page, /YouTube API Services/);
   assert.match(page, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
   assert.match(page, /href="http:\/\/www\.google\.com\/policies\/privacy"/);
-  for (const name of ['LRCLIB', 'Cloudflare Turnstile', '哔哩哔哩']) assert.ok(page.includes(name), name);
+  for (const name of ['LRCLIB', 'Cloudflare Turnstile', 'Bilibili']) assert.ok(page.includes(name), name);
   // Only the language script, which runs before anything is drawn; no script of the page's own.
-  assert.deepEqual(page.match(/<script[^>]*>/g).map(tag => tag.replace(/\?v=[0-9a-f]{10}/, '')), ['<script src="/locale.js" data-locale="zh-Hans" data-locales="zh-Hans">']);
+  assert.deepEqual([...page.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js']);
   // Reachable from every page, and from where the video is loaded.
-  assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), /<a href="\/privacy\/">隐私说明<\/a>/);
+  assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8').replace(/ data-cb=\"\d+\"/g, ''), /<a href="\/privacy\/">Privacy<\/a>/);
   const editor = fs.readFileSync(path.join(out, 'editor', 'index.html'), 'utf8');
   assert.match(editor, /id="video-consent-youtube"[^>]*>[^]*?href="https:\/\/www\.youtube\.com\/t\/terms"[^]*?href="http:\/\/www\.google\.com\/policies\/privacy"[^]*?href="\/privacy\/"/);
 });

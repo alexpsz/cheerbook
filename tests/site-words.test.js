@@ -35,7 +35,7 @@ test('the generated /i18n-lib.js gives a classic script lib/i18n.js', () => {
   const ROOT = path.join(__dirname, '..');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-i18nlib-'));
   for (const dir of ['spec', 'site', 'lib']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
-  fs.cpSync(path.join(ROOT, 'i18n', 'zh-Hans'), path.join(root, 'i18n', 'zh-Hans'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'i18n'), path.join(root, 'i18n'), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   const out = path.join(root, '_site');
   S.buildSite(root, out);
@@ -46,7 +46,7 @@ test('the generated /i18n-lib.js gives a classic script lib/i18n.js', () => {
   for (const page of ['index.html', 'mix/index.html', '404.html']) {
     const html = fs.readFileSync(path.join(out, page), 'utf8');
     const at = name => html.indexOf(`src="/${name}?v=`);
-    assert.ok(at('i18n/site.zh-Hans.js') < at('i18n-lib.js') && at('i18n-lib.js') < at('app.js'), page);
+    assert.ok(at('locale-ready.js') > 0 && at('locale-ready.js') < at('i18n-lib.js') && at('i18n-lib.js') < at('app.js'), page);
   }
   assert.doesNotMatch(fs.readFileSync(path.join(out, 'editor/index.html'), 'utf8'), /i18n-lib/);
 });

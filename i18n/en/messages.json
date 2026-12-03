@@ -559,6 +559,14 @@
     "messages.worker.videoFields": {
       "text": "Each synced video (videos) entry can only have platform, id, page, start, and kind. No titles, descriptions, or URLs (spec/README.md §3.6).",
       "src": "b8258483"
+    },
+    "messages.bridge.title": {
+      "text": "Submission verification · CheerBook",
+      "src": "72524a6c"
+    },
+    "messages.bridge.standalone": {
+      "text": "Liveglow uses this page to verify submissions. To submit in your browser, open the <editor>editor</editor>.",
+      "src": "c999f2cb"
     }
   }
 }

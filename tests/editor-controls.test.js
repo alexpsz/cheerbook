@@ -97,7 +97,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   run('const debounce = fn => fn;');
   // No cover from the home page here: the real module, holding nothing.
   run(source('cover.js').replace(/^export /gm, ''));
-  run(source('app.js').replace(/^import .*;$/gm, '').split('let startup = start()')[0]);
+  run(source('app.js').replace('await globalThis.CBLocale?.ready;', '').replace(/^import .*;$/gm, '').split('let startup = start()')[0]);
   run('wireModeSwitch(); wireTiming();');
   function video(mode) {
     get('video-panel').hidden = false;
@@ -144,7 +144,7 @@ test('a captured member drag previews, auto-scrolls, cancels or commits once; gr
     state.ed = new E.CheerEditor(roster);
     let renders = 0, announcement;
     changed = () => { renders++; };
-    status = message => { announcement = message; };
+    status = message => { announcement = typeof message === 'function' ? message() : message; };
     memberControl = () => ({ focus() {} });
     wireMemberOrder();
   `);
@@ -988,7 +988,8 @@ test('top, timing and beat menus fit outside the player in a single column', () 
   const frame = { left: 16, right: 374, top: 120, bottom: 322, width: 358 };
   get('video-frame').getBoundingClientRect = () => frame;
   for (const [menuId, buttonId, y, up] of [
-    ['more-menu', 'more-button', 84, false], ['video-more', 'video-more-button', 330, false],
+    ['more-menu', 'more-button', 84, false], ['phone-language-menu', 'phone-language', 84, false],
+    ['video-more', 'video-more-button', 330, false],
     ['beat-menu', 'beat-button', 680, true], ['rate-menu', 'rate', 680, true],
   ]) {
     get(buttonId).getBoundingClientRect = () => ({ right: 250, top: y, bottom: y + 32 });
@@ -1124,56 +1125,18 @@ test('phone blur commits the signed start once, desktop blur and Escape abandon 
   assert.deepEqual([...run('written')], [-1.25, 62.4, -0.5]);
 });
 
-test('a draft from Liveglow goes along with a language switch until it is in; a switch while it is read stops this page', async () => {
+test('a Liveglow draft is consumed in the original editor document', async () => {
   const H = require('../lib/handoff');
   const { newChart, serialize } = require('../lib/editor');
   const chart = JSON.parse(serialize(newChart({ title: '合成曲', artist: '合成组合', duration: 120 }, '')));
   const made = await H.encode({ chart });
   const hash = '#draft=' + made.payload;
   const page = editor({ hash, search: '?cheer=%2Fcheers%2Fa.cheer.json' });
-  // The address is cleaned at once, but /locale.js is told what it came with.
   assert.equal(page.run('location.hash'), '');
-  assert.deepEqual(JSON.parse(page.run('JSON.stringify(globalThis.__cbArrival)')), { search: '?cheer=%2Fcheers%2Fa.cheer.json', hash });
-  // A switch while the draft is being read: this page waits, and leaves it to the page in the other language.
   page.run('globalThis.opened = 0; openParsed = () => { opened++; }; handedOver = () => {}; confirmReplace = () => true;');
-  const reading = page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`);
-  page.run('globalThis.__cbRedirecting = true;');
-  const later = new Promise(resolve => setTimeout(() => resolve('still waiting'), 50));
-  assert.equal(await Promise.race([reading, later]), 'still waiting');
-  assert.equal(page.run('opened'), 0);
-  // The visitor stayed when asked before leaving: the switch is off and the draft opens after all.
-  page.run('calledOff()');
-  assert.equal(page.run('globalThis.__cbRedirecting'), false);
-  assert.equal(await reading, true);
-  assert.equal(page.run('opened'), 1);
-  // Not leaving: the draft opens at once, and the address it came with is let go only by start() once it is in.
   assert.equal(await page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`), true);
-  assert.equal(page.run('opened'), 2);
-  page.run('arrivalTaken()');
+  assert.equal(page.run('opened'), 1);
   assert.equal(page.run('globalThis.__cbArrival'), undefined);
-  // start() stops after each wait once a switch began, before the draft is taken or the arrival let go.
-  const start = source('app.js').slice(source('app.js').indexOf('async function start()'));
-  const body = start.slice(0, start.indexOf('\n}\n'));
-  const order = ['await Promise.all(', 'if (leaving()) await stayedOn();', 'await receiveHash(incomingHash)', 'if (leaving()) await stayedOn();\n  arrivalTaken();'];
-  let at = 0;
-  for (const step of order) { at = body.indexOf(step, at); assert.ok(at >= 0, step); }
-});
-
-test('without a draft in the address, nothing is kept for a language switch', () => {
-  const page = editor({ hash: '#other' });
-  assert.equal(page.run('globalThis.__cbArrival'), undefined);
-  assert.equal(page.run('location.hash'), '#other');
-});
-
-test('the editor asking before leaving calls a language switch off only once the visitor stays', () => {
-  const page = editor();
-  // Without a switch under way, nothing is called off.
-  page.run('globalThis.__cbRedirecting = undefined; calledOff();');
-  assert.equal(page.run('globalThis.__cbRedirecting'), undefined);
-  // The ask is wired with the rest of the page (wire()): it sets a timer that runs once the browser's question is answered.
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../site/editor/app.js'), 'utf8');
-  const ask = source.slice(source.indexOf("window.addEventListener('beforeunload'"));
-  assert.match(ask.slice(0, ask.indexOf('\n  });')), /event\.preventDefault\(\);[\s\S]*if \(leaving\(\)\) setTimeout\(calledOff, 0\);/);
 });
 
 test('the issues panel gives the checks in the page language, places included', () => {
@@ -1330,84 +1293,11 @@ test('share review names the video and its ordinal on removal and kind controls'
   assert.match(control(1, 'select')['aria-label'], /第 2 个视频.*niconico sm9/);
 });
 
-// When the page's words did not load, or lack one, the editor fetches the Chinese words and never writes a key
-// into the file.
-function wordsFallback({ messages, load = 'ok' }) {
-  const pending = [];
-  const fixture = editor({ messages, missingWords: 'quiet', onScript: script => pending.push(script) });
-  const { run, document, get } = fixture;
-  const scripts = [];
-  // The page asked for the Chinese words while it loaded (a word was missing); they arrive now.
-  const answer = script => {
-    scripts.push(script.src);
-    if (load === 'ok') { run(`globalThis.CB_MESSAGES = ${JSON.stringify(editorMessages())};`); script.onload(); } else script.onerror();
-  };
-  document.onScript = answer;
-  const arrive = () => { for (const script of pending.splice(0)) answer(script); };
-  run(`state.ed = new E.CheerEditor(E.newChart({ title: 'Fixture', duration: 100 }, '')); state.watched = false;
-    var noteWritten = null;
-    var setNoteForTest = text => { noteWritten = text; state.ed.edit(draft => { draft.credits.note = text; }, 'credits:note'); };`);
-  get('share-dialog').open = true;
-  get('share-note').value = '';
-  return { ...fixture, scripts, arrive, pending };
-}
-const UNHEARD = editorMessages().messages['editor.share.unheardNote'];
-
-test('with no words script, “填入制作说明” waits for the Chinese words and writes them, not the key', async () => {
-  const { run, get, scripts, arrive, pending } = wordsFallback({ messages: null });
-  assert.equal(pending.length, 1, 'asked for the Chinese words once, while loading');
-  assert.equal(run(`fileWord('editor.share.unheardNote')`), null);
-  const filled = run(`fillShareNote(setNoteForTest)`);
-  assert.equal(get('share-note').value, '', 'nothing written while the words are on their way');
-  arrive();
-  assert.equal(await filled, true);
-  assert.deepEqual(scripts, ['/i18n/editor.zh-Hans.js']);
-  assert.equal(get('share-note').value, UNHEARD);
-  assert.equal(run(`state.ed.chart.credits.note`), UNHEARD);
-  assert.doesNotMatch(run(`JSON.stringify(state.ed.chart)`), /editor\.share\./);
-  // Later words come from the Chinese too, and a file is named in them rather than by a key.
-  assert.equal(run(`t('editor.share.watchedNote')`), editorMessages().messages['editor.share.watchedNote']);
-  assert.doesNotMatch(run(`fileName({ title: '', artist: '' }, fileWord('editor.share.fileSuffix') ?? '')`), /editor\./);
-});
-
-for (const change of ['manual input', 'draft replaced', 'composing', 'dialog closed']) {
-  test(`late Chinese words leave the share note alone after ${change}`, async () => {
-    const { run, get, arrive } = wordsFallback({ messages: null });
-    const filled = run('fillShareNote(setNoteForTest)');
-    if (change === 'manual input' || change === 'composing') get('share-note').value = '手写说明';
-    if (change === 'manual input') run("setNoteForTest('手写说明')");
-    if (change === 'draft replaced') run('state.ed = new E.CheerEditor(chart())');
-    if (change === 'dialog closed') get('share-dialog').open = false;
-    const before = [get('share-note').value, run('chart().credits.note')];
-    arrive();
-    assert.equal(await filled, false);
-    assert.deepEqual([get('share-note').value, run('chart().credits.note')], before);
-  });
-}
-
-test('a page lacking one word keeps its own words and fills that one from Chinese', async () => {
-  const own = { ...editorMessages().messages, 'editor.dialog.cancel': 'Cancel' };
-  delete own['editor.share.unheardNote'];
-  const { run, scripts, arrive } = wordsFallback({ messages: { locale: 'en', messages: own } });
-  const filled = run(`fillShareNote(setNoteForTest)`);
-  arrive();
-  assert.equal(await filled, true);
-  assert.equal(scripts.length, 1);
-  assert.equal(run(`state.ed.chart.credits.note`), UNHEARD);
-  assert.equal(run(`t('editor.dialog.cancel')`), 'Cancel');
-  assert.equal(run(`globalThis.CB_MESSAGES.locale`), 'en', 'the page keeps its words for submission.js');
-});
-
-test('when the Chinese words cannot load either, nothing is written', async () => {
-  const own = { ...editorMessages().messages };
-  delete own['editor.share.unheardNote'];
-  const { run, get, arrive } = wordsFallback({ messages: { locale: 'en', messages: own }, load: 'fail' });
-  const filled = run(`fillShareNote(setNoteForTest)`);
-  arrive();
-  assert.equal(await filled, false);
-  assert.equal(get('share-note').value, '');
-  assert.equal(run(`noteWritten`), null);
-  assert.equal(run(`state.ed.chart.credits.note`), undefined);
+test('an unavailable word never becomes content in a saved file', () => {
+  const { run } = editor({messages: null, missingWords: 'quiet'});
+  assert.equal(run("fileWord('editor.share.unheardNote')"), null);
+  run(`globalThis.CB_MESSAGES = ${JSON.stringify(editorMessages())}`);
+  assert.equal(run("fileWord('editor.share.unheardNote')"), editorMessages().messages['editor.share.unheardNote']);
 });
 
 test('suggestion cards and gap rows speak the page language, and say in Chinese what lib/suggest.js says', () => {

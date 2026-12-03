@@ -14,9 +14,6 @@
 //   the name is taken away when the transition ends, so leaving or coming back never pairs it again.
 // /editor/cover.js (the editor's module) then hands the place over to the player, or says it failed.
 //
-// Leaving for another language (/locale.js set window.__cbRedirecting before this runs): nothing is read,
-// written or drawn; the page in that language decides. No transition ever starts from the editor, and one into it
-// runs only to show this cover.
 (function () {
   'use strict';
   // The same rules as lib/browse.js (COVER_KEY, PLAY_KEY, PLAY_TTL, HOME_PATH, COVER_SRC); tests/cover.test.js
@@ -40,7 +37,7 @@
   }
   window.addEventListener('pageswap', function (event) { skip(event.viewTransition); });
 
-  var cover = window.__cbRedirecting === true ? null : take();
+  var cover = take();
   var mounted = false;
 
   window.addEventListener('pagereveal', function (event) {

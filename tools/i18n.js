@@ -16,7 +16,6 @@ const I = require('../lib/i18n');
 
 const NAMESPACES = Object.freeze({
   common: 'common', site: 'site', editor: 'editor', 'mix-form': 'mixForm', messages: 'messages', 'mix-library': 'mixLibrary',
-  takedown: 'takedown',
   // Song and author pages (tools/build-pages.js), written into their HTML only; no script reads them.
   pages: 'pages',
   // The read-only embed pages (tools/embed-page.js).
@@ -29,10 +28,10 @@ const BUNDLES = Object.freeze({
   site: ['common', 'site'],
   editor: ['common', 'editor', 'messages'],
   'mix-form': ['common', 'mix-form', 'messages'],
-  takedown: ['common', 'takedown'],
+  submission: ['messages'],
 });
 // Keys used by a computed name (`'messages.issue.' + code`); listed here, they count as used.
-const DYNAMIC_PREFIXES = Object.freeze(['messages.issue.', 'messages.place.', 'messages.worker.', 'mixLibrary.entry.', 'mixForm.problem.', 'takedown.worker.']);
+const DYNAMIC_PREFIXES = Object.freeze(['messages.issue.', 'messages.place.', 'messages.worker.', 'mixLibrary.entry.', 'mixForm.problem.']);
 const KEY = /^[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_-]+)+$/;
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -97,8 +96,8 @@ const RICH_TAGS = Object.freeze({ code: inner => `<code>${inner}</code>`, strong
  *  braces, already read once by `t`, are doubled again for `richHTML`, which reads them a second time. */
 // One pass over the template, so a word's own text is never read again as a marker.
 const ANY_MARKER = /\{\{(t|rich):([A-Za-z0-9_.-]+)\}\}/g;
-const renderTemplate = (markup, t) => markup.replace(ANY_MARKER, (whole, kind, key) => (kind === 'rich'
-  ? I.richHTML(t(key).replace(/[{}]/g, brace => brace + brace), RICH_TAGS)
+const renderTemplate = (markup, t, rich = null) => markup.replace(ANY_MARKER, (whole, kind, key) => (kind === 'rich'
+  ? (rich ? rich(key, RICH_TAGS) : I.richHTML(t(key).replace(/[{}]/g, brace => brace + brace), RICH_TAGS))
   : escapeHTML(t(key))));
 
 /** The classic script that gives a page's own scripts their words: `globalThis.CB_MESSAGES`. */
@@ -121,7 +120,10 @@ const TAGS = text => [...String(text).matchAll(TAG)].map(m => m[0]).sort();
 function wellNested(text) {
   const open = [];
   for (const [tag, name] of String(text).matchAll(TAG)) {
-    if (!tag.startsWith('</')) open.push(name);
+    if (!tag.startsWith('</')) {
+      if (open.includes(name)) return false;
+      open.push(name);
+    }
     else if (open.pop() !== name) return false;
   }
   return open.length === 0;

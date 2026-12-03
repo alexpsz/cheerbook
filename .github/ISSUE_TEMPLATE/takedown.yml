@@ -8,11 +8,11 @@ body:
       value: |
         **可以用任何语言填写。** 规则见[下架请求](https://cheerbook.kozueginko.com/takedown/)。不需要提供身份证件、住址等个人信息。
 
-        **どの言語で書いても構いません。** ルール：[削除依頼](https://cheerbook.kozueginko.com/ja/takedown/)。身分証や住所などの個人情報は不要です。
+        **どの言語で書いても構いません。** ルール：[削除依頼](https://cheerbook.kozueginko.com/takedown/)。身分証や住所などの個人情報は不要です。
 
-        **You may write in any language.** Rules: [takedown requests](https://cheerbook.kozueginko.com/en/takedown/). No ID, address or other personal information is needed.
+        **You may write in any language.** Rules: [takedown requests](https://cheerbook.kozueginko.com/takedown/). No ID, address or other personal information is needed.
 
-        **어떤 언어로 작성해도 됩니다.** 규칙: [삭제 요청](https://cheerbook.kozueginko.com/ko/takedown/). 신분증이나 주소 같은 개인정보는 필요하지 않습니다.
+        **어떤 언어로 작성해도 됩니다.** 규칙: [삭제 요청](https://cheerbook.kozueginko.com/takedown/). 신분증이나 주소 같은 개인정보는 필요하지 않습니다.
 
         中文版为正本：[docs/takedown.md](https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md)。The Chinese rules decide.
   - type: textarea

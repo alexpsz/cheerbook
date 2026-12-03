@@ -3960,10 +3960,6 @@
       "text": "Author's note (optional, up to 200 characters)",
       "src": "94ae6382"
     },
-    "editor.share.confirmNoLyrics": {
-      "text": "No lyrics to check against; I confirm the file contains no song lyrics",
-      "src": "5fdabeb4"
-    },
     "editor.share.downloadFile": {
       "text": "Download shareable file",
       "src": "6257d8b4"
@@ -4027,10 +4023,6 @@
     "editor.share.watchedNote": {
       "text": "Made against a video (please note the version or show), not checked against the audio release.",
       "src": "5fe869bf"
-    },
-    "editor.share.unchecked": {
-      "text": "No timed lyrics are loaded, so the file can't be checked for song lyrics. Once you've confirmed there are none, check the box above.",
-      "src": "9822828d"
     },
     "editor.share.noteOnly": {
       "text": "Reposting someone else's finished call guide needs an open license or the original creator's permission. For now you can share a source note.",
@@ -4100,8 +4092,8 @@
       "src": "ce580006"
     },
     "editor.share.defaultLicense": {
-      "text": "Ready to submit. Your version is shared under CC BY 4.0 by default.",
-      "src": "e8b15bf2"
+      "text": "By default, others can share and adapt your chart under CC BY 4.0 as long as they credit you.",
+      "src": "0c46d89b"
     },
     "editor.calibrate.press": {
       "text": "Beep! Press here",
@@ -4336,6 +4328,18 @@
     "editor.niconico.connecting": {
       "text": "Connecting to niconico…",
       "src": "78ce0526"
+    },
+    "editor.share.moreDetails": {
+      "text": "Add references or source notes",
+      "src": "6c319b9a"
+    },
+    "editor.share.licenseDetails": {
+      "text": "View sharing terms",
+      "src": "d59ffab8"
+    },
+    "editor.share.confirmExport": {
+      "text": "Please confirm that the chant text in your file contains no copied lyrics before exporting.",
+      "src": "6a30908e"
     }
   }
 }

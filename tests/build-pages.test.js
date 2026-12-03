@@ -30,7 +30,7 @@ function chart(song, authors, extra = {}) {
     credits: { authors, permission: 'original', ...extra },
   };
 }
-const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8');
+const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8').replace(/ data-cb="\d+"/g, '');
 
 test('a slug keeps the name readable and safe as one path segment', () => {
   assert.deepEqual(P.slugPart('笑って フラジール'), { slug: '笑って-フラジール', cut: false });
@@ -140,39 +140,39 @@ test('the site gets a page per song and per author, linked both ways and into th
   const song = read(out, songFile);
   const songPath = '/songs/' + encodeURIComponent('合成组合') + '/' + encodeURIComponent(songSegment) + '/';
   assert.match(song, new RegExp(`<link rel="canonical" href="${SITE_ORIGIN}${songPath}">`));
-  assert.match(song, /<html lang="zh-Hans">/);
+  assert.match(song, /<html lang="en">/);
   assert.match(song, /<h1><bdi translate="no" lang="ja">笑って フラジール<\/bdi><\/h1>/);
-  assert.match(song, /<h2 id="versions">2 份应援<\/h2>/);
+  assert.match(song, /<h2 id="versions">2 call guides<\/h2>/);
   assert.equal((song.match(/class="group-row version"/g) || []).length, 2);
   assert.match(song, /&lt;b&gt;乙&lt;\/b&gt;/);
   assert.doesNotMatch(song, /<b>乙/);
   assert.match(song, /<dd data-user-content><bdi>合成说明 &lt;i&gt;<\/bdi><\/dd>/);
-  assert.match(song, /<dt>专辑<\/dt><dd><bdi translate="no">合成专辑<\/bdi><\/dd>/);
-  assert.match(song, /<a class="button primary" href="\/editor\/\?cheer=%2Fcheers%2F[^"]+">在网页上观看<\/a>/);
-  assert.match(song, /<span class="fact">2 处标记<\/span>/);
+  assert.match(song, /<dt>Album<\/dt><dd><bdi translate="no">合成专辑<\/bdi><\/dd>/);
+  assert.match(song, /<a class="button primary" href="\/editor\/\?cheer=%2Fcheers%2F[^"]+">Watch on the web<\/a>/);
+  assert.match(song, /<span class="fact">2 marks<\/span>/);
   // Pages hold no inline script or style (CSP) and load only their stylesheet and /locale.js.
   assert.doesNotMatch(song, /<script(?![^>]*\bsrc=)/);
   assert.doesNotMatch(song, /<style|\sstyle=/);
-  assert.deepEqual(song.match(/<script[^>]*>/g), [`<script src="/locale.js?v=${song.match(/locale\.js\?v=([0-9a-f]{10})/)[1]}" data-locale="zh-Hans" data-locales="${require('../lib/i18n').LOCALES.filter(locale => Object.keys(T.loadCatalogs(ROOT)).includes(locale)).join(' ')}">`]);
+  assert.deepEqual([...song.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js']);
   assert.match(song, /<link rel="stylesheet" href="\/works\.css\?v=[0-9a-f]{10}">/);
   // Social card: this language's picture, the page's own address and words.
-  assert.match(song, new RegExp(`<meta property="og:image" content="${SITE_ORIGIN}/og/zh-Hans\\.png">`));
+  assert.match(song, new RegExp(`<meta property="og:image" content="${SITE_ORIGIN}/og/en\\.png">`));
   assert.match(song, new RegExp(`<meta property="og:url" content="${SITE_ORIGIN}${songPath}">`));
-  assert.match(song, /<meta property="og:title" content="笑って フラジール（合成组合）的应援 · CheerBook 应援本">/);
+  assert.match(song, /<meta property="og:title" content="Calls for 笑って フラジール \(合成组合\) · CheerBook">/);
   assert.match(song, /<meta name="twitter:card" content="summary_large_image">/);
 
   const yiSegment = P.segment('<b>乙</b>', '<b>乙</b>');
   assert.match(yiSegment, /^b-乙-b-[0-9a-f]{8}$/);
   assert.deepEqual(fs.readdirSync(path.join(out, 'authors')).sort(), [yiSegment, '甲'].sort());
   const jia = read(out, 'authors/甲/index.html');
-  assert.match(jia, /<h2 id="works">2 份作品<\/h2>/);
+  assert.match(jia, /<h2 id="works">2 call guides<\/h2>/);
   assert.match(jia, /<a href="https:\/\/example\.com\/a" rel="noreferrer ugc" translate="no">example\.com\/a<\/a>/);
   assert.equal((jia.match(/example\.com\/a"/g) || []).length, 1);
   assert.match(jia, /<h3><a href="\/songs\/[^"]+\/"><bdi translate="no" lang="ko">노래<\/bdi><\/a><\/h3>/);
-  assert.ok(jia.includes(`<dt>合作</dt><dd><a href="/authors/${encodeURIComponent(yiSegment)}/">`));
+  assert.ok(jia.includes(`<dt>With</dt><dd><a href="/authors/${encodeURIComponent(yiSegment)}/">`));
   const yi = read(out, `authors/${yiSegment}/index.html`);
   // Only one of 乙's two files gives this link: shown with that work, not under the name.
-  assert.match(yi, /<dt>这份文件写的链接<\/dt><dd><a href="https:\/\/example\.com\/b\?x=1&amp;y=2" rel="noreferrer ugc" translate="no">/);
+  assert.match(yi, /<dt>Links in this file<\/dt><dd><a href="https:\/\/example\.com\/b\?x=1&amp;y=2" rel="noreferrer ugc" translate="no">/);
   assert.doesNotMatch(yi, /<ul class="links">/);
   assert.match(jia, /<ul class="links"><li><a href="https:\/\/example\.com\/a"/);
   assert.match(yi, /<h1><bdi translate="no">&lt;b&gt;乙&lt;\/b&gt;<\/bdi><\/h1>/);
@@ -213,37 +213,35 @@ function pseudoCatalogs(locale) {
   return catalogs;
 }
 
-test('in another language the pages are in its words, under its prefix, and name every copy', () => {
+test('in another language the pages are in its words, at the shared path', () => {
   const entry = { path: 'cheers/g/s/a.cheer.json', song: { title: 's', artist: 'g', duration: 60 }, authors: ['a'], events: 3, permission: 'original', license: 'CC0-1.0' };
   const library = P.catalog([entry], new Map([[entry.path, { credits: { authors: [{ name: 'a' }] } }]]));
   const catalogs = pseudoCatalogs('ja');
   assert.deepEqual(T.checkCatalogs(catalogs).problems, []);
   const t = T.buildTranslator(catalogs, 'ja');
   const files = new Map(P.pages({ t, locale: 'ja', locales: ['zh-Hans', 'ja'] }, library));
-  assert.deepEqual([...files.keys()], ['ja/songs/g/s/index.html', 'ja/authors/a/index.html']);
-  const song = files.get('ja/songs/g/s/index.html');
+  assert.deepEqual([...files.keys()], ['songs/g/s/index.html', 'authors/a/index.html']);
+  const song = files.get('songs/g/s/index.html');
   assert.match(song, /<html lang="ja">/);
   assert.match(song, /<title>［ja］s（g）的应援 · CheerBook 应援本<\/title>/);
   assert.match(song, /<meta property="og:title" content="［ja］s（g）的应援/);
   assert.match(song, /<meta property="og:description" content="［ja］g《s》的 1 份应援/);
   assert.match(song, /<h2 id="versions">［ja］1 份应援<\/h2>/);
-  assert.match(song, /<a class="button primary" href="\/ja\/editor\/\?cheer=[^"]+">［ja］在网页上观看<\/a>/);
+  assert.match(song, /<a class="button primary" href="\/editor\/\?cheer=[^"]+">［ja］在网页上观看<\/a>/);
   assert.match(song, /<meta property="og:image:alt" content="［ja］/);
   // Every word of the page body is the Japanese catalog's (all of them marked here).
   const main = song.slice(song.indexOf('<main'), song.indexOf('</main>'));
   for (const text of main.replace(/<[^>]+>/g, '\n').split('\n').map(line => line.trim()).filter(line => /[一-鿿]/.test(line))) {
     assert.match(text, /^［ja］/, text);
   }
-  assert.match(song, /<a href="\/ja\/authors\/a\/">/);
-  assert.match(song, new RegExp(`<link rel="canonical" href="${SITE_ORIGIN}/ja/songs/g/s/">`));
-  assert.match(song, new RegExp(`<meta property="og:url" content="${SITE_ORIGIN}/ja/songs/g/s/">`));
-  assert.match(song, new RegExp(`<link rel="alternate" hreflang="zh-Hans" href="${SITE_ORIGIN}/songs/g/s/">`));
-  assert.match(song, new RegExp(`<link rel="alternate" hreflang="ja" href="${SITE_ORIGIN}/ja/songs/g/s/">`));
+  assert.match(song, /<a href="\/authors\/a\/">/);
+  assert.match(song, new RegExp(`<link rel="canonical" href="${SITE_ORIGIN}/songs/g/s/">`));
+  assert.match(song, new RegExp(`<meta property="og:url" content="${SITE_ORIGIN}/songs/g/s/">`));
   assert.match(song, new RegExp(`<meta property="og:image" content="${SITE_ORIGIN}/og/ja\\.png">`));
   assert.match(song, /<meta property="og:locale" content="ja_JP">/);
-  const author = files.get('ja/authors/a/index.html');
+  const author = files.get('authors/a/index.html');
   assert.match(author, /<title>［ja］a 的应援/);
-  assert.match(author, new RegExp(`<link rel="canonical" href="${SITE_ORIGIN}/ja/authors/a/">`));
+  assert.match(author, new RegExp(`<link rel="canonical" href="${SITE_ORIGIN}/authors/a/">`));
   // A Japanese title on a Japanese page needs no lang of its own.
   assert.equal(P.langOf('ノンフィクション'), 'ja');
   assert.equal(P.langOf('合成之歌'), '');

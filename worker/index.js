@@ -2,7 +2,6 @@ import { compareLyrics, submission } from './chart.js';
 import { openPull } from './github.js';
 import { boundedText, reject, SubmissionError } from './common.js';
 import { editKeyOf, submitWithKey } from './editkey.js';
-import { handleReport, REPORT_ROUTE } from './reports.js';
 
 const ORIGIN = 'https://cheerbook.kozueginko.com';
 const ROUTE = '/api/submissions';
@@ -32,7 +31,6 @@ async function verify(input, env, ip, fetcher) {
 export async function handle(request, env, fetcher = fetch) {
   try {
     const url = new URL(request.url);
-    if (url.origin === ORIGIN && url.pathname === REPORT_ROUTE) return handleReport(request, env, fetcher);
     if (url.origin !== ORIGIN || ![ROUTE, ROUTE + '/config'].includes(url.pathname)) reject(404, 'notFound', '找不到此接口。');
     const config = url.pathname.endsWith('/config');
     if (request.method !== (config ? 'GET' : 'POST')) reject(405, 'method', '请求方式不正确。');

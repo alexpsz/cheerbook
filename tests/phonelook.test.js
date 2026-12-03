@@ -83,7 +83,7 @@ test('the timing bar height is written only on phones and cleared on leaving', (
 
 test('portrait making controls are hidden by default and every making selector is phone-scoped', () => {
   const hide = css.match(/#editor :is\(([^)]*)\) \{ display: none; \}/)[1].split(', ');
-  for (const id of ['phone-watch', 'phone-share', 'ph-seg', 'ph-fold', 'phone-mix-tools']) {
+  for (const id of ['phone-watch', 'phone-language', 'phone-share', 'ph-seg', 'ph-fold', 'phone-mix-tools']) {
     const classes = html.match(new RegExp(`id="${id}"[^>]*class="([^"]+)"|class="([^"]+)"[^>]*id="${id}"`));
     assert.ok(classes && hide.includes('.' + (classes[1] || classes[2])), id);
   }
@@ -121,7 +121,7 @@ const makingCSS = css.split('/* Phone making */')[1];
 test('recording gestures, context menu suppression and quiet recording feedback are phone-scoped', () => {
   assert.match(app, /if \(root\.dataset\.phone\) \{[^}]*?setPointerCapture\(event\.pointerId\)/s);
   assert.match(app, /addEventListener\('contextmenu', event => \{\s*if \(root\.dataset\.phone && event\.target\.closest\('\.stick'\)\) event\.preventDefault\(\)/);
-  assert.match(app, /status\(t\('editor\.status\.recording\.started'[^\n]+brief: !!root\.dataset\.phone/);
+  assert.match(app, /status\(statusWord\('editor\.status\.recording\.started'[^\n]+brief: !!root\.dataset\.phone/);
   const rules = makingRule('#editor[data-phone][data-mode="edit"] #sticks');
   assert.doesNotMatch(rules, /touch-action/);
   assert.match(makingRule('#editor[data-phone][data-mode="edit"] #sticks .stick'), /touch-action: none/);
@@ -135,6 +135,15 @@ function makingRule(selector) {
   assert.notEqual(start, -1, selector);
   return makingCSS.slice(start + selector.length + 2, makingCSS.indexOf('}', start));
 }
+
+test('kind and word-tap keys fit localized labels and retain their minimum target size', () => {
+  const sizing = css.match(/\.editor \.kind-sticks > \.stick, \.editor \.stick\.word-tap-button \{([^}]*)\}/);
+  assert.ok(sizing, 'both kinds of recording key share the same sizing rule');
+  for (const declaration of ['flex: none;', 'width: max-content;', 'min-width: 5.25rem;', 'max-width: none;']) {
+    assert.ok(sizing[1].includes(declaration), declaration);
+  }
+  assert.doesNotMatch(css, /flex: 0 0 5\.25rem/);
+});
 
 test('a loaded portrait player reserves all twelve member and four recording keys', () => {
   const phone = '#editor[data-phone][data-ph-seg][data-video="frame"]';

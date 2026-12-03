@@ -335,7 +335,10 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .member-sticks:empty { display: none; }
 .kind-sticks { flex: none; }
 .editor .member-sticks > .stick { flex: none; width: max-content; grid-template-columns: minmax(0, 1fr); min-width: 5.5rem; max-width: 10rem; }
-.editor .kind-sticks > .stick { flex: 0 0 5.25rem; min-width: 5.25rem; padding-inline: .75rem 1.5rem; }
+.editor .kind-sticks > .stick, .editor .stick.word-tap-button {
+  flex: none; width: max-content; min-width: 5.25rem; max-width: none;
+}
+.editor .kind-sticks > .stick { padding-inline: .75rem 1.75rem; }
 /* A computer shows a key half past the edge as it is, and it records like any other. */
 #editor:not([data-phone])[data-mode="edit"] #sticks .stick.clipped { opacity: 1; pointer-events: auto; }
 @container dock (width > 45rem) {
@@ -672,12 +675,12 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
    the sticks; while tapping, the whole MIX shows over the foot of the lyrics, the word to press bright. */
 .stick-row { display: flex; gap: 0.5rem; align-items: stretch; min-width: 0; }
 .stick-row .sticks { flex: 1 1 auto; min-width: 0; }
-.editor .word-tap-button { flex: none; --fill: var(--cb-kind-tap); --tint: var(--cb-kind-tap); align-content: center; }
+.editor .word-tap-button { --fill: var(--cb-kind-tap); --tint: var(--cb-kind-tap); align-content: center; }
 :where(.editor) #word-tap[aria-disabled="true"] {
   --fill: var(--cb-canvas); --ink: var(--cb-muted);
   background-image: none; border: 1px dashed var(--cb-line-strong); cursor: not-allowed; filter: none;
 }
-.editor .word-tap-button[aria-pressed="true"] { font-variant-numeric: tabular-nums; }
+.editor .word-tap-button[aria-pressed="true"] { height: auto; min-height: 3rem; font-variant-numeric: tabular-nums; }
 /* The recording prompt stays inside the lyrics pane in either appearance. */
 .ed-lyrics > .word-tap { position: sticky; bottom: 0.75rem; z-index: var(--cb-layer-floating); margin: 0 0.75rem 0.75rem; animation: word-tap-in var(--cb-motion-fast) var(--cb-ease); }
 @keyframes word-tap-in { from { opacity: 0; transform: translateY(0.5rem); } }
@@ -701,7 +704,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .timing .meta { margin: 0; font-size: var(--cb-type-body); }
 @media (max-width: 720px) {
   .word-tap-words { font-size: var(--cb-type-title); }
-  .editor .word-tap-button { min-width: 5.25rem; }
 }
 .times .legend { margin: 0; font-size: var(--cb-type-body); }
 
@@ -868,7 +870,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
    their layout: everything below is either inside [data-phone] or hidden without it.
    The look is MyPick's: neutral ground, 1px hairlines, 12 / 16 / 22 radii, light neutral shadows,
    translucent bars that turn solid when transparency is reduced; icons are drawn here (stroke 1.8). */
-#editor :is(.phone-back, .phone-edit, .phone-nav, .notice-short, .line-step, .video-pending, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
+#editor :is(.phone-back, .phone-edit, .phone-language, .phone-nav, .notice-short, .line-step, .video-pending, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
 #editor :is(button:not(.stick), a, input[type="range"], .row) { touch-action: manipulation; }
 body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
 /* 次级动作和文字输入共享一层纸面。复选、单选、色盘、进度条各自保有原生输入语义。 */
@@ -935,6 +937,24 @@ body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, en
 #editor[data-phone] #more-button::after { content: none; }
 #editor[data-phone] #more-button .ph-icon { position: relative; width: 1.25rem; height: 1.25rem; }
 #editor[data-phone] .ed-topline :is(a, button):active:not(:disabled) { background-color: var(--cb-press); }
+
+#editor[data-phone] #phone-language {
+  display: inline-grid; place-items: center; min-width: var(--cb-hit); min-height: var(--cb-hit);
+  padding: 0; border: 0; background: transparent; color: var(--cb-text);
+}
+#editor[data-phone] #phone-language .ph-icon { width: 1.25rem; height: 1.25rem; }
+#editor[data-phone] #phone-language:is(:active, [aria-expanded="true"]) { background: var(--cb-press); }
+#phone-language-menu h2 { margin: var(--cb-space-2) var(--cb-space-4); }
+#phone-language-menu summary { display: none; }
+#phone-language-menu .locale-menu > ul {
+  position: static; width: auto; min-inline-size: 0; margin: var(--cb-space-2) var(--cb-space-3);
+  box-shadow: none;
+}
+#editor #phone-language-menu [data-locale-choice] { position: relative; width: 100%; min-height: var(--cb-hit);
+  flex-flow: row wrap; justify-content: flex-start; gap: var(--cb-space-2); padding-inline-end: var(--cb-space-8);
+}
+#phone-language-menu [aria-current="true"]::after { content: '✓'; position: absolute; inset-inline-end: var(--cb-space-3); color: var(--cb-accent); }
+
 
 /* Watching: the screen, without the page around it. */
 html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])) { overflow: hidden; overscroll-behavior: none; }
@@ -1599,18 +1619,22 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone] #member-remove { justify-self: start; }
 
 #editor[data-phone][data-ph-seg] #stick-row {
-  display: block; flex: 0 1 auto; overflow: hidden auto; overscroll-behavior: contain; max-height: min(50dvh, 21rem); padding-inline: .5rem;
+  container: phone-keys / inline-size; display: block; flex: 0 1 auto; overflow: hidden auto; overscroll-behavior: contain; max-height: min(50dvh, 21rem); padding-inline: .5rem;
 }
 /* Reserve the whole twelve-member keyboard before sharing the rest between lyrics and cheers.
    Larger rosters keep the scrollable key area. */
 #editor[data-phone][data-ph-seg="sticks"][data-video="frame"] #stick-row:not(:has(#member-sticks > :nth-child(13))) { flex: none; }
 #editor[data-phone][data-ph-seg="sticks"][data-video="frame"]:not([data-sticks="collapsed"]) .band { flex-shrink: 1; overflow: hidden; }
 #editor[data-phone][data-ph-seg] #sticks {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; overflow: visible;
+  display: grid; grid-template-columns: repeat(4, minmax(5.25rem, auto)); gap: 6px; padding: 0; overflow: visible;
 }
 #editor[data-phone][data-ph-seg] #kind-sticks { display: contents; }
 #editor[data-phone][data-ph-seg] #member-sticks:not(:empty) {
   display: grid; grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(var(--ph-member-width, 5rem), 1fr)); gap: 6px; padding: 0; overflow: visible;
+}
+@container phone-keys (width < calc(21rem + 18px)) {
+  #editor[data-phone][data-ph-seg] #sticks { grid-template-columns: repeat(2, minmax(5.25rem, 1fr)); }
+  #editor[data-phone][data-ph-seg] #member-sticks:not(:empty) { grid-row: auto; order: 1; }
 }
 #editor[data-phone][data-ph-seg] #sticks .stick {
   width: 100%; height: var(--ph-key-h); min-width: 0; max-width: none; margin: 0; padding: 0 6px; justify-items: center;
@@ -1965,7 +1989,11 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 /* Recording keys keep their member colour and contrast-selected ink. Kind keys use a
    shared neutral surface, so only the member grid reads as the performance instrument. */
 #editor[data-phone][data-ph-seg] #sticks :is(#kind-sticks .stick, #word-tap) {
+  height: auto; min-height: var(--ph-key-h); align-self: stretch;
   background: var(--cb-paper); border: 1px solid var(--cb-line-strong); color: var(--cb-text);
+}
+#editor[data-phone][data-ph-seg] #sticks :is(#kind-sticks .stick, #word-tap) > span:first-child {
+  -webkit-line-clamp: unset; overflow: visible; text-overflow: clip;
 }
 #editor[data-phone][data-ph-seg] #kind-sticks .stick > span:first-child {
   display: inline-flex; gap: .375rem; align-items: center; line-height: 1.2;
@@ -1999,4 +2027,12 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   #editor[data-phone] .ed-choice label:not(.ph-pill) input[type="radio"]:checked::after { forced-color-adjust: none; background: Highlight; }
   #editor[data-phone] .member-picks .swatch { forced-color-adjust: none; }
   #editor[data-phone] .mix-insert::after { content: "+"; display: grid; place-items: center; color: ButtonText; background: Canvas; }
+}
+
+/* Use the toolbar gutters for the song title before shrinking touch targets. */
+@container toolbar (max-width: 21.5rem) {
+  #editor[data-phone="tall"][data-ph-seg]:has(#phone-language:not([hidden])) .ed-topline { margin-inline: -.75rem -.5rem; gap: 0; }
+  #editor[data-phone="tall"][data-ph-seg] .phone-back { margin-inline-start: 0; }
+  #editor[data-phone="tall"][data-ph-seg] .song-summary { padding-inline: .125rem; }
+  #editor[data-phone="tall"][data-ph-seg] #phone-watch { min-width: var(--cb-hit); padding-inline: 0; }
 }

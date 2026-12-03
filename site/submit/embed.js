@@ -12,14 +12,12 @@
 //                { type: 'failure', message }         nothing was opened, or it cannot be told
 // A challenge token is spent by one attempt. To try again the host reloads this page.
 //
-// Words: this page speaks Chinese only for now. A refusal is said by the service's
-// code as the editor says it (lib/messages.js workerMessage): a format issue in the editor's own words,
-// any other code as the service's Chinese sentence. When other languages come, `?lang=` picks
-// the page's language here, and that language's words come in as the editor's do (CB_MESSAGES).
+// The shared locale bootstrap honors the host's ?lang= before this script initializes.
 const endpoint = '/api/submissions';
-const pageLocale = () => 'zh-Hans';
-// Turnstile's language for the page (lib/messages.js challengeLanguage), Chinese while the page is.
-const challengeLanguage = () => 'zh-cn';
+const pageLocale = () => globalThis.CB_MESSAGES?.locale || 'en';
+const word = (key, fallback) => globalThis.CB_MESSAGES?.messages[key] || fallback;
+// Turnstile uses a distinct code for Simplified Chinese.
+const challengeLanguage = () => pageLocale() === 'zh-Hans' ? 'zh-cn' : pageLocale();
 // The editor's pure modules, loaded only to say a refusal; the page works without them.
 const loadLib = () => import('/editor/lib.js').then(module => module.default);
 const challengeURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -59,7 +57,7 @@ async function embed(bridge, container) {
   const tell = message => { try { Promise.resolve(bridge.postMessage(message)).catch(() => {}); } catch { /* the host is gone */ } };
   const state = (name, message) => tell({ type: 'state', state: name, message });
   let token = '', api, siteKey;
-  state('loading', '正在加载人机验证…');
+  state('loading', word('messages.submit.loading', '正在加载人机验证…'));
   try {
     const response = await fetch(endpoint + '/config', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
     const config = response.ok && await response.json();
@@ -67,22 +65,22 @@ async function embed(bridge, container) {
     siteKey = config.siteKey;
     api = await challengeAPI();
   } catch {
-    state('unavailable', '免账号投稿暂时不可用。可以重试，或先存储文件。');
+    state('unavailable', word('messages.submit.unavailable', '免账号投稿暂时不可用。可以重试，或先存储文件。'));
     return;
   }
   const lost = text => { token = ''; state('unavailable', text); };
-  state('challenge', '请完成人机验证。');
+  state('challenge', word('messages.submit.challenge', '请完成人机验证。'));
   let widget;
   try {
     widget = api.render(container, {
       sitekey: siteKey, action: 'submit_chart', 'refresh-expired': 'manual', retry: 'never', language: challengeLanguage(),
-      callback(value) { token = value; state('verified', '已完成人机验证。'); },
-      'expired-callback': () => lost('验证已过期，请重新验证。'),
-      'timeout-callback': () => lost('验证已超时，请重新验证。'),
-      'error-callback': () => { lost('人机验证失败，请重新验证。'); return true; },
+      callback(value) { token = value; state('verified', word('messages.submit.verified', '已完成人机验证。')); },
+      'expired-callback': () => lost(word('messages.submit.expired', '验证已过期，请重新验证。')),
+      'timeout-callback': () => lost(word('messages.submit.timedOut', '验证已超时，请重新验证。')),
+      'error-callback': () => { lost(word('messages.submit.challengeFailed', '人机验证失败，请重新验证。')); return true; },
     });
   } catch {
-    state('unavailable', '人机验证没有显示出来，请重新验证。');
+    state('unavailable', word('messages.submit.challengeFailed', '人机验证没有显示出来，请重新验证。'));
     return;
   }
 
@@ -92,31 +90,35 @@ async function embed(bridge, container) {
   const valid = payload && typeof payload === 'object' && typeof payload.chart === 'string' && payload.chart &&
     typeof payload.nickname === 'string' && payload.nickname.trim() && payload.rightsConfirmed === true &&
     (payload.contact === undefined || typeof payload.contact === 'string');
-  if (!valid) { tell({ type: 'failure', message: '投稿内容不完整，请重新填写后再试。' }); return; }
-  if (!token) { tell({ type: 'failure', message: '验证已过期，请重新验证后再投稿。' }); return; }
+  if (!valid) { tell({ type: 'failure', message: word('messages.submit.failed', '投稿内容不完整，请重新填写后再试。') }); return; }
+  if (!token) { tell({ type: 'failure', message: word('messages.submit.expired', '验证已过期，请重新验证后再投稿。') }); return; }
   const body = JSON.stringify({
-    chart: payload.chart, nickname: payload.nickname.trim(), contact: (payload.contact || '').trim(), token, rightsConfirmed: true,
+    chart: payload.chart, nickname: payload.nickname.trim(), contact: (payload.contact || '').trim(), token, rightsConfirmed: true, locale: pageLocale(),
   });
   token = '';
   try { api.remove(widget); } catch { /* The spent check is gone either way. */ }
-  state('sending', '正在创建投稿记录…');
+  state('sending', word('messages.submit.sending', '正在创建投稿记录…'));
   try {
     const response = await fetch(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
       signal: AbortSignal.timeout(45000), redirect: 'error', credentials: 'omit',
     });
     const result = await response.json();
-    if (!response.ok) throw new Error((await refusal(result)) || '投稿失败，请稍后重试。');
-    if (typeof result?.url !== 'string' || !receipt.test(result.url)) throw new Error('未收到可核对的投稿记录链接，请稍后重试。');
+    if (!response.ok) throw new Error((await refusal(result)) || word('messages.submit.failed', '投稿失败，请稍后重试。'));
+    if (typeof result?.url !== 'string' || !receipt.test(result.url)) throw new Error(word('messages.submit.noReceipt', '未收到可核对的投稿记录链接，请稍后重试。'));
     tell({ type: 'result', url: result.url });
   } catch (error) {
     // Only an error raised above with the service's own words is a known refusal; a network
     // failure, a timeout or an unreadable answer leaves the outcome unknown.
     const unknown = !error || error.name !== 'Error';
-    tell({ type: 'failure', message: unknown ? '暂时无法确认投稿结果，作品仍在本机。请重新验证后重试。' : error.message });
+    tell({ type: 'failure', message: unknown ? word('messages.submit.unknown', '暂时无法确认投稿结果，作品仍在本机。请重新验证后重试。') : error.message });
   }
 }
 
-const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cheerbookSubmission;
-if (bridge && typeof bridge.postMessage === 'function') embed(bridge, document.getElementById('challenge'));
-else document.getElementById('standalone').hidden = false;
+function startBridge() {
+  const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cheerbookSubmission;
+  const native = bridge && typeof bridge.postMessage === 'function';
+  document.getElementById('standalone').hidden = !!native;
+  if (native) embed(bridge, document.getElementById('challenge'));
+}
+if (globalThis.CBLocale) globalThis.CBLocale.ready.then(startBridge); else startBridge();

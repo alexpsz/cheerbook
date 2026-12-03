@@ -26,6 +26,7 @@
       <button type="button" id="phone-edit" class="phone-edit">{{t:editor.toolbar.make}}</button>
       <button type="button" id="phone-watch" class="phone-watch">{{t:editor.toolbar.watch}}</button>
       <button type="button" id="toolbar-video-options" aria-label="{{t:editor.toolbar.videoOptions}}" hidden><span class="label-full">{{t:editor.toolbar.videoOptions}}</span><span class="label-short">{{t:editor.toolbar.videoOptionsShort}}</span></button>
+      <button type="button" id="phone-language" class="phone-language" aria-label="{{t:common.locale.label}}" aria-haspopup="dialog" popovertarget="phone-language-menu" hidden><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
       <button type="button" id="more-button" aria-label="{{t:editor.toolbar.more}}" popovertarget="more-menu"><span>{{t:editor.toolbar.more}}</span><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
       <button type="button" id="open-share" class="button primary" aria-label="{{t:editor.toolbar.share}}" data-edit-only><span class="label-full">{{t:editor.toolbar.shareFull}}</span><span class="label-short">{{t:editor.toolbar.shareShort}}</span></button>
     </div>
@@ -36,6 +37,9 @@
     <label class="ed-field duration"><span>{{t:editor.song.duration}}</span><input id="song-duration" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="{{t:editor.song.durationPlaceholder}}" aria-describedby="song-duration-note" class="field"></label>
     <span id="song-duration-note" class="visually-hidden">{{t:editor.song.durationNote}}</span>
     <button type="button" id="song-done">{{t:editor.song.done}}</button>
+  </div>
+  <div id="phone-language-menu" class="menu" popover role="dialog" aria-labelledby="phone-language-title">
+    <h2 id="phone-language-title">{{t:common.locale.label}}</h2>
   </div>
   <div id="more-menu" class="menu" popover aria-label="{{t:editor.toolbar.more}}">
     <div class="phone-share-group" role="group" aria-label="{{t:editor.menu.share}}">
@@ -78,7 +82,7 @@
     </nav>
     <div class="menu-group menu-links" role="group" aria-label="{{t:editor.menu.about}}">
       <a href="/privacy/" target="_blank" rel="noopener">{{t:editor.menu.privacy}}</a>
-      <a href="/report/" id="menu-report" target="_blank" rel="noopener">{{t:editor.menu.takedown}}</a>
+      <a href="/takedown/" target="_blank" rel="noopener">{{t:editor.menu.takedown}}</a>
       <a href="https://github.com/alexpsz/cheerbook" target="_blank" rel="noopener">{{t:editor.menu.source}}</a>
     </div>
   </div>
@@ -554,6 +558,7 @@
   <div class="dialog-body">
     <h2 id="share-title">{{t:editor.toolbar.share}}</h2>
     <div class="dialog-scroll">
+      <label class="ed-field"><span>{{t:editor.share.author}}</span><input id="share-author" maxlength="64" autocomplete="nickname" class="field"></label>
       <section id="share-video-prompt" aria-labelledby="share-video-question" hidden>
         <p id="share-video-question"></p>
         <p class="meta" id="share-video-detail"></p>
@@ -563,17 +568,21 @@
         </div>
       </section>
       <p id="share-video-result" class="meta" role="status"></p>
-      <label class="ed-field"><span>{{t:editor.share.author}}</span><input id="share-author" maxlength="64" autocomplete="nickname" class="field"></label>
-      <label class="ed-field block" id="share-citations-row"><span>{{t:editor.share.citations}}</span><textarea id="share-citations" rows="2" class="field"></textarea></label>
-      <label class="check"><input id="share-repost" type="checkbox"> {{t:editor.share.repost}}</label>
-      <div id="share-referenced" hidden>
-        <label class="ed-field block"><span>{{t:editor.share.originalLink}}</span><input id="share-link" type="url" placeholder="https://" class="field"></label>
-        <fieldset class="ed-choice">
-          <legend>{{t:editor.share.consent}}</legend>
-          <label><input type="radio" name="consent" value="yes"> {{t:editor.share.consentYes}}</label>
-          <label><input type="radio" name="consent" value="unsure" checked> {{t:editor.share.consentUnsure}}</label>
-        </fieldset>
-      </div>
+      <details id="share-details">
+        <summary>{{t:editor.share.moreDetails}}</summary>
+        <label class="ed-field block" id="share-citations-row"><span>{{t:editor.share.citations}}</span><textarea id="share-citations" rows="2" class="field"></textarea></label>
+        <label class="check"><input id="share-repost" type="checkbox"> {{t:editor.share.repost}}</label>
+        <div id="share-referenced" hidden>
+          <label class="ed-field block"><span>{{t:editor.share.originalLink}}</span><input id="share-link" type="url" placeholder="https://" class="field"></label>
+          <fieldset class="ed-choice">
+            <legend>{{t:editor.share.consent}}</legend>
+            <label><input type="radio" name="consent" value="yes"> {{t:editor.share.consentYes}}</label>
+            <label><input type="radio" name="consent" value="unsure" checked> {{t:editor.share.consentUnsure}}</label>
+          </fieldset>
+        </div>
+        <p id="share-unheard" class="meta" hidden><span id="share-unheard-text">{{t:editor.share.unheardHint}}</span> <button type="button" id="share-note-fill">{{t:editor.share.fillNote}}</button></p>
+        <label class="ed-field block"><span>{{t:editor.share.makingNote}}</span><textarea id="share-note" rows="2" maxlength="200" class="field"></textarea></label>
+      </details>
       <fieldset class="ed-choice" id="share-target" hidden>
         <legend>{{t:editor.share.target}}</legend>
         <label><input type="radio" name="target" value="edit" checked> {{t:editor.share.editOriginal}}</label>
@@ -584,9 +593,6 @@
         <p>{{t:editor.share.attachedVideos}}</p>
         <ul id="share-videos-list" class="file-videos ph-list"></ul>
       </div>
-      <p id="share-unheard" class="meta" hidden><span id="share-unheard-text">{{t:editor.share.unheardHint}}</span> <button type="button" id="share-note-fill">{{t:editor.share.fillNote}}</button></p>
-      <label class="ed-field block"><span>{{t:editor.share.makingNote}}</span><textarea id="share-note" rows="2" maxlength="200" class="field"></textarea></label>
-      <label class="check" id="share-confirm-row" hidden><input type="checkbox" id="share-confirm"> {{t:editor.share.confirmNoLyrics}}</label>
       <p id="share-outcome" class="share-outcome" role="status" aria-live="polite"></p>
       <div class="dialog-row end">
         <button type="button" data-close>{{t:editor.dialog.cancel}}</button>
@@ -601,6 +607,7 @@
         <p class="meta">{{t:editor.share.contactNotice}}</p>
         <p class="meta">{{t:editor.share.lyricsNotice}}</p>
         <label class="check"><input type="checkbox" id="submission-rights"> {{t:editor.share.rights}}</label>
+        <p class="meta"><a href="/guide/#guide-license" target="_blank" rel="noopener noreferrer">{{t:editor.share.licenseDetails}}</a></p>
         <div id="submission-challenge"></div>
         <p id="submission-status" role="status" aria-live="polite"></p>
         <p><a id="submission-receipt" target="_blank" rel="noopener noreferrer" hidden>{{t:editor.share.receipt}}</a></p>

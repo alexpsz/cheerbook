@@ -32,57 +32,9 @@
       "text": "アイドル楽曲のコール・MIXのタイムラインを集めたコミュニティライブラリです。アカウント不要で投稿でき、ライセンスに従ってダウンロードできます。ファイルに歌詞は含まれません。",
       "src": "da4235dc"
     },
-    "site.home.heroLine1": {
-      "text": "アイドル曲のコール表、",
-      "src": "c0c4dce0"
-    },
-    "site.home.heroLine2": {
-      "text": "みんなでつくる。",
-      "src": "baecfadc"
-    },
-    "site.home.heroText": {
-      "text": "いつMIXやコールを入れるか、どのメンバーが歌っているか、いつペンライトを上げるか――CheerBookはそれを秒単位で<code>.cheer.json</code>ファイルに記録します。コミュニティがPull Requestで収録し、誰でも各ファイルのライセンスに従ってダウンロードして使えます。ファイルにあるのはタイムラインだけで、歌詞は含まれません。",
-      "src": "c2dc1b0e"
-    },
-    "site.home.cta": {
-      "text": "ブラウザでコール表をつくる",
-      "src": "6cb2e206"
-    },
-    "site.home.ctaNote": {
-      "text": "手元の曲を選んで聴きながらタップ入力できます。音源がなくても歌詞に合わせて作れます。音源はアップロードされません。",
-      "src": "60bb5144"
-    },
     "site.home.browseHeading": {
       "text": "コール表を見る",
       "src": "bb7cf9ba"
-    },
-    "site.home.statsLabel": {
-      "text": "収録状況",
-      "src": "39c65617"
-    },
-    "site.home.stat.cheers": {
-      "text": {
-        "other": "件のコール表"
-      },
-      "src": "b07c9b13"
-    },
-    "site.home.stat.songs": {
-      "text": {
-        "other": "曲"
-      },
-      "src": "7a3ab6ab"
-    },
-    "site.home.stat.mixes": {
-      "text": {
-        "other": "件の共通MIX"
-      },
-      "src": "e8d9eba1"
-    },
-    "site.home.stat.artistMixes": {
-      "text": {
-        "other": "件のアーティスト専用MIX"
-      },
-      "src": "362886cb"
     },
     "site.home.empty": {
       "text": "まだ投稿がありません。最初のコール表をつくってみませんか。",
@@ -115,62 +67,6 @@
     "site.home.coversConfirm": {
       "text": "サムネイルを表示",
       "src": "34b1b023"
-    },
-    "site.home.useHeading": {
-      "text": "使い方",
-      "src": "401c2527"
-    },
-    "site.home.webTitle": {
-      "text": "ブラウザで",
-      "src": "233020c3"
-    },
-    "site.home.webStep1": {
-      "text": "<editor>コール表をつくる</editor>を開き、手元の音源を選びます。音源がなければ曲の長さを入力するか、歌詞をオンラインで検索します。",
-      "src": "04a8e4d1"
-    },
-    "site.home.webStep2": {
-      "text": "歌詞を読み込み、メンバーボタンか数字キーを押しながら聴いてタップ入力します。共通MIXもワンタップで挿入できます。",
-      "src": "f5090795"
-    },
-    "site.home.webStep3": {
-      "text": "端末に保存するか、そのままCheerBookに投稿します。",
-      "src": "1ddd3189"
-    },
-    "site.home.appTitle": {
-      "text": "Liveglowで",
-      "src": "2b8217e2"
-    },
-    "site.home.appStep1": {
-      "text": "コール表の横にある「Liveglowで開く」を押すと、コミュニティのコール表に対応したバージョンでプレビューし、確認してから取り込めます。",
-      "src": "b278ca48"
-    },
-    "site.home.appStep2": {
-      "text": "古いバージョンの場合は、ファイルをダウンロードして、<liveglow>Liveglow</liveglow>の「再生中」サイドバーにある「コール」タブで「読み込む…」を押します。",
-      "src": "8176740b"
-    },
-    "site.home.appStep3": {
-      "text": "一致する音源を再生すると、MIXとコールが歌詞に合わせて表示されます。",
-      "src": "7463a199"
-    },
-    "site.home.contributeTitle": {
-      "text": "投稿",
-      "src": "d627c377"
-    },
-    "site.home.contributeText": {
-      "text": "自分でまとめたコール表を公開できます。参考動画は任意です。ファイルに収録するのはコールの内容だけで、歌詞は含めません。<editor>作成ページ</editor>で「アカウント不要で投稿」を選べば、送信後にリンクから進み具合を確認できます。<guide>投稿ガイド</guide>に沿って自分でGitHubから投稿することもできます。",
-      "src": "0e533088"
-    },
-    "site.home.mixTitle": {
-      "text": "MIX",
-      "src": "a45a4955"
-    },
-    "site.home.mixText": {
-      "text": "<mix>MIXページ</mix>には共通MIXと各アーティストの専用MIXが載っています。<proposal>共通MIXを提案</proposal>すると、レビューのあとMIXライブラリに加わります。<artist>アーティスト専用MIXを投稿</artist>すれば、そのアーティストの曲をつくるときにワンタップで挿入できます。",
-      "src": "06c28277"
-    },
-    "site.home.devTitle": {
-      "text": "開発者向け",
-      "src": "f5e8a3b9"
     },
     "site.home.devText": {
       "text": "フォーマット仕様は<spec>spec/README.md</spec>にあります。機械可読の<index>index.json</index>、<schema>JSON Schema</schema>、<library>MIXライブラリ</library>、<artists>アーティスト専用MIX</artists>はそのまま取得できます。",
@@ -473,8 +369,8 @@
       "src": "890139e5"
     },
     "site.privacy.thirdTurnstile": {
-      "text": "<strong>Cloudflare Turnstile</strong>：「アカウント不要で投稿」や、掲載取り下げ・修正依頼のページを開いたときに読み込み、自動プログラムでないことを確認します。投稿の受付は接続元のIPアドレスごとに回数を制限しています。",
-      "src": "d5ec59a6"
+      "text": "<strong>Cloudflare Turnstile</strong>：「アカウント不要で投稿」を開いたときに読み込み、自動プログラムでないことを確認します。投稿の受付は接続元のIPアドレスごとに回数を制限しています。",
+      "src": "f68ec457"
     },
     "site.privacy.thirdYoutube": {
       "text": "<strong>YouTube</strong>：作成ページでYouTubeのリンクを貼って「動画を読み込む」を押したときだけ、YouTubeのプレーヤーを読み込みます。この機能はYouTube APIサービス（YouTube IFrame Player API）を使っています。利用することで<terms>YouTube利用規約</terms>に従うことに同意したことになります。YouTubeがあなたの情報をどう扱うかは<google>Googleプライバシーポリシー</google>をご覧ください。CheerBookがプレーヤーから読み取るのは再生位置、長さ、再生状態だけで、コールを動画に合わせるために使います。YouTubeのアカウント情報や視聴履歴を読み取ったり、収集・保存したりはせず、コールの内容をYouTubeに送ることもありません。YouTubeのプレーヤーは、あなたの端末でCookieや類似の技術を使って情報を保存・読み取ることがあります。",
@@ -505,8 +401,8 @@
       "src": "fc601f7e"
     },
     "site.privacy.publicText": {
-      "text": "投稿したコール表のファイル、入力したニックネーム、任意で書いた公開の連絡先は、公開ファイルとGitHubの投稿記録に載り、長く閲覧できる状態になります。コール表のファイルに書き込んだ動画（サイト、動画ID、動画内での曲の開始位置）もファイルの一部として同じく公開されます。取り下げたいときは<takedown>掲載取り下げの依頼</takedown>をご覧ください（GitHubアカウントは不要です）。",
-      "src": "10cc34d6"
+      "text": "投稿したコール表のファイル、入力したニックネーム、任意で書いた公開の連絡先は、公開ファイルとGitHubの投稿記録に載り、長く閲覧できる状態になります。コール表のファイルに書き込んだ動画（サイト、動画ID、動画内での曲の開始位置）もファイルの一部として同じく公開されます。取り下げたいときは<takedown>掲載取り下げの依頼</takedown>をご覧ください。",
+      "src": "68a320b0"
     },
     "site.privacy.contactHeading": {
       "text": "質問があるときは",
@@ -739,6 +635,10 @@
     "site.langFilter.unlabeled": {
       "text": "未指定（{count}）",
       "src": "c09faeab"
+    },
+    "site.home.footer.about": {
+      "text": "このサイトについて・ヘルプ",
+      "src": "7f965120"
     }
   }
 }

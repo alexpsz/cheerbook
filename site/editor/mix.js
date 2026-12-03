@@ -4,14 +4,15 @@
 // page reads this site's MIX library and, with ?mix=, one artist MIX file of this site, and opens
 // GitHub only when asked.
 import lib from '/editor/lib.js';
-import { h, clear, debounce, download, storage } from '/editor/dom.js';
+import { h, clear, refreshLabels, debounce, download, storage } from '/editor/dom.js';
+
+await globalThis.CBLocale?.ready;
 
 const { cheer, mixes: X, paths: P, editor: E } = lib;
 
 // The page's words: /i18n/mix-form.<locale>.js runs before this module. `?i18n-debug` makes a
 // missing word an error; otherwise it falls back and warns once.
-const t = lib.i18n.translator({
-  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages,
+const t = lib.i18n.liveTranslator(() => globalThis.CB_MESSAGES, {
   strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
 });
 const joinList = items => items.join(t('mixForm.list.separator'));
@@ -288,8 +289,8 @@ function listInput(list, i, value, props) {
   return h('input', { class: 'field', value, spellcheck: 'false', dataset: { list, index: String(i), ...props.dataset }, ...props.attributes });
 }
 
-function renderSongs(focus = null) {
-  const list = clear($('mf-songs'));
+function renderSongs(focus = null, list = $('mf-songs')) {
+  clear(list);
   state.songs.forEach((song, i) => {
     list.append(h('li', { class: 'mf-line' },
       listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': t('mixForm.songs.rowLabel', { n: i + 1 }), translate: 'no' } }),
@@ -299,8 +300,8 @@ function renderSongs(focus = null) {
   focusRow('mf-songs', focus, 'mf-add-song');
 }
 
-function renderSources(focus = null) {
-  const list = clear($('mf-sources'));
+function renderSources(focus = null, list = $('mf-sources')) {
+  clear(list);
   state.sources.forEach((url, i) => {
     list.append(h('li', { class: 'mf-line' },
       listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.sources.rowLabel', { n: i + 1 }) } }),
@@ -310,8 +311,8 @@ function renderSources(focus = null) {
   focusRow('mf-sources', focus, 'mf-add-source');
 }
 
-function renderReferences(focus = null) {
-  const list = clear($('mf-references'));
+function renderReferences(focus = null, list = $('mf-references')) {
+  clear(list);
   state.creditReferences.forEach((source, i) => {
     list.append(h('li', { class: 'mf-line mf-author' },
       listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.references.urlLabel', { n: i + 1 }) } }),
@@ -322,8 +323,8 @@ function renderReferences(focus = null) {
   focusRow('mf-references', focus, 'mf-add-reference');
 }
 
-function renderAuthors(focus = null) {
-  const list = clear($('mf-authors'));
+function renderAuthors(focus = null, list = $('mf-authors')) {
+  clear(list);
   state.authors.forEach((author, i) => {
     list.append(h('li', { class: 'mf-line mf-author' },
       listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': t('mixForm.authors.nameLabel', { n: i + 1 }), placeholder: t('mixForm.authors.namePlaceholder'), autocomplete: 'nickname', translate: 'no' } }),
@@ -394,8 +395,7 @@ function renderCredits() {
 }
 
 /** The readings table: one row per word, a column for each kind of reading that is on. */
-function renderReadings() {
-  const body = $('mf-readings');
+function renderReadings(body = $('mf-readings')) {
   const on = readingsOn(state);
   const active = document.activeElement;
   const focus = body.contains(active) ? { row: active.dataset.row, column: active.dataset.column, start: active.selectionStart, end: active.selectionEnd } : null;
@@ -979,4 +979,27 @@ async function start() {
 }
 
 // Not while /locale.js is moving the visitor to this page in their language (the draft stays as it is).
-if (globalThis.__cbRedirecting !== true) start();
+start();
+document.addEventListener('cb-locale-change', () => {
+  for (const [id, render] of [['mf-songs', renderSongs], ['mf-sources', renderSources], ['mf-references', renderReferences], ['mf-authors', renderAuthors]]) {
+    const live = $(id);
+    const next = live.cloneNode(false);
+    render(null, next);
+    refreshLabels(live, next);
+  }
+  const readings = $('mf-readings'), next = readings.cloneNode(false);
+  renderReadings(next);
+  refreshLabels(readings, next);
+  env.previewKey = env.summaryKey = '';
+  renderKindHint();
+  renderTypeParts();
+  renderEditing();
+  renderCredits();
+  if (env.current) {
+    const {value, problems} = env.current;
+    renderFieldProblems(problems);
+    renderSummary(problems);
+    renderPreview(value);
+    renderActions(value, problems);
+  }
+});

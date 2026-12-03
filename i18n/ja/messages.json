@@ -559,6 +559,14 @@
     "messages.worker.videoFields": {
       "text": "同期用動画（videos）の各項目にはplatform、id、page、start、kindしか書けません。タイトル、説明、URLは付けられません（spec/README.md §3.6）。",
       "src": "b8258483"
+    },
+    "messages.bridge.title": {
+      "text": "投稿の確認 · CheerBook",
+      "src": "72524a6c"
+    },
+    "messages.bridge.standalone": {
+      "text": "このページは Liveglow の投稿画面で使用します。ブラウザーから投稿するには<editor>エディター</editor>を開いてください。",
+      "src": "c999f2cb"
     }
   }
 }

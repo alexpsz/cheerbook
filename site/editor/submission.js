@@ -56,15 +56,20 @@ export const FALLBACK = Object.freeze({
 
 // `onResult(result)`, when given, hears the service's answer to a submission that went through (the edit key's outcome).
 export function setupSubmission($, prepare, onResult = null) {
-  const words = globalThis.CB_MESSAGES;
-  const t = lib.i18n.translator({ locale: words?.locale, messages: words?.messages, fallback: FALLBACK, warn: text => console.warn(text) });
+  const t = lib.i18n.liveTranslator(() => globalThis.CB_MESSAGES, { fallback: FALLBACK, warn: text => console.warn(text) });
   // What a refusal says: the service's code in the page's language, its Chinese sentence when the page lacks the word.
-  const refusal = result => lib.messages.workerMessage(result, t.locale, words?.messages || null) || t('messages.submit.failed');
+  const refusal = result => lib.messages.workerMessage(result, t.locale, globalThis.CB_MESSAGES?.messages || null) || t('messages.submit.failed');
   const panel = $('submission-panel'), name = $('submission-name'), contact = $('submission-contact');
   const rights = $('submission-rights'), message = $('submission-status'), send = $('submission-send');
   const retry = $('submission-retry'), receipt = $('submission-receipt'), done = $('submission-done');
   let generation = 0, widget = null, api = null, token = '', sending = false, submitted = false;
 
+  let statusKey = null;
+  function say(key) {
+    statusKey = key;
+    message.textContent = t(key);
+  }
+  document.addEventListener?.('cb-locale-change', () => { if (statusKey) say(statusKey); });
   function update() {
     send.disabled = sending || submitted || !name.value.trim() || !rights.checked || !token;
     // Once the submission exists there is nothing left to send: the way out takes its place.
@@ -84,7 +89,7 @@ export function setupSubmission($, prepare, onResult = null) {
   async function verify() {
     clearWidget();
     const attempt = generation;
-    message.textContent = t('messages.submit.loading');
+    say('messages.submit.loading');
     try {
       const response = await fetch(endpoint + '/config', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
       const config = response.ok && await response.json();
@@ -92,14 +97,14 @@ export function setupSubmission($, prepare, onResult = null) {
       if (attempt !== generation) return;
       api = await challengeAPI();
       if (attempt !== generation) return;
-      function unavailable(text) {
+      function unavailable(key) {
         if (attempt !== generation || submitted || sending) return;
         token = '';
-        message.textContent = text;
+        say(key);
         retry.hidden = false;
         update();
       }
-      message.textContent = t('messages.submit.challenge');
+      say('messages.submit.challenge');
       widget = api.render($('submission-challenge'), {
         sitekey: config.siteKey, action: 'submit_chart', 'refresh-expired': 'manual', retry: 'never',
         language: lib.messages.challengeLanguage(t.locale),
@@ -107,16 +112,16 @@ export function setupSubmission($, prepare, onResult = null) {
           if (attempt !== generation) return;
           token = value;
           retry.hidden = true;
-          message.textContent = t('messages.submit.verified');
+          say('messages.submit.verified');
           update();
         },
-        'expired-callback': () => unavailable(t('messages.submit.expired')),
-        'timeout-callback': () => unavailable(t('messages.submit.timedOut')),
-        'error-callback': () => { unavailable(t('messages.submit.challengeFailed')); return true; },
+        'expired-callback': () => unavailable('messages.submit.expired'),
+        'timeout-callback': () => unavailable('messages.submit.timedOut'),
+        'error-callback': () => { unavailable('messages.submit.challengeFailed'); return true; },
       });
     } catch {
       if (attempt !== generation) return;
-      message.textContent = t('messages.submit.unavailable');
+      say('messages.submit.unavailable');
       retry.hidden = false;
     }
   }
@@ -147,7 +152,7 @@ export function setupSubmission($, prepare, onResult = null) {
     if (send.disabled) return;
     let payload;
     try { payload = prepare(); }
-    catch (error) { message.textContent = error.message; return; }
+    catch (error) { statusKey = null; message.textContent = error.message; return; }
     const nickname = name.value.trim(), address = contact.value.trim();
     if (!nickname || !rights.checked || !token) return;
     sending = true;
@@ -166,7 +171,7 @@ export function setupSubmission($, prepare, onResult = null) {
     const history = $('submission-history');
     history.hidden = false;
     history.prepend(entry);
-    message.textContent = t('messages.submit.sending');
+    say('messages.submit.sending');
     try {
       const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
@@ -188,12 +193,13 @@ export function setupSubmission($, prepare, onResult = null) {
       submitted = true;
       receipt.href = result.url;
       receipt.hidden = false;
-      message.textContent = t('messages.submit.done');
+      say('messages.submit.done');
     } catch (error) {
       const reason = error instanceof TypeError || error.name === 'TimeoutError' || error instanceof SyntaxError
         ? t('messages.submit.unknown') : error.message;
       entry.textContent = t('messages.submit.entryResult', { label, reason });
       if (attempt !== generation) return;
+      statusKey = null;
       message.textContent = reason;
       retry.hidden = false;
     } finally {

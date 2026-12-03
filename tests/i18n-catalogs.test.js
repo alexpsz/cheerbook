@@ -172,3 +172,18 @@ test('a translation’s tags must open and close in order: reversed or crossed t
     en: { site: file('en', { 'site.br': translated(literal['site.br'], 'First line</b>') }) },
   }).problems, []);
 });
+
+test('a translation may not nest a tag inside itself: the page would show one link and a literal </link>', () => {
+  // Two links side by side in the Chinese; the translation keeps both but puts one inside the other.
+  const zh = { 'site.pair': '看<link>指南</link>或<link>规则</link>' };
+  const check = text => C.checkCatalogs({
+    'zh-Hans': { site: file('zh-Hans', zh) },
+    en: { site: file('en', { 'site.pair': translated(zh['site.pair'], text) }) },
+  }).problems;
+  assert.deepEqual(check('See <link>the guide</link> or <link>the rules</link>'), []);
+  assert.deepEqual(check('See <link>the guide or <link>the rules</link></link>'), ['i18n/en/site.json：site.pair 的标签与中文不同']);
+  // What the renderer does with it (lib/i18n.js rich): the inner opening tag is skipped, the outer closing shown as text.
+  const I = require('../lib/i18n');
+  const parts = I.rich('See <link>the guide or <link>the rules</link></link>', ['link']);
+  assert.equal(parts.filter(part => part.tag === 'link').length, 1);
+});

@@ -1090,7 +1090,6 @@
     "editor.share.unheardHint": "这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。",
     "editor.share.fillNote": "填入制作说明",
     "editor.share.makingNote": "制作说明（选填，最多 200 字）",
-    "editor.share.confirmNoLyrics": "没有歌词可核对；我确认文件里没有歌词原文",
     "editor.share.downloadFile": "下载分享文件",
     "editor.share.github": "自行在 GitHub 提交",
     "editor.share.submit": "免账号投稿…",
@@ -1107,7 +1106,6 @@
     "editor.share.defaultFileName": "应援",
     "editor.share.unheardNote": "凭记忆与歌词时间制作，未对着音频校对，在映场播放时可能需要微调偏移。",
     "editor.share.watchedNote": "对着视频制作（请写明版本或场次），未对着音源校对。",
-    "editor.share.unchecked": "没有加载带时间的歌词，无法核对文件里有没有歌词原文。确认没有后勾选上面的选项。",
     "editor.share.noteOnly": "转载他人的成谱需要开放许可或原作者同意。目前可以分享来源说明。",
     "editor.share.published": "分享会保留原文件的全部作者、来源和使用条件。",
     "editor.share.referenced": "可以分享：会保留你和原作者的署名与链接。投稿时请在 Pull Request 里附上原作者同意的说明。",
@@ -1126,7 +1124,7 @@
     },
     "editor.share.blocked": "还不能分享：{issues}",
     "editor.share.withLicense": "可以投稿。这份谱以 {license} 分享。",
-    "editor.share.defaultLicense": "可以投稿。你的版本默认以 CC BY 4.0 分享。",
+    "editor.share.defaultLicense": "你的版本默认按 CC BY 4.0 分享，别人保留你的署名就可以分享和改编。",
     "editor.calibrate.press": "嘀！按这里",
     "editor.calibrate.retry": "没测出来：按得太少或差得太多，再试一次。",
     "editor.calibrate.phoneHint": {
@@ -1192,6 +1190,9 @@
     "editor.niconico.help": "应援会跟着 niconico 的进度走，在视频里播放、暂停、拖动都可以；niconico 的播放器不能变速，播放速度固定为 1×。若视频从歌曲中途开始，起点可填负数。",
     "editor.niconico.switched": "播放器里已切换到别的视频，应援不再跟随。点“重试”重新加载原来的视频，或换一个视频。",
     "editor.niconico.recognized": "已识别：niconico 视频（页面会自动跟随视频进度）。",
-    "editor.niconico.connecting": "正在连接 niconico…"
+    "editor.niconico.connecting": "正在连接 niconico…",
+    "editor.share.moreDetails": "添加参考链接或来源说明",
+    "editor.share.licenseDetails": "查看分享许可",
+    "editor.share.confirmExport": "请确认分享文件里的应援文字没有照抄歌词，再继续导出。"
   }
 }

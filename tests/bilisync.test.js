@@ -498,7 +498,7 @@ test('the site publishes the script at its fixed address and keeps its policies'
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-bilisync-'));
   for (const dir of ['spec', 'site', 'lib']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   // The Chinese site only: HEADERS is its policy table; other languages add their own rules (tests/i18n-site.test.js).
-  fs.cpSync(path.join(ROOT, 'i18n', 'zh-Hans'), path.join(root, 'i18n', 'zh-Hans'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'i18n'), path.join(root, 'i18n'), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   const out = path.join(root, '_site');
   buildSite(root, out);
@@ -511,7 +511,7 @@ test('the site publishes the script at its fixed address and keeps its policies'
   assert.doesNotMatch(headers, /unsafe-inline|unsafe-eval|player\.bilibili\.com[^\n]*script-src/);
   const editor = fs.readFileSync(path.join(out, 'editor/index.html'), 'utf8');
   assert.match(editor, /href="\/extras\/bilibili-sync\.user\.js"/);
-  assert.match(fs.readFileSync(path.join(out, 'privacy/index.html'), 'utf8'), /数据不离开你的浏览器/);
+  assert.match(fs.readFileSync(path.join(out, 'privacy/index.html'), 'utf8'), /data never leaves your browser/);
 });
 
 test('the script stops when the page lets it go, and when the player moves to another video', () => {

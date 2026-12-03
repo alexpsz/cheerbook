@@ -346,9 +346,9 @@ input.choice:is([type="radio"], [type="checkbox"]) {
   position: absolute; inset-inline-end: 0; z-index: var(--cb-layer-floating); min-inline-size: 12rem; margin: 0; padding: var(--cb-space-1);
   list-style: none; background: var(--cb-paper); border: var(--cb-border-width) solid var(--cb-line); border-radius: var(--cb-radius-panel); box-shadow: var(--cb-shadow-sheet);
 }
-.locale-menu a { display: flex; flex-direction: column; justify-content: center; min-block-size: var(--cb-hit); padding-inline: var(--cb-space-3); border-radius: var(--cb-radius-control); color: var(--cb-text); text-decoration: none; }
-.locale-menu a[aria-current="true"] { font-weight: var(--cb-weight-emphasis); }
-.locale-menu a:hover { background: var(--cb-hover); }
+.locale-menu button { width: 100%; border: 0; background: transparent; text-align: start; font: inherit; align-items: start; display: flex; flex-direction: column; justify-content: center; min-block-size: var(--cb-hit); padding-inline: var(--cb-space-3); border-radius: var(--cb-radius-control); color: var(--cb-text); text-decoration: none; }
+.locale-menu button[aria-current="true"] { font-weight: var(--cb-weight-emphasis); }
+.locale-menu button:hover { background: var(--cb-hover); }
 .locale-offer {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--cb-space-2) var(--cb-space-3);
   padding: var(--cb-space-2) var(--cb-space-4); background: var(--cb-paper); border-block-end: var(--cb-border-width) solid var(--cb-line);

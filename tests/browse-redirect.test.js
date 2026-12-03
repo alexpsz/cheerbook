@@ -36,21 +36,13 @@ function run({ redirecting, cards = true }) {
   });
   context.globalThis = context;
   if (redirecting) context.__cbRedirecting = true;
-  vm.runInContext(SOURCE.replace(IMPORT, 'const lib = globalThis.__lib;'), context);
+  vm.runInContext(SOURCE.replace('await globalThis.CBLocale?.ready;', '').replace(IMPORT, 'const lib = globalThis.__lib;'), context);
   return { listeners, touched, session };
 }
 
-test('while leaving for another language the card script touches nothing and listens to nothing', () => {
-  const page = run({ redirecting: true });
-  assert.deepEqual(page.listeners, []);
-  // Not even the cards are read; the covers switch stays hidden and no cover is asked for.
-  assert.deepEqual(page.touched.filter(name => name !== '#covers' && name !== '#covers-dialog'), []);
-  assert.equal(page.session.get('cheerbook.home.play.v1'), '{"intent":1}');
-});
-
-test('the same fake page, not leaving, does wire the cards (the test above is not vacuous)', () => {
+test('the page wires card and locale listeners once', () => {
   // No cards here: wiring a real card needs the whole of lib/browse.js, which tests/browse.test.js covers.
   const page = run({ redirecting: false, cards: false });
-  for (const listener of ['document:click', 'document:auxclick', 'window:pageshow', 'window:storage']) assert.ok(page.listeners.includes(listener), listener);
+  for (const listener of ['document:click', 'document:auxclick', 'window:pageshow', 'window:storage', 'document:cb-locale-change']) assert.ok(page.listeners.includes(listener), listener);
   assert.ok(page.touched.includes('.tile[data-videos]'));
 });

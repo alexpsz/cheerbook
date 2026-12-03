@@ -21,6 +21,22 @@ export function h(tag, props = {}, ...children) {
 
 export function clear(node) { while (node.firstChild) node.firstChild.remove(); return node; }
 
+/** Copy presentation from a fresh render of the same component. Live controls
+ * keep their value, listeners, focus, selection, and in-progress composition. */
+export function refreshLabels(live, next) {
+  if (live.nodeType !== next.nodeType || live.nodeName !== next.nodeName) return;
+  if (live.nodeType === Node.TEXT_NODE) {
+    if (live.data !== next.data) live.data = next.data;
+    return;
+  }
+  for (const attr of ['aria-label', 'title', 'placeholder']) {
+    if (next.hasAttribute(attr)) live.setAttribute(attr, next.getAttribute(attr));
+  }
+  if (live.matches('textarea,input')) return;
+  const count = Math.min(live.childNodes.length, next.childNodes.length);
+  for (let index = 0; index < count; index++) refreshLabels(live.childNodes[index], next.childNodes[index]);
+}
+
 /** 75.36 → "1:15.4"; negative times read as 0. */
 export function formatTime(seconds) {
   const tenths = Math.max(0, Math.round((Number(seconds) || 0) * 10));

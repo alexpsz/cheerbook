@@ -18,19 +18,22 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildSite, ASSET_PATH } = require('./build-site');
+const { buildSite, ASSET_PATH, stamped } = require('./build-site');
 
 const ROOT = path.join(__dirname, '..');
 const FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'snapshot');
 const RECORD = path.join(ROOT, 'tests', 'fixtures', 'site-snapshot.json');
 // What the build reads from the repository besides the library.
 const SOURCES = ['spec', 'site', 'lib', 'i18n'];
-// The build version, only where build-site.js stamps it: a quoted reference to one of the site's own files.
-const VERSION = new RegExp(`(["'])(${ASSET_PATH})\\?v=[0-9a-f]{10}\\1`, 'g');
-/** `text` with the build version taken out of its references to the site's files, keeping that each had one. */
-const withoutVersion = text => text.replace(VERSION, (whole, quote, file) => `${quote}${file}?v=${quote}`);
+/** `text` with `version` (the one the build stamped) taken out of its quoted references to the site's own files,
+ *  keeping that each had one. Any other version, or a version anywhere else, stays. */
+function withoutVersion(text, version) {
+  if (!/^[0-9a-f]{10}$/.test(String(version))) throw new Error(`不是构建版本：${version}`);
+  const stamp = new RegExp(`(["'])(${ASSET_PATH})\\?v=${version}\\1`, 'g');
+  return text.replace(stamp, (whole, quote, file) => `${quote}${file}?v=${quote}`);
+}
 /** Files whose bytes are recorded; every other file is recorded only as present. */
-const PINNED = file => /\.(?:html|xml|txt|json)$/.test(file) || file === '_headers' || /^i18n\/[a-z-]+\.zh-Hans\.js$/.test(file);
+const PINNED = file => /\.(?:html|xml|txt|json)$/.test(file) || file === '_headers' || /^i18n\/[^/]+\.js$/.test(file);
 
 function walk(dir, base = '') {
   const files = [];
@@ -49,13 +52,14 @@ function snapshot(root = ROOT, keep = null) {
     for (const dir of SOURCES) if (fs.existsSync(path.join(root, dir))) fs.cpSync(path.join(root, dir), path.join(work, dir), { recursive: true });
     fs.cpSync(FIXTURE, work, { recursive: true });
     const out = keep ? path.resolve(keep) : path.join(work, '_site');
-    buildSite(work, out);
+    let version;
+    buildSite(work, out, { onVersion: stamp => { version = stamp; } });
     const files = {};
     for (const file of walk(out).sort()) {
       if (file === '.cheerbook-site') continue;
       if (!PINNED(file)) { files[file] = true; continue; }
       const text = fs.readFileSync(path.join(out, file), 'utf8');
-      files[file] = crypto.createHash('sha256').update(withoutVersion(text)).digest('hex');
+      files[file] = crypto.createHash('sha256').update(stamped(file) ? withoutVersion(text, version) : text).digest('hex');
     }
     return { files };
   } finally {

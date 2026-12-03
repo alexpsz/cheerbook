@@ -3886,10 +3886,6 @@
       "text": "작성자 메모(선택, 최대 200자)",
       "src": "94ae6382"
     },
-    "editor.share.confirmNoLyrics": {
-      "text": "대조할 가사가 없어요. 파일에 가사 원문이 없음을 확인했어요",
-      "src": "5fdabeb4"
-    },
     "editor.share.downloadFile": {
       "text": "공유 파일 다운로드",
       "src": "6257d8b4"
@@ -3953,10 +3949,6 @@
     "editor.share.watchedNote": {
       "text": "영상에 맞춰 만들었고(버전이나 공연 회차를 적어 주세요) 음원에 맞춰 확인하지는 않았어요.",
       "src": "5fe869bf"
-    },
-    "editor.share.unchecked": {
-      "text": "타임스탬프가 있는 가사를 불러오지 않아서 파일에 가사 원문이 있는지 확인할 수 없어요. 없는 것을 확인했다면 위 항목에 체크해 주세요.",
-      "src": "9822828d"
     },
     "editor.share.noteOnly": {
       "text": "다른 사람이 완성한 응원법을 재게시하려면 오픈 라이선스이거나 원작자의 동의가 있어야 해요. 지금은 출처 설명을 공유할 수 있어요.",
@@ -4025,8 +4017,8 @@
       "src": "ce580006"
     },
     "editor.share.defaultLicense": {
-      "text": "제출할 수 있어요. 내 버전은 기본적으로 CC BY 4.0 라이선스로 공유돼요.",
-      "src": "e8b15bf2"
+      "text": "기본 라이선스는 CC BY 4.0이에요. 다른 사람도 만든 이의 이름을 밝히면 이 응원표를 공유하고 수정할 수 있어요.",
+      "src": "0c46d89b"
     },
     "editor.calibrate.press": {
       "text": "삐! 여기 누르기",
@@ -4255,6 +4247,18 @@
     "editor.niconico.connecting": {
       "text": "niconico에 연결하는 중…",
       "src": "78ce0526"
+    },
+    "editor.share.moreDetails": {
+      "text": "참고 링크나 출처 설명 추가",
+      "src": "6c319b9a"
+    },
+    "editor.share.licenseDetails": {
+      "text": "공유 조건 보기",
+      "src": "d59ffab8"
+    },
+    "editor.share.confirmExport": {
+      "text": "응원 문구에 가사를 그대로 옮긴 부분이 없는지 확인한 후 내보내세요.",
+      "src": "6a30908e"
     }
   }
 }

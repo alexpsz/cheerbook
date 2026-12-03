@@ -10,9 +10,9 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
 const b64url = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 function github(fetcher, token) {
-  return async (path, body, accepted = []) => {
+  return async (path, body, accepted = [], method = body === undefined ? 'GET' : 'POST') => {
     const result = await fetcher(API + path, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       redirect: 'manual',
       signal: AbortSignal.timeout(12000),
       headers: {
@@ -107,8 +107,8 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   const original = sub.expected ? originalOf(Buffer.from(file.data.content, 'base64')) : null;
   const credit = original ? original.credit : null;
   const content = sub.expected ? sub.sign(credit) : sub.content;
-  const change = [{ path: sub.path, mode: '100644', type: 'blob', content }];
-  const treeOn = async sha => (await call(REPO + '/git/trees', { base_tree: sha, tree: change })).data;
+  const treeWith = async (sha, text) => (await call(REPO + '/git/trees', { base_tree: sha, tree: [{ path: sub.path, mode: '100644', type: 'blob', content: text }] })).data;
+  const treeOn = sha => treeWith(sha, content);
   const tree = await treeOn(baseTree);
   if (!hex.test(tree?.sha) || tree.sha === baseTree) reject(409, 'unchanged', '文件与当前版本相同，无需再次提交。');
   const { data: commit } = await call(REPO + '/git/commits', {
@@ -127,17 +127,49 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
     const { data: existing } = await call(REPO + '/git/commits/' + ref.object.sha);
     if (existing?.parents?.length !== 1 || !hex.test(existing.parents[0].sha)) reject(409, 'branchUnverifiable', '无法核对已有投稿分支。');
     branchParent = existing.parents[0].sha;
+    const legacyContent = sub.expected && typeof sub.named === 'string' && sub.named !== content;
+    let priorLegacy = null;
+    if (branchParent !== parent) {
+      const { data: ancestry } = await call(REPO + '/compare/' + branchParent + '...' + parent + '?per_page=1');
+      const base = ancestry.merge_base_commit?.sha;
+      if (base !== branchParent) {
+        // A retry after our fast-forward but before the PR has two commits above main's history.
+        // Require the first to be exactly the legacy submission and the second to hold the corrected tree.
+        if (!legacyContent || !hex.test(base)) reject(409, 'branchBaseMissing', '已有投稿分支的基准不在主分支历史中。');
+        const { data: previous } = await call(REPO + '/git/commits/' + branchParent);
+        if (previous?.parents?.length !== 1 || previous.parents[0].sha !== base || !hex.test(previous.tree?.sha)) {
+          reject(409, 'branchBaseMissing', '已有投稿分支的基准不在主分支历史中。');
+        }
+        priorLegacy = previous.tree.sha;
+        branchParent = base;
+      }
+    }
+    let branchBaseTree = baseTree;
     let expectedTree = tree.sha;
     if (branchParent !== parent) {
-      // main may have advanced while an earlier request was interrupted. Its branch is reusable
-      // only if the original commit added exactly our change on top of its own parent.
-      const { data: ancestry } = await call(REPO + '/compare/' + branchParent + '...' + parent + '?per_page=1');
-      if (ancestry.merge_base_commit?.sha !== branchParent) reject(409, 'branchBaseMissing', '已有投稿分支的基准不在主分支历史中。');
       const { data: original } = await call(REPO + '/git/commits/' + branchParent);
       if (!hex.test(original?.tree?.sha)) reject(409, 'branchBaseUnverifiable', '无法核对投稿基准。');
-      expectedTree = (await treeOn(original.tree.sha)).sha;
+      branchBaseTree = original.tree.sha;
+      expectedTree = (await treeOn(branchBaseTree)).sha;
     }
-    if (!hex.test(expectedTree) || existing?.tree?.sha !== expectedTree) reject(409, 'branchDiffers', '已有投稿分支内容不同，请联系维护者。');
+    const differs = () => reject(409, 'branchDiffers', '已有投稿分支内容不同，请联系维护者。');
+    if (!hex.test(expectedTree)) differs();
+    if (priorLegacy || existing?.tree?.sha !== expectedTree) {
+      const legacy = legacyContent ? (await treeWith(branchBaseTree, sub.named)).sha : null;
+      if (!hex.test(legacy) || (priorLegacy ?? existing?.tree?.sha) !== legacy) differs();
+      if (priorLegacy) {
+        if (existing.tree.sha !== expectedTree) differs();
+      } else {
+        // Keep the verified branch head as parent, correcting only this file on the branch's own base.
+        // A concurrent edit is no longer a fast-forward, so its author keeps it and no PR is opened.
+        const { data: correction } = await call(REPO + '/git/commits', {
+          message: 'CheerBook: preserve the original submission credit', tree: expectedTree, parents: [ref.object.sha],
+        });
+        if (!hex.test(correction?.sha)) reject(502, 'commitFailed', '未能准备投稿提交。');
+        const moved = await call(REPO + '/git/refs/heads/' + branch, { sha: correction.sha, force: false }, [422], 'PATCH');
+        if (moved.status === 422) differs();
+      }
+    }
   }
   const extra = note ? await note(call, branchParent, parent) : null;
   const draft = lyricStatus === 'unchecked';

@@ -127,6 +127,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
 <html lang="${escapeHTML(locale)}">
 <head>
 <meta charset="utf-8">
+<script src="/locale.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
@@ -135,6 +136,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/components.css">
 <link rel="stylesheet" href="/viewer.css">
+<script defer src="/locale-ready.js"></script>
 <script src="/viewer.js" defer></script>
 </head>
 <body class="viewer">

@@ -6,7 +6,7 @@
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
-import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
+import { h, clear, refreshLabels, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer, youtubeAPILoading } from '/editor/youtube.js';
 import { createNiconicoPlayer } from '/editor/niconico.js';
@@ -18,34 +18,8 @@ import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
-// /locale.js runs before this and may already be moving the visitor to this page in their
-// language. Then the page they land on does everything, and this one must not: it leaves the draft in
-// the address, the home page's video choice in session storage, and the saved draft untouched.
-const redirecting = globalThis.__cbRedirecting === true;
-
-// A draft handed over from Liveglow (docs/draft-handoff.md) is in the address after `#`, which the
-// browser never sends to the server. It is taken out of the address before anything else runs, so
-// a reload does not load it again and a copied address does not carry it on.
-const incomingHash = redirecting ? null : HO.fromHash(location.hash);
-// Until the draft is in (or turned down), a language switch (/locale.js) must still take it along: the
-// address it came with is kept for /locale.js, which carries it to the page in the other language.
-if (incomingHash) globalThis.__cbArrival = { search: location.search, hash: location.hash };
-/** The draft from the address has been taken (or turned down): a language switch now goes to the address as it is. */
-const arrivalTaken = () => { delete globalThis.__cbArrival; };
-/** Whether /locale.js began moving the visitor to another language after this page started (the bar, the
- *  menu): then this page waits where it is, and the page in that language takes the draft instead. */
-const leaving = () => globalThis.__cbRedirecting === true;
-let staying = [];
-/** Settles only if the move is called off (see calledOff); otherwise the page goes away still waiting. */
-const stayedOn = () => new Promise(resolve => staying.push(resolve));
-/** The visitor chose to stay when asked before leaving: the move is off, and what waited for it carries on. */
-function calledOff() {
-  if (!leaving()) return;
-  globalThis.__cbRedirecting = false;
-  const waiting = staying;
-  staying = [];
-  for (const resume of waiting) resume();
-}
+// Consume the native draft link once, before any asynchronous editor startup.
+const incomingHash = HO.fromHash(location.hash);
 // A library link beside it (`?cheer=`) goes too: one address opens one thing, even after a reload.
 if (incomingHash) {
   const query = new URLSearchParams(location.search);
@@ -57,7 +31,6 @@ if (incomingHash) {
 // once, whatever it says, so it is used at most once. It is never in the address: a shared, copied or
 // reloaded `?cheer=` link still asks before loading a video.
 const playIntent = (() => {
-  if (redirecting) return null;
   try {
     const raw = sessionStorage.getItem(lib.browse.PLAY_KEY);
     sessionStorage.removeItem(lib.browse.PLAY_KEY);
@@ -65,38 +38,12 @@ const playIntent = (() => {
   } catch { return null; }
 })();
 
-// The page's words: /i18n/editor.<locale>.js runs before this module. `?i18n-debug` makes a
-// missing word an error; otherwise it falls back and warns once.
-// The Chinese words, fetched only when the page's own are missing (their script did not load, or lacks a
-// word): until they arrive a missing word shows as its key, and `fileWord` keeps keys out of any file.
-const sourceWords = {};
-let sourceWordsLoading = null;
-function loadSourceWords() {
-  if (!sourceWordsLoading) {
-    sourceWordsLoading = new Promise(resolve => {
-      const before = globalThis.CB_MESSAGES;
-      const script = document.createElement('script');
-      script.src = '/i18n/editor.zh-Hans.js';
-      script.onload = () => {
-        const loaded = globalThis.CB_MESSAGES;
-        if (loaded && loaded !== before && loaded.locale === lib.i18n.SOURCE_LOCALE) Object.assign(sourceWords, loaded.messages);
-        // A page that had its own words keeps them for the other scripts (submission.js); one without keeps Chinese.
-        if (before) globalThis.CB_MESSAGES = before;
-        resolve();
-      };
-      script.onerror = () => resolve();
-      document.head.append(script);
-    });
-  }
-  return sourceWordsLoading;
-}
-const t = lib.i18n.translator({
-  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages, fallback: sourceWords,
-  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''),
-  warn: message => { console.warn(message); loadSourceWords(); },
+await globalThis.CBLocale?.ready;
+
+const t = lib.i18n.liveTranslator(() => globalThis.CB_MESSAGES, {
+  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
 });
-/** A word that goes into a file or its name: the page's, else the Chinese one, else null (never the key). */
-const fileWord = (key, params) => (t.has(key) || Object.hasOwn(sourceWords, key) ? t(key, params) : null);
+const fileWord = (key, params) => t.has(key) ? t(key, params) : null;
 // lib/editor.js names kinds, members and the band in the page's language too.
 lib.editor.useWords(t);
 
@@ -216,11 +163,11 @@ function phoneDevice() {
   return !!(touch && touch.matches) && shortSide <= 500;
 }
 // Keep the original desktop wording, including the initial MIX hint before a grid is set.
-let desktopMixHint = $('mix-hint').textContent;
-const shortcutTitles = ['undo', 'redo', 'tap-tempo'].map(id => [$(id), $(id).title]);
-const desktopPasteIntro = $('paste-intro').textContent;
+let desktopMixHint = 'editor.mix.libraryHint';
+const shortcutTitles = [['undo','editor.toolbar.undoTitle'], ['redo','editor.toolbar.redoTitle'], ['tap-tempo','editor.beat.tapTempoTitle']];
+
 function syncMixHint() {
-  $('mix-hint').textContent = root.dataset.phone ? t(state.grid ? 'editor.mix.insertOnBeatPhone' : 'editor.mix.insertHere') : desktopMixHint;
+  $('mix-hint').textContent = root.dataset.phone ? t(state.grid ? 'editor.mix.insertOnBeatPhone' : 'editor.mix.insertHere') : t(desktopMixHint);
 }
 
 /** Focuses a dialog's text field as it opens, on a computer only (see syncPhone). */
@@ -231,18 +178,19 @@ function focusField(input, { select = false } = {}) {
 }
 
 /** data-phone: "tall" (portrait) or "wide" (landscape) on a phone-sized screen, absent otherwise. Whether it changed. */
-function syncPhone() {
+function syncPhone(force = false) {
   const value = phoneLayout && phoneLayout.matches ? (window.innerWidth > window.innerHeight ? 'wide' : 'tall') : null;
-  if ((root.dataset.phone || null) === value) return false;
+  if (!force && (root.dataset.phone || null) === value) return false;
   if (value) root.dataset.phone = value;
   else delete root.dataset.phone;
   const startInput = $('video-start-edit');
   startInput.inputMode = root.dataset.phone ? 'text' : 'decimal';
   if (value) startInput.enterKeyHint = 'done';
   else startInput.removeAttribute('enterkeyhint');
-  for (const [button, title] of shortcutTitles) {
+  for (const [id, title] of shortcutTitles) {
+    const button = $(id);
     const touchTitle = button.id === 'tap-tempo' ? t('editor.beat.tapTempoPhoneTitle') : button.getAttribute('aria-label');
-    button.title = root.dataset.phone ? touchTitle : title;
+    button.title = root.dataset.phone ? touchTitle : t(title);
   }
   // A phone's dialog opens with focus on itself: a text field focused at once would raise the
   // on-screen keyboard over half the sheet before anything is chosen. A computer focuses the first field.
@@ -259,7 +207,7 @@ function syncPhone() {
     };
     dialog.showModal.phoneFocus = true;
   }
-  $('paste-intro').textContent = root.dataset.phone ? t('editor.paste.phoneIntro') : desktopPasteIntro;
+  $('paste-intro').textContent = root.dataset.phone ? t('editor.paste.phoneIntro') : t('editor.paste.desktopIntro');
   syncMixHint();
   return true;
 }
@@ -293,7 +241,19 @@ const spans = () => (lyricLines().length ? S.spans(state.lyrics) : []);
 // 'action' (the default) asks for a step, warns, or reports a problem.
 const BRIEF_SHOWN = 4000;
 let statusTimer = 0;
-function status(text, flash = false, { brief = false, kind = 'action' } = {}) {
+let statusMessage = null;
+// Capture the parameters when the action happens; a later edit may replace that song or video.
+const statusWord = (key, params) => () => t(key, params);
+function refreshStatus() {
+  const node = $('status');
+  if (!node.textContent || !statusMessage) return;
+  const toast = $('phone-toast');
+  if (!toast.hidden && toast.textContent === node.textContent) toast.textContent = statusMessage();
+  node.title = node.textContent = statusMessage();
+}
+function status(message, flash = false, { brief = false, kind = 'action' } = {}) {
+  statusMessage = typeof message === 'function' ? message : null;
+  const text = statusMessage ? statusMessage() : message;
   const node = $('status');
   clearTimeout(statusTimer);
   node.classList.remove('fading');
@@ -306,8 +266,7 @@ function status(text, flash = false, { brief = false, kind = 'action' } = {}) {
       && (root.dataset.phone || getComputedStyle(node).clipPath !== 'none')) phoneToast(text);
   if (!brief) return;
   statusTimer = setTimeout(() => {
-    if (node.textContent !== text) return;
-    const clearIt = () => { if (node.textContent === text) { node.textContent = ''; node.title = ''; } node.classList.remove('fading'); };
+    const clearIt = () => { statusMessage = null; node.textContent = ''; node.title = ''; node.classList.remove('fading'); };
     if (reducedMotion()) { clearIt(); return; }
     node.classList.add('fading');
     statusTimer = setTimeout(clearIt, 400);
@@ -362,7 +321,7 @@ const saveDraft = debounce(() => {
   state.draftKept = !!ok;
   if (!ok && !state.storageWarned) {
     state.storageWarned = true;
-    status(t('editor.status.draft.storageFull'), true);
+    status(statusWord('editor.status.draft.storageFull'), true);
   }
 }, 400);
 
@@ -441,7 +400,7 @@ async function loadAudio(file) {
   state.audioURL = URL.createObjectURL(file);
   state.audioName = file.name;
   audio.src = state.audioURL;
-  status(t('editor.status.audio.loading', { file: file.name }));
+  status(statusWord('editor.status.audio.loading', { file: file.name }));
   const meta = await new Promise(resolve => {
     const done = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(true); };
     const fail = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(false); };
@@ -449,7 +408,7 @@ async function loadAudio(file) {
     audio.addEventListener('error', fail);
   });
   if (!meta) {
-    status(t('editor.status.audio.unsupported'), true);
+    status(statusWord('editor.status.audio.unsupported'), true);
     // The element now points at a file it cannot play, whatever it played before.
     dropAudio({ quiet: true });
     return;
@@ -501,13 +460,13 @@ const platformName = link => (link.platform === 'youtube' ? 'YouTube' : link.pla
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
 const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
-const VIDEO_KINDS = {
+const videoKinds = () => ({
   mv: t('editor.video.kind.mv'),
   audio: t('editor.video.kind.audio'),
   performance: t('editor.video.kind.performance'),
   live: t('editor.video.kind.live'),
   other: t('editor.video.kind.other'),
-};
+});
 /** Where the song's 0 s is in the video now loaded: one value for what is shown, remembered and written (lib/video.js). */
 const songStartOf = video => VD.loadedSongStart(video, transport.videoOffset);
 // A start in a sentence: "视频 0:12.3", or for a video that begins mid-song "−0:01.2（视频从歌曲 0:01.2 开始）".
@@ -525,7 +484,7 @@ function describeFileVideo(entry, compact = false) {
   const start = compact
     ? t(offset < 0 ? 'editor.timing.shortMidSong' : 'editor.timing.shortStart', { start: formatTime(Math.abs(offset)) })
     : describeStart(offset);
-  const kind = VIDEO_KINDS[entry.kind];
+  const kind = videoKinds()[entry.kind];
   return t(kind ? 'editor.video.descriptionWithKind' : 'editor.video.description', { site, kind, start });
 }
 /** Loads one of the file's videos at the file's start. */
@@ -762,7 +721,7 @@ function loadFromDialog() {
  */
 async function loadVideo(link, { start = null, offset = null, marked = false, songStart = null } = {}) {
   if (root.clientWidth < px($('video-frame'), 'minWidth')) {
-    status(t('editor.status.video.tooNarrow'), true);
+    status(statusWord('editor.status.video.tooNarrow'), true);
     return;
   }
   closeVideo({ quiet: true });
@@ -787,17 +746,17 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
       notify: name => transport.notify(name),
       onSync: source => bilibiliSynced(video, source),
       onLost: () => bilibiliLost(video, 'editor.status.video.bilibiliDisconnected'),
-      onBlocked: () => status(t('editor.status.video.blocked'), true),
-      onStall: () => { const dropped = letGoRecording(); if (dropped) status(t('editor.status.video.stalled', { dropped }), true); },
+      onBlocked: () => status(statusWord('editor.status.video.blocked'), true),
+      onStall: () => { const dropped = letGoRecording(); if (dropped) status(statusWord('editor.status.video.stalled', { dropped }), true); },
     });
     restAtStart();
     rememberVideo();
     syncSource();
     renderVideo();
     const lead = formatTime(-state.video.songStart);
-    const message = !transport.ready ? t('editor.status.video.bilibiliNeedDuration')
-      : state.video.songStart < 0 ? t('editor.status.video.bilibiliMidSong', { lead })
-        : t('editor.status.video.bilibiliReady');
+    const message = !transport.ready ? statusWord('editor.status.video.bilibiliNeedDuration')
+      : state.video.songStart < 0 ? statusWord('editor.status.video.bilibiliMidSong', { lead })
+        : statusWord('editor.status.video.bilibiliReady');
     status(message, true, { kind: 'done' });
     return;
   }
@@ -835,7 +794,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const extra = player.duration() - (chart().song.duration || 0);
     let message;
     if (video.marked) {
-      message = t('editor.status.video.youtubeMarked', { platform: platformName(link), start: describeStart(from) });
+      message = () => t('editor.status.video.youtubeMarked', { platform: platformName(link), start: describeStart(from) });
     } else {
       const collapsed = root.dataset.timing === 'collapsed';
       const longer = chart().song.duration > 0 && extra >= 2;
@@ -849,7 +808,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
           ? (collapsed ? 'editor.status.video.youtubeFirstLineCollapsed' : 'editor.status.video.youtubeFirstLine')
           : (collapsed ? 'editor.status.video.youtubeSongStartCollapsed' : 'editor.status.video.youtubeSongStart');
       }
-      message = t(key, { platform: platformName(link), count: Math.round(extra), mark: markName() });
+      message = () => t(key, { platform: platformName(link), count: Math.round(extra), mark: markName() });
     }
     status(message, true, { brief: !!video.marked, kind: 'done' });
   } catch (error) {
@@ -868,7 +827,7 @@ function loadNiconico(video, from, events) {
   if (!src) return Promise.reject(new Error('failed'));
   return createNiconicoPlayer($('video-frame'), src, playerId, {
     ...events, start: opensAt, videoId: link.id, title: t('editor.niconico.frameTitle'),
-    onBlocked: () => status(t('editor.niconico.playBlocked'), true),
+    onBlocked: () => status(statusWord('editor.niconico.playBlocked'), true),
     // Closing or replacing the video while it loads lets it go at once (closeVideo, videoFailed).
     onCreate: cancel => { video.cancelLoad = cancel; },
     // The visitor (or the player at the end) moved on to another video inside the frame: no longer followed.
@@ -920,10 +879,10 @@ function bilibiliSynced(video, source) {
   frame(true);
   const first = !bilibiliUnlocked();
   markBilibiliUnlocked();
-  if (stale) { status(t('editor.status.video.staleStartWithRecording', { mark: markName(), dropped }), true); return; }
-  const message = first ? t('editor.status.video.bilibiliUnlocked', { dropped })
-    : video.marked ? t('editor.status.video.bilibiliFollowing', { dropped })
-      : t(firstLine() ? 'editor.status.video.bilibiliMarkFirstLine' : 'editor.status.video.bilibiliMarkSongStart', { mark: markName(), dropped });
+  if (stale) { status(statusWord('editor.status.video.staleStartWithRecording', { mark: markName(), dropped }), true); return; }
+  const message = first ? statusWord('editor.status.video.bilibiliUnlocked', { dropped })
+    : video.marked ? statusWord('editor.status.video.bilibiliFollowing', { dropped })
+      : statusWord(firstLine() ? 'editor.status.video.bilibiliMarkFirstLine' : 'editor.status.video.bilibiliMarkSongStart', { mark: markName(), dropped });
   status(message, true, { brief: !first && video.marked && !dropped, kind: first ? 'done' : 'action' });
 }
 
@@ -947,7 +906,7 @@ function bilibiliLost(video, messageKey, kind = 'action') {
   syncSource();
   renderVideo();
   frame(true);
-  status(t(messageKey, { dropped }), true, { kind });
+  status(statusWord(messageKey, { dropped }), true, { kind });
 }
 
 /**
@@ -979,7 +938,7 @@ function startExternal() {
   restAtStart();
   syncSource();
   renderVideo();
-  status(t(transport.ready ? 'editor.status.video.externalReady' : 'editor.status.video.externalNeedDuration'), true);
+  status(statusWord(transport.ready ? 'editor.status.video.externalReady' : 'editor.status.video.externalNeedDuration'), true);
 }
 
 function currentVideoOffer(video) {
@@ -1014,7 +973,7 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
     state.fileOffer = (!offer || video.mode === 'failed') && fileVideos().length > 0;
     state.offersCollapsed = false;
     renderVideoOffer();
-    status(t(offer ? 'editor.status.video.closed' : 'editor.status.video.manualEnded'), true, { brief: true });
+    status(statusWord(offer ? 'editor.status.video.closed' : 'editor.status.video.manualEnded'), true, { brief: true });
     ($('video-offer').hidden ? $('more-button') : $('video-offer-load')).focus();
   }
 }
@@ -1023,10 +982,10 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
 function manualStart(line = null) {
   const hand = manual();
   if (!hand) return;
-  if (!transport.ready) { status(t('editor.status.video.needDuration'), true); return; }
+  if (!transport.ready) { status(statusWord('editor.status.video.needDuration'), true); return; }
   // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
   const lead = hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0;
-  if (lead >= duration()) { status(t('editor.status.video.startsAfterSong'), true); return; }
+  if (lead >= duration()) { status(statusWord('editor.status.video.startsAfterSong'), true); return; }
   // Pressed a reaction time after the line began, as "对齐首句" takes it (lib/video.js startFromPress).
   const from = line ? line.start + state.ed.compensation : lead;
   if (from >= duration()) return;
@@ -1078,17 +1037,17 @@ function pressStart(line) {
   if (!video || transport.kind !== 'video') return;
   const lag = transport.paused ? 0 : state.ed.compensation;
   const start = VD.startFromPress({ videoPosition: transport.videoPosition(), lineStart: line ? line.start : 0, lag, rate: playRate() });
-  if (start === null) { status(t('editor.status.video.invalidStart'), true); return; }
+  if (start === null) { status(statusWord('editor.status.video.invalidStart'), true); return; }
   setStart(start);
-  if (!line) { status(t('editor.status.video.startSet', { start: startWords(transport.videoOffset) }), true, { brief: true }); return; }
-  status(t('editor.status.video.firstLineAligned', { start: formatSignedStart(transport.videoOffset) }), true, { brief: true });
+  if (!line) { status(statusWord('editor.status.video.startSet', { start: startWords(transport.videoOffset) }), true, { brief: true }); return; }
+  status(statusWord('editor.status.video.firstLineAligned', { start: formatSignedStart(transport.videoOffset) }), true, { brief: true });
 }
 /** YouTube: the song starts where the video is now; from then on the editor's time is the song's. */
 function markStart() { pressStart(null); }
 /** YouTube with synced lyrics: the first sung line begins where the video is now. */
 function alignFirstLine() {
   const line = firstLine();
-  if (!line) { status(t('editor.status.video.noFirstLine'), true); return; }
+  if (!line) { status(statusWord('editor.status.video.noFirstLine'), true); return; }
   pressStart(line);
 }
 /** The song's 0 s in the video (negative: the video begins after it); every change goes through here. */
@@ -1136,13 +1095,13 @@ function commitStart(focusValue) {
   // The exact start only while it is still the one in use (a late video length can reset it meanwhile).
   const kept = startEdit && startEdit.start === transport.videoOffset ? startEdit : null;
   const seconds = kept ? typedStart(input.value, kept.shown, kept.start) : parseSignedStart(input.value);
-  if (seconds === null) { status(t('editor.status.video.startFormat'), true); return; }
+  if (seconds === null) { status(statusWord('editor.status.video.startFormat'), true); return; }
   const length = state.video && state.video.player ? state.video.player.duration() : 0;
-  if (length > 0 && seconds >= length) { status(t('editor.status.video.startBeyondVideo', { duration: formatTime(length) }), true); return; }
+  if (length > 0 && seconds >= length) { status(statusWord('editor.status.video.startBeyondVideo', { duration: formatTime(length) }), true); return; }
   editStart(false);
   setStart(seconds);
   if (focusValue) $('video-mark-at').focus();
-  status(t('editor.status.video.songStartSet', { start: startWords(transport.videoOffset) }), true, { brief: true });
+  status(statusWord('editor.status.video.songStartSet', { start: startWords(transport.videoOffset) }), true, { brief: true });
 }
 
 function wireStartEdit() {
@@ -1182,19 +1141,19 @@ function pastEnd(seconds) {
 function markEnd() {
   if (transport.kind !== 'video') return;
   const seconds = Math.round(position() * 1000) / 1000;
-  if (seconds < 10) { status(t('editor.status.video.endTooEarly'), true); return; }
-  if (seconds > 7200) { status(t('editor.status.song.tooLong'), true); return; }
+  if (seconds < 10) { status(statusWord('editor.status.video.endTooEarly'), true); return; }
+  if (seconds > 7200) { status(statusWord('editor.status.song.tooLong'), true); return; }
   const conflict = pastEnd(seconds);
-  if (conflict) { status(t('editor.status.song.durationConflict', { conflict }), true); return; }
+  if (conflict) { status(statusWord('editor.status.song.durationConflict', { conflict }), true); return; }
   updateSong({ duration: seconds }, 'song:duration');
   const from = transport.videoOffset;
-  status(t('editor.status.video.durationSet', { duration: formatClock(seconds), start: formatTime(from), end: formatTime(from + seconds) }), true, { brief: true });
+  status(statusWord('editor.status.video.durationSet', { duration: formatClock(seconds), start: formatTime(from), end: formatTime(from + seconds) }), true, { brief: true });
 }
 
 const VIDEO_FAILURES = {
-  embedDisabled: t('editor.video.failure.embedDisabled'),
-  gone: t('editor.video.failure.gone'),
-  switched: t('editor.niconico.switched'),
+  embedDisabled: 'editor.video.failure.embedDisabled',
+  gone: 'editor.video.failure.gone',
+  switched: 'editor.niconico.switched',
 };
 
 function renderVideo() {
@@ -1223,7 +1182,7 @@ function renderVideo() {
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
   $('video-close').textContent = t(video.mode === 'external' ? 'editor.timing.endManual'
     : failed ? 'editor.video.returnToOffers' : 'editor.video.close');
-  $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || t('editor.video.failure.connection', { platform: platformName(video.link) })
+  $('video-status').textContent = failed ? t(VIDEO_FAILURES[video.failure] || 'editor.video.failure.connection', { platform: platformName(video.link) })
     : video.loading ? (video.mode === 'niconico' ? t('editor.niconico.connecting') : t('editor.video.connectingYoutube'))
       : youtube ? t('editor.video.following', { platform: platformName(video.link) })
         : hand.phase === 'standby' ? t(video.mode === 'bilibili'
@@ -1329,7 +1288,7 @@ function writeVideo() {
   const entry = start === null ? null : VD.fileEntry(video.link, start);
   if (!entry) return;
   const next = VD.withFileVideo(chart().videos, entry);
-  if (!next) { status(t('editor.status.video.attachmentLimit', { count: VD.MAX_FILE_VIDEOS }), true); return; }
+  if (!next) { status(statusWord('editor.status.video.attachmentLimit', { count: VD.MAX_FILE_VIDEOS }), true); return; }
   state.ed.edit(draft => { draft.videos = next.videos; });
   changed();
   rememberVideo();
@@ -1348,7 +1307,7 @@ function removeFileVideos(matches) {
   if (state.video && state.video.link) rememberVideo();
   renderFileVideoRow();
   if ($('share-dialog').open) $('share-video-result').textContent = t('editor.video.attachment.removed');
-  status(t('editor.status.video.attachmentRemoved'), true, { brief: true });
+  status(statusWord('editor.status.video.attachmentRemoved'), true, { brief: true });
 }
 
 // Compare the raw fields: even an entry the player cannot open must be removable.
@@ -1373,7 +1332,7 @@ function shareVideoRow(entry, index) {
   const playable = VD.linkFromFile(entry);
   const kind = playable ? h('select', { class: 'field', 'aria-label': t('editor.video.kind.labelNamed', name) },
     h('option', { value: '' }, t('editor.video.kind.unspecified')),
-    ...Object.entries(VIDEO_KINDS).map(([value, title]) => h('option', { value }, title))) : null;
+    ...Object.entries(videoKinds()).map(([value, title]) => h('option', { value }, title))) : null;
   kind?.addEventListener('change', () => {
     if (!current()) return;
     state.ed.edit(draft => {
@@ -1432,7 +1391,7 @@ function dropAudio({ quiet = false } = {}) {
   syncTapButton();
   syncSource();
   frame(true);
-  if (!quiet) status(t('editor.status.audio.silent'), true, { brief: true });
+  if (!quiet) status(statusWord('editor.status.audio.silent'), true, { brief: true });
 }
 
 // Without an audio file the silent clock plays the song's own length, so a cheer with a length can
@@ -1569,8 +1528,8 @@ function sizeVideo() {
     state.videoOffer = offer;
     state.offersCollapsed = false;
     renderVideoOffer();
-    if (tapping && wasPlaying) transport.play().catch(() => status(t('editor.status.video.resumeTapping'), true));
-    status(t(tapping ? 'editor.status.video.narrowKeepTaps' : 'editor.status.video.narrowClosed'), true);
+    if (tapping && wasPlaying) transport.play().catch(() => status(statusWord('editor.status.video.resumeTapping'), true));
+    status(statusWord(tapping ? 'editor.status.video.narrowKeepTaps' : 'editor.status.video.narrowClosed'), true);
     return;
   }
   // Phone layouts size the player in the stylesheet.
@@ -1727,17 +1686,17 @@ async function analyseBeat(file) {
     const hand = handMade(state.grid);
     if (hand) {
       setGrid(hand, found ? handNote(hand, 'found', { detected: Math.round(found.bpm) }) : handNote(hand));
-      status(t(hand.source === 'manual' ? 'editor.status.audio.manualTempo' : 'editor.status.audio.tappedTempo', { bpm: bpmText(hand) }), false, { brief: true });
+      status(statusWord(hand.source === 'manual' ? 'editor.status.audio.manualTempo' : 'editor.status.audio.tappedTempo', { bpm: bpmText(hand) }), false, { brief: true });
       return;
     }
     // A grid guessed from word taps stays when the analysis finds none.
     const guessed = state.grid && state.grid.source === 'words' ? state.grid : null;
-    if (!found && guessed) { setGrid(guessed, t('editor.beat.wordsNoTempo', { bpm: bpmText(guessed) })); status(t('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
-    if (!found) { setGrid(null, t('editor.beat.noTempo')); status(t('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
+    if (!found && guessed) { setGrid(guessed, t('editor.beat.wordsNoTempo', { bpm: bpmText(guessed) })); status(statusWord('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
+    if (!found) { setGrid(null, t('editor.beat.noTempo')); status(statusWord('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
-    status(t(lyricLines().length ? 'editor.status.audio.beatReady' : 'editor.status.audio.beatReadyNoLyrics', { bpm: Math.round(found.bpm) }), false, { brief: true });
-    if (doubtful) status(t('editor.status.beat.uncertain'), true);
+    status(statusWord(lyricLines().length ? 'editor.status.audio.beatReady' : 'editor.status.audio.beatReadyNoLyrics', { bpm: Math.round(found.bpm) }), false, { brief: true });
+    if (doubtful) status(statusWord('editor.status.beat.uncertain'), true);
   } catch (error) {
     if (run !== state.analysisRun) return;
     const hand = handMade(state.grid) || (state.grid && state.grid.source === 'words' ? state.grid : null);
@@ -1800,7 +1759,7 @@ function setGrid(grid, note) {
   state.gridNote = note;
   $('grid-status').textContent = note;
   for (const id of ['grid-double', 'grid-half', 'grid-shift']) $(id).hidden = !grid;
-  desktopMixHint = t(grid ? 'editor.mix.insertOnBeat' : 'editor.mix.insertHere');
+  desktopMixHint = grid ? 'editor.mix.insertOnBeat' : 'editor.mix.insertHere';
   syncMixHint();
   $('metronome').disabled = !grid;
   $('metronome-row').title = t(grid ? 'editor.beat.metronomeReady' : 'editor.beat.metronomeUnavailable');
@@ -1826,7 +1785,7 @@ function adjustGrid(kind) {
   const next = S.makeGrid(beat, anchor, grid.source);
   if (next.source === 'manual') rememberManualGrid(next);
   setGrid(next, t('editor.beat.adjusted', { bpm: bpmText(next) }));
-  status(kind === 'shift' ? t('editor.status.beat.barShifted') : t('editor.status.beat.tempoChanged', { bpm: bpmText(next) }), true, { brief: true });
+  status(statusWord(kind === 'shift' ? 'editor.status.beat.barShifted' : 'editor.status.beat.tempoChanged', { bpm: bpmText(next) }), true, { brief: true });
 }
 
 // Tempo and first bar line typed in by hand, for when the analysis and the taps both miss: a
@@ -1849,7 +1808,7 @@ function syncGridRestore() {
 }
 
 function openGridDialog() {
-  if (!audioKnown()) { status(t('editor.status.beat.needDuration'), true); return; }
+  if (!audioKnown()) { status(statusWord('editor.status.beat.needDuration'), true); return; }
   const grid = state.grid;
   $('grid-bpm').value = grid ? String(Math.round(grid.bpm * 100) / 100) : '';
   $('grid-anchor').value = String(Math.round((grid ? barLineInside(grid) : 0) * 1000) / 1000);
@@ -1872,10 +1831,10 @@ function applyGridDialog() {
   if (shown && shown.grid && shown.grid === state.grid && $('grid-bpm').value === shown.bpm && $('grid-anchor').value === shown.anchor) return;
   if (!audioKnown()) return;
   const grid = S.gridFromBPM(Number($('grid-bpm').value), Number($('grid-anchor').value), duration());
-  if (!grid) { status(t('editor.status.beat.invalid', { min: S.GRID_BPM.min, max: S.GRID_BPM.max }), true); return; }
+  if (!grid) { status(statusWord('editor.status.beat.invalid', { min: S.GRID_BPM.min, max: S.GRID_BPM.max }), true); return; }
   rememberManualGrid(grid);
   setGrid(grid, handNote(grid));
-  status(t('editor.status.beat.set', { bpm: bpmText(grid), anchor: grid.anchor.toFixed(3) }), true);
+  status(statusWord('editor.status.beat.set', { bpm: bpmText(grid), anchor: grid.anchor.toFixed(3) }), true);
 }
 
 function restoreAutoGrid() {
@@ -1883,7 +1842,7 @@ function restoreAutoGrid() {
   if (typedForThisAudio()) rememberManualGrid(null);
   setGrid(state.autoGrid, state.autoNote);
   $('grid-dialog').close('cancel');
-  status(t('editor.status.beat.restored'), true, { brief: true });
+  status(statusWord('editor.status.beat.restored'), true, { brief: true });
 }
 
 /** The source has its own label. Keep the manual clock's start/resume distinction. */
@@ -1922,7 +1881,7 @@ function toggleLoop() {
   const earliest = transport.kind === 'video' ? Math.max(0, -transport.videoOffset) : 0;
   span.start = Math.max(span.start, earliest);
   if (duration() > 0) span.end = Math.min(span.end, duration());
-  if (span.end - span.start < 0.5) { status(t('editor.status.video.noSegment'), true); return; }
+  if (span.end - span.start < 0.5) { status(statusWord('editor.status.video.noSegment'), true); return; }
   span.source = loopSource();
   setLoop(span);
   const pos = position();
@@ -1960,8 +1919,8 @@ function syncPlayLabel() {
 function togglePlay() {
   const hand = manual();
   if (hand && hand.phase === 'standby') { manualStart(); return; }
-  if (!transport.ready) { status(t('editor.status.playback.needDuration'), true); return; }
-  if (transport.paused) transport.play().catch(() => status(t('editor.status.playback.blocked'), true));
+  if (!transport.ready) { status(statusWord('editor.status.playback.needDuration'), true); return; }
+  if (transport.paused) transport.play().catch(() => status(statusWord('editor.status.playback.blocked'), true));
   else transport.pause();
 }
 
@@ -2038,7 +1997,7 @@ transport.on('durationchange', () => {
   // The length arrived late and the remembered start lies beyond it: begin at the top.
   if (video && video.player && video.player.duration() > 0 && transport.videoOffset >= video.player.duration()) {
     setStart(0);
-    status(t('editor.status.video.staleStart', { mark: markName() }), true);
+    status(statusWord('editor.status.video.staleStart', { mark: markName() }), true);
   }
   fillLengthFromVideo(transport.duration());
   syncSource();
@@ -2100,7 +2059,7 @@ function stickKeys() {
 let memberSelectionId = null;
 function press(stick, via = {}) {
   if (root.dataset.mode === 'watch' || state.held.has(stick.id)) return;
-  if (!transport.ready) { status(t('editor.status.recording.needDuration'), true); return; }
+  if (!transport.ready) { status(statusWord('editor.status.recording.needDuration'), true); return; }
   const pos = via.placementPosition ?? position();
   const held = { stick, start: pos, code: via.code || null, pointerId: via.pointerId };
   const member = stick.key.member;
@@ -2124,7 +2083,7 @@ function press(stick, via = {}) {
   state.held.set(stick.id, held);
   const button = document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
   if (button) button.classList.add('down');
-  status(t('editor.status.recording.started', { label: stick.label }), true, { brief: !!root.dataset.phone });
+  status(statusWord('editor.status.recording.started', { label: stick.label }), true, { brief: !!root.dataset.phone });
   renderHeldTags(pos);
 }
 
@@ -2135,29 +2094,29 @@ function release(stick) {
   const button = document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
   if (button) button.classList.remove('down');
   const index = state.ed.release(stick.key, position());
-  if (index === null || index === undefined) { status(t('editor.status.recording.tooShort'), true); changed({ save: false }); return; }
+  if (index === null || index === undefined) { status(statusWord('editor.status.recording.tooShort'), true); changed({ save: false }); return; }
   state.selected = index;
   state.fresh = index;
   const event = chart().events[index];
-  status(t('editor.status.recording.saved', { event: describe(event), start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }), true, { brief: true });
+  status(statusWord('editor.status.recording.saved', { event: describe(event), start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }), true, { brief: true });
   changed();
 }
 
 /** Puts a cheer down at a position rather than by holding a key: from a lyric row, or with the clock stopped. */
 function placeAt(kind, start, end, { member = null, echo = false, focusText = false } = {}) {
   if (kind === 'part') {
-    if (!chart().members.length) { status(t('editor.status.member.needSinger'), true); return; }
+    if (!chart().members.length) { status(statusWord('editor.status.member.needSinger'), true); return; }
     member = member || state.member || chart().members[0].id;
   } else if (kind === 'mix') member = state.member;
   else member = null;
   const index = state.ed.place(kind, start, end, { member, echo });
-  if (index === null || index === undefined) { status(t('editor.status.event.outsideSong'), true); return; }
+  if (index === null || index === undefined) { status(statusWord('editor.status.event.outsideSong'), true); return; }
   state.selected = index;
   state.fresh = index;
   state.adding = null;
   const event = chart().events[index];
   const key = event.kind === 'part' || event.echo ? 'editor.status.event.added' : 'editor.status.event.addedFillText';
-  status(t(key, { event: describe(event), start: formatTime(playbackTime(event.start)) }), true, { kind: 'done' });
+  status(statusWord(key, { event: describe(event), start: formatTime(playbackTime(event.start)) }), true, { kind: 'done' });
   changed();
   if (focusText) {
     $('issues-bar').open = false;
@@ -2185,7 +2144,7 @@ function singerOf(row) {
  * the current one; the text is written out, so it can be corrected in "这一条" like any call.
  */
 function nameCall(pattern, row) {
-  if (!chart().members.length) { status(t('editor.status.member.needCallName'), true); return; }
+  if (!chart().members.length) { status(statusWord('editor.status.member.needCallName'), true); return; }
   const { member, sung } = singerOf(row);
   const person = chart().members.find(item => item.id === member);
   const choices = G.callNamesFor(person.name);
@@ -2217,7 +2176,7 @@ function insertNameCall(pattern, row, member, sung, shout) {
   // The line's start keeps the call on the line asked for (lib/namecall.js afterLine).
   const result = position < duration() ? N.place(chart(), { member, pattern, position, lineStart: row.start, lineEnd: row.end, grid: state.grid, spans: spans(), shout }) : { index: null, reason: 'room' };
   if (result.index === null) {
-    status(t(result.reason === 'long' ? 'editor.status.member.callTooLong'
+    status(statusWord(result.reason === 'long' ? 'editor.status.member.callTooLong'
       : result.reason === 'full' ? 'editor.status.event.limit' : 'editor.status.event.outsideSong'), true);
     return;
   }
@@ -2233,7 +2192,7 @@ function insertNameCall(pattern, row, member, sung, shout) {
   const to = playbackTime(event.end);
   const lengthNote = pattern === 'four' ? (state.grid ? '' : t('editor.status.member.callWithoutBeat', { end: formatTime(to) }))
     : result.fit === 'tail' ? t('editor.status.member.callAtLineEnd') : '';
-  status(t(key, { pattern: N.NAMES[pattern], text: event.text, start: formatTime(playbackTime(event.start)), name, lengthNote }), true, { kind: 'done' });
+  status(statusWord(key, { pattern: N.NAMES[pattern], text: event.text, start: formatTime(playbackTime(event.start)), name, lengthNote }), true, { kind: 'done' });
   changed();
   $('issues-bar').open = false;
   revealSelectedTab({ focus: true });
@@ -2243,7 +2202,7 @@ function insertNameCall(pattern, row, member, sung, shout) {
 function afterLineCall(row) {
   const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
   const spot = N.afterLine({ lineStart: row.start, lineEnd: line ? line.end : row.end, spans: spans(), length: 1 });
-  if (!spot) { status(t('editor.status.event.outsideSong'), true); return; }
+  if (!spot) { status(statusWord('editor.status.event.outsideSong'), true); return; }
   placeAt('call', spot.start, spot.end);
 }
 
@@ -2266,7 +2225,7 @@ function rowActions(row) {
       seek(start);
       renderTimeline();
       $('mix-title').scrollIntoView({ block: 'nearest' });
-      status(t('editor.status.mix.gapLocated'), true, { kind: 'done' });
+      status(statusWord('editor.status.mix.gapLocated'), true, { kind: 'done' });
     }),
     act(t('editor.timeline.addCall'), () => placeAt('call', start, start + 1)),
     act(t('editor.timeline.addNote'), () => placeAt('note', start, start + 1, { focusText: true })),
@@ -2478,10 +2437,9 @@ function toggleRowActions(button, row, key) {
 
 
 let rows = [];
-function renderTimeline() {
+function renderTimeline(list = $('timeline')) {
   if (!state.ed) return;
   if (root.dataset.empty && (chart().events.length || lyricLines().length)) showPhoneEmpty(false);
-  const list = $('timeline');
   // A rebuild after an edit keeps the list where it was; only the song moves it.
   const box = lyricsBox();
   const keep = box ? box.scrollTop : 0;
@@ -2521,6 +2479,7 @@ function renderTimeline() {
     // 编辑模式多一层包裹是为了让位移动画不碰歌词跟随的 transform；名称放在列表项上，读屏照旧能读到。
     list.append(watching ? content : h('li', { 'aria-label': label }, content));
   });
+  if (list !== $('timeline')) return;
   if (box) box.scrollTop = keep;
   follow.focus = null;
   frame(true, { reposition: false });
@@ -2603,7 +2562,7 @@ function removeEventAt(index) {
   cancelWordTap(null);
   state.ed.removeEvent(index);
   state.selected = null;
-  status(t('editor.status.event.deleted'), true, { brief: true });
+  status(statusWord('editor.status.event.deleted'), true, { brief: true });
   changed();
   // Keyboard users stay on the timeline: the next cheer, else the one before.
   const next = document.querySelector(`.tag[data-event="${index}"]`) || document.querySelector(`.tag[data-event="${index - 1}"]`);
@@ -2862,9 +2821,8 @@ function select(index) {
 // The panel is rebuilt only when the selection or the event's shape changes; typing into its
 // text fields updates the chart without replacing them (so input methods and focus survive), and
 // after a rebuild focus returns to the control that had it.
-function renderSelected() {
+function renderSelected(box = $('selected-editor')) {
   const panel = $('selected-panel');
-  const box = $('selected-editor');
   const focused = box.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   clear(box);
   const event = state.selected !== null ? chart().events[state.selected] : null;
@@ -2912,7 +2870,7 @@ function renderSelected() {
             const patch = E.removeWordPatch(chart().events[index], i, state.library);
             if (!patch) return;
             update(patch);
-            status(t('editor.status.event.wordDeleted', { word }), false, { brief: true });
+            status(statusWord('editor.status.event.wordDeleted', { word }), false, { brief: true });
             // The rebuilt panel has no button for this word any more: focus the next word's, else the text box.
             const next = box.querySelector(`[data-focus="word:${Math.min(i, words.length - 2)}"]`) || box.querySelector('[data-focus="text"]');
             if (next) next.focus();
@@ -2921,7 +2879,7 @@ function renderSelected() {
     const origin = E.libraryOrigin(current, state.library);
     if (origin && origin.edited) {
       wordBox.append(h('p', { class: 'meta word-origin' }, t('editor.selected.editedFrom', { name: origin.entry.name }),
-        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status(t('editor.status.event.textRestored'), false, { brief: true }); } }, t('editor.selected.restoreText'))));
+        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status(statusWord('editor.status.event.textRestored'), false, { brief: true }); } }, t('editor.selected.restoreText'))));
     }
   };
   const retyped = e => {
@@ -2961,7 +2919,7 @@ function renderSelected() {
       : (step.seconds < 0 ? 'editor.selected.earlierTenth' : 'editor.selected.laterTenth');
     const name = t(nudge, { label });
     return h('button', { type: 'button', class: 'step', dataset: { focus: `${focusKey}:${step.beat ? 'beat' : 'tenth'}:${step.seconds < 0 ? '-' : '+'}` }, 'aria-label': name, title: name,
-      onclick: () => { if (!apply(step.seconds)) { status(t('editor.status.event.cannotMove'), true); return; } changed(); } },
+      onclick: () => { if (!apply(step.seconds)) { status(statusWord('editor.status.event.cannotMove'), true); return; } changed(); } },
     step.beat ? (step.seconds < 0 ? '«' : '»') : (step.seconds < 0 ? '‹' : '›'));
   });
   const time = (field, label) => {
@@ -2986,23 +2944,23 @@ function renderSelected() {
     h('button', { type: 'button', dataset: { focus: 'fit' },
       title: !lyricSpans.length ? t('editor.selected.needLyrics') : t(tapped ? 'editor.selected.fitEndTitle' : 'editor.selected.fitGapTitle'),
       onclick: () => {
-        if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
-        if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status(t('editor.status.mix.gapUnchanged'), true); return; }
-        status(t(tapped ? 'editor.status.mix.endTrimmed' : 'editor.status.mix.gapAligned'), true, { brief: true });
+        if (!lyricSpans.length) { status(statusWord('editor.status.mix.needLyricGap'), true); return; }
+        if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status(statusWord('editor.status.mix.gapUnchanged'), true); return; }
+        status(statusWord(tapped ? 'editor.status.mix.endTrimmed' : 'editor.status.mix.gapAligned'), true, { brief: true });
         changed();
       } },
     t(tapped ? 'editor.selected.fitEnd' : 'editor.selected.fitGap')),
     tapped ? h('button', { type: 'button', dataset: { focus: 'fit-start' }, onclick: () => {
-      if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
+      if (!lyricSpans.length) { status(statusWord('editor.status.mix.needLyricGap'), true); return; }
       if (!confirm(t('editor.selected.confirmMoveStart'))) return;
-      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status(t('editor.status.mix.startMoved'), true, { brief: true });
-      else status(t('editor.status.mix.noRoom'), true);
+      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status(statusWord('editor.status.mix.startMoved'), true, { brief: true });
+      else status(statusWord('editor.status.mix.noRoom'), true);
       changed();
     } }, t('editor.selected.moveStart')) : null,
     tapped ? null : h('p', { class: 'meta' }, t(E.wordTappable(event) ? 'editor.selected.wordTapTip' : 'editor.selected.wordTapNeedText'))) : null;
   // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
   const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': t('editor.selected.quickNotes') }, quickNotes().map((text, i) =>
-    h('button', { type: 'button', dataset: { focus: 'quick:' + i }, onclick: () => update({ text }) }, text))) : null;
+    h('button', { type: 'button', dataset: { focus: 'quick:' + i }, onclick: () => update({ text: quickNotes()[i] }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
     h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, t('editor.selected.kind')), kindSelect), name),
     textField, wordBox, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, t('editor.selected.noMembers')),
@@ -3011,7 +2969,7 @@ function renderSelected() {
     h('div', { class: 'row2' },
       h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, t('editor.selected.playBefore')),
       (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, t(state.grid ? 'editor.selected.alignWords' : 'editor.selected.spaceWords')) : null,
-      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status(t('editor.status.event.deleted'), true, { brief: true }); changed(); } }, t('editor.selected.remove')))));
+      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status(statusWord('editor.status.event.deleted'), true, { brief: true }); changed(); } }, t('editor.selected.remove')))));
   if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus({ preventScroll: !!root.dataset.phSeg }); }
 }
 
@@ -3033,15 +2991,15 @@ function syncGroupPreset() {
 function addGroup() {
   const plan = G.membersToAdd(chart(), $('group-preset').value, savedCallNameScript());
   if (!plan) return;
-  if (!plan.add.length) { status(t('editor.status.member.allListed', { group: plan.group }), true); return; }
+  if (!plan.add.length) { status(statusWord('editor.status.member.allListed', { group: plan.group }), true); return; }
   // The format allows 64 members (spec/README.md §3).
-  if (chart().members.length + plan.add.length > 64) { status(t('editor.status.member.limit', { group: plan.group, count: plan.add.length }), true); return; }
+  if (chart().members.length + plan.add.length > 64) { status(statusWord('editor.status.member.limit', { group: plan.group, count: plan.add.length }), true); return; }
   cancelWordTap(null);
   state.ed.addMembers(plan.add);
   if (!state.member) state.member = state.ed.currentMember;
   changed();
   // The workbench shows the status on one line: the names come first.
-  status(t(plan.skipped ? 'editor.status.member.addedWithSkipped' : 'editor.status.member.added', {
+  status(statusWord(plan.skipped ? 'editor.status.member.addedWithSkipped' : 'editor.status.member.added', {
     group: plan.group, count: plan.add.length, skipped: plan.skipped,
   }), true, { kind: 'done' });
 }
@@ -3064,14 +3022,14 @@ function memberControl(id, control) {
 
 function moveMemberTo(id, to, before = positions($('members').children)) {
   if (state.held.size || state.ed.recordings.size) {
-    status(t('editor.status.member.releaseFirst'), true);
+    status(statusWord('editor.status.member.releaseFirst'), true);
     return;
   }
   const moved = state.ed.moveMemberTo(id, to);
   if (moved) changed();
   moveFrom(before);
   memberControl(id, 'grip')?.focus();
-  status(t('editor.status.member.position', { position: E.memberPosition(chart().members, id) }), false, { brief: true });
+  status(statusWord('editor.status.member.position', { position: E.memberPosition(chart().members, id) }), false, { brief: true });
 }
 
 function openMemberOrder(id) {
@@ -3235,11 +3193,10 @@ function removeMember(id) {
 }
 
 const memberPresentation = new WeakMap();
-function renderMembers() {
-  cancelMemberDrag?.();
+function renderMembers(list = $('members')) {
+  if (list === $('members')) cancelMemberDrag?.();
   syncGroupPreset();
   renderCallNameOffer();
-  const list = $('members');
   const focused = document.activeElement;
   const focusedId = list.contains(focused) && focused.closest('li')?.dataset.member;
   const existing = new Map(Array.from(list.children, row => [row.dataset.member, row]));
@@ -3249,7 +3206,7 @@ function renderMembers() {
     const phone = !!root.dataset.phone;
     const old = existing.get(member.id);
     existing.delete(member.id);
-    const signature = JSON.stringify([phone, member.name, member.color, state.member === member.id]);
+    const signature = JSON.stringify([t.locale, phone, member.name, member.color, state.member === member.id]);
     if (old && memberPresentation.get(old) === signature) {
       const grip = old.querySelector('.member-grip');
       grip.disabled = members.length === 1;
@@ -3323,7 +3280,7 @@ function renameMember(id, typed) {
   cancelWordTap(null);
   state.ed.edit(draft => { const target = draft.members.find(m => m.id === id); if (target) target.name = name; });
   changed();
-  status(t('editor.status.member.renamed', { name }), true, { brief: true });
+  status(statusWord('editor.status.member.renamed', { name }), true, { brief: true });
   memberControl(id, 'edit')?.focus();
   return true;
 }
@@ -3424,11 +3381,11 @@ function applyCallNames() {
   const script = callNameScript();
   const allowed = new Map(G.callNameUpdates(chart(), script).map(update => [update.id, update.choices]));
   const renames = picks.filter(pick => (allowed.get(pick.id) || []).includes(pick.name));
-  if (!renames.length) { status(t('editor.status.member.noRenames'), true); return; }
+  if (!renames.length) { status(statusWord('editor.status.member.noRenames'), true); return; }
   cancelWordTap(null);
   state.ed.edit(draft => { for (const pick of renames) { const target = draft.members.find(m => m.id === pick.id); if (target) target.name = pick.name; } });
   changed();
-  status(t('editor.status.member.callNamesApplied', { count: renames.length }), true, { brief: true });
+  status(statusWord('editor.status.member.callNamesApplied', { count: renames.length }), true, { brief: true });
   const offer = $('callnames-offer');
   (offer.hidden ? $('group-add') : $('callnames-open')).focus();
 }
@@ -3445,7 +3402,7 @@ function artistEntries() {
 // Rebuilt only when what it lists changes, so a focused MIX button is not replaced by the edit it
 // just made.
 let libraryKey = '';
-function renderLibrary() {
+function renderLibrary(list = $('mix-library')) {
   const artist = state.ed ? artistEntries() : [];
   const key = JSON.stringify([state.library ? S.libraryEntries(state.library).length : null, state.artistMixes ? state.artistMixes.length : null, artist.map(entry => entry.path)]);
   const artistName = state.ed ? cheer.trimmed(chart().song.artist || '') : '';
@@ -3453,7 +3410,7 @@ function renderLibrary() {
   $('mix-contribute').textContent = artistName ? t('editor.mix.contributeNamedArtist', { artist: artistName }) : t('editor.mix.contributeArtist');
   if (key === libraryKey) return;
   libraryKey = key;
-  const list = clear($('mix-library'));
+  clear(list);
   if (!state.library) { list.append(h('li', { class: 'meta' }, t('editor.mix.loading'))); return; }
   const entries = S.libraryEntries(state.library);
   if (!entries.length && !artist.length) { list.append(h('li', { class: 'meta' }, t('editor.mix.loadFailed'))); return; }
@@ -3495,15 +3452,15 @@ function renderLibrary() {
 }
 
 function insertMix(entry) {
-  if (!transport.ready) { status(t('editor.status.mix.needDuration'), true); return; }
+  if (!transport.ready) { status(statusWord('editor.status.mix.needDuration'), true); return; }
   const member = state.member || (entry.text.includes('{name}') && chart().members[0] ? chart().members[0].id : null);
   const result = S.insertMix(chart(), entry, position(), state.grid, member, { spans: spans() });
-  if (!result || result.index === null || result.index === undefined) { status(t('editor.status.mix.noRoomAtPosition'), true); return; }
+  if (!result || result.index === null || result.index === undefined) { status(statusWord('editor.status.mix.noRoomAtPosition'), true); return; }
   state.ed.apply(result.chart);
   state.selected = result.index;
   state.fresh = result.index;
   const event = chart().events[result.index];
-  status(t(state.grid ? 'editor.status.mix.insertedOnBeat' : 'editor.status.mix.inserted', {
+  status(statusWord(state.grid ? 'editor.status.mix.insertedOnBeat' : 'editor.status.mix.inserted', {
     name: entry.name, start: formatTime(playbackTime(event.start)),
   }), true, { brief: true });
   changed();
@@ -3512,19 +3469,39 @@ function insertMix(entry) {
 // Rebuilt only when the members change and nothing is held, so a focused or pressed stick is never
 // replaced under the finger.
 let sticksKey = '';
+const wiredSticks = new WeakMap();
+const stickSignature = keys => JSON.stringify(keys.map(stick => [stick.id, stick.label, stick.color]));
+function refreshStickWords() {
+  const keys = stickKeys();
+  const wired = new Map([...$('sticks').querySelectorAll('[data-stick]')].map(button => [button.dataset.stick, button]));
+  for (const stick of keys) {
+    const button = wired.get(stick.id);
+    if (!button) continue;
+    const original = wiredSticks.get(button);
+    if (original) original.label = stick.label;
+    button.title = button.firstElementChild.textContent = stick.label;
+    button.setAttribute('aria-label', stickAriaLabel(stick));
+  }
+  if (wired.size === keys.length) sticksKey = stickSignature(keys);
+}
+const stickAriaLabel = stick => t(!root.dataset.phone && stick.hint ? 'editor.sticks.holdWithKey' : 'editor.sticks.hold',
+  { label: stick.label, key: stick.hint });
+
 function renderSticks() {
-  const key = JSON.stringify(stickKeys().map(stick => [stick.id, stick.label, stick.color]));
+  const keys = stickKeys();
+  const key = stickSignature(keys);
   if (key === sticksKey || state.held.size) return;
   sticksKey = key;
   const members = clear($('member-sticks')), kinds = clear($('kind-sticks'));
-  for (const stick of stickKeys()) {
+  for (const stick of keys) {
     // 成员键保留整块应援色，方便看视频时用余光找人。对白色和黑色的对比度乘积为 21；
     // 在两者交点 √21 切换文字颜色，手机端用对应的纯黑或纯白。
     const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
       title: stick.label, 'aria-keyshortcuts': stick.hint || undefined,
-      'aria-label': t(!root.dataset.phone && stick.hint ? 'editor.sticks.holdWithKey' : 'editor.sticks.hold', { label: stick.label, key: stick.hint }) },
+      'aria-label': stickAriaLabel(stick) },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
+    wiredSticks.set(button, stick);
     wireStickPointer(button, stick);
     button.addEventListener('keydown', event => {
       if ((event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') && !event.repeat) { event.preventDefault(); event.stopPropagation(); press(stick, { code: event.code }); }
@@ -3601,20 +3578,20 @@ function cancelHeld(held, button) {
     renderHeldTags(position());
   }
   if (!state.held.size) { renderSticks(); markCurrentStick(); }
-  status(t('editor.status.recording.tapCancelled'), true, { brief: true });
+  status(statusWord('editor.status.recording.tapCancelled'), true, { brief: true });
 }
 
 // ---------------------------------------------------------------------------------------------
 // Suggestions: dashed ghosts in the timeline; only a click adopts one.
 
 function computeSuggestions() {
-  if (!lyricLines().length) { status(t('editor.status.mix.needTimedLyrics'), true); return; }
-  if (!duration()) { status(t('editor.status.song.needDuration'), true); return; }
+  if (!lyricLines().length) { status(statusWord('editor.status.mix.needTimedLyrics'), true); return; }
+  if (!duration()) { status(statusWord('editor.status.song.needDuration'), true); return; }
   state.suggestions = S.suggestions(state.lyrics, duration(), state.grid, chart(), state.library, { extra: artistEntries() });
   state.dismissed.clear();
   state.choices.clear();
   const count = state.suggestions.length;
-  status(count ? t(state.grid ? 'editor.status.mix.gaps' : 'editor.status.mix.gapsWithoutBeat', { count }) : t('editor.status.mix.noGaps'), true);
+  status(statusWord(count ? (state.grid ? 'editor.status.mix.gaps' : 'editor.status.mix.gapsWithoutBeat') : 'editor.status.mix.noGaps', { count }), true);
   $('suggest').textContent = count ? t('editor.toolbar.suggestCount', { count }) : t('editor.toolbar.suggest');
   renderTimeline();
 }
@@ -3641,7 +3618,7 @@ function ghostTag({ suggestion }) {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);
       commit(next);
-      status(t('editor.status.mix.adopted', { names }), true, { brief: true });
+      status(statusWord('editor.status.mix.adopted', { names }), true, { brief: true });
     } }, t('editor.mix.accept')) : null,
     options.length > 1 ? h('button', { type: 'button', onclick: () => { state.choices.set(suggestion.id, choice + 1); renderTimeline(); } }, t('editor.mix.tryAnother')) : null,
     h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, t('editor.mix.dismiss')));
@@ -3653,8 +3630,8 @@ function ghostTag({ suggestion }) {
 let issuesSummary = '';
 // The checks' sentences and places in the page's language (messages.issue.*, messages.place.*).
 const issueText = issue => M.issueMessage(issue, t.locale, globalThis.CB_MESSAGES?.messages || null);
-function renderIssues() {
-  const list = clear($('issues'));
+function renderIssues(list = $('issues')) {
+  clear(list);
   const errors = state.issues.filter(found => found.error).length;
   const summary = errors ? t('editor.issues.errors', { count: errors }) : state.issues.length ? t('editor.issues.warnings', { count: state.issues.length }) : t('editor.issues.ok');
   if (summary !== issuesSummary) { issuesSummary = summary; $('issues-summary').textContent = summary; }
@@ -3733,6 +3710,13 @@ function syncSongFields() {
     if (document.activeElement !== $(id)) $(id).value = song[key] || '';
   }
   if (document.activeElement !== $('song-duration')) $('song-duration').value = song.duration ? formatClock(song.duration) : '';
+  $('offset').value = String(chart().offset || 0);
+  $('compensation').value = String(state.ed.compensation);
+  syncSongSummary();
+}
+
+function syncSongSummary() {
+  const song = chart().song;
   // The title first, the artist after it in a lighter voice (a built-in group by its own name); the
   // length is beside the progress bar, so it is named here only while it is missing.
   const artist = G.artistName(song.artist);
@@ -3740,8 +3724,7 @@ function syncSongFields() {
     // Read out with a pause between them, as the eye sees them apart.
     artist ? h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')) : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
     song.duration ? '' : h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')), song.duration ? '' : h('span', { class: 'song-missing' }, t('editor.toolbar.songNoDuration')));
-  $('offset').value = String(chart().offset || 0);
-  $('compensation').value = String(state.ed.compensation);
+
 }
 
 function updateSong(patch, coalescing) {
@@ -3790,29 +3773,32 @@ const LYRICS_NOT_KEPT = {
   refused: 'editor.lyrics.previousStorageFailed',
 };
 
+function setLoadedLyrics(text, owned = true) {
+  state.lyricsText = text;
+  state.lyrics = parsedLyrics(text);
+  state.lyricsOwned = owned;
+  state.suggestions = null;
+}
+
 /**
- * Before another song's chart replaces this one: the lyrics now loaded are kept for this song, and the
- * ones kept for the next song (or none) are put in their place. A chart for the same song keeps them.
+ * Before a chart replaces this one, keep the lyrics for their song and load the next song's.
+ * Another chart for the same song can reuse the current lyrics when their ownership is known.
  * Returns a sentence for the status line.
  */
 function lyricsForNextSong(nextSong) {
   const next = L.songLyricsKey(nextSong);
-  if (next && state.ed && next === L.songLyricsKey(chart().song)) return '';
   const had = !!state.lyricsText.trim();
+  if (had && state.lyricsOwned && next && next === L.songLyricsKey(chart().song)) return '';
   const kept = had ? keepSongLyrics() : 'kept';
   const text = L.songLyrics(storage.get(LYRICS_KEY), next);
-  state.lyricsText = text;
-  state.lyrics = parsedLyrics(text);
-  state.lyricsOwned = true;
-  state.suggestions = null;
+  setLoadedLyrics(text);
   const before = kept === 'kept' ? (had ? t('editor.lyrics.previousSaved') : '') : t(LYRICS_NOT_KEPT[kept]);
   if (!text && !had) return '';
   return t(text ? 'editor.lyrics.nextRestored' : 'editor.lyrics.nextNeedsLyrics', { previous: before });
 }
 
 function applyLyrics(text, { restoring = false, owned = true } = {}) {
-  state.lyricsText = text;
-  state.lyrics = parsedLyrics(text);
+  setLoadedLyrics(text, owned);
   const timed = !!state.lyrics && state.lyrics.lines.some(line => Number.isFinite(line.start));
   if (timed && state.lyrics.meta) {
     const song = chart().song;
@@ -3835,9 +3821,6 @@ function applyLyrics(text, { restoring = false, owned = true } = {}) {
     }
   }
   state.lyricsDuration = null;
-  state.suggestions = null;
-  // Lyrics loaded now are this chart's; restored ones are when the draft says so (not stored again on restoring).
-  state.lyricsOwned = restoring ? owned : true;
   if (!restoring) keepSongLyrics();
   changed();
   // "对齐首句" comes and goes with synced lyrics.
@@ -3961,7 +3944,7 @@ async function lookupLyrics() {
 /** Opens a cheer file; `path` is its place in the repository when it came from the community library. */
 function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) { status(t('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(issueText).join(' ') }), true); return false; }
+  if (!result.valid) { status(statusWord('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(issueText).join(' ') }), true); return false; }
   if (!confirmReplace(t('editor.draft.openSource', { source }))) return false;
   return openParsed(result, source, { path, sha256 });
 }
@@ -3994,7 +3977,7 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
     saveDraft();
   }
   const tempo = grid ? useHandedGrid(grid) : '';
-  status(t(mismatch ? 'editor.status.file.openedMismatch' : 'editor.status.file.opened', {
+  status(statusWord(mismatch ? 'editor.status.file.openedMismatch' : 'editor.status.file.opened', {
     source, count: chart().events.length, lyricsNote, tempo, notes,
   }), true, { kind: mismatch ? 'action' : 'done' });
   return true;
@@ -4049,12 +4032,11 @@ let handoffRequest = 0;
 
 async function receiveDraftPayload(payload) {
   const request = ++handoffRequest;
-  if (typeof DecompressionStream !== 'function') { status(t('editor.status.draft.unsupported'), true); return false; }
+  if (typeof DecompressionStream !== 'function') { status(statusWord('editor.status.draft.unsupported'), true); return false; }
   const result = await HO.decode(payload);
-  if (leaving()) await stayedOn();
   if (request !== handoffRequest) return false;
-  if (!result.ok) { status(t('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return false; }
-  if (!confirmReplace(t('editor.draft.handoffAction'))) { status(t('editor.status.draft.declined'), true); return false; }
+  if (!result.ok) { status(statusWord('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return false; }
+  if (!confirmReplace(t('editor.draft.handoffAction'))) { status(statusWord('editor.status.draft.declined'), true); return false; }
   openParsed({ chart: result.chart, warnings: result.warnings }, t('editor.draft.fromLiveglow'),
     { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
   handedOver();
@@ -4102,16 +4084,10 @@ async function receiveHash(found) {
   return true;
 }
 
-/** “填入制作说明”: the note on how the chart was timed, in the page's language. Waits for the Chinese words when
- *  the page lacks it, and writes nothing rather than a key. */
+/** Insert a timing note in the current language only when its words are available. */
 async function fillShareNote(setNote) {
   const key = state.watched ? 'editor.share.watchedNote' : 'editor.share.unheardNote';
   const input = $('share-note');
-  if (fileWord(key) === null) {
-    const draft = chart(), value = input.value, opening = shareOpening;
-    await loadSourceWords();
-    if (chart() !== draft || !$('share-dialog').open || shareOpening !== opening || input.value !== value) return false;
-  }
   const note = fileWord(key);
   if (note === null) return false;
   input.value = note;
@@ -4131,11 +4107,11 @@ const unheard = () => !state.heard && chart().events.length > 0 && !(chart().cre
 function saveLocal() {
   // A file the reader would refuse to open (over 512 KB) is not written; the draft here stays.
   const saved = E.localSave(chart());
-  if (saved.text === null) { status(t('editor.status.file.saveFailed', { issues: saved.errors.map(issueText).join(' ') }), true); return; }
+  if (saved.text === null) { status(statusWord('editor.status.file.saveFailed', { issues: saved.errors.map(issueText).join(' ') }), true); return; }
   download(fileName(chart().song), saved.text);
   markExported();
-  if (saved.errors.length) { status(t('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(issueText).join(' ') }), true, { kind: 'done' }); return; }
-  status(t('editor.status.file.saved'), true, { brief: true });
+  if (saved.errors.length) { status(statusWord('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(issueText).join(' ') }), true, { kind: 'done' }); return; }
+  status(statusWord('editor.status.file.saved'), true, { brief: true });
 }
 
 // CheerEditor replaces its immutable chart on edits. A completed copy is usable only while
@@ -4197,7 +4173,6 @@ async function openDraftInLiveglow() {
   }
 }
 
-let shareOpening = 0;
 let shareInitialCredits = null;
 let shareEditsPending = false;
 const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
@@ -4239,9 +4214,8 @@ function renderShare() {
   if (choice.kind === 'referenced') credits.references = current.credits.references;
   const basis = { ...current, credits };
   const prepared = published ? current : E.prepareForSharing(basis, author, choice);
-  const { outcome, issues } = E.reviewForSharing(prepared, lyricTexts(), $('share-confirm').checked);
+  const { outcome, issues } = E.reviewForSharing(prepared, lyricTexts());
   renderShareVideos(issues);
-  $('share-confirm-row').hidden = outcome.kind !== 'unchecked' && !$('share-confirm').checked;
   let message = '', mode = null;
   if (outcome.kind === 'blocked') {
     const issues = outcome.issues.slice(0, 3).map(found => {
@@ -4252,9 +4226,8 @@ function renderShare() {
     }).join(' ');
     const count = outcome.issues.length - 3;
     message = count > 0 ? t('editor.share.blockedMore', { issues, count }) : t('editor.share.blocked', { issues });
-  } else if (outcome.kind === 'unchecked') message = t('editor.share.unchecked');
-  else if (outcome.kind === 'noteOnly') { message = t('editor.share.noteOnly'); mode = 'note'; }
-  else if (outcome.kind === 'file') {
+  } else if (outcome.kind === 'noteOnly') { message = t('editor.share.noteOnly'); mode = 'note'; }
+  else if (outcome.kind === 'file' || outcome.kind === 'unchecked') {
     mode = 'file';
     message = published ? t('editor.share.published')
       : choice.kind === 'referenced'
@@ -4282,17 +4255,24 @@ function storeShareEdits() {
   return true;
 }
 
+// The submission service checks lyrics itself. Direct exports have no such check.
+function standaloneShareText(prepared, outcome) {
+  if (outcome.kind === 'unchecked') return confirm(t('editor.share.confirmExport')) ? E.serialize(prepared) : null;
+  return outcome.text;
+}
+
 async function submitShareOnGitHub() {
   const { prepared, outcome, mode, author, editing } = renderShare();
   if (mode !== 'file') return;
-  const content = outcome.text;
+  const content = standaloneShareText(prepared, outcome);
+  if (content === null) return;
   if (editing) {
     // GitHub's edit page cannot be prefilled, so the new text goes to the clipboard (or a download).
     let copied = false;
     try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
     window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
-    status(t(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
+    status(statusWord(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
     $('share-dialog').close();
     return;
   }
@@ -4303,12 +4283,12 @@ async function submitShareOnGitHub() {
   markExported();
   if (full.length <= 7500) {
     window.open(full, '_blank', 'noopener');
-    status(t('editor.status.share.newFile'), true, { kind: 'done' });
+    status(statusWord('editor.status.share.newFile'), true, { kind: 'done' });
   } else {
     let copied = false;
     try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
     window.open(base, '_blank', 'noopener');
-    status(t(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
+    status(statusWord(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
   }
   $('share-dialog').close();
 }
@@ -4329,13 +4309,13 @@ function startWordTap() {
   const index = state.selected;
   const event = wordTapEvent();
   if (!E.wordTappable(event)) {
-    status(t(root.dataset.phone ? 'editor.status.words.selectPhone' : 'editor.status.words.selectDesktop'), true);
+    status(statusWord(root.dataset.phone ? 'editor.status.words.selectPhone' : 'editor.status.words.selectDesktop'), true);
     return;
   }
-  if (!transport.ready) { status(t('editor.status.words.needDuration'), true); return; }
+  if (!transport.ready) { status(statusWord('editor.status.words.needDuration'), true); return; }
   // Hand sync follows a player elsewhere: the clock cannot be moved back for the run-up.
   const hand = manual();
-  if (hand && hand.phase !== 'running') { status(t('editor.status.words.needPlayback'), true); return; }
+  if (hand && hand.phase !== 'running') { status(statusWord('editor.status.words.needPlayback'), true); return; }
   dropHeld(t('editor.status.recording.cancelled'), 'done');
   pointerPressed = false;
   // Tempo taps left unfinished are dropped, so a later T does not finish them by surprise.
@@ -4352,8 +4332,8 @@ function startWordTap() {
   // 其他应援的起点也算进起播参照，前奏里连续的 MIX 也能先听到上一句。
   const cueStarts = chart().events.filter((other, at) => at !== index).map(other => playbackTime(other.start));
   if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid, cueStarts));
-  if (transport.paused) transport.play().catch(() => status(t('editor.status.playback.blocked'), true));
-  status(t(root.dataset.phone ? 'editor.status.words.tapPhone' : 'editor.status.words.tapDesktop'), true);
+  if (transport.paused) transport.play().catch(() => status(statusWord('editor.status.playback.blocked'), true));
+  status(statusWord(root.dataset.phone ? 'editor.status.words.tapPhone' : 'editor.status.words.tapDesktop'), true);
   renderWordTap(true);
   revealWordTap();
 }
@@ -4392,12 +4372,12 @@ function finishWordTap() {
   state.wordTap = null;
   returnFocus(tap);
   renderWordTap(true);
-  if (!tap.presses.length) { status(t(root.dataset.phone ? 'editor.status.words.emptyPhone' : 'editor.status.words.emptyDesktop'), true); return; }
+  if (!tap.presses.length) { status(statusWord(root.dataset.phone ? 'editor.status.words.emptyPhone' : 'editor.status.words.emptyDesktop'), true); return; }
   // Its kind or words changed meanwhile in "这一条": the presses no longer fit it.
   const now = chart().events[tap.index];
-  if (!E.wordTappable(now) || cheer.words(now.text).length !== tap.words) { status(t('editor.status.words.eventChanged'), true); return; }
+  if (!E.wordTappable(now) || cheer.words(now.text).length !== tap.words) { status(statusWord('editor.status.words.eventChanged'), true); return; }
   const result = state.ed.applyWordTaps(tap.index, tap.presses, tap.grid, tap.spans);
-  if (!result) { status(t('editor.status.words.failed'), true); return; }
+  if (!result) { status(statusWord('editor.status.words.failed'), true); return; }
   // Presses on the beat are also a tempo: kept for a song with no beat yet, as Liveglow does.
   if (result.gridFromPresses && !state.grid && result.grid) {
     const guessed = S.makeGrid(result.grid.beat, result.grid.anchor, 'words');
@@ -4406,7 +4386,7 @@ function finishWordTap() {
   state.selected = tap.index;
   state.fresh = tap.index;
   // Words left off the beat or filled in are worth a look: that summary stays.
-  status(t('editor.status.words.saved', { summary: result.summary }), true, { brief: !(result.unsnapped > 0 || result.filled > 0), kind: 'done' });
+  status(statusWord('editor.status.words.saved', { summary: result.summary }), true, { brief: !(result.unsnapped > 0 || result.filled > 0), kind: 'done' });
   changed();
 }
 
@@ -4503,12 +4483,12 @@ function syncWordTapButton() {
 function fitAllMix() {
   $('more-dialog').close();
   const lyricSpans = spans();
-  if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
-  if (!chart().events.some(event => event.kind === 'mix')) { status(t('editor.status.mix.none'), true); return; }
+  if (!lyricSpans.length) { status(statusWord('editor.status.mix.needLyricGap'), true); return; }
+  if (!chart().events.some(event => event.kind === 'mix')) { status(statusWord('editor.status.mix.none'), true); return; }
   cancelWordTap(null);
   const moved = state.ed.fitAllMixToLyricGaps(lyricSpans, state.grid);
-  if (!moved) { status(t('editor.status.mix.allUnchanged'), true); return; }
-  status(t('editor.status.mix.allAligned'), true, { brief: true });
+  if (!moved) { status(statusWord('editor.status.mix.allUnchanged'), true); return; }
+  status(statusWord('editor.status.mix.allAligned'), true, { brief: true });
   changed();
 }
 
@@ -4525,10 +4505,10 @@ function tapTempo() {
   if (!playing && (hasAudio() || transport.kind === 'video')) {
     state.taps = null;
     syncTapButton();
-    status(t(root.dataset.phone ? 'editor.status.beat.playAndTapPhone' : 'editor.status.beat.playAndTapDesktop'), true);
+    status(statusWord(root.dataset.phone ? 'editor.status.beat.playAndTapPhone' : 'editor.status.beat.playAndTapDesktop'), true);
     return;
   }
-  if (!playing && !(duration() > 0)) { status(t('editor.status.beat.needDurationToTap'), true); return; }
+  if (!playing && !(duration() > 0)) { status(statusWord('editor.status.beat.needDurationToTap'), true); return; }
   // Without playback the taps are timed on the wall clock: they give the tempo, not where a bar starts.
   const now = performance.now() / 1000;
   if (state.taps && (state.wallTaps === playing || (!playing && now - state.taps[state.taps.length - 1] > 3))) state.taps = null;
@@ -4539,27 +4519,27 @@ function tapTempo() {
   state.tapsAt = now;
   if (state.taps.length < 8) {
     syncTapButton();
-    if (playing) status(t('editor.status.beat.tapProgress', { count: state.taps.length }), true);
-    else status(t(root.dataset.phone ? 'editor.status.beat.silentTapsPhone' : 'editor.status.beat.silentTapsDesktop', { count: state.taps.length }), true);
+    if (playing) status(statusWord('editor.status.beat.tapProgress', { count: state.taps.length }), true);
+    else status(statusWord(root.dataset.phone ? 'editor.status.beat.silentTapsPhone' : 'editor.status.beat.silentTapsDesktop', { count: state.taps.length }), true);
     return;
   }
   const found = S.gridFromTaps(state.taps);
   state.taps = null;
   syncTapButton();
-  if (!found) { status(t('editor.status.beat.unsteady'), true); return; }
+  if (!found) { status(statusWord('editor.status.beat.unsteady'), true); return; }
   if (playing) {
     // The taps replace a grid typed in for this recording.
     if (typedForThisAudio()) rememberManualGrid(null);
     setGrid(found, t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
-    status(t('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
+    status(statusWord('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
     return;
   }
   const first = lyricLines()[0];
   const grid = S.gridFromBPM(Math.round(found.bpm * 10) / 10, first ? Math.min(first.start, duration()) : 0, duration());
-  if (!grid) { status(t('editor.status.beat.unsteady'), true); return; }
+  if (!grid) { status(statusWord('editor.status.beat.unsteady'), true); return; }
   rememberManualGrid(grid);
   setGrid(grid, t('editor.beat.tapped', { bpm: bpmText(grid) }));
-  status(t(first ? 'editor.status.beat.tappedFirstLine' : 'editor.status.beat.tappedZero', { bpm: bpmText(grid) }), true, { kind: 'done' });
+  status(statusWord(first ? 'editor.status.beat.tappedFirstLine' : 'editor.status.beat.tappedZero', { bpm: bpmText(grid) }), true, { kind: 'done' });
 }
 
 async function calibrate() {
@@ -4640,7 +4620,7 @@ window.addEventListener('keydown', event => {
   }
   if (watching) return;
   if ((key === 'Delete' || key === 'Backspace') && state.selected !== null && editorSurface(event.target)) {
-    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status(t('editor.status.event.deleted'), true, { brief: true }); changed(); return;
+    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status(statusWord('editor.status.event.deleted'), true, { brief: true }); changed(); return;
   }
   if (code === 'KeyT' && !event.repeat) {
     event.preventDefault();
@@ -4657,8 +4637,8 @@ window.addEventListener('keydown', event => {
     if (event.repeat) return;
     const current = currentStick();
     if (current) press(current, { code });
-    else if (chart().members.length) status(t(root.dataset.phone ? 'editor.status.member.selectPhone' : 'editor.status.member.selectDesktop'), true);
-    else status(t('editor.status.member.addFirst'), true);
+    else if (chart().members.length) status(statusWord(root.dataset.phone ? 'editor.status.member.selectPhone' : 'editor.status.member.selectDesktop'), true);
+    else status(statusWord('editor.status.member.addFirst'), true);
     return;
   }
   const stick = stickForCode(code);
@@ -4686,7 +4666,7 @@ function currentStick() {
 
 /** Makes the next or previous member current and says who, with the key that records for them. */
 function cycleMember(step) {
-  if (!chart().members.length) { status(t('editor.status.member.addFirst'), true); return; }
+  if (!chart().members.length) { status(statusWord('editor.status.member.addFirst'), true); return; }
   memberSelectionId = null;
   if (state.member) state.ed.selectMember(state.member);
   state.member = state.ed.cycleMember(step);
@@ -4696,11 +4676,11 @@ function cycleMember(step) {
   const hint = E.memberHint(index);
   const key = root.dataset.phone ? 'editor.status.member.currentPhone'
     : hint ? 'editor.status.member.currentShortcut' : 'editor.status.member.currentDesktop';
-  status(t(key, { name: chart().members[index].name, hint }), true, { brief: true });
+  status(statusWord(key, { name: chart().members[index].name, hint }), true, { brief: true });
 }
 
-function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status(t('editor.status.history.undone'), true, { brief: true }); changed(); } }
-function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status(t('editor.status.history.redone'), true, { brief: true }); changed(); } }
+function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status(statusWord('editor.status.history.undone'), true, { brief: true }); changed(); } }
+function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status(statusWord('editor.status.history.redone'), true, { brief: true }); changed(); } }
 
 // ---------------------------------------------------------------------------------------------
 // Rendering everything that depends on the chart.
@@ -4721,6 +4701,32 @@ function renderAll({ panel = true } = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Recompute language-dependent presentation. The document, player, history and input
+// nodes keep their identities. The selected event may have an unfinished IME edit.
+document.addEventListener('cb-locale-change', () => {
+  syncPhone(true);
+  if (!state.ed) return;
+  sourceKey = libraryKey = bandKey = wordTapKey = '';
+  syncSongSummary();
+  refreshStickWords();
+  syncPhoneFold();
+  $('sticks-toggle').textContent = t(sticksOpen() ? 'editor.sticks.collapse' : 'editor.sticks.expand');
+  renderWordTap(true);
+  syncTapButton();
+  for (const [id, render] of [['selected-editor', renderSelected], ['members', renderMembers],
+    ['mix-library', renderLibrary], ['timeline', renderTimeline], ['issues', renderIssues]]) {
+    const live = $(id), translated = live.cloneNode(false);
+    render(translated);
+    refreshLabels(live, translated);
+  }
+  cover.refreshWords();
+  refreshStatus();
+  renderVideo();
+  renderVideoOffer();
+  syncSource();
+  if ($('share-dialog').open) renderShare();
+});
+
 // Wiring.
 
 function wire() {
@@ -4814,12 +4820,12 @@ function wire() {
   $('video-align-lyrics').addEventListener('click', openLyrics);
   $('video-mark-earlier').addEventListener('click', () => nudgeStart(-0.1));
   $('video-mark-later').addEventListener('click', () => nudgeStart(0.1));
-  $('video-zero').addEventListener('click', () => { setStart(0); status(t('editor.status.video.zeroed'), true, { brief: true }); });
+  $('video-zero').addEventListener('click', () => { setStart(0); status(statusWord('editor.status.video.zeroed'), true, { brief: true }); });
   $('video-file-start').addEventListener('click', () => {
     const start = fileStartFor(state.video);
     if (start === null) return;
     setStart(start);
-    status(t('editor.status.video.fileStartRestored', { start: startWords(start).trim() }), true, { brief: true });
+    status(statusWord('editor.status.video.fileStartRestored', { start: startWords(start).trim() }), true, { brief: true });
   });
   $('video-preview').addEventListener('click', previewStart);
   wireStartEdit();
@@ -4845,11 +4851,11 @@ function wire() {
     if (text === shown) return;
     const seconds = E.parseDuration(text);
     // "3.45" reads as 3.45 seconds; no song is that short, so it is taken as a slip for 3:45.
-    if (seconds === null || seconds < 10) { status(t('editor.status.song.durationFormat'), true); e.target.value = shown; return; }
+    if (seconds === null || seconds < 10) { status(statusWord('editor.status.song.durationFormat'), true); e.target.value = shown; return; }
     const conflict = pastEnd(seconds);
-    if (conflict) { status(t('editor.status.song.durationConflict', { conflict }), true); e.target.value = shown; return; }
+    if (conflict) { status(statusWord('editor.status.song.durationConflict', { conflict }), true); e.target.value = shown; return; }
     updateSong({ duration: seconds }, 'song:duration');
-    status(t('editor.status.song.durationSet', { duration: formatClock(seconds) }), true);
+    status(statusWord('editor.status.song.durationSet', { duration: formatClock(seconds) }), true);
   });
   for (const [id, key] of [['song-title', 'title'], ['song-artist', 'artist'], ['song-album', 'album'], ['song-isrc', 'isrc'], ['song-amid', 'appleMusicID']]) {
     const apply = e => updateSong({ [key]: e.target.value.trim() ? e.target.value : '' }, 'song:' + key);
@@ -4871,7 +4877,7 @@ function wire() {
     // A colour code typed in wins over the picker; one that cannot be read stops the add.
     const typed = $('member-hex').value.trim();
     const color = typed ? E.normalizedColor(typed) : $('member-color').value.toUpperCase();
-    if (!color) { status(t('editor.status.member.colorFormat'), true); $('member-hex').focus(); return; }
+    if (!color) { status(statusWord('editor.status.member.colorFormat'), true); $('member-hex').focus(); return; }
     state.ed.addMember(name, color);
     $('member-name').value = '';
     $('member-hex').value = '';
@@ -4937,7 +4943,7 @@ function wire() {
     $(id).checked = state.cues[key];
     $(id).addEventListener('change', e => {
       const next = { ...state.cues, [key]: e.target.checked };
-      if (!next.band && !next.below) { e.target.checked = true; status(t('editor.status.display.cheerRequired'), true); return; }
+      if (!next.band && !next.below) { e.target.checked = true; status(statusWord('editor.status.display.cheerRequired'), true); return; }
       state.cues = next;
       storage.set(CUES_KEY, next);
       applyCues();
@@ -4950,7 +4956,7 @@ function wire() {
     $(id).checked = state.display[key];
     $(id).addEventListener('change', e => {
       const next = { ...state.display, [key]: e.target.checked };
-      if (!next.original && !next.kana && !next.romaji) { e.target.checked = true; status(t('editor.status.display.mixRequired'), true); return; }
+      if (!next.original && !next.kana && !next.romaji) { e.target.checked = true; status(statusWord('editor.status.display.mixRequired'), true); return; }
       state.display = next;
       storage.set(DISPLAY_KEY, next);
       frame(true);
@@ -5047,7 +5053,7 @@ function wire() {
     renderVideoOffer();
     useChart(newChart({ title: chart().song.title, artist: chart().song.artist, duration: duration() }));
     $('more-dialog').close();
-    status(t('editor.status.draft.created'), true, { brief: true });
+    status(statusWord('editor.status.draft.created'), true, { brief: true });
   });
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
@@ -5086,22 +5092,14 @@ function wire() {
   });
   // Share.
   const editKey = setupEditKey($('submission-panel'), t);
-  // The takedown and correction page names the community file open here, so the request says which one it is.
-  $('menu-report')?.addEventListener('click', event => {
-    const target = new URL(event.currentTarget.href);
-    target.search = state.sourcePath ? '?file=' + encodeURIComponent(state.sourcePath) : '';
-    event.currentTarget.href = target.href;
-  });
   const submission = setupSubmission($, () => {
-    const { mode, outcome, editing } = renderShare();
+    const { prepared, mode, outcome, editing } = renderShare();
     if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));
     if (editing && !state.sourceSha256) throw new Error(t('editor.share.missingRevision'));
-    return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}), ...editKey.fields(!!editing) };
+    return { chart: outcome.kind === 'unchecked' ? E.serialize(prepared) : outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}), ...editKey.fields(!!editing) };
   }, result => editKey.report(result));
   $('open-share').addEventListener('click', () => {
-    shareOpening++;
     $('share-video-result').textContent = '';
-    $('share-confirm').checked = false;
     const credits = chart().credits;
     shareInitialCredits = credits;
     shareEditsPending = false;
@@ -5116,6 +5114,7 @@ function wire() {
     $('share-note').readOnly = published;
     $('share-note-fill').disabled = published;
     $('share-repost').checked = source.kind !== 'selfMade';
+    $('share-details').open = $('share-repost').checked;
     const citations = [...(credits.references || []), ...(credits.sources || []).filter(s => s.kind !== 'self')];
     $('share-citations').value = [...new Set(citations.map(s => s.url).filter(Boolean))].join('\n');
     $('share-link').value = source.link || '';
@@ -5145,8 +5144,14 @@ function wire() {
   $('share-note-fill').addEventListener('click', () => fillShareNote(setNote));
   $('share-download').addEventListener('click', () => {
     const { prepared, outcome, mode } = renderShare();
-    if (mode === 'file') { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
-    else if (mode === 'note') { download(fileName(prepared.song, (fileWord('editor.share.noteSuffix') ?? '')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
+    if (mode === 'file') {
+      const text = standaloneShareText(prepared, outcome);
+      if (text === null) return;
+      download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), text);
+      markExported();
+      status(statusWord('editor.status.share.downloadedFile'), true, { brief: true });
+    }
+    else if (mode === 'note') { download(fileName(prepared.song, (fileWord('editor.share.noteSuffix') ?? '')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(statusWord('editor.status.share.downloadedNote'), true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
@@ -5154,7 +5159,7 @@ function wire() {
     if (mode === 'file') submission.open(shareInitialCredits?.authors.length ? '' : author);
   });
   $('share-dialog').addEventListener('close', () => {
-    if (!storeShareEdits()) status(t('editor.status.share.referenceUnsaved'), true);
+    if (!storeShareEdits()) status(statusWord('editor.status.share.referenceUnsaved'), true);
     shareInitialCredits = null;
     shareEditsPending = false;
     submission.close();
@@ -5167,9 +5172,7 @@ function wire() {
     if (state.ed && E.asksBeforeLeaving({ dirty: state.dirty, draftKept: state.draftKept })) {
       event.preventDefault();
       event.returnValue = '';
-      // A language switch the visitor may now call off: timers wait while the browser asks, so this runs
       // once they chose to stay (or, rarely, in the moment before the next page replaces this one).
-      if (leaving()) setTimeout(calledOff, 0);
     }
   });
 }
@@ -5270,7 +5273,7 @@ function wireMenu(menu, button, { up = false } = {}) {
       return;
     }
     // Phone menus rise from the bottom, clear of the player.
-    const sheet = root.dataset.phone && ['more-menu', 'beat-menu', 'rate-menu'].includes(menu.id) ? V.sheetBox({ width, height: window.innerHeight }, $('video-frame').getBoundingClientRect()) : null;
+    const sheet = root.dataset.phone && ['more-menu', 'phone-language-menu', 'beat-menu', 'rate-menu'].includes(menu.id) ? V.sheetBox({ width, height: window.innerHeight }, $('video-frame').getBoundingClientRect()) : null;
     if (sheet) {
       menu.dataset.sheet = 'on';
       Object.assign(menu.style, { left: sheet.left + 'px', right: sheet.right + 'px', top: 'auto', bottom: '0px', maxHeight: sheet.maxHeight + 'px' });
@@ -5329,7 +5332,7 @@ function wireMenu(menu, button, { up = false } = {}) {
     const open = event.newState === 'open';
     button.setAttribute('aria-expanded', String(open));
     if (open) {
-      const first = items().find(choice => choice.getAttribute('aria-checked') === 'true') || items()[0];
+      const first = items().find(choice => choice.getAttribute('aria-checked') === 'true' || choice.getAttribute('aria-current') === 'true') || items()[0];
       if (first) first.focus();
     }
     syncModal();
@@ -5481,6 +5484,60 @@ function syncPhoneFold() {
   $('ph-fold').setAttribute('aria-label', t(expanded ? 'editor.phone.foldClose' : 'editor.phone.foldOpen'));
 }
 
+// The phone header is hidden. Lend its actual menu to the editor sheet while it
+// is open so locale bindings, available choices and the Auto note stay live.
+function wirePhoneLanguage() {
+  const menu = document.querySelector('[data-locale-menu]');
+  if (!menu || menu.hidden || !globalThis.CBLocale?.choose) return;
+  const button = $('phone-language'), sheet = $('phone-language-menu');
+  const home = document.createComment('locale-menu');
+  menu.before(home);
+  button.hidden = false;
+  wireMenu(sheet, button);
+  let field, range;
+  root.addEventListener('focusout', event => {
+    const el = event.target;
+    if (!el.matches('input, textarea, select') || sheet.contains(el)) return;
+    field = el;
+    range = typeof el.selectionStart === 'number' ? [el.selectionStart, el.selectionEnd, el.selectionDirection] : null;
+  });
+  sheet.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open' || event.defaultPrevented) return;
+    sheet.append(menu);
+    menu.open = true;
+  });
+  sheet.addEventListener('toggle', event => {
+    if (event.newState === 'closed' && menu.parentElement === sheet) {
+      menu.open = false;
+      home.after(menu);
+    }
+  });
+  function finish() {
+    sheet.hidePopover();
+    const target = field?.isConnected && field.checkVisibility() && !field.disabled ? field : button;
+    target.focus({ preventScroll: true });
+    if (target === field && range) field.setSelectionRange(...range);
+    field = null;
+    range = null;
+  }
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !sheet.matches(':popover-open')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    finish();
+  }, true);
+  sheet.addEventListener('click', event => {
+    const choice = event.target.closest('[data-locale-choice]');
+    if (!choice) return;
+    // The public chooser owns persistence and in-place switching. The editor
+    // owns dismissal and focus here, including when the pack loads asynchronously.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    globalThis.CBLocale.choose(choice.dataset.localeChoice);
+    finish();
+  }, true);
+}
+
 /** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */
 function wireLayout() {
   const fields = $('song-fields'), summary = $('song-summary');
@@ -5493,6 +5550,7 @@ function wireLayout() {
   $('song-done').addEventListener('click', () => showFields(false));
   fields.addEventListener('keydown', event => { if (event.key === 'Escape' || (event.key === 'Enter' && event.target.tagName === 'INPUT')) { event.preventDefault(); event.stopPropagation(); showFields(false); } });
 
+  wirePhoneLanguage();
   wireMenu($('more-menu'), $('more-button'));
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
@@ -5868,8 +5926,6 @@ async function start() {
   // Opened from a cover on the home page: the file opens to watch (setMode, once it is in), so the video area takes
   // that place now, under the cover, in the first frame (/editor/cover-sync.js holds it for this module).
   if (cover.holding() && !incomingHash && new URLSearchParams(location.search).get('cheer') && !hasAudio()) { root.dataset.mode = 'watch'; sizeVideo(); }
-  if (redirecting) return;
-  if (!globalThis.CB_MESSAGES?.messages) await loadSourceWords();
   wire();
   const fetchJSON = async url => {
     try {
@@ -5878,7 +5934,6 @@ async function start() {
     } catch { return null; }
   };
   const [library, artists] = await Promise.all([fetchJSON('/spec/mix-library.json'), fetchJSON('/mix/artists.json')]);
-  if (leaving()) await stayedOn();
   state.library = library && typeof library === 'object' ? library : { entries: [], sources: {} };
   state.artistMixes = artists && Array.isArray(artists.mixes) ? artists.mixes : [];
   const draft = readDraft();
@@ -5886,7 +5941,7 @@ async function start() {
     useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : newChart(), { compensation: draft ? E.clampedCompensation(draft.compensation) : undefined, quiet: true });
   } catch {
     useChart(newChart(), { quiet: true });
-    status(t('editor.status.draft.unreadable'), true);
+    status(statusWord('editor.status.draft.unreadable'), true);
   }
   state.dirty = !!(draft && draft.dirty);
   // A draft from before this was recorded is not asked about how it was made.
@@ -5899,25 +5954,23 @@ async function start() {
   const typed = draft && draft.grid;
   state.manualGrid = typed && typeof typed === 'object' && typeof typed.audioName === 'string' && Number.isFinite(typed.duration) && typed.duration > 0 &&
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? { bpm: typed.bpm, anchor: typed.anchor, audioName: typed.audioName, duration: typed.duration } : null;
-  if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText) {
-    state.lyricsText = draft.lyricsText;
+  if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText.trim()) {
     const meta = (parsedLyrics(draft.lyricsText) || {}).meta;
     applyLyrics(draft.lyricsText, { restoring: true, owned: L.restoredLyricsOwned(draft, meta, chart().song) });
     state.dirty = !!draft.dirty;
+  } else if (draft) {
+    // An empty draft still has a song identity; recover its previously imported lyrics.
+    setLoadedLyrics(L.songLyrics(storage.get(LYRICS_KEY), L.songLyricsKey(chart().song)));
   }
-  if (draft && chart().events.length) status(t(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored', {
+  if (draft && chart().events.length) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored', {
     count: chart().events.length, name: draft.audioName,
   }), false, { brief: !draft.audioName });
-  else status(t('editor.status.draft.start'));
+  else status(statusWord('editor.status.draft.start'));
   // A draft from Liveglow (taken out of the address when the page started).
   const handed = incomingHash ? await receiveHash(incomingHash) : false;
-  if (leaving()) await stayedOn();
-  arrivalTaken();
   // A link from the library opens that file once; the address is then cleaned so a reload does
   // not open it again over the visitor's edits.
   const wanted = new URLSearchParams(location.search).get('cheer');
-  // The library link is kept for a language switch, as the draft is, until its file is open.
-  if (wanted !== null && !incomingHash) globalThis.__cbArrival = { search: location.search, hash: location.hash };
   if (wanted !== null) history.replaceState(null, '', location.pathname);
   let chosenVideo = null;
   let communityOpened = false;
@@ -5933,7 +5986,6 @@ async function start() {
         // Keep the revision actually opened, including after closing and restoring this draft.
         const digest = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)) : null;
         const sha256 = digest ? [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('') : null;
-        if (leaving()) await stayedOn();
         // "在网页中播放": it opens ready to watch, on the silent clock until audio is chosen.
         const opened = importCheer(bytes, t('editor.draft.fromLibrary'), { path: plainPath ? path : null, sha256 });
         if (opened && !hasAudio()) {
@@ -5949,11 +6001,9 @@ async function start() {
         // A cover click never replaces the listener's own video for this cheer (it may have changed since the home
         // page read it); naming one of the file's videos does, as its "加载视频" here would.
         if (chosenVideo && !chosenVideo.own && !chosenVideo.explicit && VD.isCustomRecord(videoHistory()[chartKey()], fileVideos())) chosenVideo = null;
-      } else status(t('editor.status.file.communityReadFailed'), true);
-    } catch { status(t('editor.status.file.communityReadFailed'), true); }
+      } else status(statusWord('editor.status.file.communityReadFailed'), true);
+    } catch { status(statusWord('editor.status.file.communityReadFailed'), true); }
   }
-  if (leaving()) await stayedOn();
-  arrivalTaken();
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
     hasContent: chart().events.length > 0 || lyricLines().length > 0 });
   if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';

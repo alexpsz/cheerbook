@@ -70,6 +70,7 @@ function filterCatalog() {
     if (event.matches) stopMotion();
   });
 
+  document.addEventListener('cb-locale-change', () => input.dispatchEvent(new Event('input')));
   input.addEventListener('input', () => {
     const query = fold(input.value.trim());
     // Cards the content-language filter left out (/langfilter.js) stay out.
@@ -123,4 +124,5 @@ function filterCatalog() {
 // Keep the geometry used by the classic browser script directly testable without another asset.
 if (typeof module !== 'undefined' && module.exports) module.exports = { nearbyCards, durationMs, word };
 // Not while /locale.js is moving the visitor to this page in their language.
-else if (globalThis.__cbRedirecting !== true) filterCatalog();
+else if (globalThis.CBLocale) globalThis.CBLocale.ready.then(filterCatalog);
+else filterCatalog();

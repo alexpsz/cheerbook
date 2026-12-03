@@ -161,13 +161,6 @@ test('a note for another page, too old, from elsewhere or without its play inten
   }
 });
 
-test('while leaving for another language the head script reads, writes and draws nothing', () => {
-  const page = syncPage({ note: goodNote(), intent: goodIntent(), redirecting: true });
-  assert.equal(page.attrs.has('data-cover'), false);
-  assert.equal(page.session.has(B.COVER_KEY), true);
-  assert.deepEqual(page.parse()['video-frame'].children, []);
-});
-
 test('no transition ever leaves the editor, and one into it runs only to show a cover', () => {
   const skipped = [];
   const transition = name => ({ skipTransition: () => skipped.push(name), ready: Promise.resolve(), finished: Promise.resolve() });

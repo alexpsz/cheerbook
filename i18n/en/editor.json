@@ -501,6 +501,18 @@
       "text": "Restore replaced draft",
       "src": "9ea3a8af"
     },
+    "editor.menu.copyLink": {
+      "text": "Copy link",
+      "src": "8e86f9b1"
+    },
+    "editor.status.share.linkCopied": {
+      "text": "Copied the link to this call guide.",
+      "src": "c455d791"
+    },
+    "editor.link.manual": {
+      "text": "Couldn't copy. Copy it yourself:",
+      "src": "4bbce150"
+    },
     "editor.menu.openDraft": {
       "text": "Open in Liveglow…",
       "src": "e87a2083"

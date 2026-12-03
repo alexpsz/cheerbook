@@ -488,6 +488,18 @@
       "text": "置き換え前の下書きに戻す",
       "src": "9ea3a8af"
     },
+    "editor.menu.copyLink": {
+      "text": "リンクをコピー",
+      "src": "8e86f9b1"
+    },
+    "editor.status.share.linkCopied": {
+      "text": "このコール表のリンクをコピーしました。",
+      "src": "c455d791"
+    },
+    "editor.link.manual": {
+      "text": "コピーできませんでした。手動でコピーしてください：",
+      "src": "4bbce150"
+    },
     "editor.menu.openDraft": {
       "text": "Liveglowで開く…",
       "src": "e87a2083"

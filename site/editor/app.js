@@ -68,6 +68,9 @@ const state = {
   // The repository path of the community file this chart was opened from, so it can be edited in place.
   sourcePath: null,
   sourceSha256: null,
+  // the chart exactly as that community file gave it. "复制链接" is offered only while the chart on
+  // screen is still this one: the link opens the published file, not the visitor's edits.
+  sourceChart: null,
   audioURL: null,
   audioName: '',
   lyrics: null,
@@ -351,11 +354,91 @@ const saveDraft = debounce(() => {
   }
 }, 400);
 
+/**
+ * Whether the chart on screen is still the community file it was opened from, with nothing changed.
+ * undo gives the opened object back, so identity answers first; a chart typed back to what the file
+ * says is a new object with the same content, so content answers next. That answer is kept per chart
+ * object, since this is asked on every render.
+ */
+let sourceDiffers = null;
+function sourceUnchanged() {
+  if (!state.ed || !state.sourcePath || !state.sourceChart) return false;
+  const now = chart();
+  if (now === state.sourceChart) return true;
+  if (sourceDiffers && sourceDiffers.chart === now && sourceDiffers.from === state.sourceChart) return false;
+  if (E.same(state.sourceChart, now)) { state.sourceChart = now; return true; }
+  sourceDiffers = { chart: now, from: state.sourceChart };
+  return false;
+}
+// The short links of the community library (index.json `share`, by path), read only when a file from the
+// library is open: the editor makes no link of its own, so it can never name a page that is not there.
+// the index is asked for again when the read failed (SHARE_IDS_RETRY later, by itself up to
+// SHARE_IDS_TRIES times, since a viewer left watching draws nothing new; after that only when the editor
+// next draws itself, never sooner than that wait) or when a library file is opened that the index in hand
+// does not list; the browser is told to check its copy with the site first, so an index cached before a
+// deploy does not hide the link.
+const SHARE_IDS_RETRY = 3000;
+const SHARE_IDS_TRIES = 3;
+let shareIdsFailed = 0;
+let shareIds = null;
+let shareIdsLoading = false;
+let shareIdsWanted = true;
+let shareIdsNotBefore = 0;
+async function loadShareIds() {
+  shareIdsLoading = true;
+  shareIdsWanted = false;
+  let ids = null;
+  try {
+    const reply = await fetch('/index.json', { credentials: 'omit', cache: 'no-cache' });
+    if (reply.ok) {
+      const index = await reply.json();
+      ids = new Map();
+      for (const item of Array.isArray(index?.cheers) ? index.cheers : []) {
+        if (typeof item?.path === 'string' && /^[0-9a-f]{8}$/.test(item.share)) ids.set(item.path, item.share);
+      }
+    }
+  } catch { /* without the index there is no link to copy; everything else works */ }
+  shareIdsLoading = false;
+  if (ids) { shareIds = ids; shareIdsFailed = 0; } else {
+    shareIdsWanted = true;
+    shareIdsNotBefore = Date.now() + SHARE_IDS_RETRY;
+    if (++shareIdsFailed < SHARE_IDS_TRIES) setTimeout(syncShareLink, SHARE_IDS_RETRY);
+  }
+  syncShareLink();
+}
+/** The short link id of the chart on screen, or null: not from the library, changed since, or not in the index. */
+const shareLinkId = () => (sourceUnchanged() && shareIds ? shareIds.get(state.sourcePath) || null : null);
+function syncShareLink() {
+  if (state.sourcePath && shareIdsWanted && !shareIdsLoading && Date.now() >= shareIdsNotBefore) loadShareIds();
+  $('copy-link').hidden = !shareLinkId();
+}
+async function copyShareLink() {
+  const id = shareLinkId();
+  if (!id) return;
+  const link = `${location.origin}/s/${id}/`;
+  try {
+    await navigator.clipboard.writeText(link);
+    const said = statusWord('editor.status.share.linkCopied');
+    status(said, true, { brief: true });
+    // A phone, or a toolbar too narrow for the status, shows it on screen (as the lyric-line notice does).
+    if (root.dataset.phone || getComputedStyle($('status')).clipPath !== 'none') phoneToast(said());
+  } catch {
+    // the browser refused the clipboard. The status line is one clipped line and the phone's notice
+    // goes away by itself, so the link is shown in a dialog's field, selected, to be copied by hand
+    // (as /share.js does on the song pages).
+    const field = $('link-field');
+    field.value = link;
+    $('link-dialog').showModal();
+    field.focus();
+    field.select();
+  }
+}
+
 /** The draft as this browser keeps it, from the editor as it is now. */
 function draftRecord() {
   return {
     chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, lyricsOwned: state.lyricsOwned, dirty: state.dirty,
-    audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid, savedAt: new Date().toISOString(),
+    audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, sourceUnchanged: sourceUnchanged(), grid: state.manualGrid, savedAt: new Date().toISOString(),
   };
 }
 
@@ -4035,6 +4118,7 @@ function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
 function openParsed(result, source, { path = null, sha256 = null, grid = null } = {}) {
   state.sourcePath = path;
   state.sourceSha256 = sha256;
+  state.sourceChart = null;
   // How a file from elsewhere was made is not known; only a cheer started here is asked about it.
   state.heard = true;
   state.watched = false;
@@ -4042,6 +4126,9 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   closeVideo({ quiet: true });
   const lyricsNote = lyricsForNextSong(result.chart.song);
   useChart(result.chart);
+  state.sourceChart = path ? chart() : null;
+  if (path && !shareIdsLoading && !(shareIds && shareIds.has(path))) shareIdsWanted = true;
+  syncShareLink();
   offerVideo();
   state.dirty = false;
   saveDraft();
@@ -4781,6 +4868,7 @@ function renderAll({ panel = true } = {}) {
   $('redo').disabled = !state.ed.canRedo;
   renderFileVideoRow();
   renderVideoOffer();
+  syncShareLink();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -5138,12 +5226,14 @@ function wire() {
   $('word-tap-finish').addEventListener('click', finishWordTap);
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   $('restore-backup').addEventListener('click', () => { closeMenu($('more-menu')); restoreBackup(); });
+  $('copy-link').addEventListener('click', copyShareLink);
   syncBackupItem();
   $('new-chart').addEventListener('click', () => {
     if (!confirmReplace(t('editor.draft.newAction'))) return;
     state.dirty = false;
     state.sourcePath = null;
     state.sourceSha256 = null;
+    state.sourceChart = null;
     state.heard = hasAudio();
     state.watched = false;
     state.notice = null;
@@ -6057,6 +6147,9 @@ async function start() {
   if (state.member) state.ed.selectMember(state.member);
   state.sourcePath = draft && typeof draft.sourcePath === 'string' && draft.sourcePath.startsWith(P.LIBRARY_DIR + '/') ? draft.sourcePath : null;
   state.sourceSha256 = draft && /^[a-f0-9]{64}$/.test(draft.sourceSha256) ? draft.sourceSha256 : null;
+  // A draft from before this was recorded may have been edited: it gets no link.
+  state.sourceChart = state.sourcePath && draft.sourceUnchanged === true ? chart() : null;
+  syncShareLink();
   const typed = draft && draft.grid;
   state.manualGrid = typed && typeof typed === 'object' && typeof typed.audioName === 'string' && Number.isFinite(typed.duration) && typed.duration > 0 &&
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? { bpm: typed.bpm, anchor: typed.anchor, audioName: typed.audioName, duration: typed.duration } : null;

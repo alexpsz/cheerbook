@@ -488,6 +488,18 @@
       "text": "대체된 임시 저장본 되돌리기",
       "src": "9ea3a8af"
     },
+    "editor.menu.copyLink": {
+      "text": "링크 복사",
+      "src": "8e86f9b1"
+    },
+    "editor.status.share.linkCopied": {
+      "text": "이 응원법의 링크를 복사했어요.",
+      "src": "c455d791"
+    },
+    "editor.link.manual": {
+      "text": "복사하지 못했어요. 직접 복사해 주세요:",
+      "src": "4bbce150"
+    },
     "editor.menu.openDraft": {
       "text": "Liveglow에서 열기…",
       "src": "e87a2083"

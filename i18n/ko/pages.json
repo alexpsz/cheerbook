@@ -80,6 +80,26 @@
       "text": "GitHub",
       "src": "f911e414"
     },
+    "pages.action.copyLink": {
+      "text": "링크 복사",
+      "src": "8e86f9b1"
+    },
+    "pages.action.copied": {
+      "text": "복사했어요",
+      "src": "8f6f8d97"
+    },
+    "pages.action.copyFailed": {
+      "text": "복사하지 못했어요. 직접 복사해 주세요:",
+      "src": "4bbce150"
+    },
+    "pages.share.description": {
+      "text": "이 응원법을 웹에서 시청하세요.",
+      "src": "9a0581bd"
+    },
+    "pages.share.open": {
+      "text": "이 응원법 열기",
+      "src": "d1e7d320"
+    },
     "pages.fact.events": {
       "text": {
         "other": "항목 {count}개"

@@ -318,6 +318,36 @@ dialog.dialog::backdrop { background: var(--cb-scrim); }
 }
 :where(a:not(.button, .cover, .skip)):active { background-color: var(--cb-press); }
 
+/* “复制链接”排在一行链接里，是按钮但看起来和旁边的链接一样，不另加描边或颜色；
+   浏览器不让写剪贴板时，链接出现在下面的只读框里，供手动复制。 */
+.share-copy {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+  min-block-size: var(--cb-hit);
+  min-inline-size: var(--cb-hit);
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: none;
+  color: var(--cb-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .share-copy:hover { background-color: var(--cb-hover); }
+}
+.share-copy:active { background-color: var(--cb-press); }
+/* “复制链接”和“已复制”叠在同一格里，按钮始终按较宽的那个占位：换字时宽度不变，旁边的链接不会左右跳。 */
+.share-copy > span { grid-area: 1 / 1; }
+.share-copy > span[hidden] { display: block !important; visibility: hidden; }
+.share-manual { margin-block-start: var(--cb-space-1); font-size: var(--cb-type-label); color: var(--cb-muted); }
+.share-manual label { display: grid; gap: var(--cb-space-1); }
+.share-manual .field { inline-size: 100%; max-inline-size: 28rem; }
+
 .button.quiet { border-color: transparent; background-color: transparent; }
 .button.danger { color: var(--cb-error); }
 input.choice:is([type="radio"], [type="checkbox"]) {

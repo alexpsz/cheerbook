@@ -150,10 +150,10 @@ test('the site gets a page per song and per author, linked both ways and into th
   assert.match(song, /<dt>Album<\/dt><dd><bdi translate="no">合成专辑<\/bdi><\/dd>/);
   assert.match(song, /<a class="button primary" href="\/editor\/\?cheer=%2Fcheers%2F[^"]+">Watch on the web<\/a>/);
   assert.match(song, /<span class="fact">2 marks<\/span>/);
-  // Pages hold no inline script or style (CSP) and load only their stylesheet and /locale.js.
+  // Pages hold no inline script or style (CSP) and load only their stylesheet, /locale.js and the copy-link script.
   assert.doesNotMatch(song, /<script(?![^>]*\bsrc=)/);
   assert.doesNotMatch(song, /<style|\sstyle=/);
-  assert.deepEqual([...song.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js']);
+  assert.deepEqual([...song.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js','/share.js']);
   assert.match(song, /<link rel="stylesheet" href="\/works\.css\?v=[0-9a-f]{10}">/);
   // Social card: this language's picture, the page's own address and words.
   assert.match(song, new RegExp(`<meta property="og:image" content="${SITE_ORIGIN}/og/en\\.png">`));

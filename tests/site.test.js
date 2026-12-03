@@ -191,9 +191,11 @@ test('pages load only this site’s own script and style, with no inline code', 
     assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-pack-[^>]+>$/, page);
     assert.match(words, /^<script defer src="\/locale-ready\.js\?v=[0-9a-f]{10}" data-fallback="\/i18n\/site\.en\.js\?v=[0-9a-f]{10}">$/, page);
     assert.match(formatter, /^<script src="\/i18n-lib\.js\?v=[0-9a-f]{10}" defer>$/, page);
-    assert.equal(scripts.length, page === 'index.html' ? 2 : 1, page);
+    assert.equal(scripts.length, page === 'index.html' ? 3 : 1, page);
     assert.match(scripts[0], /^<script src="\/app\.js\?v=[0-9a-f]{10}" defer>$/, page);
-    if (page === 'index.html') assert.match(scripts[1], /^<script type="module" src="\/browse\.js\?v=[0-9a-f]{10}">$/);
+    // The home page's cards also carry "复制链接" (/share.js).
+    if (page === 'index.html') assert.match(scripts[1], /^<script src="\/share\.js\?v=[0-9a-f]{10}" defer>$/);
+    if (page === 'index.html') assert.match(scripts[2], /^<script type="module" src="\/browse\.js\?v=[0-9a-f]{10}">$/);
     assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=/i, page);
     // Canonical and hreflang links name pages, they load nothing.
     assert.doesNotMatch(html, /(src|href)="\/\/|<link(?![^>]*\brel="(?:canonical|alternate)")[^>]+href="https?:/, page);

@@ -52,6 +52,7 @@
       <button type="button" id="open-import">{{t:editor.menu.importCheer}}</button>
       <button type="button" id="open-calltable" data-edit-only>{{t:editor.calltable.open}}</button>
       <button type="button" id="restore-backup" hidden>{{t:editor.menu.restoreBackup}}</button>
+      <button type="button" id="copy-link" hidden>{{t:editor.menu.copyLink}}</button>
     </div>
     <div class="menu-group" role="group" aria-label="{{t:editor.menu.save}}" data-edit-only>
       <button type="button" id="save-local">{{t:editor.menu.saveLocal}}</button>
@@ -551,6 +552,18 @@
     <div class="dialog-row end">
       <button type="button" data-close>{{t:editor.dialog.close}}</button>
       <button type="button" id="paste-load" class="button primary">{{t:editor.paste.load}}</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="link-dialog" aria-labelledby="link-title">
+  <div class="dialog-body">
+    <h2 id="link-title">{{t:editor.menu.copyLink}}</h2>
+    <div class="dialog-scroll">
+      <label class="ed-field block"><span>{{t:editor.link.manual}}</span><input id="link-field" type="text" readonly spellcheck="false" translate="no" class="field"></label>
+    </div>
+    <div class="dialog-row end">
+      <button type="button" data-close>{{t:editor.dialog.close}}</button>
     </div>
   </div>
 </dialog>

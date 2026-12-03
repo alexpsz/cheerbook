@@ -84,6 +84,26 @@
       "text": "GitHub",
       "src": "f911e414"
     },
+    "pages.action.copyLink": {
+      "text": "Copy link",
+      "src": "8e86f9b1"
+    },
+    "pages.action.copied": {
+      "text": "Copied",
+      "src": "8f6f8d97"
+    },
+    "pages.action.copyFailed": {
+      "text": "Couldn't copy. Copy it yourself:",
+      "src": "4bbce150"
+    },
+    "pages.share.description": {
+      "text": "Watch this call guide on the web.",
+      "src": "9a0581bd"
+    },
+    "pages.share.open": {
+      "text": "Open this call guide",
+      "src": "d1e7d320"
+    },
     "pages.fact.events": {
       "text": {
         "one": "{count} mark",

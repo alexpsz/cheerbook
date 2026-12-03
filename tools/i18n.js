@@ -225,7 +225,7 @@ const PREFIXES = Object.values(NAMESPACES).join('|');
 const USED = new RegExp(`(['"\`])((?:${PREFIXES})\\.[A-Za-z0-9_.-]*[A-Za-z0-9_-])\\1|\\{\\{(?:t|rich):([A-Za-z0-9_.-]+)\\}\\}`, 'g');
 /** The keys named in the files that use catalogs (pages, scripts, the build). */
 function usedKeys(root) {
-  const files = ['tools/build-site.js', 'tools/build-pages.js', 'tools/make-og.cjs', 'tools/embed-page.js'].filter(file => fs.existsSync(path.join(root, file)));
+  const files = ['tools/build-site.js', 'tools/build-pages.js', 'tools/make-og.cjs', 'tools/embed-page.js', 'tools/share-page.js'].filter(file => fs.existsSync(path.join(root, file)));
   const walk = dir => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const relative = dir + '/' + entry.name;

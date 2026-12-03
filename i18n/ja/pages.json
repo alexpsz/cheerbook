@@ -80,6 +80,26 @@
       "text": "GitHub",
       "src": "f911e414"
     },
+    "pages.action.copyLink": {
+      "text": "リンクをコピー",
+      "src": "8e86f9b1"
+    },
+    "pages.action.copied": {
+      "text": "コピーしました",
+      "src": "8f6f8d97"
+    },
+    "pages.action.copyFailed": {
+      "text": "コピーできませんでした。手動でコピーしてください：",
+      "src": "4bbce150"
+    },
+    "pages.share.description": {
+      "text": "このコール表をブラウザで見る。",
+      "src": "9a0581bd"
+    },
+    "pages.share.open": {
+      "text": "このコール表を開く",
+      "src": "d1e7d320"
+    },
     "pages.fact.events": {
       "text": {
         "other": "{count}か所"

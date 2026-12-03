@@ -35,6 +35,7 @@ const crypto = require('node:crypto');
 const I = require('../lib/i18n');
 const { RESERVED, nameKey } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
+const { shareId } = require('../lib/library');
 
 const SLUG_BYTES = 120;
 const AWKWARD = /[\s/\\:*?"<>|#%&+]+/gu;
@@ -173,6 +174,19 @@ function socialTags({ t, locale, origin, pathname, title, description, escapeHTM
     '<meta name="twitter:card" content="summary_large_image">\n';
 }
 
+/** The way into the web viewer for one cheer file, as every page links it ("在网页上观看") and as its short link (/s/<id>/) opens it. */
+const watchHref = (file, locale) => I.localePath(locale, '/editor/') + '?cheer=' + encodeURIComponent('/' + file.split('/').map(encodeURIComponent).join('/'));
+/**
+ * "复制链接" for one cheer file: a real button that /share.js shows and runs (written hidden: it does nothing
+ * without the script), with the short link's path; the script puts the site's address in front. The second
+ * span is what the button says for a moment after copying, and the status beside it reads that out.
+ */
+function shareButton({ t }, escapeHTML, file) {
+  return `<button type="button" class="share-copy" data-share-link="/s/${shareId(file)}/" data-failed-label="${escapeHTML(t('pages.action.copyFailed'))}" hidden>` +
+    `<span data-share-idle>${escapeHTML(t('pages.action.copyLink'))}</span><span data-share-done hidden>${escapeHTML(t('pages.action.copied'))}</span></button>` +
+    '<span class="visually-hidden" role="status" aria-live="polite" data-share-status></span>';
+}
+
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const HANGUL = /\p{Script=Hangul}/u;
 /** The language of a submitter's name or title where its script tells; otherwise the page's. */
@@ -207,7 +221,7 @@ function pages(site, library, shell = require('./build-site')) {
     .map(author => `<a href="${escapeHTML(to(author.pathname))}">${name(author.name)}</a>`);
   const list = items => items.join(`<span class="sep">${escapeHTML(t('pages.listSeparator'))}</span>`);
   const linkHTML = url => `<a href="${escapeHTML(url)}" rel="noreferrer ugc" translate="no">${escapeHTML(url.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</a>`;
-  const watch = entry => to('/editor/') + '?cheer=' + encodeURIComponent(href(entry.path));
+  const watch = entry => watchHref(entry.path, locale);
 
   /** The facts and ways in of one cheer file, shared by both kinds of page. */
   const facts = entry => {
@@ -226,6 +240,7 @@ function pages(site, library, shell = require('./build-site')) {
     const github = `${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}`;
     return `<p class="actions"><a class="button${lead ? ' primary' : ''}" href="${escapeHTML(watch(entry))}">${escapeHTML(t('pages.action.watch'))}</a>` +
       `<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('pages.action.liveglow'))}</a>` +
+      shareButton(site, escapeHTML, entry.path) +
       `<a href="${escapeHTML(href(entry.path))}" download>${escapeHTML(t('pages.action.download'))}</a>` +
       `<a href="${escapeHTML(github)}">${escapeHTML(t('pages.action.github'))}</a></p>`;
   };
@@ -233,7 +248,7 @@ function pages(site, library, shell = require('./build-site')) {
     `<li><a href="${escapeHTML(to('/'))}">${escapeHTML(t('pages.crumbs.home'))}</a></li>` +
     trail.map(item => `<li>${item}</li>`).join('') + '</ol></nav>';
   const page = ({ pathname, title, description, body }) => layout({
-    ...site, pathname, title, description, current: '', body, page: 'p-work', styles: ['/works.css'], scripts: [],
+    ...site, pathname, title, description, current: '', body, page: 'p-work', styles: ['/works.css'], scripts: [{ src: '/share.js' }],
 
   });
   const fileOf = pathname => decodeURIComponent(I.localePath(locale, pathname)).slice(1) + 'index.html';
@@ -292,4 +307,4 @@ ${works}
   return out;
 }
 
-module.exports = { ASSETS, catalog, entryPages, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, langOf, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };
+module.exports = { ASSETS, watchHref, shareButton, catalog, entryPages, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, langOf, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };

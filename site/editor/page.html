@@ -224,46 +224,46 @@
 
     <div class="ed-vsplitter" id="vsplitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="调整视频与面板的高度" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
 
-    <section class="ed-tabs group" id="side-tabs" aria-label="编辑面板">
-      <div class="tab-list" role="tablist" aria-label="编辑面板">
-        <button type="button" role="tab" id="tab-selected" aria-controls="panel-selected" aria-selected="false" tabindex="-1">这一条</button>
-        <button type="button" role="tab" id="tab-members" aria-controls="panel-members" aria-selected="false" tabindex="-1">成员</button>
-        <button type="button" role="tab" id="tab-mix" aria-controls="panel-mix" aria-selected="true" tabindex="0">MIX</button>
+    <section class="ed-tabs group" id="side-tabs" aria-label="{{t:editor.selected.panelLabel}}">
+      <div class="tab-list" role="tablist" aria-label="{{t:editor.selected.panelLabel}}">
+        <button type="button" role="tab" id="tab-selected" aria-controls="panel-selected" aria-selected="false" tabindex="-1">{{t:editor.selected.title}}</button>
+        <button type="button" role="tab" id="tab-members" aria-controls="panel-members" aria-selected="false" tabindex="-1">{{t:editor.members.title}}</button>
+        <button type="button" role="tab" id="tab-mix" aria-controls="panel-mix" aria-selected="true" tabindex="0">{{t:editor.kind.mix}}</button>
       </div>
       <div class="tab-panels">
         <div role="tabpanel" id="panel-selected" aria-labelledby="tab-selected" class="tab-panel" hidden>
           <section class="ed-panel" aria-labelledby="selected-title" id="selected-panel" hidden>
-            <h2 id="selected-title" class="visually-hidden">这一条</h2>
+            <h2 id="selected-title" class="visually-hidden">{{t:editor.selected.title}}</h2>
             <div id="selected-editor"></div>
           </section>
-          <p class="tab-empty">点选一条应援，在这里修改。</p>
+          <p class="tab-empty">{{t:editor.selected.empty}}</p>
         </div>
         <div role="tabpanel" id="panel-members" aria-labelledby="tab-members" class="tab-panel" hidden>
           <section class="ed-panel" aria-labelledby="members-title">
-      <h2 id="members-title" class="visually-hidden">成员</h2>
-      <p class="visually-hidden" id="member-order-help">拖动把手排序，或按上下方向键移动。点按把手可选择位置。</p>
-      <p id="callnames-offer" class="callnames-offer" hidden><span id="callnames-offer-text"></span> <button type="button" id="callnames-open">换成现场喊法…</button></p>
+      <h2 id="members-title" class="visually-hidden">{{t:editor.members.title}}</h2>
+      <p class="visually-hidden" id="member-order-help">{{t:editor.members.orderHelp}}</p>
+      <p id="callnames-offer" class="callnames-offer" hidden><span id="callnames-offer-text"></span> <button type="button" id="callnames-open">{{t:editor.members.useCallNames}}</button></p>
       <ul id="members" class="members ph-list"></ul>
       <form id="add-member" class="add-member">
-        <label class="ed-field"><span>名字</span><input id="member-name" maxlength="32" autocomplete="off" required class="field"></label>
-        <label class="ed-field color"><span>应援色</span><input id="member-color" type="color" value="#e4007f"></label>
-        <label class="ed-field hex"><span>色号</span><input id="member-hex" maxlength="7" placeholder="#E4007F" autocomplete="off" spellcheck="false" autocapitalize="characters" class="field"></label>
-        <button type="submit">添加</button>
+        <label class="ed-field"><span>{{t:editor.members.name}}</span><input id="member-name" maxlength="32" autocomplete="off" required class="field"></label>
+        <label class="ed-field color"><span>{{t:editor.members.color}}</span><input id="member-color" type="color" value="#e4007f"></label>
+        <label class="ed-field hex"><span>{{t:editor.members.colorCode}}</span><input id="member-hex" maxlength="7" placeholder="#E4007F" autocomplete="off" spellcheck="false" autocapitalize="characters" class="field"></label>
+        <button type="submit">{{t:editor.members.add}}</button>
       </form>
       <div class="add-group">
-        <label class="ed-field"><span>整个团体</span><select id="group-preset" class="field"></select></label>
-        <button type="button" id="group-add">添加全员</button>
+        <label class="ed-field"><span>{{t:editor.members.group}}</span><select id="group-preset" class="field"></select></label>
+        <button type="button" id="group-add">{{t:editor.members.addGroup}}</button>
       </div>
-      <p class="meta">团体全员的应援色取自 MyPick，未与官方核对，可以在列表里改。</p>
+      <p class="meta">{{t:editor.members.colorSource}}</p>
     </section>
         </div>
         <div role="tabpanel" id="panel-mix" aria-labelledby="tab-mix" class="tab-panel">
           <section class="ed-panel" aria-labelledby="mix-title">
-      <h2 id="mix-title" class="visually-hidden">MIX</h2>
-      <div class="phone-mix-tools" id="phone-mix-tools"><button type="button" id="phone-suggest">按空位推荐</button></div>
-      <p class="meta" id="mix-hint">点一下插入到当前位置；有节拍时对齐到下一拍。这首歌的艺人有专属 MIX 时排在最前面。</p>
+      <h2 id="mix-title" class="visually-hidden">{{t:editor.kind.mix}}</h2>
+      <div class="phone-mix-tools" id="phone-mix-tools"><button type="button" id="phone-suggest">{{t:editor.mix.suggestGaps}}</button></div>
+      <p class="meta" id="mix-hint">{{t:editor.mix.libraryHint}}</p>
       <ul id="mix-library" class="mix-list ph-list"></ul>
-      <p class="meta"><a id="mix-contribute" href="/editor/mix/?type=artist">投稿这位艺人的专属 MIX</a> · <a href="/editor/mix/?type=proposal">提议通用 MIX</a></p>
+      <p class="meta"><a id="mix-contribute" href="/editor/mix/?type=artist">{{t:editor.mix.contributeForArtist}}</a> · <a href="/editor/mix/?type=proposal">{{t:editor.mix.propose}}</a></p>
     </section>
         </div>
       </div>
@@ -278,19 +278,19 @@
   <div class="ed-splitter" id="splitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="调整左右两栏宽度" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
 
   <section class="ed-lyrics group" aria-labelledby="timeline-title">
-    <h2 id="timeline-title" class="visually-hidden">歌词与应援</h2>
-    <p id="watch-note" class="timeline-empty" hidden>应援文件不含歌词。可以在“更多”里点“加载歌词…”查找或导入，也可以直接看下面按时间排列的应援。</p>
-    <p id="phone-lyrics" class="phone-lyrics"><span>没有歌词</span><button type="button" id="phone-lyrics-load">加载歌词…</button></p>
-    <ol id="timeline" class="timeline" aria-label="歌词与应援，按时间排列"></ol>
-    <p id="timeline-empty" class="timeline-empty">还没有歌词。没有歌词也可以打点，应援会按时间列在这里。</p>
+    <h2 id="timeline-title" class="visually-hidden">{{t:editor.timeline.title}}</h2>
+    <p id="watch-note" class="timeline-empty" hidden>{{t:editor.timeline.watchWithoutLyrics}}</p>
+    <p id="phone-lyrics" class="phone-lyrics"><span>{{t:editor.timeline.noLyrics}}</span><button type="button" id="phone-lyrics-load">{{t:editor.menu.loadLyrics}}</button></p>
+    <ol id="timeline" class="timeline" aria-label="{{t:editor.timeline.byTime}}"></ol>
+    <p id="timeline-empty" class="timeline-empty">{{t:editor.timeline.empty}}</p>
     <div id="word-tap-prompt" class="word-tap" role="group" aria-labelledby="word-tap-title" hidden>
-      <h2 id="word-tap-title" class="visually-hidden">逐词跟拍</h2>
+      <h2 id="word-tap-title" class="visually-hidden">{{t:editor.wordTap.title}}</h2>
       <p id="word-tap-line" class="word-tap-line" role="status" aria-live="polite"></p>
       <p id="word-tap-words" class="word-tap-words" aria-hidden="true"></p>
       <div class="word-tap-actions">
-        <button type="button" id="word-tap-next" class="button primary" aria-keyshortcuts="Space">记下这个词<span class="kbd-hint">（空格）</span></button>
-        <button type="button" id="word-tap-finish" aria-keyshortcuts="T">提前结束<span class="kbd-hint">（T）</span></button>
-        <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">取消<span class="kbd-hint">（Esc）</span></button>
+        <button type="button" id="word-tap-next" class="button primary" aria-keyshortcuts="Space">{{t:editor.wordTap.mark}}<span class="kbd-hint">{{t:editor.wordTap.spaceHint}}</span></button>
+        <button type="button" id="word-tap-finish" aria-keyshortcuts="T">{{t:editor.wordTap.finishEarly}}<span class="kbd-hint">{{t:editor.wordTap.finishHint}}</span></button>
+        <button type="button" id="word-tap-cancel" aria-keyshortcuts="Escape">{{t:editor.wordTap.cancel}}<span class="kbd-hint">{{t:editor.wordTap.cancelHint}}</span></button>
       </div>
     </div>
   </section>
@@ -323,20 +323,20 @@
       </div>
     </div>
     <span id="beat-dot" class="beat-dot" data-on="off" aria-hidden="true"></span>
-    <button type="button" id="beat-button" class="beat-button" popovertarget="beat-menu">节拍</button>
-    <button type="button" id="sticks-toggle" class="sticks-toggle" aria-expanded="true" aria-controls="stick-row">收起打点</button>
+    <button type="button" id="beat-button" class="beat-button" popovertarget="beat-menu">{{t:editor.beat.title}}</button>
+    <button type="button" id="sticks-toggle" class="sticks-toggle" aria-expanded="true" aria-controls="stick-row">{{t:editor.sticks.collapse}}</button>
     <!-- The tempo tools used now and then: a menu above the bar (app.js wireMenu). -->
-    <div id="beat-menu" class="menu beat-menu" popover aria-label="节拍">
+    <div id="beat-menu" class="menu beat-menu" popover aria-label="{{t:editor.beat.title}}">
       <p id="grid-status" class="menu-note"></p>
-      <div class="menu-group grid-fix" role="group" aria-label="修正节拍">
-        <button type="button" id="grid-double" hidden title="速度翻倍" data-keep-open>×2</button>
-        <button type="button" id="grid-half" hidden title="速度减半" data-keep-open>÷2</button>
-        <button type="button" id="grid-shift" hidden title="小节线往后移一拍" data-keep-open>移一拍</button>
-        <button type="button" id="grid-set" hidden title="直接填写节拍速度和小节线的位置">BPM 与起拍偏移…</button>
-        <button type="button" id="tap-tempo" aria-keyshortcuts="T" title="跟着鼓点连点 8 下（没有音频时跟着心里的节奏）；没选中 MIX 或 Call 时也可以按 T 键" data-keep-open>跟拍 8 下估 BPM</button>
+      <div class="menu-group grid-fix" role="group" aria-label="{{t:editor.beat.correct}}">
+        <button type="button" id="grid-double" hidden title="{{t:editor.beat.doubleSpeed}}" data-keep-open>{{t:editor.beat.double}}</button>
+        <button type="button" id="grid-half" hidden title="{{t:editor.beat.halfSpeed}}" data-keep-open>{{t:editor.beat.half}}</button>
+        <button type="button" id="grid-shift" hidden title="{{t:editor.beat.shiftBarTitle}}" data-keep-open>{{t:editor.beat.shiftBar}}</button>
+        <button type="button" id="grid-set" hidden title="{{t:editor.beat.setGridTitle}}">{{t:editor.beat.setGrid}}</button>
+        <button type="button" id="tap-tempo" aria-keyshortcuts="T" title="{{t:editor.beat.tapTempoTitle}}" data-keep-open>{{t:editor.beat.tapTempo}}</button>
       </div>
       <div class="menu-group">
-        <label class="check metronome" id="metronome-row" title="设置或跟拍估出 BPM 后可开启（只有嘀嘀声）。"><input type="checkbox" id="metronome" disabled> 节拍提示音</label>
+        <label class="check metronome" id="metronome-row" title="{{t:editor.beat.metronomeUnavailable}}"><input type="checkbox" id="metronome" disabled> {{t:editor.beat.metronome}}</label>
       </div>
     </div>
   </div>
@@ -350,13 +350,13 @@
     <button type="button" id="ph-fold" class="ph-fold" aria-label="收起制作工具" aria-controls="stick-row side-tabs" aria-expanded="true"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <div class="stick-row" id="stick-row">
-    <button type="button" id="sticks-prev" class="sticks-page" aria-label="向前翻看打点按钮" hidden>‹</button>
-    <div id="sticks" class="sticks" role="toolbar" aria-label="打点：按住记录，松开结束">
+    <button type="button" id="sticks-prev" class="sticks-page" aria-label="{{t:editor.sticks.previous}}" hidden>‹</button>
+    <div id="sticks" class="sticks" role="toolbar" aria-label="{{t:editor.sticks.toolbar}}">
       <div id="member-sticks" class="member-sticks"></div>
       <div id="kind-sticks" class="kind-sticks"></div>
-      <button type="button" id="word-tap" class="stick word-tap-button" aria-pressed="false" aria-keyshortcuts="T" aria-disabled="true" aria-label="逐词跟拍"><span>逐词跟拍</span><span class="k">T</span></button>
+      <button type="button" id="word-tap" class="stick word-tap-button" aria-pressed="false" aria-keyshortcuts="T" aria-disabled="true" aria-label="{{t:editor.wordTap.title}}"><span>{{t:editor.wordTap.title}}</span><span class="k">T</span></button>
     </div>
-    <button type="button" id="sticks-next" class="sticks-page" aria-label="向后翻看打点按钮" hidden>›</button>
+    <button type="button" id="sticks-next" class="sticks-page" aria-label="{{t:editor.sticks.next}}" hidden>›</button>
   </div>
 </section>
 

@@ -380,6 +380,254 @@
     "editor.share.note.permission": "授权：{permission}（应援数据只在制作者本机使用，此处只附来源）",
     "editor.share.note.sources": "来源：",
     "editor.share.note.retrieved": "获取于 {date}",
-    "editor.share.note.note": "说明：{note}"
+    "editor.share.note.note": "说明：{note}",
+    "editor.band.inSeconds": {
+      "other": "{count} 秒后"
+    },
+    "editor.band.needSource": "加载带时间的歌词、填写时长，或选择本地音频，就能播放。",
+    "editor.band.upcoming": "下一条：<title>{title}</title>",
+    "editor.beat.adjusted": "节拍：{bpm} BPM · 已手动调整",
+    "editor.beat.analysing": "节拍：正在分析…",
+    "editor.beat.analysisFailed": "节拍：分析失败（{reason}），可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。",
+    "editor.beat.autoHigh": "节拍：{bpm} BPM · 自动分析（把握高）",
+    "editor.beat.autoLow": "节拍：{bpm} BPM · 自动分析（把握低）",
+    "editor.beat.autoMedium": "节拍：{bpm} BPM · 自动分析（把握中）",
+    "editor.beat.automatic": "节拍：{bpm} BPM · 自动分析",
+    "editor.beat.correct": "修正节拍",
+    "editor.beat.double": "×2",
+    "editor.beat.doubleSpeed": "速度翻倍",
+    "editor.beat.half": "÷2",
+    "editor.beat.halfSpeed": "速度减半",
+    "editor.beat.manual": "节拍：{bpm} BPM · 手动设置",
+    "editor.beat.manualAnalysing": "节拍：{bpm} BPM · 手动设置（正在分析…）",
+    "editor.beat.manualFailed": "节拍：{bpm} BPM · 手动设置（自动分析失败：{reason}）",
+    "editor.beat.manualFound": "节拍：{bpm} BPM · 手动设置（自动分析为 {detected} BPM）",
+    "editor.beat.metronome": "节拍提示音",
+    "editor.beat.metronomeReady": "按当前 BPM 打拍，只有嘀嘀声，不是歌。",
+    "editor.beat.metronomeUnavailable": "设置或跟拍估出 BPM 后可开启（只有嘀嘀声）。",
+    "editor.beat.noTempo": "节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。",
+    "editor.beat.setGrid": "BPM 与起拍偏移…",
+    "editor.beat.setGridTitle": "直接填写节拍速度和小节线的位置",
+    "editor.beat.shiftBar": "移一拍",
+    "editor.beat.shiftBarTitle": "小节线往后移一拍",
+    "editor.beat.tapProgress": {
+      "other": "继续敲（{count} / 8）"
+    },
+    "editor.beat.tapTempo": "跟拍 8 下估 BPM",
+    "editor.beat.tapTempoPhoneTitle": "跟着节奏连点 8 下",
+    "editor.beat.tapTempoTitle": "跟着鼓点连点 8 下（没有音频时跟着心里的节奏）；没选中 MIX 或 Call 时也可以按 T 键",
+    "editor.beat.tapped": "节拍：{bpm} BPM · 跟拍",
+    "editor.beat.tappedAnalysing": "节拍：{bpm} BPM · 跟拍（正在分析…）",
+    "editor.beat.tappedFailed": "节拍：{bpm} BPM · 跟拍（自动分析失败：{reason}）",
+    "editor.beat.tappedFound": "节拍：{bpm} BPM · 跟拍（自动分析为 {detected} BPM）",
+    "editor.beat.title": "节拍",
+    "editor.beat.words": "节拍：{bpm} BPM · 逐词跟拍估计",
+    "editor.beat.wordsAnalysing": "节拍：{bpm} BPM · 逐词跟拍估计（正在分析…）",
+    "editor.beat.wordsFailed": "节拍：{bpm} BPM · 逐词跟拍估计（自动分析失败：{reason}）",
+    "editor.beat.wordsNoTempo": "节拍：{bpm} BPM · 逐词跟拍估计（自动分析没找到稳定的节拍）",
+    "editor.beat.workerError": "分析线程出错",
+    "editor.members.actions": "成员操作",
+    "editor.members.add": "添加",
+    "editor.members.addGroup": "添加全员",
+    "editor.members.callNamesOffer": {
+      "other": "有 {count} 位成员可换成现场喊法。"
+    },
+    "editor.members.changeColor": "修改应援色",
+    "editor.members.color": "应援色",
+    "editor.members.colorCode": "色号",
+    "editor.members.colorSource": "团体全员的应援色取自 MyPick，未与官方核对，可以在列表里改。",
+    "editor.members.confirmRemove": "删除成员“{name}”？她的演唱段落也会一起删除。",
+    "editor.members.group": "整个团体",
+    "editor.members.groupCount": {
+      "other": "{name}（{count} 人）"
+    },
+    "editor.members.move": "移动{position}",
+    "editor.members.moveDesktopTitle": "拖动排序，点按选择位置（数字键跟着位置变）",
+    "editor.members.movePhoneTitle": "拖动排序，点按选择位置",
+    "editor.members.name": "名字",
+    "editor.members.namedActions": "{name}的操作",
+    "editor.members.namedColor": "{name}的应援色",
+    "editor.members.orderHelp": "拖动把手排序，或按上下方向键移动。点按把手可选择位置。",
+    "editor.members.remove": "删除成员{name}",
+    "editor.members.rename": "改名",
+    "editor.members.renameMember": "给{name}改名",
+    "editor.members.renameTitle": "改名（喊名字时喊的就是这个名字）",
+    "editor.members.selectDesktop": "设为当前成员（按住 P 记录这位；MIX 的 {{name}} 也用这位）",
+    "editor.members.selectNamedDesktop": "{fullName}。设为当前成员（按住 P 记录这位；MIX 的 {{name}} 也用这位）",
+    "editor.members.selectNamedPhone": "{fullName}。设为当前成员，MIX 的 {{name}} 会用这位",
+    "editor.members.selectPhone": "设为当前成员，MIX 的 {{name}} 会用这位",
+    "editor.members.title": "成员",
+    "editor.members.useCallNames": "换成现场喊法…",
+    "editor.mix.accept": "采纳",
+    "editor.mix.artistGroup": "{artists} 专属",
+    "editor.mix.artistRange": {
+      "other": "{kind} · 约 {min}–{count} 小节 · 艺人专属"
+    },
+    "editor.mix.artistRangeNamed": {
+      "other": "{kind} · 约 {min}–{count} 小节 · 有名字空位 · 艺人专属"
+    },
+    "editor.mix.artistSeparator": "、",
+    "editor.mix.artistSingle": {
+      "other": "{kind} · 约 {count} 小节 · 艺人专属"
+    },
+    "editor.mix.artistSingleNamed": {
+      "other": "{kind} · 约 {count} 小节 · 有名字空位 · 艺人专属"
+    },
+    "editor.mix.contributeArtist": "投稿艺人专属 MIX",
+    "editor.mix.contributeForArtist": "投稿这位艺人的专属 MIX",
+    "editor.mix.contributeNamedArtist": "投稿 {artist} 的专属 MIX",
+    "editor.mix.dismiss": "忽略",
+    "editor.mix.general": "通用 MIX",
+    "editor.mix.generalRange": {
+      "other": "{kind} · 约 {min}–{count} 小节"
+    },
+    "editor.mix.generalRangeNamed": {
+      "other": "{kind} · 约 {min}–{count} 小节 · 有名字空位"
+    },
+    "editor.mix.generalSingle": {
+      "other": "{kind} · 约 {count} 小节"
+    },
+    "editor.mix.generalSingleNamed": {
+      "other": "{kind} · 约 {count} 小节 · 有名字空位"
+    },
+    "editor.mix.insertHere": "点一下插入到当前位置。",
+    "editor.mix.insertOnBeat": "点一下插入到当前位置，对齐到下一拍。",
+    "editor.mix.insertOnBeatPhone": "点一下插入，对齐到下一拍。",
+    "editor.mix.libraryHint": "点一下插入到当前位置；有节拍时对齐到下一拍。这首歌的艺人有专属 MIX 时排在最前面。",
+    "editor.mix.loadFailed": "没能读取 MIX 库，刷新页面再试。",
+    "editor.mix.loading": "正在读取 MIX 库…",
+    "editor.mix.propose": "提议通用 MIX",
+    "editor.mix.songRange": {
+      "other": "{kind} · 约 {min}–{count} 小节 · 这首歌专属"
+    },
+    "editor.mix.songRangeNamed": {
+      "other": "{kind} · 约 {min}–{count} 小节 · 有名字空位 · 这首歌专属"
+    },
+    "editor.mix.songSingle": {
+      "other": "{kind} · 约 {count} 小节 · 这首歌专属"
+    },
+    "editor.mix.songSingleNamed": {
+      "other": "{kind} · 约 {count} 小节 · 有名字空位 · 这首歌专属"
+    },
+    "editor.mix.suggestBars": {
+      "other": "{title} {count} 小节"
+    },
+    "editor.mix.suggestBarsNamed": {
+      "other": "{title} {count} 小节 · {names}"
+    },
+    "editor.mix.suggestGaps": "按空位推荐",
+    "editor.mix.suggestSeconds": {
+      "other": "{title} {count} 秒"
+    },
+    "editor.mix.suggestSecondsNamed": {
+      "other": "{title} {count} 秒 · {names}"
+    },
+    "editor.mix.suggestion": "推荐",
+    "editor.mix.suggestionLabel": "推荐：{summary}",
+    "editor.mix.tryAnother": "换一个",
+    "editor.selected.alignWords": "逐词对齐到拍子",
+    "editor.selected.chantText": "口号（{{name}} 代表成员名字）",
+    "editor.selected.confirmMoveStart": "这一条是逐词跟拍按出来的。移动起点会覆盖原结果，并重新分配每个词的时间，确定继续？",
+    "editor.selected.earlierBeat": "{label}提前 1 拍",
+    "editor.selected.earlierTenth": "{label}提前 0.1 秒",
+    "editor.selected.echoLine": "跟唱这一句（不写文字，播放时显示歌词）",
+    "editor.selected.editedFrom": "改自库里的“{name}”。",
+    "editor.selected.empty": "点选一条应援，在这里修改。",
+    "editor.selected.end": "结束",
+    "editor.selected.fitEnd": "对齐到歌词空档（只调结尾）",
+    "editor.selected.fitEndTitle": "保留逐词跟拍的起点和每个词，只把越过下一句的结尾收回来",
+    "editor.selected.fitGap": "对齐到歌词空档",
+    "editor.selected.fitGapTitle": "放到上一句唱完后、下一句开始前，并重新分配每个词的时间",
+    "editor.selected.kind": "种类",
+    "editor.selected.laterBeat": "{label}推后 1 拍",
+    "editor.selected.laterTenth": "{label}推后 0.1 秒",
+    "editor.selected.moveStart": "也移动起点…",
+    "editor.selected.name": "名称（可选，显示在“下一条”）",
+    "editor.selected.needLyrics": "请先加载带时间的歌词",
+    "editor.selected.noMembers": "还没有成员，可以在下方添加。",
+    "editor.selected.nudgeLegend": "‹ › 每次挪 0.1 秒",
+    "editor.selected.nudgeLegendBeat": "‹ › 挪 0.1 秒 · « » 挪 1 拍",
+    "editor.selected.panelLabel": "编辑面板",
+    "editor.selected.playBefore": "从这里前 1 秒播放",
+    "editor.selected.quickNotes": "常用提示，点一个填入文字",
+    "editor.selected.remove": "删除",
+    "editor.selected.removeWord": "删去“{word}”",
+    "editor.selected.removeWordTitle": "删去这个词（可以撤销）",
+    "editor.selected.removeWords": "逐词删去",
+    "editor.selected.restoreText": "恢复原文",
+    "editor.selected.singingPart": "演唱段落",
+    "editor.selected.spaceWords": "逐词均分",
+    "editor.selected.start": "开始",
+    "editor.selected.text": "文字",
+    "editor.selected.timeInSeconds": "{label}（秒）",
+    "editor.selected.timing": "对时",
+    "editor.selected.title": "这一条",
+    "editor.selected.whole": "整条",
+    "editor.selected.wordTapNeedText": "填好口号或文字后，就可以逐词跟拍。",
+    "editor.selected.wordTapTip": "用“逐词跟拍”对准每个词最准。",
+    "editor.sticks.collapse": "收起打点",
+    "editor.sticks.expand": "展开打点",
+    "editor.sticks.hold": "{label}，按住记录",
+    "editor.sticks.holdWithKey": "{label}，按住记录，快捷键 {key}",
+    "editor.sticks.next": "向后翻看打点按钮",
+    "editor.sticks.previous": "向前翻看打点按钮",
+    "editor.sticks.toolbar": "打点：按住记录，松开结束",
+    "editor.timeline.addCall": "加 Call",
+    "editor.timeline.addCheerHere": "在这里添加应援",
+    "editor.timeline.addHere": "在这里添加",
+    "editor.timeline.addNote": "加提示",
+    "editor.timeline.byTime": "歌词与应援，按时间排列",
+    "editor.timeline.callAfter": "句后 Call",
+    "editor.timeline.callBefore": "句前 Call",
+    "editor.timeline.callName": "喊名字",
+    "editor.timeline.callNameFour": "名字 4 連",
+    "editor.timeline.callTag": "CALL",
+    "editor.timeline.cueLabel": "{kind} {text}",
+    "editor.timeline.cueSeparator": "，",
+    "editor.timeline.echoLine": "跟唱这一句",
+    "editor.timeline.empty": "还没有歌词。没有歌词也可以打点，应援会按时间列在这里。",
+    "editor.timeline.eventTime": "{kind} {text}，{start} 到 {end}",
+    "editor.timeline.insertMix": "插入 MIX…",
+    "editor.timeline.lineLabel": "{time} {text}",
+    "editor.timeline.markEcho": "标跟唱",
+    "editor.timeline.markSinger": "标演唱",
+    "editor.timeline.memberSeparator": "・",
+    "editor.timeline.noLyrics": "没有歌词",
+    "editor.timeline.recording": "正在记录",
+    "editor.timeline.removeEvent": "删除 {kind} {text}",
+    "editor.timeline.removeTitle": "删除（可以撤销）",
+    "editor.timeline.singers": "演唱 · {names}",
+    "editor.timeline.title": "歌词与应援",
+    "editor.timeline.watchWithoutLyrics": "应援文件不含歌词。可以在“更多”里点“加载歌词…”查找或导入，也可以直接看下面按时间排列的应援。",
+    "editor.wordTap.cancel": "取消",
+    "editor.wordTap.cancelHint": "（Esc）",
+    "editor.wordTap.countdown": {
+      "other": "准备 {count}"
+    },
+    "editor.wordTap.done": "完成",
+    "editor.wordTap.finishEarly": "提前结束",
+    "editor.wordTap.finishHint": "（T）",
+    "editor.wordTap.mark": "记下这个词",
+    "editor.wordTap.markDesktopTitle": "从前面一点开始播放，每喊一个词按一下空格",
+    "editor.wordTap.markPhoneTitle": "每喊一个词，点一下“记下这个词”",
+    "editor.wordTap.markWithKeyTitle": "从前面一点开始播放，每喊一个词按一下空格（T）",
+    "editor.wordTap.nextDesktop": {
+      "other": "已按 {count}/{total} · 按空格记这个词"
+    },
+    "editor.wordTap.nextPhone": {
+      "other": "已记 {count}/{total} · 点“记下这个词”"
+    },
+    "editor.wordTap.progress": {
+      "other": "已按 {count}/{total}"
+    },
+    "editor.wordTap.saveEarly": "提前结束并保存",
+    "editor.wordTap.saveEarlyWithKey": "提前结束并保存（T）",
+    "editor.wordTap.selectEvent": "先点选一条有文字的 MIX 或 Call",
+    "editor.wordTap.spaceHint": "（空格）",
+    "editor.wordTap.spokenWord": "：{word}",
+    "editor.wordTap.title": "逐词跟拍",
+    "editor.wordTap.titleWithKey": "逐词跟拍（T）",
+    "editor.wordTap.waitDesktop": "该喊第一个词时按空格",
+    "editor.wordTap.waitPhone": "喊第一个词时，点“记下这个词”"
   }
 }

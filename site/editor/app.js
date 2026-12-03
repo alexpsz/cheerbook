@@ -187,7 +187,7 @@ let desktopMixHint = $('mix-hint').textContent;
 const shortcutTitles = ['undo', 'redo', 'tap-tempo'].map(id => [$(id), $(id).title]);
 const desktopPasteIntro = $('paste-intro').textContent;
 function syncMixHint() {
-  $('mix-hint').textContent = root.dataset.phone ? (state.grid ? '点一下插入，对齐到下一拍。' : '点一下插入到当前位置。') : desktopMixHint;
+  $('mix-hint').textContent = root.dataset.phone ? t(state.grid ? 'editor.mix.insertOnBeatPhone' : 'editor.mix.insertHere') : desktopMixHint;
 }
 
 /** Focuses a dialog's text field as it opens, on a computer only (see syncPhone). */
@@ -208,7 +208,7 @@ function syncPhone() {
   if (value) startInput.enterKeyHint = 'done';
   else startInput.removeAttribute('enterkeyhint');
   for (const [button, title] of shortcutTitles) {
-    const touchTitle = button.id === 'tap-tempo' ? '跟着节奏连点 8 下' : button.getAttribute('aria-label');
+    const touchTitle = button.id === 'tap-tempo' ? t('editor.beat.tapTempoPhoneTitle') : button.getAttribute('aria-label');
     button.title = root.dataset.phone ? touchTitle : title;
   }
   // A phone's dialog opens with focus on itself: a text field focused at once would raise the
@@ -1293,7 +1293,7 @@ function dropAudio({ quiet = false } = {}) {
   audio.load();
   // A beat already found stays (it is this song's); an analysis cut short is no longer "正在分析…".
   const kept = state.grid;
-  setGrid(kept, !kept ? '' : kept.source === 'beatMap' ? `节拍：${Math.round(kept.bpm)} BPM · 自动分析` : handNote(kept));
+  setGrid(kept, !kept ? '' : kept.source === 'beatMap' ? t('editor.beat.automatic', { bpm: Math.round(kept.bpm) }) : handNote(kept));
   state.taps = null;
   syncTapButton();
   syncSource();
@@ -1560,7 +1560,7 @@ async function analyseBeat(file) {
   // Called once the metadata is in, so the length is known.
   const typed = typedForThisAudio() ? S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration()) : null;
   const kept = typed || (state.grid && (state.grid.source === 'taps' || state.grid.source === 'words') ? state.grid : null);
-  setGrid(kept, kept ? handNote(kept, '（正在分析…）') : '节拍：正在分析…');
+  setGrid(kept, kept ? handNote(kept, 'analysing') : t('editor.beat.analysing'));
   if (state.worker) { state.worker.terminate(); state.worker = null; }
   try {
     const bytes = await file.arrayBuffer();
@@ -1574,7 +1574,7 @@ async function analyseBeat(file) {
     try {
       reply = await new Promise((resolve, reject) => {
         worker.onmessage = event => resolve(event.data);
-        worker.onerror = event => reject(new Error(event.message || '分析线程出错'));
+        worker.onerror = event => reject(new Error(event.message || t('editor.beat.workerError')));
         worker.postMessage({ channels, sampleRate: buffer.sampleRate }, channels.map(channel => channel.buffer));
       });
     } finally {
@@ -1585,21 +1585,21 @@ async function analyseBeat(file) {
     if (!reply.ok) throw new Error(reply.message);
     const found = reply.result;
     if (found) {
-      const level = found.confidence >= 0.66 ? '高' : found.confidence >= 0.4 ? '中' : '低';
+      const note = found.confidence >= 0.66 ? 'editor.beat.autoHigh' : found.confidence >= 0.4 ? 'editor.beat.autoMedium' : 'editor.beat.autoLow';
       state.autoGrid = S.makeGrid(found.beat, found.anchor, 'beatMap');
-      state.autoNote = `节拍：${Math.round(found.bpm)} BPM · 自动分析（把握${level}）`;
+      state.autoNote = t(note, { bpm: Math.round(found.bpm) });
     }
     // A grid tapped or typed in by hand stays over the analysis.
     const hand = handMade(state.grid);
     if (hand) {
-      setGrid(hand, handNote(hand, found ? `（自动分析为 ${Math.round(found.bpm)} BPM）` : ''));
+      setGrid(hand, found ? handNote(hand, 'found', { detected: Math.round(found.bpm) }) : handNote(hand));
       status(t(hand.source === 'manual' ? 'editor.status.audio.manualTempo' : 'editor.status.audio.tappedTempo', { bpm: bpmText(hand) }), false, { brief: true });
       return;
     }
     // A grid guessed from word taps stays when the analysis finds none.
     const guessed = state.grid && state.grid.source === 'words' ? state.grid : null;
-    if (!found && guessed) { setGrid(guessed, handNote(guessed, '（自动分析没找到稳定的节拍）')); status(t('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
-    if (!found) { setGrid(null, '节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。'); status(t('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
+    if (!found && guessed) { setGrid(guessed, t('editor.beat.wordsNoTempo', { bpm: bpmText(guessed) })); status(t('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
+    if (!found) { setGrid(null, t('editor.beat.noTempo')); status(t('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
     status(t(lyricLines().length ? 'editor.status.audio.beatReady' : 'editor.status.audio.beatReadyNoLyrics', { bpm: Math.round(found.bpm) }), false, { brief: true });
@@ -1607,7 +1607,7 @@ async function analyseBeat(file) {
   } catch (error) {
     if (run !== state.analysisRun) return;
     const hand = handMade(state.grid) || (state.grid && state.grid.source === 'words' ? state.grid : null);
-    setGrid(hand, hand ? handNote(hand, `（自动分析失败：${error.message}）`) : '节拍：分析失败（' + error.message + '），可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。');
+    setGrid(hand, hand ? handNote(hand, 'failed', { reason: error.message }) : t('editor.beat.analysisFailed', { reason: error.message }));
   }
 }
 
@@ -1635,17 +1635,41 @@ const bpmText = grid => String(grid.source === 'manual' ? Math.round(grid.bpm * 
  */
 const handMade = grid => (grid && grid.source !== 'beatMap' && grid.source !== 'words' ? grid : null);
 /** The grid status for a tapped or typed-in grid, with an optional note on the analysis. */
-const handNote = (grid, extra = '') => `节拍：${bpmText(grid)} BPM · ${grid.source === 'manual' ? '手动设置' : grid.source === 'words' ? '逐词跟拍估计' : '跟拍'}${extra}`;
+const handNotes = {
+  ready: {
+    manual: 'editor.beat.manual',
+    words: 'editor.beat.words',
+    tapped: 'editor.beat.tapped',
+  },
+  analysing: {
+    manual: 'editor.beat.manualAnalysing',
+    words: 'editor.beat.wordsAnalysing',
+    tapped: 'editor.beat.tappedAnalysing',
+  },
+  found: {
+    manual: 'editor.beat.manualFound',
+    tapped: 'editor.beat.tappedFound',
+  },
+  failed: {
+    manual: 'editor.beat.manualFailed',
+    words: 'editor.beat.wordsFailed',
+    tapped: 'editor.beat.tappedFailed',
+  },
+};
+function handNote(grid, analysis = 'ready', params = {}) {
+  const method = grid.source === 'manual' ? 'manual' : grid.source === 'words' ? 'words' : 'tapped';
+  return t(handNotes[analysis][method], { bpm: bpmText(grid), ...params });
+}
 
 function setGrid(grid, note) {
   state.grid = grid;
   state.gridNote = note;
   $('grid-status').textContent = note;
   for (const id of ['grid-double', 'grid-half', 'grid-shift']) $(id).hidden = !grid;
-  desktopMixHint = grid ? '点一下插入到当前位置，对齐到下一拍。' : '点一下插入到当前位置。';
+  desktopMixHint = t(grid ? 'editor.mix.insertOnBeat' : 'editor.mix.insertHere');
   syncMixHint();
   $('metronome').disabled = !grid;
-  $('metronome-row').title = grid ? '按当前 BPM 打拍，只有嘀嘀声，不是歌。' : '设置或跟拍估出 BPM 后可开启（只有嘀嘀声）。';
+  $('metronome-row').title = t(grid ? 'editor.beat.metronomeReady' : 'editor.beat.metronomeUnavailable');
   if (!grid && click.on) { click.enable(false); $('metronome').checked = false; }
   click.reset();
   state.suggestions = null;
@@ -1667,7 +1691,7 @@ function adjustGrid(kind) {
   const anchor = kind === 'shift' ? grid.anchor + grid.beat : grid.anchor;
   const next = S.makeGrid(beat, anchor, grid.source);
   if (next.source === 'manual') rememberManualGrid(next);
-  setGrid(next, `节拍：${bpmText(next)} BPM · 已手动调整`);
+  setGrid(next, t('editor.beat.adjusted', { bpm: bpmText(next) }));
   status(kind === 'shift' ? t('editor.status.beat.barShifted') : t('editor.status.beat.tempoChanged', { bpm: bpmText(next) }), true, { brief: true });
 }
 
@@ -1934,7 +1958,7 @@ function stickKeys() {
     const hint = E.memberHint(i);
     return { key: { member: member.id }, codes: hint ? [`Digit${hint}`, `Numpad${hint}`] : [], label: member.name, hint, color: member.color, id: 'member:' + member.id };
   });
-  keys.push({ key: 'mix', codes: ['KeyM'], hint: 'M', label: 'MIX', id: 'mix' }, { key: 'call', codes: ['KeyC'], hint: 'C', label: 'Call', id: 'call' }, { key: 'note', codes: ['KeyN'], hint: 'N', label: '提示', id: 'note' });
+  keys.push({ key: 'mix', codes: ['KeyM'], hint: 'M', label: t('editor.kind.mix'), id: 'mix' }, { key: 'call', codes: ['KeyC'], hint: 'C', label: t('editor.kind.call'), id: 'call' }, { key: 'note', codes: ['KeyN'], hint: 'N', label: t('editor.kind.note'), id: 'note' });
   return keys;
 }
 
@@ -2094,24 +2118,24 @@ function rowActions(row) {
   const start = row.start, end = row.end;
   const act = (label, run) => h('button', { type: 'button', onclick: event => { event.stopPropagation(); run(); } }, label);
   if (row.kind === 'line') return [
-    act('标演唱', () => placeAt('part', start, end)),
-    act('标跟唱', () => placeAt('call', start, end, { echo: true })),
-    act('句前 Call', () => placeAt('call', Math.max(0, start - 1), start)),
-    act('句后 Call', () => afterLineCall(row)),
-    act('喊名字', () => nameCall('once', row)),
-    act('名字 4 連', () => nameCall('four', row)),
-    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
+    act(t('editor.timeline.markSinger'), () => placeAt('part', start, end)),
+    act(t('editor.timeline.markEcho'), () => placeAt('call', start, end, { echo: true })),
+    act(t('editor.timeline.callBefore'), () => placeAt('call', Math.max(0, start - 1), start)),
+    act(t('editor.timeline.callAfter'), () => afterLineCall(row)),
+    act(t('editor.timeline.callName'), () => nameCall('once', row)),
+    act(t('editor.timeline.callNameFour'), () => nameCall('four', row)),
+    act(t('editor.timeline.addNote'), () => placeAt('note', start, start + 1, { focusText: true })),
   ];
   return [
-    act('插入 MIX…', () => {
+    act(t('editor.timeline.insertMix'), () => {
       state.adding = null;
       seek(start);
       renderTimeline();
       $('mix-title').scrollIntoView({ block: 'nearest' });
       status(t('editor.status.mix.gapLocated'), true, { kind: 'done' });
     }),
-    act('加 Call', () => placeAt('call', start, start + 1)),
-    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
+    act(t('editor.timeline.addCall'), () => placeAt('call', start, start + 1)),
+    act(t('editor.timeline.addNote'), () => placeAt('note', start, start + 1, { focusText: true })),
   ];
 }
 
@@ -2126,7 +2150,7 @@ function dropHeld(reason, kind = 'action') {
 }
 
 function describe(event) {
-  if (event.kind === 'part') return '演唱 · ' + memberNames(event.members).join('・');
+  if (event.kind === 'part') return t('editor.timeline.singers', { names: memberNames(event.members).join(t('editor.timeline.memberSeparator')) });
   return E.eventTitle(event, chart(), state.library);
 }
 
@@ -2262,7 +2286,7 @@ function moveFrom(before, speed = 'enter') {
 }
 
 function actionGroup(row) {
-  return h('div', { class: 'row-actions', role: 'group', 'aria-label': '在这里添加' }, rowActions(row));
+  return h('div', { class: 'row-actions', role: 'group', 'aria-label': t('editor.timeline.addHere') }, rowActions(row));
 }
 
 // An exiting group leaves the layout and focus order immediately. Keeping its node
@@ -2348,12 +2372,14 @@ function renderTimeline() {
     const body = row.kind === 'line'
       ? h('div', { class: 'body' }, lineText(row.line), cueLine, tags, actions)
       : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, cueLine, tags, actions);
-    const add = canAdd ? h('button', { type: 'button', class: 'row-add', 'aria-expanded': String(open), 'aria-label': '在这里添加应援', title: '在这里添加',
+    const add = canAdd ? h('button', { type: 'button', class: 'row-add', 'aria-expanded': String(open), 'aria-label': t('editor.timeline.addCheerHere'), title: t('editor.timeline.addHere'),
       onclick: event => { event.stopPropagation(); toggleRowActions(event.currentTarget, row, addKey); } }, '＋') : null;
     const bars = h('span', { class: 'singers', 'aria-hidden': 'true' },
       (row.kind === 'line' ? singers.get(row.lineIndex) || [] : []).map(color => h('i', { style: { '--member': color } })));
-    const label = (row.kind === 'line' ? `${formatTime(row.start)} ${row.line.text}` : row.kind === 'gap' ? gapLabel(row) : formatTime(row.start))
-      + cues.map(cue => `，${cue.label}${cue.text ? ' ' + cue.text : ''}`).join('');
+    const rowLabel = row.kind === 'line' ? t('editor.timeline.lineLabel', { time: formatTime(row.start), text: row.line.text })
+      : row.kind === 'gap' ? gapLabel(row) : formatTime(row.start);
+    const cueLabels = cues.map(cue => cue.text ? t('editor.timeline.cueLabel', { kind: cue.label, text: cue.text }) : cue.label);
+    const label = [rowLabel, ...cueLabels].join(t('editor.timeline.cueSeparator'));
     const cued = row.kind === 'gap' && watching && V.shownWhileWatching(row.kind, cues.length, state.cues.below);
     const content = h(watching ? 'li' : 'div', { class: `row ${row.kind}${cued ? ' cued' : ''}`, dataset: { row: String(i) }, tabindex: '-1', 'aria-label': watching ? label : null,
       onclick: event => { if (!event.target.closest('.tag, .row-actions, .row-add')) { follow.manualAt = -Infinity; seek(row.start); } } },
@@ -2408,15 +2434,15 @@ function singersByLine() {
 
 function eventTag({ event, index }) {
   const color = memberColor(event.members);
-  const kind = { mix: 'MIX', call: event.echo ? '跟唱' : 'CALL', part: '演唱', note: '提示' }[event.kind] || event.kind;
-  const text = event.kind === 'part' ? memberNames(event.members).join('・') : event.echo ? '跟唱这一句' : describe(event);
+  const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
+  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : describe(event);
   const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
-    'aria-label': `${kind} ${text}，${formatTime(playbackTime(event.start))} 到 ${formatTime(playbackTime(event.end))}`,
+    'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
     onclick: () => select(index) },
   h('span', { class: 'kind' }, kind), h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
-  const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': `删除 ${kind} ${text}`, title: '删除（可以撤销）',
+  const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text }), title: t('editor.timeline.removeTitle'),
     onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');
   return h('span', { class: 'tag-wrap' }, tag, remove);
 }
@@ -2438,7 +2464,7 @@ function renderHeldTags(pos) {
   for (const { stick, start, pendingPlace } of state.held.values()) {
     if (pendingPlace) continue;
     row.append(h('span', { class: 'tag recording', style: stick.color ? { '--member': stick.color } : undefined },
-      h('span', { class: 'kind' }, '正在记录'), stick.label, h('span', { class: 'when' }, `${formatTime(start)}–${formatTime(pos)}`)));
+      h('span', { class: 'kind' }, t('editor.timeline.recording')), stick.label, h('span', { class: 'when' }, `${formatTime(start)}–${formatTime(pos)}`)));
   }
 }
 
@@ -2604,7 +2630,7 @@ function renderBand(pos) {
   band.dataset.readings = state.display && (state.display.kana || state.display.romaji) ? 'on' : 'off';
   if (view.singers && view.singers.length) {
     band.append(h('span', { class: 'item singing', style: { '--member': memberColor([view.singers[0].id]) || view.singers[0].color } },
-      h('span', { class: 'kind meta' }, '演唱'), view.singers.map(singer => singer.name).join('・')));
+      h('span', { class: 'kind meta' }, t('editor.kind.part')), view.singers.map(singer => singer.name).join(t('editor.timeline.memberSeparator'))));
   }
   const show = state.display;
   for (const item of view.current || []) {
@@ -2621,12 +2647,13 @@ function renderBand(pos) {
         column.romaji ? h('span', { class: 'romaji', lang: 'ja-Latn' }, column.romaji) : null))));
   }
   if (view.upcoming) {
-    band.append(h('span', { class: 'next' }, '下一条：', view.upcoming.title || view.upcoming.text || ''),
-      view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : `${view.countdown} 秒后`) : null);
+    const next = t.rich('editor.band.upcoming', ['title'], { title: view.upcoming.title || view.upcoming.text || '' });
+    band.append(h('span', { class: 'next' }, next.flatMap(part => part.tag ? part.children.map(child => child.text) : part.text)),
+      view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : t('editor.band.inSeconds', { count: view.countdown })) : null);
   }
   // Nothing under way and nothing ahead: the band stays, empty and the same height; a standing explanation
   // there would say nothing. Only the step still missing before anything can play is said.
-  if (!band.childNodes.length && !transport.ready) band.append(h('span', { class: 'idle' }, '加载带时间的歌词、填写时长，或选择本地音频，就能播放。'));
+  if (!band.childNodes.length && !transport.ready) band.append(h('span', { class: 'idle' }, t('editor.band.needSource')));
   fitBand(band);
 }
 
@@ -2706,7 +2733,7 @@ function renderSelected() {
     oninput: e => { if (!e.isComposing) update({ [field]: transform(e.target.value) }, { coalescing: `${field}:${index}`, keepPanel: true }); },
     oncompositionend: e => update({ [field]: transform(e.target.value) }, { coalescing: `${field}:${index}`, keepPanel: true }),
   });
-  const kinds = [['mix', 'MIX'], ['call', 'Call'], ['note', '提示'], ['part', '演唱段落']];
+  const kinds = [['mix', t('editor.kind.mix')], ['call', t('editor.kind.call')], ['note', t('editor.kind.note')], ['part', t('editor.selected.singingPart')]];
   const kindSelect = h('select', { class: 'field', id: 'sel-kind', dataset: { focus: 'kind' }, onchange: e => {
     const kind = e.target.value;
     const patch = { kind };
@@ -2727,8 +2754,8 @@ function renderSelected() {
     const current = chart().events[index];
     const words = cheer.words(current.text || '');
     if (words.length) {
-      wordBox.append(h('div', { class: 'word-chips', role: 'group', 'aria-label': '逐词删去' }, words.map((word, i) => h('span', { class: 'word-chip' }, word,
-        words.length > 1 ? h('button', { type: 'button', dataset: { focus: 'word:' + i }, 'aria-label': `删去“${word}”`, title: '删去这个词（可以撤销）',
+      wordBox.append(h('div', { class: 'word-chips', role: 'group', 'aria-label': t('editor.selected.removeWords') }, words.map((word, i) => h('span', { class: 'word-chip' }, word,
+        words.length > 1 ? h('button', { type: 'button', dataset: { focus: 'word:' + i }, 'aria-label': t('editor.selected.removeWord', { word }), title: t('editor.selected.removeWordTitle'),
           onclick: () => {
             const patch = E.removeWordPatch(chart().events[index], i, state.library);
             if (!patch) return;
@@ -2741,8 +2768,8 @@ function renderSelected() {
     }
     const origin = E.libraryOrigin(current, state.library);
     if (origin && origin.edited) {
-      wordBox.append(h('p', { class: 'meta word-origin' }, `改自库里的“${origin.entry.name}”。`,
-        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status(t('editor.status.event.textRestored'), false, { brief: true }); } }, '恢复原文')));
+      wordBox.append(h('p', { class: 'meta word-origin' }, t('editor.selected.editedFrom', { name: origin.entry.name }),
+        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status(t('editor.status.event.textRestored'), false, { brief: true }); } }, t('editor.selected.restoreText'))));
     }
   };
   const retyped = e => {
@@ -2750,15 +2777,15 @@ function renderSelected() {
     if (nameInput && document.activeElement !== nameInput) nameInput.value = chart().events[index].name || '';
     renderWords();
   };
-  const textField = event.kind === 'part' ? null : h('label', { class: 'ed-field block' }, h('span', {}, event.kind === 'mix' ? '口号（{name} 代表成员名字）' : '文字'),
+  const textField = event.kind === 'part' ? null : h('label', { class: 'ed-field block' }, h('span', {}, t(event.kind === 'mix' ? 'editor.selected.chantText' : 'editor.selected.text')),
     h('textarea', { class: 'field', rows: '2', dataset: { focus: 'text' }, disabled: event.kind === 'call' && event.echo,
       ...(wordy ? { oninput: e => { if (!e.isComposing) retyped(e); }, oncompositionend: retyped } : typed('text')) }, event.text || ''));
   const echo = event.kind === 'call' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', dataset: { focus: 'echo' }, checked: !!event.echo,
-    onchange: e => update(e.target.checked ? { echo: true, text: undefined, steps: undefined, readings: undefined } : { echo: undefined, text: '' }) }), '跟唱这一句（不写文字，播放时显示歌词）') : null;
-  const name = event.kind === 'mix' || event.kind === 'call' ? h('label', { class: 'ed-field' }, h('span', {}, '名称（可选，显示在“下一条”）'),
+    onchange: e => update(e.target.checked ? { echo: true, text: undefined, steps: undefined, readings: undefined } : { echo: undefined, text: '' }) }), t('editor.selected.echoLine')) : null;
+  const name = event.kind === 'mix' || event.kind === 'call' ? h('label', { class: 'ed-field' }, h('span', {}, t('editor.selected.name')),
     nameInput = h('input', { class: 'field', maxlength: '32', dataset: { focus: 'name' }, value: event.name || '', ...typed('name', value => value || undefined) })) : null;
   renderWords();
-  const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': '成员' }, chart().members.map(member => h('label', { class: 'ph-pill' },
+  const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': t('editor.members.title') }, chart().members.map(member => h('label', { class: 'ph-pill' },
     h('input', { type: 'checkbox', dataset: { focus: 'member:' + member.id }, checked: (event.members || []).includes(member.id), onchange: e => {
       const set = new Set(chart().events[index].members || []);
       if (e.target.checked) set.add(member.id); else set.delete(member.id);
@@ -2777,7 +2804,10 @@ function renderSelected() {
   // edge, or the whole cheer, moves by 0.1 s, or by a beat when the beat is known (Liveglow's
   // "这一条"); a move that would leave it shorter than 0.05 s changes nothing.
   const moves = (label, apply, focusKey) => E.edgeSteps(state.grid).map(step => {
-    const name = `${label}${step.seconds < 0 ? '提前' : '推后'} ${step.beat ? '1 拍' : '0.1 秒'}`;
+    const nudge = step.beat
+      ? (step.seconds < 0 ? 'editor.selected.earlierBeat' : 'editor.selected.laterBeat')
+      : (step.seconds < 0 ? 'editor.selected.earlierTenth' : 'editor.selected.laterTenth');
+    const name = t(nudge, { label });
     return h('button', { type: 'button', class: 'step', dataset: { focus: `${focusKey}:${step.beat ? 'beat' : 'tenth'}:${step.seconds < 0 ? '-' : '+'}` }, 'aria-label': name, title: name,
       onclick: () => { if (!apply(step.seconds)) { status(t('editor.status.event.cannotMove'), true); return; } changed(); } },
     step.beat ? (step.seconds < 0 ? '«' : '»') : (step.seconds < 0 ? '‹' : '›'));
@@ -2786,50 +2816,50 @@ function renderSelected() {
     const [before, after] = (() => { const all = moves(label, seconds => state.ed.shift(index, { [field]: seconds }), field); const half = all.length / 2; return [all.slice(0, half), all.slice(half)]; })();
     return h('div', { class: 'nudge', role: 'group', 'aria-label': label }, h('span', { class: 'meta' }, label), before,
       h('input', { type: 'number', step: '0.05', min: '0',
-        ...(root.dataset.phone ? { inputmode: 'decimal', enterkeyhint: 'done' } : {}), dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, class: 'field time-input',
+        ...(root.dataset.phone ? { inputmode: 'decimal', enterkeyhint: 'done' } : {}), dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': t('editor.selected.timeInSeconds', { label }), class: 'field time-input',
         onchange: e => { const value = Number(e.target.value); if (Number.isFinite(value)) update({ [field]: Math.round((value + (chart().offset || 0)) * 1000) / 1000 }); } }),
       after);
   };
-  const whole = h('div', { class: 'nudge', role: 'group', 'aria-label': '整条' }, h('span', { class: 'meta' }, '整条'),
-    moves('整条', seconds => state.ed.shift(index, { start: seconds, end: seconds }), 'whole'));
+  const whole = h('div', { class: 'nudge', role: 'group', 'aria-label': t('editor.selected.whole') }, h('span', { class: 'meta' }, t('editor.selected.whole')),
+    moves(t('editor.selected.whole'), seconds => state.ed.shift(index, { start: seconds, end: seconds }), 'whole'));
   // The arrows are named only on hover and for screen readers; touch screens get this key.
-  const legend = h('p', { class: 'meta legend', 'aria-hidden': 'true' }, state.grid ? '‹ › 挪 0.1 秒 · « » 挪 1 拍' : '‹ › 每次挪 0.1 秒');
+  const legend = h('p', { class: 'meta legend', 'aria-hidden': 'true' }, t(state.grid ? 'editor.selected.nudgeLegendBeat' : 'editor.selected.nudgeLegend'));
   // MIX and calls with words: word tapping and fitting to the lyric gap (Liveglow's "这一条").
   const shouted = (event.kind === 'mix' || event.kind === 'call') && event.echo !== true;
   const tapped = event.tapped === true;
   const lyricSpans = spans();
-  const timing = shouted ? h('div', { class: 'timing', role: 'group', 'aria-label': '对时' },
+  const timing = shouted ? h('div', { class: 'timing', role: 'group', 'aria-label': t('editor.selected.timing') },
     E.wordTappable(event) ? h('button', { type: 'button', dataset: { focus: 'word-tap' }, 'aria-keyshortcuts': 'T', onclick: startWordTap,
-      title: root.dataset.phone ? '每喊一个词，点一下“记下这个词”' : '从前面一点开始播放，每喊一个词按一下空格' }, root.dataset.phone ? '逐词跟拍' : '逐词跟拍（T）') : null,
+      title: t(root.dataset.phone ? 'editor.wordTap.markPhoneTitle' : 'editor.wordTap.markDesktopTitle') }, t(root.dataset.phone ? 'editor.wordTap.title' : 'editor.wordTap.titleWithKey')) : null,
     h('button', { type: 'button', dataset: { focus: 'fit' },
-      title: !lyricSpans.length ? '请先加载带时间的歌词' : tapped ? '保留逐词跟拍的起点和每个词，只把越过下一句的结尾收回来' : '放到上一句唱完后、下一句开始前，并重新分配每个词的时间',
+      title: !lyricSpans.length ? t('editor.selected.needLyrics') : t(tapped ? 'editor.selected.fitEndTitle' : 'editor.selected.fitGapTitle'),
       onclick: () => {
         if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
         if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status(t('editor.status.mix.gapUnchanged'), true); return; }
         status(t(tapped ? 'editor.status.mix.endTrimmed' : 'editor.status.mix.gapAligned'), true, { brief: true });
         changed();
       } },
-    tapped ? '对齐到歌词空档（只调结尾）' : '对齐到歌词空档'),
+    t(tapped ? 'editor.selected.fitEnd' : 'editor.selected.fitGap')),
     tapped ? h('button', { type: 'button', dataset: { focus: 'fit-start' }, onclick: () => {
       if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
-      if (!confirm('这一条是逐词跟拍按出来的。移动起点会覆盖原结果，并重新分配每个词的时间，确定继续？')) return;
+      if (!confirm(t('editor.selected.confirmMoveStart'))) return;
       if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status(t('editor.status.mix.startMoved'), true, { brief: true });
       else status(t('editor.status.mix.noRoom'), true);
       changed();
-    } }, '也移动起点…') : null,
-    tapped ? null : h('p', { class: 'meta' }, E.wordTappable(event) ? '用“逐词跟拍”对准每个词最准。' : '填好口号或文字后，就可以逐词跟拍。')) : null;
+    } }, t('editor.selected.moveStart')) : null,
+    tapped ? null : h('p', { class: 'meta' }, t(E.wordTappable(event) ? 'editor.selected.wordTapTip' : 'editor.selected.wordTapNeedText'))) : null;
   // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
-  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': '常用提示，点一个填入文字' }, QUICK_NOTES.map((text, i) =>
+  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': t('editor.selected.quickNotes') }, QUICK_NOTES.map((text, i) =>
     h('button', { type: 'button', dataset: { focus: 'quick:' + i }, onclick: () => update({ text }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
-    h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, '种类'), kindSelect), name),
-    textField, wordBox, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
-    h('div', { class: 'times' }, time('start', '开始'), time('end', '结束'), whole, legend),
+    h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, t('editor.selected.kind')), kindSelect), name),
+    textField, wordBox, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, t('editor.selected.noMembers')),
+    h('div', { class: 'times' }, time('start', t('editor.selected.start')), time('end', t('editor.selected.end')), whole, legend),
     timing,
     h('div', { class: 'row2' },
-      h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),
-      (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, state.grid ? '逐词对齐到拍子' : '逐词均分') : null,
-      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status(t('editor.status.event.deleted'), true, { brief: true }); changed(); } }, '删除'))));
+      h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, t('editor.selected.playBefore')),
+      (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, t(state.grid ? 'editor.selected.alignWords' : 'editor.selected.spaceWords')) : null,
+      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status(t('editor.status.event.deleted'), true, { brief: true }); changed(); } }, t('editor.selected.remove')))));
   if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus({ preventScroll: !!root.dataset.phSeg }); }
 }
 
@@ -2840,7 +2870,7 @@ function renderSelected() {
 let groupArtist = null;
 function syncGroupPreset() {
   const select = $('group-preset');
-  if (!select.options.length) for (const group of G.groupList()) select.append(h('option', { value: group.id }, `${group.name}（${group.count} 人）`));
+  if (!select.options.length) for (const group of G.groupList()) select.append(h('option', { value: group.id }, t('editor.members.groupCount', { name: group.name, count: group.count })));
   const artist = chart().song.artist || '';
   if (artist === groupArtist) return;
   groupArtist = artist;
@@ -3042,7 +3072,7 @@ function wireMemberOrder() {
 function removeMember(id) {
   const members = chart().members;
   const index = members.findIndex(member => member.id === id);
-  if (index < 0 || !confirm(`删除成员“${members[index].name}”？她的演唱段落也会一起删除。`)) return;
+  if (index < 0 || !confirm(t('editor.members.confirmRemove', { name: members[index].name }))) return;
   if ($('rename-dialog').open) $('rename-dialog').close();
   cancelWordTap(null);
   state.ed.removeMember(id);
@@ -3071,23 +3101,27 @@ function renderMembers() {
     if (old && memberPresentation.get(old) === signature) {
       const grip = old.querySelector('.member-grip');
       grip.disabled = members.length === 1;
-      grip.setAttribute('aria-label', '移动' + E.memberPosition(members, member.id));
+      grip.setAttribute('aria-label', t('editor.members.move', { position: E.memberPosition(members, member.id) }));
       if (!phone) old.querySelector('.key').textContent = E.memberHint(i) || 'P';
       if (old !== list.children[i]) list.insertBefore(old, list.children[i] || null);
       return;
     }
     const grip = h('button', { type: 'button', class: 'member-grip', dataset: { control: 'grip' },
-      'aria-label': '移动' + E.memberPosition(members, member.id), 'aria-describedby': 'member-order-help',
+      'aria-label': t('editor.members.move', { position: E.memberPosition(members, member.id) }), 'aria-describedby': 'member-order-help',
       'aria-keyshortcuts': 'ArrowUp ArrowDown Home End', 'aria-haspopup': 'dialog', disabled: members.length === 1,
-      title: phone ? '拖动排序，点按选择位置' : '拖动排序，点按选择位置（数字键跟着位置变）' }, h('span', { 'aria-hidden': 'true' }));
+      title: t(phone ? 'editor.members.movePhoneTitle' : 'editor.members.moveDesktopTitle') }, h('span', { 'aria-hidden': 'true' }));
     const color = h('input', { type: 'color', value: member.color.toLowerCase(), dataset: { control: 'color' },
-      'aria-label': `${member.name}的应援色`, title: '修改应援色', onchange: e => {
+      'aria-label': t('editor.members.namedColor', { name: member.name }), title: t('editor.members.changeColor'), onchange: e => {
         const value = e.target.value.toUpperCase();
         state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = value; });
         changed();
       } });
+    const fullName = G.fullNameFor(member.name);
+    const selectTitle = fullName
+      ? (phone ? 'editor.members.selectNamedPhone' : 'editor.members.selectNamedDesktop')
+      : (phone ? 'editor.members.selectPhone' : 'editor.members.selectDesktop');
     const name = h('button', { type: 'button', class: 'name', dataset: { control: 'name' }, 'aria-pressed': String(state.member === member.id),
-      title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + (phone ? '设为当前成员，MIX 的 {name} 会用这位' : '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）'),
+      title: t(selectTitle, { fullName }),
       onclick: () => {
         memberSelectionId = null;
         state.member = state.member === member.id ? null : member.id;
@@ -3096,15 +3130,15 @@ function renderMembers() {
         renderMembers();
       } }, h('span', {}, member.name));
     const edit = h('button', { type: 'button', class: 'member-edit', dataset: { control: 'edit' },
-      'aria-label': phone ? `${member.name}的操作` : `给${member.name}改名`, 'aria-haspopup': 'dialog',
-      title: phone ? '成员操作' : '改名（喊名字时喊的就是这个名字）', onclick: () => openRename(member.id) }, phone ? '⋯' : '改名');
+      'aria-label': t(phone ? 'editor.members.namedActions' : 'editor.members.renameMember', { name: member.name }), 'aria-haspopup': 'dialog',
+      title: t(phone ? 'editor.members.actions' : 'editor.members.renameTitle'), onclick: () => openRename(member.id) }, phone ? '⋯' : t('editor.members.rename'));
     const row = h('li', { dataset: { member: member.id }, 'aria-current': String(state.member === member.id) });
     if (phone) {
       row.append(grip, h('label', { class: 'member-color', style: { '--member': member.color } }, color), name, edit);
     } else {
       row.append(grip, h('span', { class: 'swatch', style: { '--member': member.color } }), name,
         h('span', { class: 'key' }, E.memberHint(i) || 'P'), edit, color,
-        h('button', { type: 'button', dataset: { control: 'remove' }, 'aria-label': `删除成员${member.name}`, onclick: () => removeMember(member.id) }, '×'));
+        h('button', { type: 'button', dataset: { control: 'remove' }, 'aria-label': t('editor.members.remove', { name: member.name }), onclick: () => removeMember(member.id) }, '×'));
     }
     memberPresentation.set(row, signature);
     if (old) old.remove();
@@ -3120,7 +3154,7 @@ function renderCallNameOffer() {
   const updates = G.callNameUpdates(chart(), savedCallNameScript());
   $('callnames-offer').hidden = !updates.length;
   if (!updates.length) return;
-  $('callnames-offer-text').textContent = `有 ${updates.length} 位成员可换成现场喊法。`;
+  $('callnames-offer-text').textContent = t('editor.members.callNamesOffer', { count: updates.length });
 }
 
 /** Renames member `id` to `typed`, if it is a usable name: true when renamed. One undo step. */
@@ -3262,24 +3296,46 @@ function renderLibrary() {
   const key = JSON.stringify([state.library ? S.libraryEntries(state.library).length : null, state.artistMixes ? state.artistMixes.length : null, artist.map(entry => entry.path)]);
   const artistName = state.ed ? cheer.trimmed(chart().song.artist || '') : '';
   $('mix-contribute').href = '/editor/mix/?type=artist' + (artistName ? '&artist=' + encodeURIComponent(artistName) : '');
-  $('mix-contribute').textContent = artistName ? `投稿 ${artistName} 的专属 MIX` : '投稿艺人专属 MIX';
+  $('mix-contribute').textContent = artistName ? t('editor.mix.contributeNamedArtist', { artist: artistName }) : t('editor.mix.contributeArtist');
   if (key === libraryKey) return;
   libraryKey = key;
   const list = clear($('mix-library'));
-  if (!state.library) { list.append(h('li', { class: 'meta' }, '正在读取 MIX 库…')); return; }
+  if (!state.library) { list.append(h('li', { class: 'meta' }, t('editor.mix.loading'))); return; }
   const entries = S.libraryEntries(state.library);
-  if (!entries.length && !artist.length) { list.append(h('li', { class: 'meta' }, '没能读取 MIX 库，刷新页面再试。')); return; }
+  if (!entries.length && !artist.length) { list.append(h('li', { class: 'meta' }, t('editor.mix.loadFailed'))); return; }
+  const descriptions = {
+    general: {
+      single: 'editor.mix.generalSingle',
+      range: 'editor.mix.generalRange',
+      singleNamed: 'editor.mix.generalSingleNamed',
+      rangeNamed: 'editor.mix.generalRangeNamed',
+    },
+    song: {
+      single: 'editor.mix.songSingle',
+      range: 'editor.mix.songRange',
+      singleNamed: 'editor.mix.songSingleNamed',
+      rangeNamed: 'editor.mix.songRangeNamed',
+    },
+    artist: {
+      single: 'editor.mix.artistSingle',
+      range: 'editor.mix.artistRange',
+      singleNamed: 'editor.mix.artistSingleNamed',
+      rangeNamed: 'editor.mix.artistRangeNamed',
+    },
+  };
   const item = entry => {
-    const bars = entry.bars[0] === entry.bars[1] ? entry.bars[0] : `${entry.bars[0]}–${entry.bars[1]}`;
-    const scope = entry.scope === 'artist' ? (entry.match === 'song' ? ' · 这首歌专属' : ' · 艺人专属') : '';
+    const [min, count] = entry.bars;
+    const named = entry.text.includes('{name}');
+    const variant = min === count ? (named ? 'singleNamed' : 'single') : (named ? 'rangeNamed' : 'range');
+    const scope = entry.scope === 'artist' ? (entry.match === 'song' ? 'song' : 'artist') : 'general';
     return h('li', {}, h('button', { type: 'button', class: 'ph-list-action mix-insert', onclick: () => insertMix(entry), title: entry.text },
       h('span', { class: 'mix-name', lang: entry.scope === 'artist' ? undefined : 'ja' }, entry.name),
-      h('span', { class: 'mix-meta' }, `${entry.kind === 'call' ? 'Call' : 'MIX'} · 约 ${bars} 小节${entry.text.includes('{name}') ? ' · 有名字空位' : ''}${scope}`)));
+      h('span', { class: 'mix-meta' }, t(descriptions[scope][variant], { kind: t(entry.kind === 'call' ? 'editor.kind.call' : 'editor.kind.mix'), min, count }))));
   };
   if (artist.length) {
-    list.append(h('li', { class: 'mix-group' }, `${[...new Set(artist.map(entry => entry.artist))].join('、')} 专属`));
+    list.append(h('li', { class: 'mix-group' }, t('editor.mix.artistGroup', { artists: [...new Set(artist.map(entry => entry.artist))].join(t('editor.mix.artistSeparator')) })));
     for (const entry of artist) list.append(item(entry));
-    list.append(h('li', { class: 'mix-group' }, '通用 MIX'));
+    list.append(h('li', { class: 'mix-group' }, t('editor.mix.general')));
   }
   for (const entry of entries) list.append(item(entry));
 }
@@ -3312,7 +3368,8 @@ function renderSticks() {
     // 在两者交点 √21 切换文字颜色，手机端用对应的纯黑或纯白。
     const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
-      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (!root.dataset.phone && stick.hint ? '，快捷键 ' + stick.hint : '') },
+      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined,
+      'aria-label': t(!root.dataset.phone && stick.hint ? 'editor.sticks.holdWithKey' : 'editor.sticks.hold', { label: stick.label, key: stick.hint }) },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
     wireStickPointer(button, stick);
     button.addEventListener('keydown', event => {
@@ -3417,18 +3474,22 @@ function ghostTag({ suggestion }) {
   const choice = state.choices.get(suggestion.id) || 0;
   const options = suggestion.candidates || [];
   const names = options.length ? options[choice % options.length].map(entry => entry.name).join(' + ') : '';
-  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': `推荐：${suggestion.summary}` },
-    h('span', { class: 'kind' }, '推荐'),
-    h('span', {}, `${suggestion.gap.title}${suggestion.gap.bars ? ` ${suggestion.gap.bars} 小节` : ` ${Math.round(suggestion.gap.end - suggestion.gap.start)} 秒`}${names ? ' · ' + names : ''}`),
+  const { title, bars, start, end } = suggestion.gap;
+  const description = bars
+    ? (names ? 'editor.mix.suggestBarsNamed' : 'editor.mix.suggestBars')
+    : (names ? 'editor.mix.suggestSecondsNamed' : 'editor.mix.suggestSeconds');
+  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestion.summary }) },
+    h('span', { class: 'kind' }, t('editor.mix.suggestion')),
+    h('span', {}, t(description, { title, count: bars || Math.round(end - start), names })),
     h('span', { class: 'when' }, suggestion.confidenceTitle || ''),
     options.length ? h('button', { type: 'button', onclick: () => {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);
       commit(next);
       status(t('editor.status.mix.adopted', { names }), true, { brief: true });
-    } }, '采纳') : null,
-    options.length > 1 ? h('button', { type: 'button', onclick: () => { state.choices.set(suggestion.id, choice + 1); renderTimeline(); } }, '换一个') : null,
-    h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, '忽略'));
+    } }, t('editor.mix.accept')) : null,
+    options.length > 1 ? h('button', { type: 'button', onclick: () => { state.choices.set(suggestion.id, choice + 1); renderTimeline(); } }, t('editor.mix.tryAnother')) : null,
+    h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, t('editor.mix.dismiss')));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4207,7 +4268,7 @@ function renderWordTap(force = false) {
   if (!tap) {
     box.hidden = true;
     wordTapKey = '';
-    button.replaceChildren(h('span', {}, '逐词跟拍'), h('span', { class: 'k' }, 'T'));
+    button.replaceChildren(h('span', {}, t('editor.wordTap.title')), h('span', { class: 'k' }, 'T'));
     button.setAttribute('aria-pressed', 'false');
     syncWordTapButton();
     return;
@@ -4217,19 +4278,19 @@ function renderWordTap(force = false) {
   if (!force && key === wordTapKey) return;
   wordTapKey = key;
   box.hidden = false;
-  button.replaceChildren(h('span', {}, `已按 ${tap.presses.length}/${tap.words}`), h('span', { class: 'k' }, 'T'));
+  button.replaceChildren(h('span', {}, t('editor.wordTap.progress', { count: tap.presses.length, total: tap.words })), h('span', { class: 'k' }, 'T'));
   button.setAttribute('aria-pressed', 'true');
   syncWordTapButton();
   const view = E.wordTapWords(chart(), tap.index, state.library) || { words: [], kana: [], romaji: [] };
   const next = prompt.kind === 'next' ? prompt.index : prompt.kind === 'done' ? tap.words : (tap.presses.length ? tap.words : null);
-  let line = '完成';
-  if (prompt.kind === 'waiting') line = root.dataset.phone ? '喊第一个词时，点“记下这个词”' : '该喊第一个词时按空格';
-  if (prompt.kind === 'countdown') line = `准备 ${prompt.value}`;
+  let line = t('editor.wordTap.done');
+  if (prompt.kind === 'waiting') line = t(root.dataset.phone ? 'editor.wordTap.waitPhone' : 'editor.wordTap.waitDesktop');
+  if (prompt.kind === 'countdown') line = t('editor.wordTap.countdown', { count: prompt.value });
   if (prompt.kind === 'next') {
-    line = root.dataset.phone ? `已记 ${tap.presses.length}/${tap.words} · 点“记下这个词”` : `已按 ${tap.presses.length}/${tap.words} · 按空格记这个词`;
+    line = t(root.dataset.phone ? 'editor.wordTap.nextPhone' : 'editor.wordTap.nextDesktop', { count: tap.presses.length, total: tap.words });
   }
   // Screen readers hear the word to press with the count; the large words are for the eyes.
-  $('word-tap-line').replaceChildren(line, prompt.kind === 'next' && view.words[prompt.index] ? h('span', { class: 'visually-hidden' }, `：${view.words[prompt.index]}`) : '');
+  $('word-tap-line').replaceChildren(line, prompt.kind === 'next' && view.words[prompt.index] ? h('span', { class: 'visually-hidden' }, t('editor.wordTap.spokenWord', { word: view.words[prompt.index] })) : '');
   $('word-tap-line').classList.toggle('count', prompt.kind === 'countdown');
   const show = state.display;
   const words = clear($('word-tap-words'));
@@ -4252,9 +4313,9 @@ function syncWordTapButton() {
   const tapping = !!state.wordTap;
   const ready = tapping || (root.dataset.mode !== 'watch' && E.wordTappable(wordTapEvent()));
   button.setAttribute('aria-disabled', String(!ready));
-  if (tapping) button.title = root.dataset.phone ? '提前结束并保存' : '提前结束并保存（T）';
-  else if (ready) button.title = root.dataset.phone ? '每喊一个词，点一下“记下这个词”' : '从前面一点开始播放，每喊一个词按一下空格（T）';
-  else button.title = '先点选一条有文字的 MIX 或 Call';
+  if (tapping) button.title = t(root.dataset.phone ? 'editor.wordTap.saveEarly' : 'editor.wordTap.saveEarlyWithKey');
+  else if (ready) button.title = t(root.dataset.phone ? 'editor.wordTap.markPhoneTitle' : 'editor.wordTap.markWithKeyTitle');
+  else button.title = t('editor.wordTap.selectEvent');
 }
 
 /** 更多 → every MIX fitted to its lyric gap, earliest first; tapped ones keep their start and words. */
@@ -4274,7 +4335,7 @@ function fitAllMix() {
 // Tap tempo and reaction calibration.
 
 function syncTapButton() {
-  $('tap-tempo').textContent = state.taps && state.taps.length ? `继续敲（${state.taps.length} / 8）` : '跟拍 8 下估 BPM';
+  $('tap-tempo').textContent = state.taps && state.taps.length ? t('editor.beat.tapProgress', { count: state.taps.length }) : t('editor.beat.tapTempo');
 }
 
 function tapTempo() {
@@ -4308,7 +4369,7 @@ function tapTempo() {
   if (playing) {
     // The taps replace a grid typed in for this recording.
     if (typedForThisAudio()) rememberManualGrid(null);
-    setGrid(found, `节拍：${Math.round(found.bpm)} BPM · 跟拍`);
+    setGrid(found, t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
     status(t('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
     return;
   }
@@ -4316,7 +4377,7 @@ function tapTempo() {
   const grid = S.gridFromBPM(Math.round(found.bpm * 10) / 10, first ? Math.min(first.start, duration()) : 0, duration());
   if (!grid) { status(t('editor.status.beat.unsteady'), true); return; }
   rememberManualGrid(grid);
-  setGrid(grid, `节拍：${bpmText(grid)} BPM · 跟拍`);
+  setGrid(grid, t('editor.beat.tapped', { bpm: bpmText(grid) }));
   status(t(first ? 'editor.status.beat.tappedFirstLine' : 'editor.status.beat.tappedZero', { bpm: bpmText(grid) }), true, { kind: 'done' });
 }
 
@@ -5539,7 +5600,7 @@ function wireSticksRow() {
         move.onfinish = () => { if (move === foldMove) finishPhoneFold(); };
       }
     }
-    toggle.textContent = open ? '收起打点' : '展开打点';
+    toggle.textContent = t(open ? 'editor.sticks.collapse' : 'editor.sticks.expand');
     if (save) storage.set(STICKS_KEY, open ? 'open' : 'collapsed');
     requestAnimationFrame(sync);
   };

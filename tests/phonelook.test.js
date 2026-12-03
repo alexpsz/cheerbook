@@ -236,9 +236,9 @@ test('word-tap buttons retain desktop text and hide only the shortcut on phones'
   assert.equal(rules.length, 1);
   assert.equal(rules[0][1].trim(), '#editor[data-phone] .kbd-hint');
   assert.match(rules[0][2], /display: none/);
-  for (const cue of ['该喊第一个词时按空格', '提前结束并保存（T）', '听到“嘀”就按一下空格或这个按钮（共 8 下）…']) {
-    assert.ok(app.split('\n').some(line => line.includes("root.dataset.phone ? '") && line.includes(" : '" + cue + "'")), cue);
-  }
+  assert.ok(app.includes("t(root.dataset.phone ? 'editor.wordTap.waitPhone' : 'editor.wordTap.waitDesktop')"));
+  assert.ok(app.includes("t(root.dataset.phone ? 'editor.wordTap.saveEarly' : 'editor.wordTap.saveEarlyWithKey')"));
+  assert.ok(app.split('\n').some(line => line.includes("root.dataset.phone ? '") && line.includes(" : '听到“嘀”就按一下空格或这个按钮（共 8 下）…'")));
   assert.match(app, /row\.kind === 'gap' \? gapLabel\(row\) : formatTime\(row\.start\)/);
 });
 

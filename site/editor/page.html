@@ -121,9 +121,9 @@
 </section>
 
 <section class="ed-notice group phone-empty" id="phone-empty" aria-labelledby="phone-empty-title" hidden>
-  <h2 id="phone-empty-title">还没有应援</h2>
-  <a class="button primary" href="/">去社区找一份</a>
-  <button type="button" id="phone-empty-make">开始制作</button>
+  <h2 id="phone-empty-title">{{t:editor.phone.emptyTitle}}</h2>
+  <a class="button primary" href="/">{{t:editor.phone.emptyFind}}</a>
+  <button type="button" id="phone-empty-make">{{t:editor.phone.emptyMake}}</button>
 </section>
 
 <section class="ed-notice group video-pending" id="video-pending" aria-label="视频" hidden>
@@ -222,7 +222,7 @@
       </div>
     </section>
 
-    <div class="ed-vsplitter" id="vsplitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="调整视频与面板的高度" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
+    <div class="ed-vsplitter" id="vsplitter" title="{{t:editor.layout.splitterHint}}" aria-description="{{t:editor.layout.splitterHint}}" role="separator" aria-orientation="horizontal" aria-controls="video-panel side-tabs" aria-label="{{t:editor.layout.vsplitter}}" aria-valuemin="200" aria-valuemax="600" aria-valuenow="200" tabindex="0"></div>
 
     <section class="ed-tabs group" id="side-tabs" aria-label="{{t:editor.selected.panelLabel}}">
       <div class="tab-list" role="tablist" aria-label="{{t:editor.selected.panelLabel}}">
@@ -275,7 +275,7 @@
     </section>
   </div>
 
-  <div class="ed-splitter" id="splitter" title="方向键调整，双击或按回车恢复默认" aria-description="方向键调整，双击或按回车恢复默认" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="调整左右两栏宽度" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
+  <div class="ed-splitter" id="splitter" title="{{t:editor.layout.splitterHint}}" aria-description="{{t:editor.layout.splitterHint}}" role="separator" aria-orientation="vertical" aria-controls="left-column" aria-label="{{t:editor.layout.splitter}}" aria-valuemin="20" aria-valuemax="60" aria-valuenow="34" tabindex="0"></div>
 
   <section class="ed-lyrics group" aria-labelledby="timeline-title">
     <h2 id="timeline-title" class="visually-hidden">{{t:editor.timeline.title}}</h2>
@@ -341,13 +341,13 @@
     </div>
   </div>
   <div class="ph-seg-row">
-    <div id="ph-seg" class="ph-seg" role="tablist" aria-label="制作工具">
-      <button type="button" id="ph-tab-sticks" role="tab" data-seg="sticks" aria-controls="stick-row" aria-selected="true" tabindex="0">打点</button>
+    <div id="ph-seg" class="ph-seg" role="tablist" aria-label="{{t:editor.phone.tools}}">
+      <button type="button" id="ph-tab-sticks" role="tab" data-seg="sticks" aria-controls="stick-row" aria-selected="true" tabindex="0">{{t:editor.phone.segSticks}}</button>
       <button type="button" id="ph-tab-mix" role="tab" data-seg="mix" aria-controls="panel-mix" aria-selected="false" tabindex="-1">MIX</button>
-      <button type="button" id="ph-tab-selected" role="tab" data-seg="selected" aria-controls="panel-selected" aria-selected="false" tabindex="-1">这一条</button>
-      <button type="button" id="ph-tab-members" role="tab" data-seg="members" aria-controls="panel-members" aria-selected="false" tabindex="-1">成员</button>
+      <button type="button" id="ph-tab-selected" role="tab" data-seg="selected" aria-controls="panel-selected" aria-selected="false" tabindex="-1">{{t:editor.selected.title}}</button>
+      <button type="button" id="ph-tab-members" role="tab" data-seg="members" aria-controls="panel-members" aria-selected="false" tabindex="-1">{{t:editor.members.title}}</button>
     </div>
-    <button type="button" id="ph-fold" class="ph-fold" aria-label="收起制作工具" aria-controls="stick-row side-tabs" aria-expanded="true"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button type="button" id="ph-fold" class="ph-fold" aria-label="{{t:editor.phone.foldClose}}" aria-controls="stick-row side-tabs" aria-expanded="true"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <div class="stick-row" id="stick-row">
     <button type="button" id="sticks-prev" class="sticks-page" aria-label="{{t:editor.sticks.previous}}" hidden>‹</button>

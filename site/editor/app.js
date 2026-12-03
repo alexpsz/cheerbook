@@ -1386,7 +1386,7 @@ function showSplit(axis, space, min, max, autoSize) {
   Object.assign(pref, { space, min, max, value });
   const handle = $(axis === 'x' ? 'splitter' : 'vsplitter');
   for (const [name, n] of Object.entries({ min, max, now: value })) handle.setAttribute('aria-value' + name, String(Math.round(n)));
-  handle.setAttribute('aria-valuetext', (axis === 'x' ? '左栏宽 ' : '视频高 ') + Math.round(value) + ' 像素');
+  handle.setAttribute('aria-valuetext', t(axis === 'x' ? 'editor.layout.columnWidth' : 'editor.layout.videoHeight', { px: Math.round(value) }));
   return value;
 }
 
@@ -5287,7 +5287,7 @@ function syncPhoneFold() {
     requestAnimationFrame(() => delete seg.dataset.segFlip);
   }
   $('ph-fold').setAttribute('aria-expanded', String(expanded));
-  $('ph-fold').setAttribute('aria-label', expanded ? '收起制作工具' : '展开制作工具');
+  $('ph-fold').setAttribute('aria-label', t(expanded ? 'editor.phone.foldClose' : 'editor.phone.foldOpen'));
 }
 
 /** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */

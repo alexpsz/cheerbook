@@ -643,6 +643,18 @@
     "editor.issues.quoted": "「{text}」",
     "editor.issues.lyricHit": "撞上歌词 {time}「{text}」",
     "editor.issues.lyricHitUntimed": "撞上歌词 「{text}」",
-    "editor.issues.title": "即时检查"
+    "editor.issues.title": "即时检查",
+    "editor.layout.splitterHint": "方向键调整，双击或按回车恢复默认",
+    "editor.layout.vsplitter": "调整视频与面板的高度",
+    "editor.layout.splitter": "调整左右两栏宽度",
+    "editor.phone.emptyTitle": "还没有应援",
+    "editor.phone.emptyFind": "去社区找一份",
+    "editor.phone.emptyMake": "开始制作",
+    "editor.phone.tools": "制作工具",
+    "editor.phone.segSticks": "打点",
+    "editor.phone.foldClose": "收起制作工具",
+    "editor.layout.columnWidth": "左栏宽 {px} 像素",
+    "editor.layout.videoHeight": "视频高 {px} 像素",
+    "editor.phone.foldOpen": "展开制作工具"
   }
 }

@@ -15,8 +15,11 @@ const { checkLibrary, buildIndex, regularFile } = require('../lib/library');
 const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const B = require('../lib/browse');
 const T = require('./i18n');
+const I = require('../lib/i18n');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
+// The site's own address, for canonical links, hreflang and the sitemap (lib/handoff.js and worker/index.js name the same).
+const SITE_ORIGIN = 'https://cheerbook.kozueginko.com';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
 const PERMISSIONS = { original: '个人版本', 'open-license': '开放许可', consented: '作者同意转载' };
@@ -37,20 +40,24 @@ const clock = seconds => { const total = Math.round(seconds); return `${Math.flo
 // `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
 // the editor, whose phone watching layout fills the screen.
 // `t` gives the page's words in its language (tools/i18n.js); every page function passes its own on.
-function layout({ t, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '' }) {
-  const nav = [['/', t('common.nav.browse'), 'home'], ['/editor/', t('common.nav.make'), 'editor'], ['/mix/', t('common.nav.mix'), 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', t('common.nav.contribute'), ''], [REPO, t('common.nav.github'), '']];
+// `locale` sets <html lang> and the language of every link to another page (lib/i18n.js localePath).
+// `head`: links written before the stylesheets (canonical, hreflang). `blocking`: classic scripts that
+// must run before anything is drawn (/locale.js), first in <head>, ahead of the stylesheets.
+function layout({ t, locale = I.SOURCE_LOCALE, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '', head = '', blocking = [] }) {
+  const to = pathname => I.localePath(locale, pathname);
+  const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', t('common.nav.contribute'), ''], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [['/privacy/', t('common.footer.privacy')], [REPO + '/blob/main/docs/takedown.md', t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [REPO + '/blob/main/docs/takedown.md', t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
     .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
-<html lang="zh-Hans">
+<html lang="${escapeHTML(locale)}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1${viewportFit ? ', viewport-fit=cover' : ''}">
+${blocking.map(script => `<script src="${escapeHTML(script.src)}"${Object.entries(script.data || {}).map(([key, value]) => ` data-${key}="${escapeHTML(value)}"`).join('')}></script>\n`).join('')}<meta name="viewport" content="width=device-width, initial-scale=1${viewportFit ? ', viewport-fit=cover' : ''}">
 <meta name="color-scheme" content="light dark">
 <title>${escapeHTML(title)}</title>
 <meta name="description" content="${escapeHTML(description)}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${head}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css">
 ${sheets.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).join('\n')}
 ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML(script.src)}"></script>` : `<script src="${escapeHTML(script.src)}" defer></script>`).join('\n')}
@@ -58,7 +65,7 @@ ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML
 <body${page ? ` class="${escapeHTML(page)}"` : ''}>
 <a class="skip" href="#main">${escapeHTML(t('common.skip'))}</a>
 <header class="site"><div class="wrap">
-<a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">${escapeHTML(t('common.brand'))}</a>
+<a class="brand" href="${escapeHTML(to('/'))}"><img src="/favicon.svg" alt="" width="28" height="28">${escapeHTML(t('common.brand'))}</a>
 <nav class="site" aria-label="${escapeHTML(t('common.nav.label'))}">${nav.map(([link, label, key]) => `<a href="${escapeHTML(link)}"${key && key === current ? ' aria-current="page"' : ''}>${escapeHTML(label)}</a>`).join('')}</nav>
 </div></header>
 <main id="main"><div class="wrap${wide ? ' wide' : ''}">
@@ -391,7 +398,8 @@ const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.clou
 // (lib/browse.js COVER_ORIGINS), which its script asks for only after the visitor turns covers on.
 const SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const HOME_CSP = SITE_CSP.replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
-const HEADERS = `/*
+// The headers every file gets, and those of the data files other players and tools read.
+const COMMON_HEADERS = `/*
   Content-Security-Policy: ${SITE_CSP}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -417,39 +425,61 @@ const HEADERS = `/*
 
 /spec/*
   Access-Control-Allow-Origin: *
-
-/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${HOME_CSP}
-
-/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${HOME_CSP}
-
-/editor/mix/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EDITOR_CSP}
-
-/editor/mix/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EDITOR_CSP}
-
-/editor/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${SUBMISSION_CSP}
-
-/editor/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${SUBMISSION_CSP}
-
-/submit/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EMBED_CSP}
-
-/submit/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EMBED_CSP}
 `;
+// The pages whose policy is not SITE_CSP, each in every language the site is built in, named
+// one by one: no `/ja/*` pattern, whose overlap with `!` removals is easy to get wrong. `/submit/` is
+// Liveglow's and exists in Chinese only.
+const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP]];
+const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
+// Cloudflare Pages reads at most 100 rules from _headers; past 90 the build stops, with room to spare.
+const MAX_HEADER_RULES = 90;
+
+/** `_headers` for a site built in `locales` (Chinese first). */
+function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES) {
+  const rules = [];
+  const page = (pathname, csp) => {
+    for (const address of [pathname, pathname + 'index.html']) rules.push(`${address}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp}\n`);
+  };
+  for (const locale of locales) {
+    for (const [pathname, csp] of pages) page(I.localePath(locale, pathname), csp);
+    if (locale === I.SOURCE_LOCALE) for (const [pathname, csp] of SINGLE_LANGUAGE_POLICIES) page(pathname, csp);
+  }
+  const text = [COMMON_HEADERS, ...rules].join('\n');
+  const count = (text.match(/^\/\S*$/gm) || []).length;
+  if (count > MAX_HEADER_RULES) throw new Error(`_headers 有 ${count} 条规则，超过上限 ${MAX_HEADER_RULES}（Cloudflare Pages 最多读 100 条）。`);
+  return text;
+}
+const HEADERS = headersFor();
+
+// Search engines. Every page that may be listed names itself as canonical; where the
+// page exists in more than one language, each copy names all of them and x-default points to English.
+// /submit/ and the 404 page are never listed.
+const HREFLANG = { 'zh-Hans': 'zh-Hans', ja: 'ja', en: 'en', ko: 'ko' };
+const X_DEFAULT = 'en';
+const absolute = pathname => SITE_ORIGIN + pathname;
+/** The <link> lines for `pathname` (Chinese address) in `locale`, given the locales it exists in. */
+function alternateLinks(pathname, locale, locales) {
+  const lines = [`<link rel="canonical" href="${escapeHTML(absolute(I.localePath(locale, pathname)))}">`];
+  if (locales.length > 1) {
+    for (const other of locales) lines.push(`<link rel="alternate" hreflang="${HREFLANG[other]}" href="${escapeHTML(absolute(I.localePath(other, pathname)))}">`);
+    if (locales.includes(X_DEFAULT)) lines.push(`<link rel="alternate" hreflang="x-default" href="${escapeHTML(absolute(I.localePath(X_DEFAULT, pathname)))}">`);
+  }
+  return lines.map(line => line + '\n').join('');
+}
+/** sitemap.xml: every listed page in every language, each with its other languages (xhtml:link) when there are any. */
+function sitemap(pathnames, locales) {
+  const urls = [];
+  for (const pathname of pathnames) {
+    for (const locale of locales) {
+      const links = locales.length > 1
+        ? [...locales.map(other => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[other]}" href="${escapeHTML(absolute(I.localePath(other, pathname)))}"/>`),
+          ...(locales.includes(X_DEFAULT) ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeHTML(absolute(I.localePath(X_DEFAULT, pathname)))}"/>`] : [])]
+        : [];
+      urls.push(`  <url>\n    <loc>${escapeHTML(absolute(I.localePath(locale, pathname)))}</loc>\n${links.map(link => link + '\n').join('')}  </url>`);
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
+}
 
 /** Writes the site into `output`, which must be missing, empty or an earlier build of this tool. */
 const USER_SCRIPT = 'extras/bilibili-sync.user.js';
@@ -553,4 +583,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, HEADERS, USER_SCRIPT };
+module.exports = { buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, SITE_ORIGIN, USER_SCRIPT };

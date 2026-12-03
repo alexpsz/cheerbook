@@ -98,3 +98,16 @@ test('the module is pure: it requires nothing and holds no catalog', () => {
   assert.doesNotMatch(source, /require\(/);
   assert.deepEqual(I.LOCALES, ['zh-Hans', 'ja', 'en', 'ko']);
 });
+
+test('page addresses: Chinese at the root, the others under their prefix, and back', () => {
+  assert.equal(I.localePath('zh-Hans', '/editor/'), '/editor/');
+  assert.equal(I.localePath('ja', '/editor/'), '/ja/editor/');
+  assert.equal(I.localePath('en', '/'), '/en/');
+  assert.equal(I.localePath('ko', '/editor/mix/?type=artist'), '/ko/editor/mix/?type=artist');
+  for (const bad of ['editor/', '//example.com/', 'https://example.com/']) assert.throws(() => I.localePath('ja', bad), /不是站内地址/);
+  assert.deepEqual(I.pathLocale('/en/mix/'), { locale: 'en', rest: '/mix/' });
+  assert.deepEqual(I.pathLocale('/ja/'), { locale: 'ja', rest: '/' });
+  assert.deepEqual(I.pathLocale('/editor/'), { locale: 'zh-Hans', rest: '/editor/' });
+  assert.deepEqual(I.pathLocale('/japan/'), { locale: 'zh-Hans', rest: '/japan/' });
+  assert.deepEqual(I.pathLocale('/ja'), { locale: 'zh-Hans', rest: '/ja' });
+});

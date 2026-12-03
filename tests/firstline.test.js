@@ -150,3 +150,15 @@ test('对齐只改视频起点：歌曲时间整体平移，应援与歌词时�
   transport.useVideo(player, 2);
   assert.equal(VD.loadedSongStart({ mode: 'youtube', link: { platform: 'youtube', id: 'abcdefghijk' } }, transport.videoOffset), 2);
 });
+
+test('日文、韩文不带分隔符的署名行不算演唱，以这些字开头的歌词照常算', () => {
+  for (const line of ['作詞 合成太郎', '作詞　合成太郎', '作詞・作曲 合成', '作詞作曲 合成', '（作曲 合成）',
+    '작사 홍길동', '작사/작곡 홍길동', '작사·작곡 홍길동', '편곡 By 홍길동', '작곡 : 홍길동', '작사／홍길동', '노래: 합성']) {
+    assert.equal(VD.isSungText(line, {}), false, line);
+  }
+  for (const line of ['作詞したい夜に', '作曲家になりたい', '작사가의 꿈', '작곡하는 밤이야', '曲がり角で', '词 不达意']) {
+    assert.equal(VD.isSungText(line, {}), true, line);
+  }
+  // A long line after the label is a sung line that happens to start with it, not a name.
+  assert.equal(VD.isSungText('作詞 ' + 'あ'.repeat(60), {}), true);
+});

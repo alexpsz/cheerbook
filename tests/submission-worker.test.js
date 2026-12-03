@@ -267,7 +267,7 @@ test('a submission may name its content language; it is published as written, an
   const r = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), language: 'zh-Hans' }) }), env(), u.fetcher);
   assert.equal(r.status, 201, JSON.stringify(await r.clone().json()));
   assert.equal(u.state.content.language, 'zh-Hans');
-  for (const bad of ['zh_Hans', '中文', 7]) {
+  for (const bad of ['zh_Hans', '中文', 7, 'de-1901-1901']) {
     const v = upstream();
     const response = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), language: bad }) }), env(), v.fetcher);
     assert.equal(response.status, 422, JSON.stringify(bad));

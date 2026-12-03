@@ -21,7 +21,7 @@
     "submittedBy": { "description": "Public submission credit; separate from authorship and never proof of identity.", "anyOf": [{ "$ref": "#/$defs/author" }, { "type": "null" }] },
     "generator": { "type": ["string", "null"], "maxLength": 64 },
     "language": {
-      "description": "The language the cheer text is written in (README §3.1): a well-formed BCP 47 language tag (RFC 5646 langtag or private use, ASCII, any case), at most 64 characters, such as ja, ko, zh-Hans, en.",
+      "description": "The language the cheer text is written in (README §3.1.1): a well-formed BCP 47 language tag (RFC 5646 langtag or private use, ASCII, any case, the whole string), at most 64 characters, such as ja, ko, zh-Hans, en. A repeated variant or extension singleton is checked outside the Schema. The Schema describes a correctly written file: a reader does not reject a file whose language fails these rules, but ignores the value with the warning language.",
       "type": ["string", "null"],
       "maxLength": 64,
       "pattern": "^(?:(?:[A-Za-z]{2,3}(?:-[A-Za-z]{3}){0,3}|[A-Za-z]{4,8})(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(?:-[0-9A-WYZa-wyz](?:-[A-Za-z0-9]{2,8})+)*(?:-[Xx](?:-[A-Za-z0-9]{1,8})+)?|[Xx](?:-[A-Za-z0-9]{1,8})+)$"

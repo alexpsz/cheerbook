@@ -180,6 +180,13 @@ async function run() {
         await field.evaluate(input => { input.focus(); input.setSelectionRange(1, 3); });
         const globe = page.locator('#phone-language');
         await globe.click();
+        // On a phone the field's keyboard would cover the sheet, so the focus leaves the field while it is open,
+        // also when the field asks for it back (a keyboard committing a half-typed word does).
+        assert.equal(await page.evaluate(() => document.activeElement.id === 'phone-language' || !!document.activeElement.closest('#phone-language-menu')), true,
+          'the globe or its sheet should hold the focus while the language sheet is open');
+        await field.evaluate(input => input.focus());
+        assert.equal(await globe.evaluate(button => document.activeElement === button), true,
+          'the field should not take the focus back while the language sheet is open');
         await page.locator('#phone-language-menu [data-locale-choice="ja"]').click();
         assert.deepEqual(await field.evaluate(input =>
           [input === document.activeElement, input.selectionStart, input.selectionEnd]), [true, 1, 3]);

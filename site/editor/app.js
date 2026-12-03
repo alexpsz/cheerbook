@@ -4891,7 +4891,10 @@ function wire() {
     status(statusWord('editor.status.song.durationSet', { duration: formatClock(seconds) }), true);
   });
   for (const [id, key] of [['song-title', 'title'], ['song-artist', 'artist'], ['song-album', 'album'], ['song-isrc', 'isrc'], ['song-amid', 'appleMusicID']]) {
-    const apply = e => updateSong({ [key]: e.target.value.trim() ? e.target.value : '' }, 'song:' + key);
+    const apply = e => {
+      const value = e.target.value.trim() ? e.target.value : '';
+      if (value !== (chart().song[key] || '')) updateSong({ [key]: value }, 'song:' + key);
+    };
     $(id).addEventListener('input', e => { if (!e.isComposing) apply(e); });
     $(id).addEventListener('compositionend', apply);
   }
@@ -5530,7 +5533,8 @@ function wirePhoneLanguage() {
   // Only the field being edited when the globe is pressed is returned to. Pressing comes before
   // the focus moves, so the field and its selection are read here; arriving from any other
   // control, or by keyboard, leaves nothing to restore.
-  let field = null, range = null;
+  let field = null, range = null, held = null;
+  const away = () => button.focus({ preventScroll: true });
   button.addEventListener('pointerdown', () => {
     const el = document.activeElement;
     field = el && el.matches('input, textarea, select') ? el : null;
@@ -5539,10 +5543,23 @@ function wirePhoneLanguage() {
   sheet.addEventListener('beforetoggle', event => {
     // Closed any way (a choice, Esc, a tap outside): the next opening starts from nothing.
     // Said here, not on "toggle", which arrives later and merges a quick close and reopen.
-    if (event.newState === 'closed') field = range = null;
+    if (event.newState === 'closed') {
+      held?.removeEventListener('focus', away);
+      field = range = held = null;
+    }
     if (event.newState !== 'open' || event.defaultPrevented) return;
     sheet.append(menu);
     menu.open = true;
+    // Safari on a phone leaves the field focused when a button is tapped, so its keyboard stays
+    // up and covers this sheet. The globe takes the focus while the sheet is open; a keyboard
+    // that was mid-word hands the focus back as it commits the word, so that is turned away too.
+    if (!field) return;
+    held = field;
+    held.addEventListener('focus', away);
+    // That keyboard commits the word as the field is left, without ending the composition: the
+    // field's own "compositionend" handler is what takes its text, so it is told here.
+    held.addEventListener('blur', event => event.target.dispatchEvent(new Event('compositionend', { bubbles: true })), { once: true });
+    away();
   });
   sheet.addEventListener('toggle', event => {
     if (event.newState === 'closed' && menu.parentElement === sheet) {

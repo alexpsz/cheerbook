@@ -62,7 +62,7 @@ export function setupEditKey(panel, t, store = keyStore()) {
   // Its own small stylesheet, so the editor's sheet is untouched; the build stamps the address with its version.
   document.head.append(element('link', { rel: 'stylesheet', href: '/editor/editkey.css' }));
   const value = element('input', { id: 'edit-key-value', class: 'field', readonly: '', spellcheck: 'false', autocomplete: 'off', type: 'password', 'aria-label': t('editor.key.valueLabel') });
-  const show = element('button', { type: 'button', class: 'button', 'aria-pressed': 'false', text: t('editor.key.show') });
+  const show = element('button', { type: 'button', class: 'button', 'aria-controls': 'edit-key-value', text: t('editor.key.show') });
   const copy = element('button', { type: 'button', class: 'button', text: t('editor.key.copy') });
   const paste = element('input', { id: 'edit-key-use', class: 'field', spellcheck: 'false', autocomplete: 'off', placeholder: 'cbk1_…' });
   const apply = element('button', { type: 'button', class: 'button', text: t('editor.key.useApply') });
@@ -89,16 +89,15 @@ export function setupEditKey(panel, t, store = keyStore()) {
     current.hidden = !key;
     value.value = key || '';
   }
-  show.addEventListener('click', () => {
-    const shown = value.type === 'password';
+  const reveal = shown => {
     value.type = shown ? 'text' : 'password';
-    show.setAttribute('aria-pressed', String(shown));
     show.textContent = t(shown ? 'editor.key.hide' : 'editor.key.show');
-  });
+  };
+  show.addEventListener('click', () => reveal(value.type === 'password'));
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(store.get() || ''); message.textContent = t('editor.key.copied'); }
     catch {
-      value.type = 'text';
+      reveal(true);
       value.select();
       message.textContent = t('editor.key.copyFailed');
     }
@@ -117,13 +116,22 @@ export function setupEditKey(panel, t, store = keyStore()) {
   render();
 
   return {
-    fields(editing) { const fields = keyFields(store, editing); render(); return fields; },
+    fields(editing) {
+      // A new submission starts: the last one's outcome no longer applies.
+      outcome.hidden = true;
+      outcome.textContent = '';
+      const fields = keyFields(store, editing);
+      render();
+      return fields;
+    },
     /** Says what became of the key, from the service's answer (nothing when it says nothing). */
     report(result) {
       const said = Object.hasOwn(OUTCOMES, result?.editKey ?? '') ? OUTCOMES[result.editKey] : null;
       outcome.hidden = !said;
       outcome.textContent = said ? t(said) : '';
+      // A key made just now: show where to copy it, since it cannot be recovered.
+      if (said === OUTCOMES.registered) { details.open = true; render(); }
     },
-    reset() { outcome.hidden = true; outcome.textContent = ''; message.textContent = ''; paste.value = ''; value.type = 'password'; show.setAttribute('aria-pressed', 'false'); show.textContent = t('editor.key.show'); details.open = false; },
+    reset() { outcome.hidden = true; outcome.textContent = ''; message.textContent = ''; paste.value = ''; reveal(false); details.open = false; },
   };
 }

@@ -154,8 +154,8 @@ export function setupSubmission($, prepare, onResult = null) {
       link.rel = 'noopener noreferrer';
       link.textContent = '查看投稿 #' + result.url.split('/').pop();
       entry.replaceChildren(label + ' · ', link);
-      onResult?.(result);
       if (attempt !== generation) return;
+      onResult?.(result);
       submitted = true;
       receipt.href = result.url;
       receipt.hidden = false;

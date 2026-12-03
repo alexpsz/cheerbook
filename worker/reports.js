@@ -23,7 +23,8 @@ export const RELATIONS = {
 };
 const LABELS = { takedown: 'takedown', erratum: 'erratum' };
 const LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
-// A repeated request (a retry after a lost answer) gets the same issue for a day, when the store is bound.
+// A repeated request (a retry after a lost answer) gets the same issue for a day, when the store is bound. Two
+// identical requests at the same moment can still open two issues; the maintainer closes the duplicate.
 const REPEAT_SECONDS = 24 * 60 * 60;
 const reply = (body, status = 200) => Response.json(body, {
   status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
@@ -83,6 +84,8 @@ export function issueOf(request) {
   return { title: request.kind === 'takedown' ? words.takedownTitle : words.erratumTitle, body, labels: [LABELS[request.kind]] };
 }
 
+// GitHub also answers 403 for its secondary rate limits; those are a busy GitHub, not a missing permission.
+const limited = response => response.headers.get('retry-after') !== null || response.headers.get('x-ratelimit-remaining') === '0';
 async function api(fetcher, token, path, body) {
   return fetcher(API + path, {
     method: body === undefined ? 'GET' : 'POST', redirect: 'manual', signal: AbortSignal.timeout(12000),
@@ -103,6 +106,7 @@ async function issueToken(env, fetcher) {
   const response = await api(fetcher, jwt, '/app/installations/' + env.GITHUB_INSTALLATION_ID + '/access_tokens', {
     repositories: ['cheerbook'], permissions: { issues: 'write' },
   });
+  if (response.status === 403 && limited(response)) reject(502, 'githubFailed', text.githubFailed);
   if (response.status === 422 || response.status === 403) reject(503, 'issuesPermissionMissing', text.issuesPermissionMissing);
   if (!response.ok) reject(502, 'githubFailed', text.githubFailed);
   const data = await response.json();
@@ -116,6 +120,7 @@ async function openIssue(issue, env, fetcher) {
   let response = await api(fetcher, token, REPO + '/issues', issue);
   // A label GitHub will not set (removed, or not allowed) must not lose the request: try once without.
   if (response.status === 422) response = await api(fetcher, token, REPO + '/issues', { title: issue.title, body: issue.body });
+  if (response.status === 403 && limited(response)) reject(502, 'githubFailed', text.githubFailed);
   if (response.status === 403) reject(503, 'issuesPermissionMissing', text.issuesPermissionMissing);
   if (response.status === 410) reject(503, 'issuesDisabled', text.issuesDisabled);
   if (response.status !== 201) reject(502, 'githubFailed', text.githubFailed);

@@ -50,7 +50,9 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   const token = await installationToken(env, fetcher);
   const call = github(fetcher, token);
   const extra = note ? await note(call) : null;
-  const id = sha256(JSON.stringify([sub.path, sub.expected, sub.content]));
+  // `sub.keyHash` (worker/editkey.js): a submission with an edit key gets its own branch, so a retry finds only
+  // the pull request that same key opened, never someone else's with the same file.
+  const id = sha256(JSON.stringify([sub.path, sub.expected, sub.content, ...(sub.keyHash ? [sub.keyHash] : [])]));
   const branch = 'submission/' + id;
   const list = REPO + '/pulls?state=all&base=main&head=' + encodeURIComponent('alexpsz:' + branch);
   async function existingPR() {

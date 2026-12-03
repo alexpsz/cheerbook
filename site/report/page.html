@@ -18,10 +18,8 @@
     <label class="check"><input type="radio" class="choice" name="kind" value="erratum"> {{t:takedown.form.kindErratum}}</label>
   </fieldset>
 
-  <label class="report-field" for="report-files">
-    <span>{{t:takedown.form.files}}</span>
-    <span class="meta" id="report-files-hint">{{t:takedown.form.filesHint}}</span>
-  </label>
+  <label class="report-field" for="report-files"><span>{{t:takedown.form.files}}</span></label>
+  <span class="meta" id="report-files-hint">{{t:takedown.form.filesHint}}</span>
   <textarea id="report-files" class="field" rows="3" maxlength="2000" aria-describedby="report-files-hint" placeholder="cheers/…/….cheer.json" autocomplete="off" spellcheck="false" required></textarea>
 
   <label class="report-field" for="report-relation"><span>{{t:takedown.form.relation}}</span></label>
@@ -36,16 +34,12 @@
   </select>
   <p class="meta" id="report-submitter-tip" hidden>{{t:takedown.form.submitterTip}} <a href="/editor/">{{t:takedown.form.submitterEditor}}</a></p>
 
-  <label class="report-field" for="report-reason">
-    <span>{{t:takedown.form.reason}}</span>
-    <span class="meta" id="report-reason-hint" data-takedown="{{t:takedown.form.reasonHintTakedown}}" data-erratum="{{t:takedown.form.reasonHintErratum}}">{{t:takedown.form.reasonHintTakedown}}</span>
-  </label>
+  <label class="report-field" for="report-reason"><span>{{t:takedown.form.reason}}</span></label>
+  <span class="meta" id="report-reason-hint" data-takedown="{{t:takedown.form.reasonHintTakedown}}" data-erratum="{{t:takedown.form.reasonHintErratum}}">{{t:takedown.form.reasonHintTakedown}}</span>
   <textarea id="report-reason" class="field" rows="6" maxlength="4000" aria-describedby="report-reason-hint" required></textarea>
 
-  <label class="report-field" for="report-contact">
-    <span>{{t:takedown.form.contact}}</span>
-    <span class="meta" id="report-contact-hint">{{t:takedown.form.contactHint}}</span>
-  </label>
+  <label class="report-field" for="report-contact"><span>{{t:takedown.form.contact}}</span></label>
+  <span class="meta" id="report-contact-hint">{{t:takedown.form.contactHint}}</span>
   <input id="report-contact" class="field" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="report-contact-hint" placeholder="https://… / @…">
 
   <label class="check"><input type="checkbox" class="choice" id="report-private"> {{t:takedown.form.private}}</label>

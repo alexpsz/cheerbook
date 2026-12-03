@@ -1,7 +1,7 @@
 /* The edit key section of the accountless submission panel (site/editor/editkey.js). */
 .ed-key { margin-block: var(--cb-space-2); }
 .ed-key > summary { min-block-size: var(--cb-hit); display: flex; align-items: center; cursor: pointer; font-weight: var(--cb-weight-emphasis); }
-.ed-key > :not(summary) + * { margin-block-start: var(--cb-space-2); }
+.ed-key > * + * { margin-block-start: var(--cb-space-2); }
 .ed-key-row { display: flex; flex-wrap: wrap; gap: var(--cb-space-2); align-items: center; }
 .ed-key-row > .field { flex: 1 1 14rem; inline-size: auto; }
 .ed-key-warning { color: var(--cb-text); }

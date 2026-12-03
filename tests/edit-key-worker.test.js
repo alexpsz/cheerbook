@@ -166,3 +166,45 @@ test('when a path was claimed more than once, only the key of the pull request m
   assert.equal((await submitEdit(kv, KEY, closed)).json.editKey, 'verified');
   assert.equal((await submitEdit(kv, OTHER, closed)).json.editKey, 'unverified');
 });
+
+test('resubmitting someone else\'s file with another key cannot attach that key to their pull request', async () => {
+  const { keyHash, recordName } = await editkey;
+  const { handle } = await worker;
+  const kv = memoryKV();
+  // One GitHub for both: the victim's PR #42 exists when the copy arrives.
+  const u = upstream({ number: 42 });
+  const send = editKey => handle(request({ ...base, chart: JSON.stringify(chart()), editKey }), env({ SUBMISSION_KV: kv }), u.fetcher);
+  assert.equal((await (await send(KEY)).json()).url, 'https://github.com/alexpsz/cheerbook/pull/42');
+  const victim = u.state.pr;
+  const copy = await (await send(OTHER)).json();
+  assert.notEqual(u.state.pr.head.ref, victim.head.ref, 'the copy gets a branch of its own');
+  const { claims } = JSON.parse(kv.map.get(recordName(PATH)));
+  assert.ok(!claims.some(claim => claim.h === keyHash(OTHER) && claim.pr === 42), JSON.stringify(copy));
+  // The same browser retrying still finds its own pull request.
+  u.state.pr = victim;
+  assert.equal((await (await send(KEY)).json()).url, 'https://github.com/alexpsz/cheerbook/pull/42');
+});
+
+test('the branch of a keyed submission differs from the keyless one and from another key', async () => {
+  const branches = [];
+  for (const key of [undefined, KEY, OTHER]) {
+    const { u } = await submitNew(memoryKV(), key);
+    branches.push(u.state.pr.head.ref);
+  }
+  assert.equal(new Set(branches).size, 3);
+});
+
+test('a GitHub failure while checking claims leaves the change standing, unmarked', async () => {
+  const kv = memoryKV();
+  await submitNew(kv, KEY, 42);
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '投稿昵称' } });
+  const target = { path: PATH, sha256: createHash('sha256').update(original).digest('hex') };
+  const u = upstream({ original, number: 77 });
+  const inner = u.fetcher;
+  const fetcher = (address, init) => (/\/pulls\/\d+$/.test(new URL(address).pathname) ? Promise.resolve(resp({}, 503)) : inner(address, init));
+  const response = await handle(request({ ...base, chart: JSON.stringify(chart('改了时间')), target, editKey: KEY }), env({ SUBMISSION_KV: kv }), fetcher);
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).editKey, 'unavailable');
+  assert.doesNotMatch(u.state.pr.title, /原作者本人/);
+});

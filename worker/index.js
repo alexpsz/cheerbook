@@ -57,7 +57,7 @@ export async function handle(request, env, fetcher = fetch) {
     const key = editKeyOf(input);
     const sub = submission(input);
     const status = await compareLyrics(sub.chart, fetcher);
-    return reply(await submitWithKey(sub, key, env, note => openPull(sub, status, env, fetcher, note)), 201);
+    return reply(await submitWithKey(sub, key, env, (note, keyed = sub) => openPull(keyed, status, env, fetcher, note)), 201);
   } catch (error) {
     // Upstream exceptions can contain request details. No chart, token, IP or key enters logs.
     // `extra` (params, issue) never replaces the sentence or the code: they come last.

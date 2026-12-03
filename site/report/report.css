@@ -1,6 +1,6 @@
 /* The takedown and correction form (/report/): one column of labelled fields under the notes, on the
    reading page's paper. Shares .p-doc from information.css for the page frame. */
-.report-notes { margin-block-end: var(--cb-space-6); font-size: var(--cb-type-input); }
+.p-report .report-notes { margin-block-end: var(--cb-space-6); padding-inline-start: 0; font-size: var(--cb-type-input); }
 .report-notes strong { font-weight: var(--cb-weight-emphasis); }
 .report-noscript { padding: var(--cb-space-4); }
 .report-form {

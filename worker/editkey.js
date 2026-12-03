@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { reject, SubmissionError } from './common.js';
+import { reject } from './common.js';
 import text from './zh.json' with { type: 'json' };
 
 // Edit keys. The editor makes one random key per browser and sends
@@ -54,7 +54,7 @@ async function remember(store, path, hash, url) {
 }
 
 /**
- * Opens the pull request through `open(note)` (github.js openPull with the note) and answers
+ * Opens the pull request through `open(note, sub)` (github.js openPull with the note) and answers
  * { url, editKey? }. `editKey` says what became of the key: `registered` (new file), `verified` or
  * `unverified` (change), `unavailable` (no store, or it failed: the submission itself stands).
  */
@@ -62,22 +62,24 @@ export async function submitWithKey(sub, key, env, open) {
   const store = env.SUBMISSION_KV?.get && env.SUBMISSION_KV?.put ? env.SUBMISSION_KV : null;
   if (!key) return { url: await open(null) };
   const hash = keyHash(key);
+  // The key's own branch (github.js): what comes back is a pull request this key opened, with this note.
+  sub = { ...sub, keyHash: hash };
   if (sub.expected) {
     let verdict = 'unavailable';
     const note = async call => {
       if (!store) return null;
       try { verdict = await isAuthor(call, await claimsFor(store, sub.path), hash) ? 'verified' : 'unverified'; }
-      catch (error) {
-        if (error instanceof SubmissionError) throw error;
+      catch {
+        // A claim that cannot be checked (GitHub busy, store down) is no reason to lose the change.
         verdict = 'unavailable';
         return null;
       }
       return verdict === 'verified' ? { title: text.editTitle, lines: [text.editAuthor] } : { lines: [text.editUnverified] };
     };
-    const url = await open(note);
+    const url = await open(note, sub);
     return { url, editKey: verdict };
   }
-  const url = await open(null);
+  const url = await open(null, sub);
   if (!store) return { url, editKey: 'unavailable' };
   try { await remember(store, sub.path, hash, url); }
   catch { return { url, editKey: 'unavailable' }; }

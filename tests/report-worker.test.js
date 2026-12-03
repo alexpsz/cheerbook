@@ -145,6 +145,16 @@ test('without the Issues permission the page is told so by code, and other GitHu
   assert.deepEqual(await outcome({ create: [403] }), [503, 'issuesPermissionMissing', 1]);
   assert.deepEqual(await outcome({ create: [410] }), [503, 'issuesDisabled', 1]);
   assert.deepEqual(await outcome({ create: [500] }), [502, 'githubFailed', 1]);
+  // GitHub's secondary rate limit is also a 403: a busy GitHub, not a missing permission.
+  const busy = upstream({ create: [403] });
+  const inner = busy.fetcher;
+  const fetcher = async (address, init) => {
+    const response = await inner(address, init);
+    if (response.status !== 403) return response;
+    return new Response(await response.text(), { status: 403, headers: { 'retry-after': '60' } });
+  };
+  const slowed = await handle(request(valid()), env(), fetcher);
+  assert.deepEqual([slowed.status, (await slowed.json()).code], [502, 'githubFailed']);
   // A label GitHub will not set does not lose the request.
   const u = upstream({ create: [422, 201] });
   assert.equal((await handle(request(valid()), env(), u.fetcher)).status, 201);

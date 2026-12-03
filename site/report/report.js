@@ -167,6 +167,11 @@ function setup() {
       sending = false;
       update();
     }
+    // The challenge was spent on this attempt: offer a fresh one at once, keeping the message in view.
+    if (!done.hidden) return;
+    const said = status.textContent;
+    await verify();
+    if (said && !token) status.textContent = said + ' ' + status.textContent;
   }
 
   // A link from a work page: ?kind=erratum&file=cheers/…  (values only fill the fields; nothing is sent).
@@ -186,6 +191,7 @@ function setup() {
   });
   $('report-again').addEventListener('click', () => {
     form.reset();
+    for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
     $('report-done-status').textContent = '';
     done.hidden = true;
     form.hidden = false;

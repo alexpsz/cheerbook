@@ -1,0 +1,472 @@
+{
+  "credits": {
+    "authors": [
+      {
+        "name": "Alexpsz"
+      }
+    ],
+    "note": "批量草稿，时间锚定在歌词行，待按音频微调",
+    "permission": "original",
+    "references": [
+      {
+        "kind": "call-sheet",
+        "title": "イコノイジョイ ファンサイト · 笑って フラジール",
+        "url": "https://www.ikonoijoy.jp/joy/7%E7%AC%91%E3%81%A3%E3%81%A6%E3%83%95%E3%83%A9%E3%82%B8%E3%83%BC%E3%83%AB.html"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "オシカツ · 笑って フラジール",
+        "url": "https://oshikatsu.co.jp/nearly-equal-joy/call/waratte-furajiiru/"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "南翔太 · ニアジョイ コール表",
+        "url": "https://note.com/qshu_u/n/n450920da6b02"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "の · ニアジョイコール表",
+        "url": "https://note.com/sy_tk_jap/n/n229fd8da0dc7"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "ねこぱん · ニアジョイ コール表",
+        "url": "https://note.com/juicy_hare8343/n/n3d75dd496e82"
+      }
+    ],
+    "sources": [
+      {
+        "kind": "self"
+      }
+    ]
+  },
+  "events": [
+    {
+      "end": 17.3,
+      "kind": "call",
+      "name": "前奏 · ウリャオイ四连",
+      "start": 13.92,
+      "text": "ウリャオイ！ウリャオイ！ウリャオイ！ウリャオイ！"
+    },
+    {
+      "end": 18.9,
+      "kind": "call",
+      "name": "前奏 · 五次拍手",
+      "start": 17.3,
+      "text": "👏！👏！👏！👏！👏！"
+    },
+    {
+      "end": 25.19,
+      "kind": "mix",
+      "mixRef": "tradition:standard",
+      "name": "前奏 · スタンダードMIX",
+      "start": 18.9,
+      "text": "シャー！イクゾ！タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！"
+    },
+    {
+      "end": 29.15,
+      "kind": "call",
+      "members": [
+        "m4"
+      ],
+      "name": "1A · レノン",
+      "start": 27.86,
+      "text": "アー、レノン！"
+    },
+    {
+      "end": 31.75,
+      "kind": "call",
+      "members": [
+        "m4"
+      ],
+      "name": "1A · レノン",
+      "start": 30.57,
+      "text": "アー、レノン！"
+    },
+    {
+      "end": 35.44,
+      "kind": "call",
+      "members": [
+        "m4",
+        "m5",
+        "m11"
+      ],
+      "name": "1A · 喊名任选",
+      "start": 33.28,
+      "text": "オーレーノ レノン！ ／ オーレーノ ミッチャン！ ／ オーレーノ モモカ！"
+    },
+    {
+      "end": 39.75,
+      "kind": "call",
+      "members": [
+        "m2"
+      ],
+      "name": "1A · コノア",
+      "start": 38.63,
+      "text": "アー、コノア！"
+    },
+    {
+      "end": 41.37,
+      "kind": "call",
+      "members": [
+        "m12"
+      ],
+      "name": "1A · アリス",
+      "start": 40.6,
+      "text": "アー、アリス！"
+    },
+    {
+      "end": 46.23,
+      "kind": "call",
+      "members": [
+        "m2",
+        "m12"
+      ],
+      "name": "1A · 喊名任选",
+      "start": 44.06,
+      "text": "オーレーノ コノア！ ／ オーレーノ アリス！"
+    },
+    {
+      "end": 49.62,
+      "kind": "call",
+      "members": [
+        "m3"
+      ],
+      "name": "1B · アユミン二连",
+      "start": 47.35,
+      "text": "アユミン！アユミン！"
+    },
+    {
+      "end": 52.27,
+      "kind": "call",
+      "members": [
+        "m7"
+      ],
+      "name": "1B · アイミ二连",
+      "start": 49.96,
+      "text": "アイミ！アイミ！"
+    },
+    {
+      "echo": true,
+      "end": 56.68,
+      "kind": "call",
+      "name": "1サビ前 · 双声齐喊",
+      "start": 55.36
+    },
+    {
+      "end": 68.44,
+      "kind": "call",
+      "name": "1サビ · オーハイ",
+      "start": 67,
+      "text": "オー！ハイ！"
+    },
+    {
+      "end": 70.1,
+      "kind": "call",
+      "name": "1サビ · オーハイ",
+      "start": 68.84,
+      "text": "オー！ハイ！"
+    },
+    {
+      "end": 85.8,
+      "kind": "call",
+      "name": "1サビ後 · ウリャオイ四连",
+      "start": 82.63,
+      "text": "ウリャオイ！ウリャオイ！ウリャオイ！ウリャオイ！"
+    },
+    {
+      "end": 87.25,
+      "kind": "call",
+      "name": "1サビ後 · 五次拍手",
+      "start": 85.8,
+      "text": "👏！👏！👏！👏！👏！"
+    },
+    {
+      "end": 92.6,
+      "kind": "mix",
+      "mixRef": "tradition:japanese",
+      "name": "1サビ後 · ジャパニーズMIX",
+      "start": 87.25,
+      "text": "シャー！イクゾ！虎！火！人造！繊維！海女！振動！化繊！"
+    },
+    {
+      "end": 95.29,
+      "kind": "call",
+      "members": [
+        "m5"
+      ],
+      "name": "2A · ミッチャン",
+      "start": 94.2,
+      "text": "アー、ミッチャン！"
+    },
+    {
+      "end": 97.97,
+      "kind": "call",
+      "members": [
+        "m11"
+      ],
+      "name": "2A · モモカ",
+      "start": 96.8,
+      "text": "アー、モモカ！"
+    },
+    {
+      "end": 102.86,
+      "kind": "call",
+      "members": [
+        "m5",
+        "m11"
+      ],
+      "name": "2A · 喊名任选",
+      "start": 99.87,
+      "text": "オーレーノ ミッチャン！ ／ オーレーノ モモカ！"
+    },
+    {
+      "end": 106.05,
+      "kind": "call",
+      "members": [
+        "m8"
+      ],
+      "name": "2A · マイチャン",
+      "start": 105,
+      "text": "アー、マイチャン！"
+    },
+    {
+      "end": 108.77,
+      "kind": "call",
+      "members": [
+        "m7"
+      ],
+      "name": "2A · アイミ",
+      "start": 107.55,
+      "text": "アー、アイミ！"
+    },
+    {
+      "end": 113.62,
+      "kind": "call",
+      "members": [
+        "m8",
+        "m7"
+      ],
+      "name": "2A · 喊名任选",
+      "start": 111.48,
+      "text": "オーレーノ マイチャン！ ／ オーレーノ アイミ！"
+    },
+    {
+      "end": 117,
+      "kind": "call",
+      "members": [
+        "m4"
+      ],
+      "name": "2B · レノン二连",
+      "start": 114.68,
+      "text": "レノン！レノン！"
+    },
+    {
+      "end": 119.68,
+      "kind": "call",
+      "members": [
+        "m2"
+      ],
+      "name": "2B · コノア二连",
+      "start": 117.38,
+      "text": "コノア！コノア！"
+    },
+    {
+      "echo": true,
+      "end": 124.08,
+      "kind": "call",
+      "name": "2サビ前 · 双声齐喊",
+      "start": 122.77
+    },
+    {
+      "end": 134.54,
+      "kind": "call",
+      "name": "2サビ · オーハイ",
+      "start": 133.22,
+      "text": "オー！ハイ！"
+    },
+    {
+      "end": 135.87,
+      "kind": "call",
+      "name": "2サビ · オーハイ",
+      "start": 134.91,
+      "text": "オー！ハイ！"
+    },
+    {
+      "echo": true,
+      "end": 152.37,
+      "kind": "call",
+      "name": "2サビ後 · ニアジョイ",
+      "start": 151.76
+    },
+    {
+      "echo": true,
+      "end": 155.04,
+      "kind": "call",
+      "name": "2サビ後 · ニアジョイ",
+      "start": 154.44
+    },
+    {
+      "end": 168.61,
+      "kind": "mix",
+      "name": "間奏 · アイヌ日可変＋ジャパ黒服",
+      "start": 155.04,
+      "text": "ウィスペケスィ！チャペチャペチャペ！チャペアペカラキナ！カラアペチャペ！除去！飛！除去！虎！虎！虎！虎火人造繊維海女振動化繊飛除去跳海鵜舞農場！"
+    },
+    {
+      "end": 170.77,
+      "kind": "call",
+      "members": [
+        "m4"
+      ],
+      "name": "Cメロ · レノン二连",
+      "start": 168.61,
+      "text": "レノン！レノン！"
+    },
+    {
+      "end": 172.97,
+      "kind": "call",
+      "members": [
+        "m9"
+      ],
+      "name": "Cメロ · リコチャン二连",
+      "start": 170.81,
+      "text": "リコチャン！リコチャン！"
+    },
+    {
+      "end": 176.54,
+      "kind": "call",
+      "members": [
+        "m7"
+      ],
+      "name": "Cメロ · アイミ二连",
+      "start": 173.5,
+      "text": "アイミ！アイミ！"
+    },
+    {
+      "end": 178.4,
+      "kind": "call",
+      "members": [
+        "m3"
+      ],
+      "name": "Cメロ · アユミン二连",
+      "start": 176.59,
+      "text": "アユミン！アユミン！"
+    },
+    {
+      "end": 181.54,
+      "kind": "call",
+      "members": [
+        "m1"
+      ],
+      "name": "Cメロ · ジュリイ二连",
+      "start": 179.4,
+      "text": "ジュリイ！ジュリイ！"
+    },
+    {
+      "end": 184.58,
+      "kind": "call",
+      "members": [
+        "m6"
+      ],
+      "name": "Cメロ · アオイ二连",
+      "start": 181.59,
+      "text": "アオイ！アオイ！"
+    },
+    {
+      "echo": true,
+      "end": 223.83,
+      "kind": "call",
+      "name": "アウトロ · ニアジョイ",
+      "start": 223.22
+    },
+    {
+      "echo": true,
+      "end": 226.52,
+      "kind": "call",
+      "name": "アウトロ · ニアジョイ",
+      "start": 225.92
+    }
+  ],
+  "format": "liveglow-cheer",
+  "generator": "Codex · ≒JOY 批量应援草稿",
+  "members": [
+    {
+      "color": "#7E2E2D",
+      "id": "m1",
+      "name": "逢田 珠里依"
+    },
+    {
+      "color": "#F79AB9",
+      "id": "m2",
+      "name": "天野 香乃愛"
+    },
+    {
+      "color": "#83438D",
+      "id": "m3",
+      "name": "市原 愛弓"
+    },
+    {
+      "color": "#014A8F",
+      "id": "m4",
+      "name": "江角 怜音"
+    },
+    {
+      "color": "#1D9ADD",
+      "id": "m5",
+      "name": "大信田 美月"
+    },
+    {
+      "color": "#FFFFFF",
+      "id": "m6",
+      "name": "大西 葵"
+    },
+    {
+      "color": "#E7BD19",
+      "id": "m7",
+      "name": "小澤 愛実"
+    },
+    {
+      "color": "#E19D54",
+      "id": "m8",
+      "name": "髙橋 舞"
+    },
+    {
+      "color": "#08843C",
+      "id": "m9",
+      "name": "藤沢 莉子"
+    },
+    {
+      "color": "#C0292E",
+      "id": "m10",
+      "name": "村山 結香"
+    },
+    {
+      "color": "#D4447F",
+      "id": "m11",
+      "name": "山田 杏佳"
+    },
+    {
+      "color": "#76BFB4",
+      "id": "m12",
+      "name": "山野 愛月"
+    }
+  ],
+  "offset": 0,
+  "song": {
+    "artist": "nearly-equal-joy",
+    "duration": 235,
+    "title": "笑って フラジール"
+  },
+  "version": 1,
+  "videos": [
+    {
+      "id": "YCbV-2dCyiM",
+      "platform": "youtube",
+      "start": 1.2
+    }
+  ],
+  "submittedBy": {
+    "name": "Alexpsz"
+  }
+}

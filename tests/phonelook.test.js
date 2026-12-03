@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = fs.readFileSync(path.join(__dirname, '../site/editor/page.html'), 'utf8');
+const html = require('./fixtures/editor-words').editorSource('page.html');
 const css = fs.readFileSync(path.join(__dirname, '../site/editor/editor.css'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '../site/editor/app.js'), 'utf8');
 const button = id => (html.match(new RegExp(`<button[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</button>`)) || [''])[0];

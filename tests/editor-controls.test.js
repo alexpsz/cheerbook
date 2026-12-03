@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const source = name => fs.readFileSync(path.join(__dirname, '../site/editor', name), 'utf8');
+const { editorSource: source, editorMessages } = require('./fixtures/editor-words');
 const html = source('page.html');
 
 // Run the page's handlers against the controls declared in its HTML. No player, network or timer.
@@ -84,6 +84,9 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '' }
       return { width: '288px' };
     },
     requestAnimationFrame() {}, storage,
+    // The Chinese words /i18n/editor.zh-Hans.js gives; a missing one stops the test.
+    CB_MESSAGES: editorMessages(),
+    console: { ...console, warn(message) { if (String(message).startsWith('[i18n]')) throw new Error(message); console.warn(message); } },
   });
   const run = code => vm.runInContext(code, context);
   run(source('videostart.js').replace(/^export /gm, ''));

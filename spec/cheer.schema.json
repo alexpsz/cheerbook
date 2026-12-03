@@ -170,7 +170,7 @@
       }
     },
     "video": {
-      "description": "A video and where the song's 0 s falls in it. Entries on a platform other than youtube or bilibili are skipped with a warning; only their field types are checked.",
+      "description": "A video and where the song's 0 s falls in it. Entries on a platform other than youtube, bilibili or niconico are skipped with a warning; only their field types are checked.",
       "type": "object",
       "required": ["platform", "id"],
       "properties": {
@@ -194,7 +194,13 @@
           }
         },
         {
-          "if": { "properties": { "platform": { "enum": ["youtube", "bilibili"] } } },
+          "if": { "properties": { "platform": { "const": "niconico" } } },
+          "then": {
+            "properties": { "id": { "pattern": "^(?:sm|so|nm)[1-9][0-9]{0,11}$" }, "page": { "type": "null" } }
+          }
+        },
+        {
+          "if": { "properties": { "platform": { "enum": ["youtube", "bilibili", "niconico"] } } },
           "then": {
             "properties": {
               "start": { "minimum": -7200, "maximum": 86400 },

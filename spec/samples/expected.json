@@ -134,6 +134,15 @@
       "schema": true
     },
     {
+      "file": "valid/videos-niconico.cheer.json",
+      "description": "niconico videos (§3.6, added within version 1): sm, so and nm ids; a negative start; page null reads as absent.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
       "file": "valid/videos-negative-start.cheer.json",
       "description": "A start may be negative, down to -7200 (the video begins after the song's 0 s); page written as 1.0 is the integer 1.",
       "valid": true,
@@ -965,6 +974,13 @@
       "description": "Five videos; the one on an unknown platform counts toward the limit of 4.",
       "valid": false,
       "errors": [{ "code": "tooManyVideos", "path": "videos" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/videos-niconico-bad.cheer.json",
+      "description": "A niconico id with a leading zero, a live (lv) id, and a page on niconico are errors.",
+      "valid": false,
+      "errors": [{ "code": "videoID", "path": "videos[0].id" }, { "code": "videoID", "path": "videos[1].id" }, { "code": "videoPage", "path": "videos[2].page" }],
       "schema": false
     },
     {

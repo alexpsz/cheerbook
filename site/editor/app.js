@@ -8,6 +8,7 @@ import { setupSubmission } from '/editor/submission.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
+import { createNiconicoPlayer } from '/editor/niconico.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
@@ -135,7 +136,7 @@ const state = {
   wallTaps: false,
   // 'community' after "在网页中播放": a bar saying there is no sound, until audio is chosen or it is closed.
   notice: null,
-  // A pasted video or a hand-synced one: `{ mode: 'youtube' | 'bilibili' | 'external' | 'failed', link, … }`.
+  // A pasted video or a hand-synced one: `{ mode: 'youtube' | 'niconico' | 'bilibili' | 'external' | 'failed', link, … }`.
   video: null,
   // The video used with this cheer last time, offered again but never loaded by itself.
   videoOffer: null,
@@ -457,8 +458,8 @@ const VIDEOS_KEY = 'cheerbook.editor.videos.v1';
 const LYRICS_KEY = 'cheerbook.editor.lyrics.v1';
 const manual = () => (state.video && ((state.video.mode === 'bilibili' && !state.video.synced) || state.video.mode === 'external') ? state.video : null);
 /** Whether the loaded video is the time: YouTube, or Bilibili while the visitor's script reports from it. */
-const follows = video => !!video && !video.loading && (video.mode === 'youtube' || (video.mode === 'bilibili' && video.synced === true));
-const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibili');
+const follows = video => !!video && !video.loading && (VD.followsByAPI({ platform: video.mode }) || (video.mode === 'bilibili' && video.synced === true));
+const platformName = link => (link.platform === 'youtube' ? 'YouTube' : link.platform === 'niconico' ? 'niconico' : 'Bilibili');
 
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
@@ -479,7 +480,7 @@ function loadFileVideo(entry) {
   const link = VD.linkFromFile(entry);
   if (!link) return;
   const start = VD.fileStart(entry);
-  if (link.platform === 'youtube') loadVideo(link, { offset: start, marked: start !== 0 });
+  if (VD.followsByAPI(link)) loadVideo(link, { offset: start, marked: start !== 0 });
   else loadVideo(link, { start: start > 0 ? Math.floor(start) : null, songStart: start });
 }
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
@@ -497,7 +498,7 @@ function rememberVideo() {
   // comes before the file's videos next time; a video used as the file has it is not.
   const songStart = songStartOf(video);
   all[key] = {
-    link: video.link, offset: video.mode === 'youtube' ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null,
+    link: video.link, offset: VD.followsByAPI(video.link) ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null,
     ...(video.mode === 'bilibili' ? { songStart } : {}), custom: !VD.matchesFile(video.link, songStart ?? 0, fileVideos()), v: VD.RECORD_VERSION, at: Date.now(),
   };
   storage.set(VIDEOS_KEY, Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)));
@@ -534,7 +535,7 @@ function offerVideo() {
 
 function loadVideoOffer() {
   const offer = state.videoOffer;
-  if (offer) loadVideo(offer.link, offer.link.platform === 'youtube' ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart });
+  if (offer) loadVideo(offer.link, VD.followsByAPI(offer.link) ? { offset: offer.offset, marked: offer.marked } : { start: offer.start, songStart: offer.songStart });
 }
 
 function renderVideoOffer() {
@@ -565,7 +566,7 @@ function renderPendingVideo() {
   const offer = !state.video && !state.offersCollapsed && state.videoOffer;
   pendingChoice = null;
   if (offer) {
-    const start = offer.link.platform === 'youtube' ? offer.offset : offer.songStart ?? offer.start;
+    const start = VD.followsByAPI(offer.link) ? offer.offset : offer.songStart ?? offer.start;
     pendingChoice = { what: `上次用的 ${platformName(offer.link)} 视频`, link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
   } else if (files.length) {
     const key = chartKey();
@@ -658,14 +659,15 @@ function renderVideoDialog() {
   $('video-load').disabled = !ok;
   $('video-consent-youtube').hidden = !(ok && found.platform === 'youtube');
   $('video-consent-bilibili').hidden = !bilibili;
+  $('video-consent-niconico').hidden = !(ok && found.platform === 'niconico');
   $('video-start-row').hidden = !bilibili;
   $('video-start-note').hidden = !bilibili;
   if (!bilibili) $('video-start').value = '';
   else if (!$('video-start').value && found.start) $('video-start').value = formatClock(found.start);
   $('video-recognized').textContent = !text ? ''
-    : ok ? (bilibili ? (bilibiliUnlocked() ? '已识别：Bilibili 视频（自动跟随；没连上时用底部播放键对时）。' : '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。') : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
+    : ok ? (bilibili ? (bilibiliUnlocked() ? '已识别：Bilibili 视频（自动跟随；没连上时用底部播放键对时）。' : '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。') : `已识别：${platformName(found)} 视频（页面会自动跟随视频进度）。`)
       : found.reason === 'shortLink' ? '这是短链，页面认不出它指向哪个视频。请先在浏览器打开视频，再复制地址栏的完整链接。'
-        : '认不出这个链接。目前只支持 YouTube 和 Bilibili 的链接，不支持 b23.tv 这类短链——请先在浏览器打开视频，再复制地址栏的完整链接。其他来源请点下方“改用手动对时”。';
+        : '认不出这个链接。目前只支持 YouTube、Bilibili 和 niconico 的链接，不支持 b23.tv 这类短链——请先在浏览器打开视频，再复制地址栏的完整链接。其他来源请点下方“改用手动对时”。';
   return ok ? found : null;
 }
 
@@ -695,7 +697,7 @@ function loadFromDialog() {
   if (choice.kind === 'file') { loadFileVideo(files[choice.index]); return; }
   if (choice.kind === 'saved') {
     const saved = videoHistory()[key];
-    loadVideo(link, link.platform === 'youtube' ? { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true }
+    loadVideo(link, VD.followsByAPI(link) ? { offset: Number.isFinite(saved.offset) ? saved.offset : 0, marked: saved.marked === true }
       : { start: Number.isInteger(saved.start) && saved.start > 0 ? saved.start : null, songStart: Number.isFinite(saved.songStart) ? saved.songStart : null });
     return;
   }
@@ -746,15 +748,17 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     return;
   }
   // `again` is what a retry needs, so a start marked earlier survives a failed load.
-  const video = { mode: 'youtube', link, loading: true, marked: false, again: { offset, marked } };
+  const video = { mode: link.platform === 'niconico' ? 'niconico' : 'youtube', link, loading: true, marked: false, again: { offset, marked } };
   state.video = video;
   renderVideo();
   try {
     let from = offset ?? link.start ?? 0;
-    const player = await createYouTubePlayer($('video-frame'), link.id, {
-      start: from, notify: name => transport.notify(name), current: () => state.video === video,
+    const events = {
+      notify: name => transport.notify(name), current: () => state.video === video,
       onError: kind => { if (state.video === video) videoFailed(video, kind); },
-    });
+    };
+    const player = video.mode === 'niconico' ? await loadNiconico(link, from, events)
+      : await createYouTubePlayer($('video-frame'), link.id, { start: from, ...events });
     // Closed, or another one chosen, while this one was loading.
     if (state.video !== video) { player.destroy(); return; }
     video.player = player;
@@ -777,12 +781,27 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     const extra = player.duration() - (chart().song.duration || 0);
     const longer = !video.marked && chart().song.duration > 0 && extra >= 2
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
-    status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : longer ? `已加载 YouTube 视频${longer}：${firstLine() ? '首句开唱时' : '播到歌响起的地方，'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`
-        : `已加载 YouTube 视频。${firstLine() ? '首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked, kind: 'done' });
+    const name = platformName(link);
+    status(video.marked ? `已加载 ${name} 视频（${describeStart(from)}）。`
+      : longer ? `已加载 ${name} 视频${longer}：${firstLine() ? '首句开唱时' : '播到歌响起的地方，'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`
+        : `已加载 ${name} 视频。${firstLine() ? '首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked, kind: 'done' });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
+}
+
+// niconico: its embed player is followed like YouTube's, at 1× only (site/editor/niconico.js).
+let niconicoPlayers = 0;
+/** Opens a niconico link's player at a whole second (the most its address can say) and resolves with its source. */
+function loadNiconico(link, from, events) {
+  const playerId = 'cheerbook-' + ++niconicoPlayers;
+  const opensAt = Math.max(0, Math.floor(from));
+  const src = VD.niconicoEmbedURL(link, { start: opensAt, playerId });
+  if (!src) return Promise.reject(new Error('failed'));
+  return createNiconicoPlayer($('video-frame'), src, playerId, {
+    ...events, start: opensAt, title: t('editor.niconico.frameTitle'),
+    onBlocked: () => status(t('editor.niconico.playBlocked'), true),
+  });
 }
 
 /** A cheer with no length yet takes the rest of the video, until "歌到这里结束" says better. */
@@ -1099,7 +1118,7 @@ function renderVideo() {
   const video = state.video;
   $('video-panel').hidden = !video;
   renderFileVideoRow();
-  root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
+  root.dataset.video = video && ['youtube', 'bilibili', 'niconico'].includes(video.mode) ? 'frame' : 'none';
   if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
   // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
   const youtube = follows(video), failed = video.mode === 'failed', hand = manual();
@@ -1117,7 +1136,7 @@ function renderVideo() {
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
   $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : video.mode === 'failed' ? '返回视频选择' : '关闭视频';
   $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
-    : video.loading ? '正在连接 YouTube…'
+    : video.loading ? `正在连接 ${platformName(video.link)}…`
       : youtube ? `${platformName(video.link)} 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。`
         : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点底部播放键' : '歌一响，就点底部播放键'}`
           : transport.paused ? '已暂停' : '正在跟着计时。对不上时用“提前 / 推后 0.1 秒”。';
@@ -1152,7 +1171,10 @@ function renderVideo() {
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
     if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
-  $('rate').disabled = !!hand;
+  // niconico's player has one speed (site/editor/niconico.js): the clock keeps to 1× with it too.
+  const oneSpeed = video.mode === 'niconico' && !failed;
+  if (oneSpeed && $('rate').value !== '1') { showRate('1'); transport.setRate(1); }
+  $('rate').disabled = !!hand || oneSpeed;
   syncLineButtons();
   syncTiming();
   syncPlayLabel();
@@ -5261,7 +5283,7 @@ function syncTiming() {
   const watching = root.dataset.mode === 'watch';
   // A phone watching keeps it in "⋯", except while the video loads or a YouTube video has no start yet.
   const settling = watching && !!root.dataset.phone && hasFrame && !!video && video.timingOpen !== false
-    && (video.loading === true || (video.mode === 'youtube' && video.marked !== true));
+    && (video.loading === true || (VD.followsByAPI({ platform: video.mode }) && video.marked !== true));
   const open = !hasFrame || settling || (video?.mode === 'bilibili' && !video.synced ? video.timingOpen !== false
     : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';

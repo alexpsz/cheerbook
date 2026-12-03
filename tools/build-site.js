@@ -312,6 +312,7 @@ function privacyPage(site) {
 <li><strong>Cloudflare Turnstile</strong>：打开“免账号投稿”时加载，用来确认不是自动程序；投稿接口按来源网络地址限流。</li>
 <li><strong>YouTube</strong>：在制作页贴了 YouTube 链接并点“加载视频”之后，才会加载 YouTube 的播放器。这一功能通过 YouTube API 服务（YouTube IFrame Player API）实现：使用它即表示你同意受 <a href="https://www.youtube.com/t/terms">YouTube 服务条款</a>约束；YouTube 如何处理你的信息，见 <a href="http://www.google.com/policies/privacy">Google 隐私权政策</a>。CheerBook 只从播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 YouTube 账号信息或观看记录，也不会把你的应援内容发给 YouTube。YouTube 的播放器可能在你的设备上存取 Cookie 或类似技术。</li>
 <li><strong>哔哩哔哩</strong>：在制作页贴了 Bilibili 链接并点“加载视频”之后，才会加载哔哩哔哩的外链播放器。通常 CheerBook 读不到它的播放信息；如果你自行安装了本站的 Bilibili 自动跟随脚本，页面会通过该脚本在你的浏览器里读取播放器的进度、时长和播放状态，用来让应援跟着视频走，这些数据不离开你的浏览器。CheerBook 不向哔哩哔哩发送应援内容。</li>
+<li><strong>niconico</strong>：在制作页贴了 niconico 链接并点“加载视频”之后，才会加载 niconico 的嵌入播放器（embed.nicovideo.jp）。CheerBook 只通过播放器的消息接口读取播放位置、时长和播放状态，用来让应援跟着视频走；不读取、不收集、不保存你的 niconico 账号信息或观看记录，也不会把你的应援内容发给 niconico。niconico 的播放器可能在你的设备上存取 Cookie 或类似技术。</li>
 <li><strong>视频封面</strong>（首页“浏览应援”）：默认关闭，首页不连接任何视频网站。你打开“视频封面”开关并确认后，页面才从 YouTube 的图片服务器（i.ytimg.com）加载带 YouTube 视频的应援的封面图；YouTube 能看到你的网络地址、浏览器信息和所请求的封面，但看不到你在本站的其他操作。Bilibili 视频不显示封面。这个选择只记在这个浏览器里；再点一次开关即可关闭，关闭后不再加载封面。</li>
 </ul>
 <p>打开一份附带视频的应援时也一样：页面只显示是哪个网站的什么视频，不为封面、标题或时长去连接视频网站；点“加载视频”之后才连接，点原站链接则在新页面打开那个网站。在首页点带视频的卡片，视同你点了那支视频的“加载视频”：进入制作页后直接连接那个视频网站。这只对你在本站首页的那次点击有效，不写进网址；别人发给你的链接、复制或刷新的网址，打开后仍要你点“加载视频”。</p>
@@ -414,8 +415,10 @@ const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 // It is also the only page that can show a video the visitor pasted a link to: YouTube's
 // IFrame Player API script and player, and Bilibili's player frame (two hosts: phones are sent to
 // the second). Nothing from them is in the page until the visitor chooses to load a video.
+// niconico needs only its embed player's frame: the page talks to it with postMessage, so no
+// script of niconico's runs in this page and nothing is fetched from it here (site/editor/niconico.js).
 const VIDEO_SCRIPTS = ['https://www.youtube.com'];
-const VIDEO_FRAMES = ['https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com'];
+const VIDEO_FRAMES = ['https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com', 'https://embed.nicovideo.jp'];
 const SUBMISSION_CSP = EDITOR_CSP.replace("script-src 'self';", `script-src 'self' https://challenges.cloudflare.com ${VIDEO_SCRIPTS.join(' ')}; frame-src https://challenges.cloudflare.com ${VIDEO_FRAMES.join(' ')};`);
 // The embedded submission page runs the challenge and posts to this site, and nothing else.
 const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";

@@ -16,6 +16,12 @@
       "振りコピ",
       "举灯"
     ],
-    "editor.content.defaultNote": "举灯"
+    "editor.content.defaultNote": "举灯",
+    "editor.niconico.frameTitle": "niconico 视频",
+    "editor.niconico.playBlocked": "浏览器拦截了播放：先在视频画面里点一下播放，之后底部播放键就能用。",
+    "editor.niconico.consent": "点“加载视频”后会连接 niconico，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。页面通过 niconico 嵌入播放器读取播放位置、时长和播放状态，用来让应援跟着视频走；niconico 的播放器只有 1 倍速。详见",
+    "editor.niconico.privacyLink": "隐私说明",
+    "editor.niconico.end": "。",
+    "editor.niconico.help": "应援会跟着 niconico 的进度走，在视频里播放、暂停、拖动都可以；niconico 的播放器不能变速，播放速度固定为 1×。若视频从歌曲中途开始，起点可填负数。"
   }
 }

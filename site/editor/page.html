@@ -204,6 +204,7 @@
             </div>
             <div class="menu-group video-help-body" id="video-help" role="group" aria-label="说明">
               <p class="menu-note" data-for="youtube">应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。</p>
+              <p class="menu-note" data-for="niconico">{{t:editor.niconico.help}}</p>
               <p class="menu-note" id="video-manual-note" hidden>页面读不到 Bilibili 的进度：在视频上暂停或拖动后，应援不会跟着变，点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。</p>
               <p class="menu-note" data-for="sync">已自动跟随 Bilibili：进度由本机脚本读取，不离开浏览器。</p>
               <div id="bili-egg" class="bili-egg" hidden>
@@ -370,6 +371,7 @@
       <p class="meta" id="video-start-note" hidden>播放器会停在这里加载，不会自动播放。</p>
       <p class="meta" id="video-consent-youtube" hidden>点“加载视频”后会连接 YouTube，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；YouTube 如何处理你的信息见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>，本站的做法见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
       <p class="meta" id="video-consent-bilibili" hidden>点“加载视频”后会连接 Bilibili，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。详见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
+      <p class="meta" id="video-consent-niconico" hidden>{{t:editor.niconico.consent}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.niconico.privacyLink}}</a>{{t:editor.niconico.end}}</p>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>取消</button>

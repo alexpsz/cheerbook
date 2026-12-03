@@ -88,22 +88,21 @@ async function main() {
       assert.equal(await page.locator('#restore-backup').isVisible(), false);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(600);
-      // An unsaved change, then another chart over it: the prompt says where the backup is kept.
+      // An unsaved change, then another chart over it: no question, and the status says where the draft went.
       await page.locator('#song-summary').click();
       await page.locator('#song-title').fill('Synthetic Song A edited');
       await page.keyboard.press('Escape');
       // The fields fold away with a short animation; the next click waits for it, as a person would.
       await page.waitForTimeout(600);
       await importChart(page, 'Synthetic Song B', 'second draft');
-      assert.equal(asked.length, 1);
-      const words = await page.evaluate(() => [...document.querySelectorAll('#restore-backup')].map(item => item.textContent.trim())[0]);
-      assert.ok(asked[0].includes(words), 'the prompt names the menu entry that brings the backup back');
+      assert.equal(asked.length, 0, 'a draft that was backed up is replaced without a question');
+      assert.match(await page.locator('#status').textContent(), /^上一份草稿已备份在这个浏览器里，可在“更多”里取回。/);
       await bringBack(page);
       await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
       // The two traded places: the chart that replaced it is now the one that can be brought back.
       await bringBack(page);
       await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song B');
-      assert.equal(asked.length, 1, 'bringing a backup back asks nothing: nothing is lost either way');
+      assert.equal(asked.length, 0, 'bringing a backup back asks nothing: nothing is lost either way');
       await context.close();
     }
     console.log('menu placement and draft backup restore: ok');

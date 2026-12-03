@@ -265,7 +265,17 @@ function refreshStatus() {
   if (!toast.hidden && toast.textContent === node.textContent) toast.textContent = statusMessage();
   node.title = node.textContent = statusMessage();
 }
+// A replaced draft is not asked about; for a few seconds whatever the status says begins with
+// where the draft went (first, because the toolbar cuts a long status short at its end).
+const BACKUP_NOTE_SHOWN = 6000;
+let backupNoteUntil = 0;
 function status(message, flash = false, { brief = false, kind = 'action' } = {}) {
+  const noted = Date.now() < backupNoteUntil;
+  if (noted) {
+    const said = message;
+    message = () => t('editor.status.draft.backupKept') + (typeof said === 'function' ? said() : said);
+    brief = false;
+  }
   statusMessage = typeof message === 'function' ? message : null;
   const text = statusMessage ? statusMessage() : message;
   const node = $('status');
@@ -276,7 +286,7 @@ function status(message, flash = false, { brief = false, kind = 'action' } = {})
   node.title = text;
   node.classList.toggle('flash', flash);
   // A clipped toolbar still announces the status. Also show actionable messages on screen.
-  if (flash && !brief && kind !== 'done'
+  if ((noted ? root.dataset.phone : flash && !brief && kind !== 'done')
       && (root.dataset.phone || getComputedStyle(node).clipPath !== 'none')) phoneToast(text);
   if (!brief) return;
   statusTimer = setTimeout(() => {
@@ -4086,7 +4096,8 @@ const handoffReason = result => result.reason === 'chart'
 /** Every way of replacing the draft asks the same (dom.js confirmReplace). The backup is made from the
  *  editor itself, so it holds the latest edits even when saving the draft failed. */
 function confirmReplace(action) {
-  return askReplace({ unsaved: hasWorkToLose(), action, t, ask: text => confirm(text), backUp: backUpDraft });
+  return askReplace({ unsaved: hasWorkToLose(), action, t, ask: text => confirm(text), backUp: backUpDraft,
+    kept: () => { backupNoteUntil = Date.now() + BACKUP_NOTE_SHOWN; } });
 }
 
 // Each draft handed over (address or paste) takes a number; a slower decode that finishes after a

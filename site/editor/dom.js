@@ -93,11 +93,14 @@ export function backUpDraft(store, { save, record, draftKey, backupKey }) {
  * first, then backed up; if the backup cannot be written the maker is asked again, without the
  * promise. A draft with nothing unsaved is replaced as it is and the backup slot is left alone, so
  * an earlier backup is not overwritten by a file opened and left unchanged. True to go on.
+ *
+ * The backup can be brought back from the menu, so a draft that was backed up is
+ * replaced without a question and `kept()` says where it went; only a backup that could not be
+ * written still asks, because then the draft really would be gone.
  */
-export function confirmReplace({ unsaved, action, t, ask, backUp }) {
+export function confirmReplace({ unsaved, action, t, ask, backUp, kept = null }) {
   if (!unsaved) return true;
-  if (!ask(t('editor.draft.confirmReplace', { action }))) return false;
-  if (backUp()) return true;
+  if (backUp()) { kept?.(); return true; }
   return ask(t('editor.draft.confirmWithoutBackup', { action }));
 }
 

@@ -776,6 +776,10 @@
       "text": "빈 응원법을 새로 만들었어요.",
       "src": "0e0c6579"
     },
+    "editor.status.draft.backupKept": {
+      "text": "이전 임시 저장본은 이 브라우저에 백업했어요. '더 보기'에서 되돌릴 수 있어요. ",
+      "src": "ad2c752b"
+    },
     "editor.status.draft.declined": {
       "text": "Liveglow에서 보낸 임시 저장본을 불러오지 않았어요. 현재 임시 저장본은 바뀌지 않았어요.",
       "src": "86950a7a"
@@ -3643,10 +3647,6 @@
     "editor.draft.copied": {
       "text": "복사했어요. Liveglow가 자동으로 열리지 않으면 'Liveglow 열기'를 눌러 주세요. 열린 뒤에도 반응이 없으면 먼저 Liveglow를 업데이트해 주세요.",
       "src": "6a0898b9"
-    },
-    "editor.draft.confirmReplace": {
-      "text": "현재 임시 저장본은 아직 이 기기에 저장되지 않았어요. '{action}' 작업을 진행하면 지금 내용이 대체돼요. 대체하기 전에 이 브라우저에 백업을 하나 남겨 둬요(최근 1개만). 나중에 '더 보기'의 '대체된 임시 저장본 되돌리기'에서 되찾을 수 있어요. 계속할까요?",
-      "src": "99217117"
     },
     "editor.draft.confirmWithoutBackup": {
       "text": "현재 임시 저장본의 백업을 남기지 못했어요(브라우저 저장 공간이 가득 찼거나 사용할 수 없어요). '{action}' 작업을 진행하면 지금 내용은 다시 찾을 수 없어요. 그래도 계속할까요?",

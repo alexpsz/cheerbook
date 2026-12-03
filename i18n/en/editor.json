@@ -793,6 +793,10 @@
       "text": "Started a new, empty call guide.",
       "src": "0e0c6579"
     },
+    "editor.status.draft.backupKept": {
+      "text": "Your previous draft is backed up in this browser; restore it from More. ",
+      "src": "ad2c752b"
+    },
     "editor.status.draft.declined": {
       "text": "Didn't load the draft from Liveglow. Your current draft is unchanged.",
       "src": "86950a7a"
@@ -3716,10 +3720,6 @@
     "editor.draft.copied": {
       "text": "Copied. If Liveglow doesn't open on its own, click \"Open Liveglow\". If nothing happens after it opens, update Liveglow first.",
       "src": "6a0898b9"
-    },
-    "editor.draft.confirmReplace": {
-      "text": "Your current draft isn't saved to this device yet, and {action} will replace it. A backup is kept in this browser first (only the latest one); you can get it back from More → Restore replaced draft. Continue?",
-      "src": "99217117"
     },
     "editor.draft.confirmWithoutBackup": {
       "text": "Couldn't back up your current draft (browser storage is full or disabled). After {action}, it can't be recovered. Continue anyway?",

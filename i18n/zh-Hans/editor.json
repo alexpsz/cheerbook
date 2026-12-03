@@ -227,6 +227,7 @@
     "editor.status.display.cheerRequired": "应援显示至少保留一种。",
     "editor.status.display.mixRequired": "MIX 显示至少保留一种。",
     "editor.status.draft.created": "已新建空白应援。",
+    "editor.status.draft.backupKept": "上一份草稿已备份在这个浏览器里，可在“更多”里取回。",
     "editor.status.draft.declined": "没有载入来自映场的草稿，当前草稿没有改动。",
     "editor.status.draft.decodeFailed": "未能载入来自映场的草稿。{reason}当前草稿没有改动。",
     "editor.status.draft.restored": {
@@ -1028,7 +1029,6 @@
     "editor.draft.fixChart": "请先修正应援文件：{issues}",
     "editor.draft.copiedWithoutSource": "已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。社区原文件的路径太长，这次没有带上原文件信息。",
     "editor.draft.copied": "已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。",
-    "editor.draft.confirmReplace": "当前草稿还没有保存到本机，{action}会替换它。替换前会在这个浏览器里留一份备份（只留最近一份），之后可以在“更多”里点“取回被替换的草稿”。要继续吗？",
     "editor.draft.confirmWithoutBackup": "没能为当前草稿留备份（浏览器存储已满或被禁用），{action}后它就找不回来了。仍要继续吗？",
     "editor.shout.callName": "现场喊名",
     "editor.shout.insert": "加入这一句",

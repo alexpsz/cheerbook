@@ -1,102 +1,102 @@
 <div class="editor" id="editor" data-mode="edit" data-ready="false">
 <noscript><p class="group">网页编辑器需要开启 JavaScript。</p></noscript>
 
-<section class="ed-toolbar" aria-label="工具栏">
+<section class="ed-toolbar" aria-label="{{t:editor.toolbar.label}}">
   <div class="ed-topline">
-    <a id="phone-back" class="phone-back" href="/" aria-label="返回浏览应援"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
-    <button type="button" id="song-summary" class="song-summary" aria-expanded="false" aria-controls="song-fields" aria-describedby="song-summary-hint"><span id="song-summary-text">未填歌名</span></button>
-    <span id="song-summary-hint" class="visually-hidden">点按编辑歌名、艺人和时长</span>
+    <a id="phone-back" class="phone-back" href="/" aria-label="{{t:editor.toolbar.back}}"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
+    <button type="button" id="song-summary" class="song-summary" aria-expanded="false" aria-controls="song-fields" aria-describedby="song-summary-hint"><span id="song-summary-text">{{t:editor.toolbar.songUntitled}}</span></button>
+    <span id="song-summary-hint" class="visually-hidden">{{t:editor.toolbar.songHint}}</span>
     <p id="status" class="ed-status" role="status" aria-live="polite"></p>
-    <div class="ed-actions" role="group" aria-label="操作">
+    <div class="ed-actions" role="group" aria-label="{{t:editor.toolbar.actions}}">
       <!-- 电脑版顶栏空白处直接放常用素材入口；“更多”里照旧保留，窄窗口与手机隐藏。 -->
-      <div class="quick-actions" role="group" aria-label="常用">
-        <button type="button" data-proxy="open-video">视频链接…</button>
-        <button type="button" data-proxy="open-lyrics">加载歌词…</button>
-        <button type="button" data-proxy="open-import">导入应援…</button>
+      <div class="quick-actions" role="group" aria-label="{{t:editor.toolbar.quick}}">
+        <button type="button" data-proxy="open-video">{{t:editor.toolbar.videoLink}}</button>
+        <button type="button" data-proxy="open-lyrics">{{t:editor.menu.loadLyrics}}</button>
+        <button type="button" data-proxy="open-import">{{t:editor.menu.importCheer}}</button>
       </div>
-      <div class="history-actions" role="group" aria-label="编辑历史" data-edit-only>
-        <button type="button" id="undo" class="icon" aria-label="撤销" title="撤销（⌘Z / Ctrl+Z）" aria-keyshortcuts="Control+Z Meta+Z"><span>↶</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 4 9l5 5M4 9h9a6 6 0 0 1 0 12"/></svg></button>
-        <button type="button" id="redo" class="icon" aria-label="重做" title="重做（⇧⌘Z / Ctrl+Shift+Z）" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"><span>↷</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 4 5 5-5 5m5-5h-9a6 6 0 0 0 0 12"/></svg></button>
+      <div class="history-actions" role="group" aria-label="{{t:editor.toolbar.history}}" data-edit-only>
+        <button type="button" id="undo" class="icon" aria-label="{{t:editor.toolbar.undo}}" title="{{t:editor.toolbar.undoTitle}}" aria-keyshortcuts="Control+Z Meta+Z"><span>↶</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4 4 9l5 5M4 9h9a6 6 0 0 1 0 12"/></svg></button>
+        <button type="button" id="redo" class="icon" aria-label="{{t:editor.toolbar.redo}}" title="{{t:editor.toolbar.redoTitle}}" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z"><span>↷</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 4 5 5-5 5m5-5h-9a6 6 0 0 0 0 12"/></svg></button>
       </div>
-      <button type="button" id="suggest" aria-describedby="suggest-hint" data-edit-only>✦ 推荐</button>
-      <div class="mode-switch" id="mode-switch" role="radiogroup" aria-label="工作台模式">
-        <button type="button" id="mode-edit" role="radio" aria-checked="true">编辑</button>
-        <button type="button" id="mode-watch" role="radio" aria-checked="false" tabindex="-1">观看</button>
+      <button type="button" id="suggest" aria-describedby="suggest-hint" data-edit-only>{{t:editor.toolbar.suggest}}</button>
+      <div class="mode-switch" id="mode-switch" role="radiogroup" aria-label="{{t:editor.toolbar.modeSwitch}}">
+        <button type="button" id="mode-edit" role="radio" aria-checked="true">{{t:editor.toolbar.modeEdit}}</button>
+        <button type="button" id="mode-watch" role="radio" aria-checked="false" tabindex="-1">{{t:editor.toolbar.watch}}</button>
       </div>
-      <button type="button" id="phone-edit" class="phone-edit">制作</button>
-      <button type="button" id="phone-watch" class="phone-watch">观看</button>
+      <button type="button" id="phone-edit" class="phone-edit">{{t:editor.toolbar.make}}</button>
+      <button type="button" id="phone-watch" class="phone-watch">{{t:editor.toolbar.watch}}</button>
       <button type="button" id="toolbar-video-options" aria-label="{{t:editor.toolbar.videoOptions}}" hidden><span class="label-full">{{t:editor.toolbar.videoOptions}}</span><span class="label-short">{{t:editor.toolbar.videoOptionsShort}}</span></button>
-      <button type="button" id="more-button" aria-label="更多" popovertarget="more-menu"><span>更多</span><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
+      <button type="button" id="more-button" aria-label="{{t:editor.toolbar.more}}" popovertarget="more-menu"><span>{{t:editor.toolbar.more}}</span><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
       <button type="button" id="open-share" class="button primary" aria-label="{{t:editor.toolbar.share}}" data-edit-only><span class="label-full">{{t:editor.toolbar.shareFull}}</span><span class="label-short">{{t:editor.toolbar.shareShort}}</span></button>
     </div>
   </div>
   <div class="ed-song" id="song-fields" hidden>
-    <label class="ed-field"><span>歌名</span><input id="song-title" autocomplete="off" maxlength="200" placeholder="选择音频时自动填入，也可以自己填" class="field"></label>
-    <label class="ed-field"><span>艺人</span><input id="song-artist" autocomplete="off" maxlength="200" class="field"></label>
-    <label class="ed-field duration"><span>时长</span><input id="song-duration" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 3:45" aria-describedby="song-duration-note" class="field"></label>
-    <span id="song-duration-note" class="visually-hidden">歌曲时长，按 分:秒 填写。选择了本地音频时不能在这里改。</span>
-    <button type="button" id="song-done">完成</button>
+    <label class="ed-field"><span>{{t:editor.song.title}}</span><input id="song-title" autocomplete="off" maxlength="200" placeholder="{{t:editor.song.titlePlaceholder}}" class="field"></label>
+    <label class="ed-field"><span>{{t:editor.song.artist}}</span><input id="song-artist" autocomplete="off" maxlength="200" class="field"></label>
+    <label class="ed-field duration"><span>{{t:editor.song.duration}}</span><input id="song-duration" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="{{t:editor.song.durationPlaceholder}}" aria-describedby="song-duration-note" class="field"></label>
+    <span id="song-duration-note" class="visually-hidden">{{t:editor.song.durationNote}}</span>
+    <button type="button" id="song-done">{{t:editor.song.done}}</button>
   </div>
-  <div id="more-menu" class="menu" popover aria-label="更多">
-    <div class="phone-share-group" role="group" aria-label="分享">
-      <button type="button" id="phone-share" class="phone-share">分享 / 投稿…</button>
+  <div id="more-menu" class="menu" popover aria-label="{{t:editor.toolbar.more}}">
+    <div class="phone-share-group" role="group" aria-label="{{t:editor.menu.share}}">
+      <button type="button" id="phone-share" class="phone-share">{{t:editor.toolbar.shareFull}}</button>
     </div>
-    <div class="menu-group" role="group" aria-label="素材">
-      <button type="button" id="pick-audio">选择本地音频…</button>
-      <button type="button" id="open-video">贴视频链接…</button>
-      <button type="button" id="open-lyrics">加载歌词…</button>
-      <button type="button" id="open-import">导入应援…</button>
+    <div class="menu-group" role="group" aria-label="{{t:editor.menu.sources}}">
+      <button type="button" id="pick-audio">{{t:editor.menu.pickAudio}}</button>
+      <button type="button" id="open-video">{{t:editor.menu.pasteVideo}}</button>
+      <button type="button" id="open-lyrics">{{t:editor.menu.loadLyrics}}</button>
+      <button type="button" id="open-import">{{t:editor.menu.importCheer}}</button>
     </div>
-    <div class="menu-group" role="group" aria-label="保存" data-edit-only>
-      <button type="button" id="save-local">保存到本机</button>
-      <button type="button" id="open-draft">在映场中打开…</button>
+    <div class="menu-group" role="group" aria-label="{{t:editor.menu.save}}" data-edit-only>
+      <button type="button" id="save-local">{{t:editor.menu.saveLocal}}</button>
+      <button type="button" id="open-draft">{{t:editor.menu.openDraft}}</button>
     </div>
-    <div class="menu-group" role="group" aria-label="设置" data-edit-only>
-      <button type="button" id="open-more">设置与工具…</button>
+    <div class="menu-group" role="group" aria-label="{{t:editor.menu.settings}}" data-edit-only>
+      <button type="button" id="open-more">{{t:editor.menu.openMore}}</button>
     </div>
-    <div class="menu-group phone-menu-timing" id="phone-menu-timing" role="group" aria-label="对时" hidden>
-      <button type="button" id="phone-timing" aria-expanded="false" aria-controls="video-timing">对时</button>
+    <div class="menu-group phone-menu-timing" id="phone-menu-timing" role="group" aria-label="{{t:editor.menu.timing}}" hidden>
+      <button type="button" id="phone-timing" aria-expanded="false" aria-controls="video-timing">{{t:editor.menu.timing}}</button>
     </div>
-    <div class="menu-group menu-display" role="group" aria-label="显示">
+    <div class="menu-group menu-display" role="group" aria-label="{{t:editor.menu.display}}">
       <div class="menu-choice" role="group" aria-labelledby="cue-display-title">
-        <span class="menu-choice-title" id="cue-display-title">观看时</span>
-        <label class="ph-pill"><input type="checkbox" id="show-band"><span class="ph-check" aria-hidden="true"></span> 应援栏</label>
-        <label class="ph-pill"><input type="checkbox" id="show-below"><span class="ph-check" aria-hidden="true"></span> 歌词下方</label>
+        <span class="menu-choice-title" id="cue-display-title">{{t:editor.menu.whenWatching}}</span>
+        <label class="ph-pill"><input type="checkbox" id="show-band"><span class="ph-check" aria-hidden="true"></span> {{t:editor.menu.showBand}}</label>
+        <label class="ph-pill"><input type="checkbox" id="show-below"><span class="ph-check" aria-hidden="true"></span> {{t:editor.menu.showBelow}}</label>
       </div>
       <div class="menu-choice" role="group" aria-labelledby="mix-display-title">
         <span class="menu-choice-title" id="mix-display-title">MIX</span>
-        <label class="ph-pill"><input type="checkbox" id="show-original"><span class="ph-check" aria-hidden="true"></span> 原文</label>
-        <label class="ph-pill"><input type="checkbox" id="show-kana"><span class="ph-check" aria-hidden="true"></span> 平假名</label>
-        <label class="ph-pill"><input type="checkbox" id="show-romaji"><span class="ph-check" aria-hidden="true"></span> 罗马音</label>
+        <label class="ph-pill"><input type="checkbox" id="show-original"><span class="ph-check" aria-hidden="true"></span> {{t:editor.menu.showOriginal}}</label>
+        <label class="ph-pill"><input type="checkbox" id="show-kana"><span class="ph-check" aria-hidden="true"></span> {{t:editor.menu.showKana}}</label>
+        <label class="ph-pill"><input type="checkbox" id="show-romaji"><span class="ph-check" aria-hidden="true"></span> {{t:editor.menu.showRomaji}}</label>
       </div>
     </div>
-    <nav class="menu-group phone-nav" id="phone-nav" aria-label="网站">
-      <a href="/">浏览应援</a>
+    <nav class="menu-group phone-nav" id="phone-nav" aria-label="{{t:editor.menu.site}}">
+      <a href="/">{{t:editor.menu.browse}}</a>
       <a href="/mix/">MIX</a>
-      <a href="https://github.com/alexpsz/cheerbook/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">投稿</a>
+      <a href="https://github.com/alexpsz/cheerbook/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">{{t:editor.menu.contribute}}</a>
     </nav>
-    <div class="menu-group menu-links" role="group" aria-label="关于本站">
-      <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
-      <a href="https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md" target="_blank" rel="noopener">下架请求</a>
-      <a href="https://github.com/alexpsz/cheerbook" target="_blank" rel="noopener">源代码</a>
+    <div class="menu-group menu-links" role="group" aria-label="{{t:editor.menu.about}}">
+      <a href="/privacy/" target="_blank" rel="noopener">{{t:editor.menu.privacy}}</a>
+      <a href="https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md" target="_blank" rel="noopener">{{t:editor.menu.takedown}}</a>
+      <a href="https://github.com/alexpsz/cheerbook" target="_blank" rel="noopener">{{t:editor.menu.source}}</a>
     </div>
   </div>
   <input type="file" id="audio-file" accept="audio/*,.flac,.m4a,.ogg,.opus" class="visually-hidden" tabindex="-1">
   <input type="file" id="cheer-file" accept=".json,application/json" class="visually-hidden" tabindex="-1">
-  <ul id="submission-history" class="ed-status" aria-label="本页的投稿记录" aria-live="polite" hidden></ul>
-  <p id="suggest-hint" class="visually-hidden">按歌词空位和节拍推荐 MIX，点一下才会采纳。</p>
+  <ul id="submission-history" class="ed-status" aria-label="{{t:editor.toolbar.submissionHistory}}" aria-live="polite" hidden></ul>
+  <p id="suggest-hint" class="visually-hidden">{{t:editor.toolbar.suggestHint}}</p>
 </section>
 
 <section class="ed-welcome group" id="welcome" aria-labelledby="welcome-title">
-  <h2 id="welcome-title">开始制作应援</h2>
+  <h2 id="welcome-title">{{t:editor.welcome.title}}</h2>
   <ul class="steps">
-    <li><button type="button" data-start="audio">选择本地音频</button>：边听边打点，浏览器本地分析节拍，音频不会上传。</li>
-    <li><button type="button" data-start="video">贴视频链接</button>：粘贴 YouTube 或 Bilibili 的完整链接，边看视频边做应援。</li>
-    <li><button type="button" data-start="lyrics">只用歌词</button>：粘贴或在线查找带时间的歌词，点“播放”，歌词和应援就跟着页面计时走（没有声音）。没有歌词也可以只<button type="button" data-start="duration">填时长</button>，直接打点。</li>
+    <li><button type="button" data-start="audio">{{t:editor.welcome.audio}}</button>{{t:editor.welcome.audioText}}</li>
+    <li><button type="button" data-start="video">{{t:editor.welcome.video}}</button>{{t:editor.welcome.videoText}}</li>
+    <li><button type="button" data-start="lyrics">{{t:editor.welcome.lyrics}}</button>{{t:editor.welcome.lyricsText}}<button type="button" data-start="duration">{{t:editor.welcome.duration}}</button>{{t:editor.welcome.durationText}}</li>
   </ul>
-  <p class="phone-audio-note">音频只在本机处理，不会上传。</p>
-  <p class="meta">按住成员按钮（或数字键 1–9、0；第 11 位起先选为当前成员再按住 P，[ 和 ] 切换当前成员）记录演唱段落，M / C / N 记录 MIX、call、提示；左侧“MIX”面板一点就插入。点选一条 MIX 或 Call，按 T 就能逐词跟拍。歌词只用来对时间，不会写进应援文件。</p>
-  <p class="meta">草稿自动保存在这个浏览器里。做好后可“保存到本机”，或“分享 / 投稿”到 CheerBook。</p>
+  <p class="phone-audio-note">{{t:editor.welcome.audioNote}}</p>
+  <p class="meta">{{t:editor.welcome.keys}}</p>
+  <p class="meta">{{t:editor.welcome.draft}}</p>
 </section>
 
 <section class="ed-notice group" id="notice" aria-label="没有歌曲声音" hidden>
@@ -298,24 +298,24 @@
 
 <p id="phone-toast" class="phone-toast" aria-hidden="true" hidden></p>
 
-<section class="ed-dock" aria-label="播放与打点">
+<section class="ed-dock" aria-label="{{t:editor.transport.label}}">
   <div id="band" class="band" aria-live="off"></div>
   <div class="transport">
-    <button type="button" id="line-loop" class="line-step" aria-label="重复这一段" title="重复这一段" aria-pressed="false"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.5 3.5 19.5 6.5 16.5 9.5"/><path d="M4.5 11.5v-.5a4.5 4.5 0 0 1 4.5-4.5h10.5"/><path d="M7.5 20.5 4.5 17.5 7.5 14.5"/><path d="M19.5 12.5v.5a4.5 4.5 0 0 1-4.5 4.5H4.5"/></svg></button>
-    <button type="button" id="line-prev" class="line-step" aria-label="上一句" title="上一句"><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="6" width="2.2" height="12" rx="1.1"/><path d="M18.5 7.1v9.8a1 1 0 0 1-1.53.85l-7.9-4.9a1 1 0 0 1 0-1.7l7.9-4.9a1 1 0 0 1 1.53.85Z"/></svg></button>
-    <button type="button" id="play" class="play" aria-keyshortcuts="Space" aria-describedby="source" aria-label="播放" title="播放" disabled><span id="play-icon" aria-hidden="true">▶</span><svg class="ph-icon ph-fill ph-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.5 6.41Q7.5 4.65 9.12 5.53L19.38 11.12Q21 12 19.38 12.88L9.12 18.47Q7.5 19.35 7.5 17.59Z"/></svg><svg class="ph-icon ph-fill ph-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="3.8" height="14" rx="1.3"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.3"/></svg></button>
-    <button type="button" id="line-next" class="line-step" aria-label="下一句" title="下一句"><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="16.8" y="6" width="2.2" height="12" rx="1.1"/><path d="M5.5 7.1v9.8a1 1 0 0 0 1.53.85l7.9-4.9a1 1 0 0 0 0-1.7l-7.9-4.9A1 1 0 0 0 5.5 7.1Z"/></svg></button>
+    <button type="button" id="line-loop" class="line-step" aria-label="{{t:editor.transport.loop}}" title="{{t:editor.transport.loop}}" aria-pressed="false"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.5 3.5 19.5 6.5 16.5 9.5"/><path d="M4.5 11.5v-.5a4.5 4.5 0 0 1 4.5-4.5h10.5"/><path d="M7.5 20.5 4.5 17.5 7.5 14.5"/><path d="M19.5 12.5v.5a4.5 4.5 0 0 1-4.5 4.5H4.5"/></svg></button>
+    <button type="button" id="line-prev" class="line-step" aria-label="{{t:editor.transport.prev}}" title="{{t:editor.transport.prev}}"><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="6" width="2.2" height="12" rx="1.1"/><path d="M18.5 7.1v9.8a1 1 0 0 1-1.53.85l-7.9-4.9a1 1 0 0 1 0-1.7l7.9-4.9a1 1 0 0 1 1.53.85Z"/></svg></button>
+    <button type="button" id="play" class="play" aria-keyshortcuts="Space" aria-describedby="source" aria-label="{{t:editor.transport.play}}" title="{{t:editor.transport.play}}" disabled><span id="play-icon" aria-hidden="true">▶</span><svg class="ph-icon ph-fill ph-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.5 6.41Q7.5 4.65 9.12 5.53L19.38 11.12Q21 12 19.38 12.88L9.12 18.47Q7.5 19.35 7.5 17.59Z"/></svg><svg class="ph-icon ph-fill ph-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="3.8" height="14" rx="1.3"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.3"/></svg></button>
+    <button type="button" id="line-next" class="line-step" aria-label="{{t:editor.transport.next}}" title="{{t:editor.transport.next}}"><svg class="ph-icon ph-fill" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="16.8" y="6" width="2.2" height="12" rx="1.1"/><path d="M5.5 7.1v9.8a1 1 0 0 0 1.53.85l7.9-4.9a1 1 0 0 0 0-1.7l-7.9-4.9A1 1 0 0 0 5.5 7.1Z"/></svg></button>
     <span id="source" class="source" hidden></span>
-    <button type="button" id="source-silent" class="source-switch" hidden title="不用这个音频，改由页面自己计时（没有声音）">切回无声</button>
+    <button type="button" id="source-silent" class="source-switch" hidden title="{{t:editor.transport.silentTitle}}">{{t:editor.transport.silent}}</button>
     <div class="play-progress">
       <span id="clock" class="clock">0:00.0</span>
-      <input type="range" id="seek" min="0" max="0" step="0.01" value="0" aria-label="播放位置" disabled>
+      <input type="range" id="seek" min="0" max="0" step="0.01" value="0" aria-label="{{t:editor.transport.seek}}" disabled>
       <span id="total-time" class="clock">0:00</span>
     </div>
-    <div class="ed-field rate"><span aria-hidden="true">速度</span>
-      <button type="button" id="rate" value="1" popovertarget="rate-menu" aria-haspopup="menu" aria-expanded="false" aria-label="播放速度，1×">1×</button>
+    <div class="ed-field rate"><span aria-hidden="true">{{t:editor.transport.rateLabel}}</span>
+      <button type="button" id="rate" value="1" popovertarget="rate-menu" aria-haspopup="menu" aria-expanded="false" aria-label="{{t:editor.transport.rateAria}}">1×</button>
     </div>
-    <div id="rate-menu" class="menu rate-menu" popover role="menu" aria-label="播放速度">
+    <div id="rate-menu" class="menu rate-menu" popover role="menu" aria-label="{{t:editor.transport.rate}}">
       <div class="menu-group" role="none">
         <button type="button" role="menuitemradio" aria-checked="false" value="0.5">0.5×</button>
         <button type="button" role="menuitemradio" aria-checked="false" value="0.75">0.75×</button>

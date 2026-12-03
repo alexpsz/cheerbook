@@ -1298,8 +1298,8 @@ function syncSource() {
   $('total-time').textContent = formatClock(duration());
   $('grid-set').hidden = !ready;
   $('source').hidden = !ready;
-  $('source').textContent = hasAudio() ? '本地音频' : transport.kind === 'video' ? platformName(video.link)
-    : video && video.mode === 'bilibili' ? 'Bilibili · 手动对时' : video && video.mode === 'external' ? '外部播放 · 手动对时' : '无声计时';
+  $('source').textContent = hasAudio() ? t('editor.transport.sourceAudio') : transport.kind === 'video' ? platformName(video.link)
+    : video && video.mode === 'bilibili' ? t('editor.transport.sourceBilibili') : video && video.mode === 'external' ? t('editor.transport.sourceExternal') : t('editor.transport.sourceSilent');
   $('source-silent').hidden = !hasAudio();
   $('song-duration').readOnly = hasAudio();
   $('notice').hidden = !(state.notice && !hasAudio() && !video && ready);
@@ -1627,7 +1627,7 @@ function setGrid(grid, note) {
   if (!grid && click.on) { click.enable(false); $('metronome').checked = false; }
   click.reset();
   state.suggestions = null;
-  $('suggest').textContent = '✦ 推荐';
+  $('suggest').textContent = t('editor.toolbar.suggest');
   // The analysis can finish while the beat dialog is open.
   if ($('grid-dialog').open) syncGridRestore();
   renderTimeline();
@@ -1769,7 +1769,7 @@ function seekFill() {
 
 function syncPlayLabel() {
   const hand = manual();
-  const label = !transport.paused ? '暂停' : hand ? (hand.phase === 'standby' ? '开始' : '继续') : '播放';
+  const label = t(!transport.paused ? 'editor.transport.pause' : hand ? (hand.phase === 'standby' ? 'editor.transport.start' : 'editor.transport.resume') : 'editor.transport.play');
   $('play').setAttribute('aria-label', label);
   $('play').title = label;
   // The phone's icon follows this, not the label's words (editor.css).
@@ -1871,7 +1871,7 @@ function showRate(value) {
   const button = $('rate');
   button.value = value;
   button.textContent = value + '×';
-  button.setAttribute('aria-label', '播放速度，' + button.textContent);
+  button.setAttribute('aria-label', t('editor.transport.rateValue', { rate: button.textContent }));
   for (const choice of choices) choice.setAttribute('aria-checked', String(choice.value === value));
 }
 transport.on('ratechange', () => {
@@ -3377,7 +3377,7 @@ function computeSuggestions() {
   state.choices.clear();
   const count = state.suggestions.length;
   status(count ? `找到 ${count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。${state.grid ? '' : '没有节拍信息，只标出空位和秒数。'}` : '没找到合适的空位。', true);
-  $('suggest').textContent = count ? `✦ 推荐 ${count}` : '✦ 推荐';
+  $('suggest').textContent = count ? t('editor.toolbar.suggestCount', { count }) : t('editor.toolbar.suggest');
   renderTimeline();
 }
 
@@ -3490,10 +3490,10 @@ function syncSongFields() {
   // The title first, the artist after it in a lighter voice (a built-in group by its own name); the
   // length is beside the progress bar, so it is named here only while it is missing.
   const artist = G.artistName(song.artist);
-  $('song-summary-text').replaceChildren(h('span', { class: 'song-title' }, song.title || '未填歌名'),
+  $('song-summary-text').replaceChildren(h('span', { class: 'song-title' }, song.title || t('editor.toolbar.songUntitled')),
     // Read out with a pause between them, as the eye sees them apart.
-    artist ? h('span', { class: 'visually-hidden' }, '，') : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
-    song.duration ? '' : h('span', { class: 'visually-hidden' }, '，'), song.duration ? '' : h('span', { class: 'song-missing' }, '未填时长'));
+    artist ? h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')) : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
+    song.duration ? '' : h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')), song.duration ? '' : h('span', { class: 'song-missing' }, t('editor.toolbar.songNoDuration')));
   $('offset').value = String(chart().offset || 0);
   $('compensation').value = String(state.ed.compensation);
 }

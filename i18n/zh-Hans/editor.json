@@ -948,7 +948,6 @@
     "editor.video.attachment.attached": "已附带视频链接和起点，可撤销。",
     "editor.video.attachment.updated": "已更新附带起点，可撤销。",
     "editor.video.attachment.removed": "已移除附带视频，可撤销。",
-    "editor.video.kind.label": "视频类型",
     "editor.video.kind.labelNamed": "第 {n} 个视频的类型：{video}",
     "editor.video.kind.unspecified": "不标明类型",
     "editor.video.attachment.remove": "移除",

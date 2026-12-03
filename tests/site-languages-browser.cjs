@@ -48,9 +48,10 @@ async function acceptance(browser, origin) {
   await page.evaluate(() => CBLocale.choose('auto'));
   assert.equal(await page.locator('html').getAttribute('lang'),'ko');
 
-  // The sandbox is the same one a contributor copies into an external site.
+  // The sandbox is the same one a contributor copies into an external site. The path is
+  // percent-encoded: WebKit does not read this fixture page as UTF-8.
   const embed = await page.context().newPage();
-  await embed.route(origin + '/fixture-frame',r => r.fulfill({contentType:'text/html; charset=utf-8',body:'<iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="/embed/合成组合/合成之歌/合成作者/"></iframe>'}));
+  await embed.route(origin + '/fixture-frame',r => r.fulfill({contentType:'text/html; charset=utf-8',body:'<iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="' + encodeURI('/embed/合成组合/合成之歌/合成作者/') + '"></iframe>'}));
   embed.on('console', msg => { if (msg.type()==='error') console.log('iframe console',msg.text()); });
   await embed.goto(origin + '/fixture-frame');
 

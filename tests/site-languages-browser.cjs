@@ -173,6 +173,20 @@ async function run() {
           await CBLocale.choose('en');
           return input === document.querySelector('#song-title') && input.value === original;
         }),true);
+        await page.locator('#mode-edit').evaluate(button => button.click());
+        await page.locator('#song-summary').click();
+        const field = page.locator('#song-title');
+        await field.evaluate(input => { input.focus(); input.setSelectionRange(1, 3); });
+        const globe = page.locator('#phone-language');
+        await globe.click();
+        await page.locator('#phone-language-menu [data-locale-choice="ja"]').click();
+        assert.deepEqual(await field.evaluate(input =>
+          [input === document.activeElement, input.selectionStart, input.selectionEnd]), [true, 1, 3]);
+        await page.locator('#more-button').focus();
+        await globe.click();
+        await page.locator('#phone-language-menu [data-locale-choice="en"]').click();
+        assert.equal(await globe.evaluate(button => document.activeElement === button), true,
+          'choosing a language after leaving a field should return to the globe');
       }
       if (!mobile && wanted === 'ja') {
         await openByEnter(page, SONG_A);
@@ -231,6 +245,24 @@ async function run() {
         assert.deepEqual(editing, [true,true,'合成建稿中',1,4,'backward']);
         assert.ok((await event.textContent()).includes('合成建稿中'));
         console.log('PASS composing an event in the selected panel survives a language switch and commits afterward');
+        await page.locator('#grid-open').evaluate(button => button.click());
+        await page.locator('#grid-bpm').fill('120');
+        await page.locator('#grid-dialog button[value="apply"]').click();
+        await page.waitForFunction(() => document.querySelector('#grid-status').textContent.includes('120'));
+        await page.locator('#open-share').evaluate(button => button.click());
+        const videoKind = page.locator('#share-videos-list select').first();
+        await videoKind.evaluate(select => { window.currentVideoKind = select; });
+        const before = await page.locator('#grid-status').textContent();
+        const groupBefore = await page.locator('#group-preset option').first().textContent();
+        await page.evaluate(() => CBLocale.choose('ja'));
+        assert.equal(await page.locator('#suggest').textContent(), message('ja', 'editor', 'editor.toolbar.suggest'));
+        assert.notEqual(await page.locator('#grid-status').textContent(), before);
+        assert.ok((await page.locator('#grid-status').textContent()).includes('120'));
+        assert.notEqual(await page.locator('#group-preset option').first().textContent(), groupBefore);
+        assert.equal(await page.locator('#metronome-row').getAttribute('title'), message('ja', 'editor', 'editor.beat.metronomeReady'));
+        assert.equal(await videoKind.evaluate(select => select === window.currentVideoKind), true);
+        assert.equal(await videoKind.locator('option[value="mv"]').textContent(), message('ja', 'editor', 'editor.video.kind.mv'));
+        assert.equal(await page.locator('#share-videos-list button').first().textContent(), message('ja', 'editor', 'editor.video.attachment.remove'));
       }
       const knownResize = process.env.BROWSER === 'webkit' && !mobile && wanted === 'ja';
       assert.deepEqual(errors.filter(text => !knownResize || text !== 'ResizeObserver loop completed with undelivered notifications.'),[]);

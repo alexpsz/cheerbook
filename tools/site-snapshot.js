@@ -4,9 +4,12 @@
 // i18n/zh-Hans must not change a byte of what Chinese visitors get, so the site is built from a fixed
 // synthetic library (tests/fixtures/snapshot/, never the repository's cheers/) and compared with the
 // recorded fingerprints in tests/fixtures/site-snapshot.json:
-// - pages, _headers, sitemap and the published data files: their bytes, with the build version
-//   (`?v=…`) taken out, since it changes with any script or style;
-// - scripts and styles: only that they exist. Their code changes all the time; the tests check it.
+// - pages, _headers, sitemap, the published data files and the Chinese words for scripts
+//   (/i18n/<bundle>.zh-Hans.js): their bytes, with the build version taken out of each reference to
+//   the site's own scripts and styles (`"/app.js?v=0123456789"` is recorded as `"/app.js?v="`), since
+//   it changes with any script or style; a reference that lost its version, or `?v=` anywhere else,
+//   still counts;
+// - other scripts and styles: only that they exist. Their code changes all the time; the tests check it.
 // A change that is meant to change the Chinese site records the new fingerprints, in its own commit:
 //   node tools/site-snapshot.js            compare (also run by npm test)
 //   node tools/site-snapshot.js --update   record
@@ -15,16 +18,19 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildSite } = require('./build-site');
+const { buildSite, ASSET_PATH } = require('./build-site');
 
 const ROOT = path.join(__dirname, '..');
 const FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'snapshot');
 const RECORD = path.join(ROOT, 'tests', 'fixtures', 'site-snapshot.json');
 // What the build reads from the repository besides the library.
 const SOURCES = ['spec', 'site', 'lib', 'i18n'];
-const VERSION = /\?v=[0-9a-f]{10}/g;
+// The build version, only where build-site.js stamps it: a quoted reference to one of the site's own files.
+const VERSION = new RegExp(`(["'])(${ASSET_PATH})\\?v=[0-9a-f]{10}\\1`, 'g');
+/** `text` with the build version taken out of its references to the site's files, keeping that each had one. */
+const withoutVersion = text => text.replace(VERSION, (whole, quote, file) => `${quote}${file}?v=${quote}`);
 /** Files whose bytes are recorded; every other file is recorded only as present. */
-const PINNED = file => /\.(?:html|xml|txt|json)$/.test(file) || file === '_headers';
+const PINNED = file => /\.(?:html|xml|txt|json)$/.test(file) || file === '_headers' || /^i18n\/[a-z-]+\.zh-Hans\.js$/.test(file);
 
 function walk(dir, base = '') {
   const files = [];
@@ -48,8 +54,8 @@ function snapshot(root = ROOT, keep = null) {
     for (const file of walk(out).sort()) {
       if (file === '.cheerbook-site') continue;
       if (!PINNED(file)) { files[file] = true; continue; }
-      const text = fs.readFileSync(path.join(out, file), 'utf8').replace(VERSION, '');
-      files[file] = crypto.createHash('sha256').update(text).digest('hex');
+      const text = fs.readFileSync(path.join(out, file), 'utf8');
+      files[file] = crypto.createHash('sha256').update(withoutVersion(text)).digest('hex');
     }
     return { files };
   } finally {
@@ -88,7 +94,7 @@ function main(args) {
   return 1;
 }
 
-module.exports = { snapshot, compare, RECORD };
+module.exports = { snapshot, compare, withoutVersion, PINNED, RECORD };
 if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); }
   catch (error) { console.error(error.message); process.exitCode = 1; }

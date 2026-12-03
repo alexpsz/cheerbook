@@ -109,8 +109,10 @@ footer.site {
   color: var(--cb-muted);
   font-size: var(--cb-type-label);
 }
+/* 每一页的页脚与首页一样走页面中轴：说明与链接逐行居中。 */
+footer.site .wrap { text-align: center; text-wrap: pretty; }
 footer.site p + p { margin-block-start: var(--cb-space-1); }
-footer.site .actions { gap: 0 var(--cb-space-2); margin-block-start: var(--cb-space-2); }
+footer.site .actions { justify-content: center; gap: 0 var(--cb-space-2); margin-block-start: var(--cb-space-2); }
 footer.site a { font-size: var(--cb-type-body); }
 
 @media (max-width: 900px) {

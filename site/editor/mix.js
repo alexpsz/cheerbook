@@ -1,4 +1,4 @@
-// CheerBook "制作 MIX" page: propose a generic MIX for the built-in library, or contribute
+// CheerBook's MIX form page: propose a generic MIX for the built-in library, or contribute
 // an artist MIX. Every rule, path, template and the file text come from lib/mixes.js (bundled as
 // /editor/lib.js); this file only wires them to the form. Nothing leaves the browser by itself: the
 // page reads this site's MIX library and, with ?mix=, one artist MIX file of this site, and opens
@@ -8,16 +8,37 @@ import { h, clear, debounce, download, storage } from '/editor/dom.js';
 
 const { cheer, mixes: X, paths: P, editor: E } = lib;
 
+// The page's words: /i18n/mix-form.<locale>.js runs before this module. `?i18n-debug` makes a
+// missing word an error; otherwise it falls back and warns once.
+const t = lib.i18n.translator({
+  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages,
+  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
+});
+const joinList = items => items.join(t('mixForm.list.separator'));
+// The contributor's own words keep their language. Text with kana is marked
+// Japanese, text with Hangul Korean; anything else reads in the page's language.
+const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const HANGUL = /\p{Script=Hangul}/u;
+const contentLang = text => (KANA.test(text) ? 'ja' : HANGUL.test(text) ? 'ko' : undefined);
+/** Marks a field holding the contributor's words with the language of what is in it. */
+function markLang(input) {
+  const lang = contentLang(input.value);
+  if (lang) { if (input.lang !== lang) input.lang = lang; }
+  else if (input.hasAttribute('lang')) input.removeAttribute('lang');
+}
+
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const DRAFT_KEY = 'cheerbook.mixform.draft.v1';
 const URL_LIMIT = 7500;
 const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
 // The groups problems are shown next to (`data-group` in mix.html); a problem's field names one.
-const GROUP_TITLES = {
-  artist: '艺人', songs: '指定歌曲', name: '名称', kind: '种类', text: '口号', readings: '逐词读音', romaji: '整句罗马音', id: '编号',
-  bars: '小节数', positions: '常见位置', note: '说明', readingNote: '读音说明', sources: '核对来源', retrieved: '读取日期', credits: '发布信息',
+const GROUP_KEYS = {
+  artist: 'mixForm.group.artist', songs: 'mixForm.group.songs', name: 'mixForm.group.name', kind: 'mixForm.group.kind', text: 'mixForm.group.text',
+  readings: 'mixForm.group.readings', romaji: 'mixForm.group.romaji', id: 'mixForm.group.id', bars: 'mixForm.group.bars',
+  positions: 'mixForm.group.positions', note: 'mixForm.group.note', readingNote: 'mixForm.group.readingNote', sources: 'mixForm.group.sources',
+  retrieved: 'mixForm.group.retrieved', credits: 'mixForm.group.credits',
 };
-const GROUPS = Object.keys(GROUP_TITLES);
+const GROUPS = Object.keys(GROUP_KEYS);
 
 const $ = id => document.getElementById(id);
 const root = $('mixform');
@@ -245,15 +266,13 @@ function status(message) {
 }
 
 function renderKindHint() {
-  $('mf-kind-hint').textContent = `MIX 是一串口号，最多 ${cheer.TEXT_LIMIT.mix} 字；call 是跟着歌喊的短句，最多 ${cheer.TEXT_LIMIT.call} 字。`;
+  $('mf-kind-hint').textContent = t('mixForm.kind.hint', { mix: cheer.TEXT_LIMIT.mix, call: cheer.TEXT_LIMIT.call });
 }
 
 function renderTypeParts() {
   root.dataset.type = state.type;
   for (const radio of document.querySelectorAll('input[name="mf-type"]')) radio.checked = radio.value === state.type;
-  $('mf-id-hint').textContent = state.type === 'proposal'
-    ? '会成为文件名 mix/proposals/<编号>.mix.json，收录后写作 tradition:<编号>。按罗马音自动生成，可以改；只用小写英文字母、数字和 . _ -。清空后重新自动生成。'
-    : '会成为文件名 <编号>.mix.json，放在艺人的文件夹里。按罗马音自动生成，可以改；只用小写英文字母、数字和 . _ -。清空后重新自动生成。';
+  $('mf-id-hint').textContent = t(state.type === 'proposal' ? 'mixForm.id.hintProposal' : 'mixForm.id.hintArtist');
   $('mf-reading-note-group').hidden = state.type === 'artist' && !env.readingNoteShown;
   renderEditing();
 }
@@ -262,7 +281,7 @@ function renderEditing() {
   const note = $('mf-editing');
   // Only an artist MIX is edited in place; as a proposal it would be a new file.
   note.hidden = state.editPath === null || state.type !== 'artist';
-  note.textContent = state.editPath === null ? '' : `正在修改网站上的 ${state.editPath}。`;
+  note.textContent = state.editPath === null ? '' : t('mixForm.editing', { path: state.editPath });
 }
 
 function listInput(list, i, value, props) {
@@ -273,8 +292,8 @@ function renderSongs(focus = null) {
   const list = clear($('mf-songs'));
   state.songs.forEach((song, i) => {
     list.append(h('li', { class: 'mf-line' },
-      listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': `歌名 ${i + 1}` } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除歌名 ${i + 1}`, onclick: () => removeRow('songs', i) }, '删除')));
+      listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': t('mixForm.songs.rowLabel', { n: i + 1 }), translate: 'no' } }),
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.songs.remove', { n: i + 1 }), onclick: () => removeRow('songs', i) }, t('mixForm.row.remove'))));
   });
   $('mf-add-song').disabled = state.songs.length >= X.SONG_LIMIT;
   focusRow('mf-songs', focus, 'mf-add-song');
@@ -284,8 +303,8 @@ function renderSources(focus = null) {
   const list = clear($('mf-sources'));
   state.sources.forEach((url, i) => {
     list.append(h('li', { class: 'mf-line' },
-      listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': `核对网页 ${i + 1}` } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除核对网页 ${i + 1}`, disabled: state.sources.length <= 2, onclick: () => removeRow('sources', i) }, '删除')));
+      listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.sources.rowLabel', { n: i + 1 }) } }),
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.sources.remove', { n: i + 1 }), disabled: state.sources.length <= 2, onclick: () => removeRow('sources', i) }, t('mixForm.row.remove'))));
   });
   $('mf-add-source').disabled = state.sources.length >= X.SOURCE_LIMIT;
   focusRow('mf-sources', focus, 'mf-add-source');
@@ -295,9 +314,9 @@ function renderReferences(focus = null) {
   const list = clear($('mf-references'));
   state.creditReferences.forEach((source, i) => {
     list.append(h('li', { class: 'mf-line mf-author' },
-      listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': `参考链接 ${i + 1}` } }),
-      listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: '标题（选填）', 'aria-label': `参考资料 ${i + 1} 的标题` } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除参考资料 ${i + 1}`, onclick: () => removeRow('creditReferences', i) }, '删除')));
+      listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.references.urlLabel', { n: i + 1 }) } }),
+      listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: t('mixForm.references.titlePlaceholder'), 'aria-label': t('mixForm.references.titleLabel', { n: i + 1 }) } }),
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.references.remove', { n: i + 1 }), onclick: () => removeRow('creditReferences', i) }, t('mixForm.row.remove'))));
   });
   $('mf-add-reference').disabled = state.creditReferences.length >= X.SOURCE_LIMIT;
   focusRow('mf-references', focus, 'mf-add-reference');
@@ -307,9 +326,9 @@ function renderAuthors(focus = null) {
   const list = clear($('mf-authors'));
   state.authors.forEach((author, i) => {
     list.append(h('li', { class: 'mf-line mf-author' },
-      listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': `作者 ${i + 1} 的名字`, placeholder: '名字', autocomplete: 'nickname' } }),
-      listInput('authors', i, author.url, { dataset: { part: 'url', hint: 'mf-authors-hint' }, attributes: { type: 'url', inputmode: 'url', 'aria-label': `作者 ${i + 1} 的链接（可选）`, placeholder: 'https://（可选）' } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': `删除作者 ${i + 1}`, disabled: state.authors.length <= 1, onclick: () => removeRow('authors', i) }, '删除')));
+      listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': t('mixForm.authors.nameLabel', { n: i + 1 }), placeholder: t('mixForm.authors.namePlaceholder'), autocomplete: 'nickname', translate: 'no' } }),
+      listInput('authors', i, author.url, { dataset: { part: 'url', hint: 'mf-authors-hint' }, attributes: { type: 'url', inputmode: 'url', 'aria-label': t('mixForm.authors.urlLabel', { n: i + 1 }), placeholder: t('mixForm.authors.urlPlaceholder') } }),
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.authors.remove', { n: i + 1 }), disabled: state.authors.length <= 1, onclick: () => removeRow('authors', i) }, t('mixForm.row.remove'))));
   });
   $('mf-add-author').disabled = state.authors.length >= P.AUTHOR_LIMIT;
   focusRow('mf-authors', focus, 'mf-add-author');
@@ -342,10 +361,10 @@ function renderLicense() {
   const select = $('mf-license');
   const permission = state.permission;
   const options = [];
-  if (permission === 'consented') options.push(['', '不写（按原作者同意的条件）']);
-  else if (permission !== 'original') options.push(['', '请选择']);
+  if (permission === 'consented') options.push(['', t('mixForm.license.none')]);
+  else if (permission !== 'original') options.push(['', t('mixForm.license.choose')]);
   const order = [P.DEFAULT_LICENSE, ...P.LICENSES.filter(id => id !== P.DEFAULT_LICENSE)];
-  for (const id of order) options.push([id, licenseName(id) + (permission === 'original' && id === P.DEFAULT_LICENSE ? '（默认）' : '')]);
+  for (const id of order) options.push([id, permission === 'original' && id === P.DEFAULT_LICENSE ? t('mixForm.license.default', { name: licenseName(id) }) : licenseName(id)]);
   const key = JSON.stringify(options);
   if (select.dataset.key !== key) {
     clear(select);
@@ -353,11 +372,9 @@ function renderLicense() {
     select.dataset.key = key;
   }
   select.value = permission === 'original' ? state.license || P.DEFAULT_LICENSE : state.license;
-  $('mf-license-hint').textContent = {
-    original: `投稿后按这个许可公开；默认 ${licenseName(P.DEFAULT_LICENSE)}（别人可以使用，需要署名）。`,
-    'open-license': '你用到的原作所用的开放许可，必选。',
-    consented: '原作者同意时约定了许可就选上；没有约定就不写。',
-  }[permission] || '先选上面的一项。';
+  $('mf-license-hint').textContent = permission === 'original' ? t('mixForm.license.hintOriginal', { name: licenseName(P.DEFAULT_LICENSE) })
+    : permission === 'open-license' ? t('mixForm.license.hintOpenLicense')
+      : permission === 'consented' ? t('mixForm.license.hintConsented') : t('mixForm.license.hintNone');
 }
 
 function renderCredits() {
@@ -369,15 +386,11 @@ function renderCredits() {
   const link = $('mf-source-link');
   const url = index >= 0 ? str(state.creditSources[index].url) : '';
   if (link.value !== url && document.activeElement !== link) link.value = url;
-  $('mf-source-hint').textContent = state.permission === 'consented'
-    ? '原作的网页。投稿时请在 Pull Request 的说明里写明原作者同意转载（例如附上对方同意的帖子链接）。'
-    : '能看到原作和它的许可的网页。';
+  $('mf-source-hint').textContent = t(state.permission === 'consented' ? 'mixForm.sourceLink.hintConsented' : 'mixForm.sourceLink.hint');
   const others = state.creditSources.filter((source, i) => hasSourceContent(source) && (original ? source.kind !== 'self' : i !== index)).length;
   const extra = $('mf-extra-sources');
   extra.hidden = others === 0;
-  extra.textContent = original
-    ? `文件包含 ${others} 个转载来源。请核对发布方式。`
-    : `导入的文件里另有 ${others} 个来源，会原样保留。`;
+  extra.textContent = t(original ? 'mixForm.sourceLink.extraOriginal' : 'mixForm.sourceLink.extraKept', { count: others });
 }
 
 /** The readings table: one row per word, a column for each kind of reading that is on. */
@@ -394,13 +407,13 @@ function renderReadings() {
   $('mf-readings-off').hidden = any;
   $('mf-readings-wrap').hidden = !state.words.length || !any;
   for (const cell of root.querySelectorAll('th[data-column]')) cell.hidden = !on[cell.dataset.column];
-  const titles = { kana: '平假名', romaji: '罗马音' };
+  const titles = { kana: t('mixForm.readings.kana'), romaji: t('mixForm.readings.romaji') };
   state.words.forEach((word, i) => {
     const cell = column => (on[column] ? h('td', {}, h('input', {
       class: 'field', value: state.readings[column][i] ?? '', lang: column === 'kana' ? 'ja' : 'ja-Latn', spellcheck: 'false',
-      'aria-label': `第 ${i + 1} 个词“${word}”的${titles[column]}`, dataset: { row: String(i), column, hint: 'mf-readings-hint' },
+      'aria-label': t('mixForm.readings.cellLabel', { n: i + 1, word, column: titles[column] }), dataset: { row: String(i), column, hint: 'mf-readings-hint' },
     })) : null);
-    body.append(h('tr', {}, h('th', { scope: 'row', lang: 'ja' }, h('span', { class: 'mf-word' }, word)), cell('kana'), cell('romaji')));
+    body.append(h('tr', {}, h('th', { scope: 'row', lang: contentLang(word), translate: 'no' }, h('span', { class: 'mf-word' }, word)), cell('kana'), cell('romaji')));
   });
   if (focus) {
     const input = body.querySelector(`input[data-row="${focus.row}"][data-column="${focus.column}"]`);
@@ -423,6 +436,7 @@ function fillForm() {
   for (const radio of form.querySelectorAll('input[name="mf-kind"]')) radio.checked = radio.value === state.kind;
   for (const box of form.querySelectorAll('input[name="mf-positions"]')) box.checked = state.positions.includes(box.value);
   $('mf-credit-note').value = state.creditNote;
+  for (const id of ['mf-name', 'mf-text']) markLang($(id));
   $('mf-source-link').value = '';
   renderKindHint();
   renderSongs();
@@ -507,6 +521,9 @@ function invalidControls(name, list, group) {
   }
 }
 
+/** A problem of lib/mixes.js in the page's language (its `code` and `params`; mixForm.problem.*). */
+const problemText = problem => X.problemText(problem, t);
+
 function renderFieldProblems(problems) {
   const byGroup = new Map();
   for (const problem of problems) {
@@ -519,10 +536,11 @@ function renderFieldProblems(problems) {
     const name = group.dataset.group;
     const list = byGroup.get(name) || [];
     const box = $('mf-err-' + name);
-    const key = JSON.stringify(list.map(problem => problem.message));
+    const texts = list.map(problemText);
+    const key = JSON.stringify(texts);
     if (box.dataset.key !== key) {
       clear(box);
-      for (const problem of list) box.append(h('p', {}, problem.message));
+      for (const text of texts) box.append(h('p', {}, text));
       box.hidden = !list.length;
       box.dataset.key = key;
     }
@@ -548,18 +566,19 @@ function focusGroup(name) {
 }
 
 function renderSummary(problems) {
-  const notice = env.libraryFailed ? '没能读取内置 MIX 库，所以没有检查是否与库里的口号或编号重复。' : env.library ? '' : '正在读取内置 MIX 库…';
-  const key = JSON.stringify([problems.map(problem => problem.message), notice]);
+  const notice = env.libraryFailed ? t('mixForm.summary.libraryFailed') : env.library ? '' : t('mixForm.summary.libraryLoading');
+  const texts = problems.map(problemText);
+  const key = JSON.stringify([texts, notice]);
   if (key === env.summaryKey) return;
   env.summaryKey = key;
   const box = clear($('mf-summary'));
   box.classList.toggle('ok', problems.length === 0);
-  if (!problems.length) box.append(h('p', { class: 'mf-summary-title' }, '没有发现问题，可以下载或投稿。'));
+  if (!problems.length) box.append(h('p', { class: 'mf-summary-title' }, t('mixForm.summary.ok')));
   else {
-    box.append(h('p', { class: 'mf-summary-title' }, `还有 ${problems.length} 个问题`),
-      h('ul', {}, problems.map(problem => {
+    box.append(h('p', { class: 'mf-summary-title' }, t('mixForm.summary.count', { count: problems.length })),
+      h('ul', {}, problems.map((problem, i) => {
         const group = groupOf(problem.field);
-        return h('li', {}, problem.message, group ? h('button', { type: 'button', class: 'button quiet mf-jump', 'aria-label': `转到“${GROUP_TITLES[group]}”`, onclick: () => focusGroup(group) }, '转到') : null);
+        return h('li', {}, texts[i], group ? h('button', { type: 'button', class: 'button quiet mf-jump', 'aria-label': t('mixForm.summary.jumpLabel', { group: t(GROUP_KEYS[group]) }), onclick: () => focusGroup(group) }, t('mixForm.summary.jump')) : null);
       })));
   }
   if (notice) box.append(h('p', { class: 'mf-hint' }, notice));
@@ -576,7 +595,7 @@ const announce = debounce(text => {
 function slotted(text) {
   const tokens = cheer.parseSlots(text);
   if (!tokens) return [text];
-  return tokens.map(token => (Object.hasOwn(token, 'literal') ? token.literal : h('span', { class: 'mf-slot' }, token.name === null ? '成员名' : token.name)));
+  return tokens.map(token => (Object.hasOwn(token, 'literal') ? token.literal : h('span', { class: 'mf-slot' }, token.name === null ? t('mixForm.preview.member') : token.name)));
 }
 
 function renderPreview(value) {
@@ -587,48 +606,49 @@ function renderPreview(value) {
   const words = X.chantWords(value.text);
   const kind = value.kind === 'call' ? 'call' : 'mix';
   box.append(h('div', { class: 'mf-preview-head' },
-    h('span', { class: 'mf-preview-name', lang: 'ja' }, value.name || '（还没有名称）'),
+    value.name ? h('span', { class: 'mf-preview-name', lang: contentLang(value.name), translate: 'no' }, value.name) : h('span', { class: 'mf-preview-name' }, t('mixForm.preview.noName')),
     h('span', { class: 'badge' }, kind === 'call' ? 'CALL' : 'MIX')));
-  const band = h('div', { class: 'band mf-band', role: 'group', 'aria-label': '应援条预览' });
+  const band = h('div', { class: 'band mf-band', role: 'group', 'aria-label': t('mixForm.preview.label') });
   if (words.length) {
     const readings = value.readings || {};
     const fits = list => (Array.isArray(list) && list.length === words.length ? list : null);
     const kana = fits(readings.kana), romaji = fits(readings.romaji);
-    band.append(h('span', { class: 'item' },
+    band.append(h('span', { class: 'item', translate: 'no' },
       h('span', { class: 'kind meta' }, E.eventLabel(kind)),
       words.map((word, i) => h('span', { class: 'w on' },
         kana ? h('span', { class: 'kana', lang: 'ja' }, slotted(kana[i])) : null,
-        h('span', { class: 'orig', lang: 'ja' }, slotted(word)),
+        h('span', { class: 'orig', lang: contentLang(word) }, slotted(word)),
         romaji ? h('span', { class: 'romaji', lang: 'ja-Latn' }, slotted(romaji[i])) : null))));
-  } else band.append(h('span', { class: 'idle' }, '填好口号后，这里显示应援条上的样子。'));
+  } else band.append(h('span', { class: 'idle' }, t('mixForm.preview.idle')));
   box.append(band);
-  if (value.romaji) box.append(h('p', { class: 'mf-preview-romaji', lang: 'ja-Latn' }, slotted(value.romaji)));
+  if (value.romaji) box.append(h('p', { class: 'mf-preview-romaji', lang: 'ja-Latn', translate: 'no' }, slotted(value.romaji)));
   const facts = [];
   const [low, high] = value.bars;
-  if (Number.isInteger(low) && Number.isInteger(high)) facts.push(['长度', low === high ? `约 ${low} 小节` : `约 ${low}–${high} 小节`]);
-  facts.push(['常见位置', value.positions.length ? value.positions.map(position => X.POSITION_TITLES[position]).join('、') : '不参与推荐']);
-  if (value.note) facts.push(['说明', value.note]);
+  if (Number.isInteger(low) && Number.isInteger(high)) facts.push([t('mixForm.preview.length'), low === high ? t('mixForm.preview.bars', { count: low }) : t('mixForm.preview.barsRange', { low, high })]);
+  facts.push([t('mixForm.group.positions'), value.positions.length ? joinList(value.positions.map(position => t(X.POSITION_KEYS[position]))) : t('mixForm.preview.noPositions')]);
+  // A note is the contributor's sentence: left to the browser's translation.
+  if (value.note) facts.push([t('mixForm.group.note'), value.note, { 'data-user-content': '' }]);
   if (state.type === 'artist') {
-    const artist = value.artist || '（还没有艺人）';
-    facts.push(['适用', value.songs ? `${artist}：${value.songs.join('、')}` : `${artist} 的所有歌`]);
+    const artist = value.artist || t('mixForm.preview.noArtist');
+    facts.push([t('mixForm.preview.scope'), value.songs ? t('mixForm.preview.scopeSongs', { artist, songs: joinList(value.songs) }) : t('mixForm.preview.scopeAll', { artist })]);
   }
-  box.append(h('dl', { class: 'facts mf-facts' }, facts.flatMap(([term, detail]) => [h('dt', {}, term), h('dd', {}, detail)])));
+  box.append(h('dl', { class: 'facts mf-facts' }, facts.flatMap(([term, detail, props = {}]) => [h('dt', {}, term), h('dd', props, detail)])));
 }
 
 function renderActions(value, problems) {
   const { path, editing } = target(value);
   const submit = $('mf-submit');
-  const label = editing ? '提交修改' : '投稿到 GitHub';
+  const label = t(editing ? 'mixForm.submit.edit' : 'mixForm.submit.new');
   if (submit.textContent !== label) submit.textContent = label;
   submit.disabled = problems.length > 0;
   let note;
-  if (problems.length) note = `还有 ${problems.length} 个问题，改好后才能投稿。下载的文件可以留着以后再改。`;
-  else if (editing) note = `会复制文件内容，并打开 GitHub 上 ${state.editPath} 的编辑页：全选原内容、粘贴，再提议修改。修改已有文件须经原作者或维护者批准，由维护者合并。`;
+  if (problems.length) note = t('mixForm.submit.noteProblems', { count: problems.length });
+  else if (editing) note = t('mixForm.submit.noteEditing', { path: state.editPath });
   else {
-    note = `会打开 GitHub 的新建文件页，文件名 ${path}，内容已填好；登录后提交 Pull Request。${state.type === 'artist' ? '新增的艺人专属 MIX 通过检查后自动收录。' : '通用 MIX 提案由维护者人工审核。'}`;
-    if (state.editPath !== null) note += `这会成为一个新文件；原来的 ${state.editPath} 会保留，除非你另外删除它。`;
+    note = t(state.type === 'artist' ? 'mixForm.submit.noteNewArtist' : 'mixForm.submit.noteNewProposal', { path });
+    if (state.editPath !== null) note += t('mixForm.submit.noteNewFile', { path: state.editPath });
   }
-  if (!problems.length && state.type === 'artist' && state.permission === 'consented') note += '记得在 Pull Request 的说明里写明原作者同意转载。';
+  if (!problems.length && state.type === 'artist' && state.permission === 'consented') note += t('mixForm.submit.noteConsented');
   if ($('mf-submit-note').textContent !== note) $('mf-submit-note').textContent = note;
 }
 
@@ -648,7 +668,7 @@ function refresh() {
   renderPreview(value);
   if ($('mf-file').value !== text) $('mf-file').value = text;
   renderActions(value, problems);
-  const count = problems.length ? `还有 ${problems.length} 个问题` : '没有发现问题';
+  const count = problems.length ? t('mixForm.summary.count', { count: problems.length }) : t('mixForm.summary.none');
   if (env.announced === null) env.announced = count;
   else announce(count);
   saveDraft();
@@ -673,6 +693,7 @@ function onEdit(event) {
   if (event.type === 'change') touch(event);
   if (t.dataset.bind) {
     state[t.dataset.bind] = t.value;
+    if (t.dataset.bind === 'name' || t.dataset.bind === 'text') markLang(t);
     if (t.dataset.bind === 'id') {
       // Typing takes the id over; leaving it empty hands it back to the suggestion.
       if (event.type === 'input') state.idEdited = true;
@@ -749,26 +770,27 @@ function useFile(value, editPath = null) {
   saveDraft();
   const notes = [];
   const lost = dropped(value, env.current.value);
-  if (lost.length) notes.push(`这些字段是空的或不认识，已略去：${lost.join('、')}。`);
+  if (lost.length) notes.push(t('mixForm.import.dropped', { fields: joinList(lost) }));
   const words = X.chantWords(clean(value.text)).length;
   const readings = isObject(value.readings) ? value.readings : {};
-  if ([readings.kana, readings.romaji].some(list => Array.isArray(list) && list.length !== words)) notes.push('读音的个数与口号的词数不同，已按词对齐，请核对。');
+  if ([readings.kana, readings.romaji].some(list => Array.isArray(list) && list.length !== words)) notes.push(t('mixForm.import.realigned'));
   return notes.join('');
 }
-
-const FORMAT_HINT = `format 须为 "${X.PROPOSAL_FORMAT}"（通用 MIX 提议）或 "${X.ARTIST_FORMAT}"（艺人专属 MIX）`;
 
 async function importFile(file) {
   // Only the first bytes past the limit are read: readFile refuses the file by its size anyway.
   const bytes = new Uint8Array(await file.slice(0, X.MAX_BYTES + 1).arrayBuffer());
   const result = X.readFile(bytes);
-  if (result.problems) { status(`无法打开 ${file.name}：${result.problems.map(problem => problem.message).join(' ')}`); return; }
+  if (result.problems) { status(t('mixForm.open.cannot', { file: file.name, reason: result.problems.map(problemText).join(' ') })); return; }
   const value = result.value;
-  if (!isObject(value) || (value.format !== X.PROPOSAL_FORMAT && value.format !== X.ARTIST_FORMAT)) { status(`无法打开 ${file.name}：${FORMAT_HINT}。`); return; }
+  if (!isObject(value) || (value.format !== X.PROPOSAL_FORMAT && value.format !== X.ARTIST_FORMAT)) {
+    status(t('mixForm.open.notMix', { file: file.name, proposal: JSON.stringify(X.PROPOSAL_FORMAT), artist: JSON.stringify(X.ARTIST_FORMAT) }));
+    return;
+  }
   schedule.flush();
-  if (isDirty() && !confirm('导入会替换当前填写的内容（还没有下载或投稿）。继续？')) return;
+  if (isDirty() && !confirm(t('mixForm.import.confirm'))) return;
   const note = useFile(value);
-  status(`已打开 ${file.name}（${value.format === X.ARTIST_FORMAT ? '艺人专属 MIX' : '通用 MIX 提议'}）。${note}`);
+  status(t(value.format === X.ARTIST_FORMAT ? 'mixForm.import.openedArtist' : 'mixForm.import.openedProposal', { file: file.name, note }));
 }
 
 /**
@@ -792,26 +814,26 @@ function siteFile(param) {
 
 async function openSiteFile(param) {
   const file = siteFile(param);
-  if (!file) { status('链接里的 mix 参数不是本站 /mix/artists/ 下的 .mix.json 文件，没有打开。'); return; }
+  if (!file) { status(t('mixForm.open.badParam')); return; }
   let result;
   try {
     const reply = await fetch(file.fetchPath);
-    if (!reply.ok) { status(reply.status === 404 ? `网站上没有 ${file.repoPath}（可能已改名或下架）。` : `没能读取 ${file.repoPath}（服务器返回 ${reply.status}）。`); return; }
+    if (!reply.ok) { status(reply.status === 404 ? t('mixForm.open.notFound', { path: file.repoPath }) : t('mixForm.open.serverError', { path: file.repoPath, status: reply.status })); return; }
     result = X.readFile(new Uint8Array(await reply.arrayBuffer()));
   } catch {
-    status(`没能读取 ${file.repoPath}，请检查网络后刷新。`);
+    status(t('mixForm.open.network', { path: file.repoPath }));
     return;
   }
-  if (result.problems) { status(`无法打开 ${file.repoPath}：${result.problems.map(problem => problem.message).join(' ')}`); return; }
-  if (!isObject(result.value) || result.value.format !== X.ARTIST_FORMAT) { status(`${file.repoPath} 不是艺人专属 MIX 文件，没有打开。`); return; }
+  if (result.problems) { status(t('mixForm.open.cannot', { file: file.repoPath, reason: result.problems.map(problemText).join(' ') })); return; }
+  if (!isObject(result.value) || result.value.format !== X.ARTIST_FORMAT) { status(t('mixForm.open.notArtist', { path: file.repoPath })); return; }
   const next = stateFromFile(result.value);
   if (hasContent(state) && serialize(buildValue(state), state.type) !== serialize(buildValue(next), next.type) &&
-      !confirm(`打开网站上的 ${file.repoPath} 会替换这个浏览器里的草稿。继续？`)) {
-    status('没有打开网站上的文件，继续编辑草稿。');
+      !confirm(t('mixForm.open.confirm', { path: file.repoPath }))) {
+    status(t('mixForm.open.kept'));
     return;
   }
   const note = useFile(result.value, file.repoPath);
-  status(`已打开 ${file.repoPath}。改好后点“提交修改”。${note}`);
+  status(t('mixForm.open.opened', { path: file.repoPath, note }));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -824,7 +846,7 @@ function downloadFile() {
   download(fileName(value), text);
   env.saved = text;
   saveDraft();
-  status(problems.length ? `已下载 ${fileName(value)}；文件还有 ${problems.length} 个问题，投稿前要改好。` : `已下载 ${fileName(value)}。`);
+  status(problems.length ? t('mixForm.download.problems', { file: fileName(value), count: problems.length }) : t('mixForm.download.done', { file: fileName(value) }));
 }
 
 async function submitFile() {
@@ -840,18 +862,17 @@ async function submitFile() {
   if (editing) {
     await copy();
     window.open(`${REPO}/edit/main/${state.editPath.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
-    status((copied ? '内容已复制到剪贴板，并打开了 GitHub 上这份文件的编辑页' : '没能复制到剪贴板，已下载文件，并打开了 GitHub 上这份文件的编辑页（把下载文件的内容粘贴进去）') +
-      '：全选原内容、粘贴，再提议修改（Propose changes）。修改已有文件须经原作者或维护者批准，由维护者合并。');
+    status(t(copied ? 'mixForm.submit.editCopied' : 'mixForm.submit.editDownloaded'));
   } else {
     const base = `${REPO}/new/main?filename=${encodeURIComponent(path)}`;
     const full = `${base}&value=${encodeURIComponent(text)}`;
     if (full.length <= URL_LIMIT) {
       window.open(full, '_blank', 'noopener');
-      status('已打开 GitHub 的新建文件页（文件名和内容已填好）。登录后按页面提示提交 Pull Request。');
+      status(t('mixForm.submit.opened'));
     } else {
       await copy();
       window.open(base, '_blank', 'noopener');
-      status(copied ? '文件较长，内容已复制到剪贴板：在打开的 GitHub 页面里粘贴，然后提交 Pull Request。' : '文件较长，已下载文件：在打开的 GitHub 页面里粘贴文件内容，然后提交 Pull Request。');
+      status(t(copied ? 'mixForm.submit.longCopied' : 'mixForm.submit.longDownloaded'));
     }
   }
   env.saved = text;
@@ -864,7 +885,7 @@ async function submitFile() {
 function wire() {
   const positions = $('mf-positions');
   for (const position of X.POSITIONS) {
-    positions.append(h('label', {}, h('input', { class: 'choice', type: 'checkbox', name: 'mf-positions', value: position, dataset: { hint: 'mf-positions-hint' } }), ' ' + X.POSITION_TITLES[position]));
+    positions.append(h('label', {}, h('input', { class: 'choice', type: 'checkbox', name: 'mf-positions', value: position, dataset: { hint: 'mf-positions-hint' } }), ' ' + t(X.POSITION_KEYS[position])));
   }
   // The hints a control is always described by; problems are added to them while there are any.
   for (const control of form.querySelectorAll('[aria-describedby]')) control.dataset.hint = control.getAttribute('aria-describedby');
@@ -881,22 +902,22 @@ function wire() {
   $('mf-import-file').addEventListener('change', event => {
     const file = event.target.files[0];
     event.target.value = '';
-    if (file) importFile(file).catch(() => status(`没能读取 ${file.name}。`));
+    if (file) importFile(file).catch(() => status(t('mixForm.import.failed', { file: file.name })));
   });
   $('mf-reset').addEventListener('click', () => {
     schedule.flush();
-    if (hasContent(state) && !confirm('清空所有填写的内容，重新开始？（已下载的文件不受影响）')) return;
+    if (hasContent(state) && !confirm(t('mixForm.reset.confirm'))) return;
     state = blankState(state.type);
     env.saved = null;
     env.touched.clear();
     env.showAll = false;
     fillForm();
     schedule.flush();
-    status('已清空。');
+    status(t('mixForm.reset.done'));
     $(state.type === 'artist' ? 'mf-artist' : 'mf-name').focus();
   });
   $('mf-download').addEventListener('click', downloadFile);
-  $('mf-submit').addEventListener('click', () => { submitFile().catch(() => status('没能打开 GitHub，请稍后再试。')); });
+  $('mf-submit').addEventListener('click', () => { submitFile().catch(() => status(t('mixForm.submit.failed'))); });
   addEventListener('pagehide', () => { if (schedule.pending()) schedule.flush(); });
 }
 
@@ -933,18 +954,19 @@ async function start() {
     state = mixParam === null || !draft ? blankState(type || (mixParam !== null ? 'artist' : draft?.type || 'artist'), artist) : draft;
     if (mixParam === null && draft && !artist && !blank(draft.artist)) state.artist = draft.artist;
   } else if (artist && cheer.normalizedName(artist) !== cheer.normalizedName(draft.artist)) {
-    const current = draft.type === 'artist' && !blank(draft.artist) ? `“${clean(draft.artist)}”的专属 MIX` : '一条通用 MIX 提议';
-    if (confirm(`链接要为“${artist}”做一条专属 MIX。当前草稿是${current}，要清空它重新开始吗？取消则继续编辑草稿。`)) {
+    const question = draft.type === 'artist' && !blank(draft.artist)
+      ? t('mixForm.start.replaceArtist', { artist, draft: clean(draft.artist) }) : t('mixForm.start.replaceProposal', { artist });
+    if (confirm(question)) {
       state = blankState('artist', artist);
       env.saved = null;
     } else {
       state = draft;
-      message = '继续编辑这个浏览器里的草稿。';
+      message = t('mixForm.start.continue');
     }
   } else {
     state = draft;
     if (type) state.type = type;
-    message = '已恢复这个浏览器里的草稿。';
+    message = t('mixForm.start.restored');
   }
   normalize(state);
   env.showAll = hasContent(state);

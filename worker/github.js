@@ -144,7 +144,8 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
     sub.expected ? '这份修改由网页制作页代为提交。修改者自报的公开资料只记在本页，用于联系，不写进文件。' :
       '这份时间轴由网页制作页代为提交。投稿者自报的公开资料仅用于署名和联系。',
     '', sub.expected ? '修改者的公开昵称' : '公开昵称', '', '    ' + sub.submittedBy.name,
-    ...(sub.submittedBy.url ? ['', '公开联系方式', '', '    ' + link(sub.submittedBy.url)] : []),
+    // The sender's contact is checked short (worker/chart.js) and, for a change, is on this page only: never shortened.
+    ...(sub.submittedBy.url ? ['', '公开联系方式', '', '    ' + oneLine(sub.submittedBy.url)] : []),
     ...(sub.expected ? (credit ? ['', '文件保留的原署名', '', '    ' + oneLine(credit.name) + (credit.url ? ' ' + link(credit.url) : '')] : ['', '原文件没有投稿署名，修改后也不写入。']) : []),
     ...(original ? authorChange(original.authors, sub.chart.credits.authors) : []),
     '', '文件路径', '', '    ' + sub.path.replace(/[\r\n]/g, ' '),

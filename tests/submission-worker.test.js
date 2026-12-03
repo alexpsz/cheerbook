@@ -461,6 +461,11 @@ test('a very long link never makes the pull request body too long for GitHub', a
   assert.equal(u.state.content.submittedBy.url, long);
   assert.equal(u.state.content.credits.authors[0].url, long);
   assert.equal(u.state.pr.body.split('（链接过长，完整内容见文件差异）').length, 3);
+  // The changer's contact is on the page only (the file keeps the original credit): it is never shortened.
+  const contact = 'https://example.com/' + 'c'.repeat(240);
+  const w = upstream({ original });
+  assert.equal((await handle(request({ ...input('合成口号'), contact, chart: JSON.stringify(changed), target: changeOf(original) }), env(), w.fetcher)).status, 201);
+  assert.ok(w.state.pr.body.split('\n').includes('    ' + contact), 'changer contact whole');
   // Many long authors: the lists give way to a pointer, and the body stays within the budget.
   const many = chart('合成口号');
   const longish = 'https://example.com/' + 'b'.repeat(10000);

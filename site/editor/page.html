@@ -51,6 +51,7 @@
       <button type="button" id="open-lyrics">{{t:editor.menu.loadLyrics}}</button>
       <button type="button" id="open-import">{{t:editor.menu.importCheer}}</button>
       <button type="button" id="open-calltable" data-edit-only>{{t:editor.calltable.open}}</button>
+      <button type="button" id="restore-backup" hidden>{{t:editor.menu.restoreBackup}}</button>
     </div>
     <div class="menu-group" role="group" aria-label="{{t:editor.menu.save}}" data-edit-only>
       <button type="button" id="save-local">{{t:editor.menu.saveLocal}}</button>
@@ -613,10 +614,24 @@
         <p><a id="submission-receipt" target="_blank" rel="noopener noreferrer" hidden>{{t:editor.share.receipt}}</a></p>
         <div class="dialog-row end">
           <button type="button" id="submission-retry" hidden>{{t:editor.share.retry}}</button>
+          <button type="button" id="submission-update" class="button primary" aria-haspopup="dialog" hidden>{{t:editor.share.updateFile}}</button>
           <button type="button" id="submission-send" class="button primary" disabled>{{t:editor.share.send}}</button>
           <button type="button" id="submission-done" class="button primary" data-close hidden>{{t:editor.song.done}}</button>
         </div>
       </section>
+    </div>
+  </div>
+</dialog>
+<dialog class="dialog" id="submission-update-dialog" aria-labelledby="submission-update-title" aria-describedby="submission-update-target submission-update-detail">
+  <div class="dialog-body">
+    <h2 id="submission-update-title">{{t:editor.share.updateTitle}}</h2>
+    <div class="dialog-scroll">
+      <p id="submission-update-target"></p>
+      <p id="submission-update-detail">{{t:editor.share.updateDetail}}</p>
+    </div>
+    <div class="dialog-row end">
+      <button type="button" data-close autofocus>{{t:editor.dialog.cancel}}</button>
+      <button type="button" id="submission-update-confirm" class="button primary">{{t:editor.share.submitUpdate}}</button>
     </div>
   </div>
 </dialog>

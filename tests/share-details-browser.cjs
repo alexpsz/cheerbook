@@ -7,13 +7,20 @@ const { build, serve } = require('./cover-morph-browser.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
-async function review(browser, origin, scenario) {
+async function review(browser, origin, scenario, width = 390) {
   const restricted = scenario === 'restricted';
   const syntheticLine = '合成参考歌词这段只在本地校对';
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-CN', isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width, height: 844 }, locale: 'zh-CN', isMobile: true, hasTouch: true });
   try {
     await context.route(url => url.origin !== origin, route => route.abort());
     const chart = structuredClone(fixture);
+    if (scenario === 'update') {
+      chart.events[0].start = 1.375;
+      chart.credits.sources = [{ kind: 'self' }];
+      chart.credits.license = 'CC-BY-4.0';
+      chart.videos = [{ platform: 'youtube', id: 'SynthCover1', start: 0.5 }, { platform: 'youtube', id: 'SynthCover2', start: 0.6 }];
+      chart.submittedBy = { name: '合成作者' };
+    }
     if (restricted) {
       chart.submittedBy = { name: '合成投稿者' };
       chart.credits.permission = 'public-only';
@@ -30,9 +37,15 @@ async function review(browser, origin, scenario) {
       sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
     }, { chart, lyricsText, lyricsOwned: true });
     const page = await context.newPage();
+    const errors = [], posts = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('request', req => { if (req.url() === origin + '/api/submissions' && req.method() === 'POST') posts.push(req.postDataJSON()); });
     await page.goto(origin + '/editor/');
-    await page.locator('#more-button').click();
-    await page.locator('#phone-share').click();
+    if (width <= 390) {
+      await page.locator('#more-button').click();
+      await page.locator('#phone-share').click();
+    } else await page.locator('#open-share').click();
     await page.locator('#share-dialog').waitFor();
     assert.equal(await page.locator('#share-author').inputValue(), chart.credits.authors[0].name);
     assert.equal(await page.locator('#share-details').evaluate(el => el.open), restricted);
@@ -56,6 +69,38 @@ async function review(browser, origin, scenario) {
     assert.ok(await submit.isEnabled());
     assert.equal(await page.locator('#share-confirm').count(), 0);
     assert.ok(!(await page.locator('#share-repost').isVisible()));
+    if (scenario === 'update') {
+      await submit.click();
+      const name = page.locator('#submission-name'), rights = page.locator('#submission-rights');
+      const update = page.getByRole('button', { name: '更新已有文件…' });
+      const dialog = page.getByRole('dialog', { name: '更新这份社区谱面？' });
+      await name.fill('合成作者');
+      await rights.check();
+      await update.click();
+      const targetPath = 'cheers/合成组合/无声之歌/合成作者.cheer.json';
+      assert.equal(await dialog.locator('#submission-update-target').innerText(), targetPath);
+      assert.equal(posts.length, 0);
+      if (process.env.SHARE_EVIDENCE_DIR) await page.screenshot({ path: path.join(process.env.SHARE_EVIDENCE_DIR, 'confirm-update-' + width + '.png') });
+      await dialog.getByRole('button', { name: '取消' }).click();
+      assert.equal(posts.length, 0);
+      await name.fill('另一位投稿者');
+      assert.ok(await page.locator('#submission-send').isVisible());
+      await name.fill('合成作者');
+      await update.click();
+      await dialog.getByRole('button', { name: '提交更新' }).click();
+      await page.locator('#submission-receipt').waitFor();
+      assert.equal(posts.length, 1);
+      assert.equal(posts[0].target.path, targetPath);
+      const base = fs.readFileSync(path.join(__dirname, 'fixtures/snapshot', targetPath));
+      assert.equal(posts[0].target.sha256, require('node:crypto').createHash('sha256').update(base).digest('hex'));
+      const sent = JSON.parse(posts[0].chart);
+      assert.deepEqual(sent.events, chart.events);
+      assert.deepEqual(sent.videos, chart.videos);
+      assert.deepEqual(sent.credits, chart.credits);
+      assert.equal(page.url(), origin + '/editor/');
+      assert.deepEqual(errors, []);
+      return;
+    }
     if (scenario === 'ordinary') {
       const declined = page.waitForEvent('dialog').then(async dialog => {
         assert.match(dialog.message(), /导出/);
@@ -98,6 +143,10 @@ async function run() {
   try {
     browser = await chromium.launch({ channel: 'chrome' });
     const origin = 'http://127.0.0.1:' + server.address().port;
+    for (const width of [390, 1512]) {
+      await review(browser, origin, 'update', width);
+      console.log('Passed current-draft update at', width);
+    }
     for (const scenario of ['ordinary', 'checked', 'overlap', 'invalid', 'restricted']) {
       await review(browser, origin, scenario);
       console.log('Passed', scenario);

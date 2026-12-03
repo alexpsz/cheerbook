@@ -1005,26 +1005,29 @@ test('top, timing and beat menus fit outside the player in a single column', () 
   }
 });
 
-test('video menu chooses a full side or upper placement and clips to a safe strip on a phone', () => {
+test('video menu opens against its button, off the video, and scrolls when the window is short', () => {
   const { run } = editor();
   const rect = (left, top, right, bottom) => ({ width: right - left, left, top, right, bottom });
   const cases = [
-    // Only the right of the frame has room for the complete menu.
-    [1280, 720, rect(260, 388, 290, 420), rect(95, 110, 470, 382), rect(16, 592, 1264, 710), 280],
-    // The frame is horizontally separate; the menu fits above its button.
-    [1280, 720, rect(780, 442, 810, 475), rect(70, 110, 500, 405), rect(16, 585, 1264, 710), 340],
-    [390, 720, rect(280, 335, 310, 365), rect(16, 110, 374, 324), rect(8, 595, 382, 710), 380],
+    // The button under the frame: the menu goes right below it, over the panels and the transport.
+    [1512, 827, rect(277, 293, 307, 325), rect(193, 80, 550, 280), 416],
+    [1280, 720, rect(260, 388, 290, 420), rect(95, 110, 470, 382), 280],
+    // No room for all of it below: above the button when the frame is not in the way.
+    [1280, 720, rect(780, 442, 810, 475), rect(70, 110, 500, 405), 340],
+    // A phone: what fits below, scrolling.
+    [390, 720, rect(280, 335, 310, 365), rect(16, 110, 374, 324), 380],
   ];
-  for (const [width, height, anchor, frame, dock, wanted] of cases) {
-    const args = [anchor, frame, dock, { width, height }, 288, wanted].map(x => JSON.stringify(x)).join(',');
+  for (const [width, height, anchor, frame, wanted] of cases) {
+    const args = [anchor, frame, { width, height }, 288, wanted].map(x => JSON.stringify(x)).join(',');
     const placement = run('videoMenuPosition(' + args + ')');
-    assert.ok(placement);
-    const box = rect(placement.left, placement.top, placement.left + 288, placement.top + Math.min(wanted, placement.height));
+    const shown = Math.min(wanted, placement.height);
+    const box = rect(placement.left, placement.top, placement.left + 288, placement.top + shown);
     assert.ok(box.left >= 0 && box.right <= width && box.top >= 0 && box.bottom <= height);
-    for (const obstacle of [frame, dock]) assert.ok(box.left >= obstacle.right || box.right <= obstacle.left || box.top >= obstacle.bottom || box.bottom <= obstacle.top);
+    assert.ok(box.left >= frame.right || box.right <= frame.left || box.top >= frame.bottom || box.bottom <= frame.top, 'off the video');
+    assert.ok(box.top === anchor.bottom + 8 || box.bottom === anchor.top - 8, 'against the button');
+    assert.ok(box.left < anchor.right && box.right >= anchor.right - 1, 'aligned to the button');
+    assert.ok(shown >= 200);
     if (width === 390) assert.ok(placement.height < wanted);
-    else if (anchor.left < frame.right) assert.ok(box.left >= frame.right && placement.height >= wanted);
-    else assert.ok(box.bottom <= anchor.top && placement.height >= wanted);
   }
 });
 

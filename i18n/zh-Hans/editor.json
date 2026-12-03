@@ -148,6 +148,7 @@
     "editor.menu.pasteVideo": "贴视频链接…",
     "editor.menu.save": "保存",
     "editor.menu.saveLocal": "保存到本机",
+    "editor.menu.restoreBackup": "取回被替换的草稿",
     "editor.menu.openDraft": "在映场中打开…",
     "editor.menu.settings": "设置",
     "editor.menu.openMore": "设置与工具…",
@@ -1027,7 +1028,7 @@
     "editor.draft.fixChart": "请先修正应援文件：{issues}",
     "editor.draft.copiedWithoutSource": "已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。社区原文件的路径太长，这次没有带上原文件信息。",
     "editor.draft.copied": "已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。",
-    "editor.draft.confirmReplace": "当前草稿还没有保存到本机，{action}会替换它。会先为它留一份备份。要继续吗？",
+    "editor.draft.confirmReplace": "当前草稿还没有保存到本机，{action}会替换它。替换前会在这个浏览器里留一份备份（只留最近一份），之后可以在“更多”里点“取回被替换的草稿”。要继续吗？",
     "editor.draft.confirmWithoutBackup": "没能为当前草稿留备份（浏览器存储已满或被禁用），{action}后它就找不回来了。仍要继续吗？",
     "editor.shout.callName": "现场喊名",
     "editor.shout.insert": "加入这一句",
@@ -1097,7 +1098,7 @@
     "editor.share.nickname": "投稿昵称（必填）",
     "editor.share.contact": "公开联系方式（选填）",
     "editor.share.contactPlaceholder": "@X用户名 或 https:// 公开主页",
-    "editor.share.contactNotice": "昵称和你填写的联系方式会写进公开的应援文件和 GitHub 投稿记录，可长期查看。请只填写愿意公开的主页。以后修改可从收录页重新投稿。",
+    "editor.share.contactNotice": "昵称和选填的联系方式会显示在公开的 GitHub 投稿记录中。新增谱面也会写入这些信息，更新已有谱面会保留原投稿署名。",
     "editor.share.lyricsNotice": "投稿时会把歌名、艺人、时长等歌曲信息发给 LRCLIB 核对歌词。音频和在编辑器加载的歌词留在浏览器。无法核对的文字可能需要人工审核。",
     "editor.share.rights": "我有权按上述授权投稿，已核对署名，确认不含歌词原文，并同意公开填写的信息。",
     "editor.share.receipt": "查看已创建的投稿（GitHub）",
@@ -1193,6 +1194,11 @@
     "editor.niconico.connecting": "正在连接 niconico…",
     "editor.share.moreDetails": "添加参考链接或来源说明",
     "editor.share.licenseDetails": "查看分享许可",
-    "editor.share.confirmExport": "请确认分享文件里的应援文字没有照抄歌词，再继续导出。"
+    "editor.share.confirmExport": "请确认分享文件里的应援文字没有照抄歌词，再继续导出。",
+    "editor.share.updateFile": "更新已有文件…",
+    "editor.share.updateTitle": "更新这份社区谱面？",
+    "editor.share.updateDetail": "将提交你当前编辑的谱面，包括已调整的时间轴和附带视频起点。审核通过后，社区文件才会更新。",
+    "editor.share.submitUpdate": "提交更新",
+    "editor.share.retryUpdate": "社区文件的版本需要重新核对。当前对齐已保留，请重新验证后在这里提交更新。"
   }
 }

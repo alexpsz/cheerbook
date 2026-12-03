@@ -497,6 +497,10 @@
       "text": "Save to device",
       "src": "1cfb7d34"
     },
+    "editor.menu.restoreBackup": {
+      "text": "Restore replaced draft",
+      "src": "9ea3a8af"
+    },
     "editor.menu.openDraft": {
       "text": "Open in Liveglow…",
       "src": "e87a2083"
@@ -3714,8 +3718,8 @@
       "src": "6a0898b9"
     },
     "editor.draft.confirmReplace": {
-      "text": "Your current draft isn't saved to this device yet, and {action} will replace it. A backup will be kept first. Continue?",
-      "src": "f8203718"
+      "text": "Your current draft isn't saved to this device yet, and {action} will replace it. A backup is kept in this browser first (only the latest one); you can get it back from More → Restore replaced draft. Continue?",
+      "src": "99217117"
     },
     "editor.draft.confirmWithoutBackup": {
       "text": "Couldn't back up your current draft (browser storage is full or disabled). After {action}, it can't be recovered. Continue anyway?",
@@ -3989,8 +3993,8 @@
       "src": "2b1a7cf6"
     },
     "editor.share.contactNotice": {
-      "text": "Your display name and any contact info you enter go into the public cheer file and the GitHub submission record, where they stay visible long-term. Only enter a page you're OK making public. To change it later, resubmit from the call guide's page.",
-      "src": "9d085b70"
+      "text": "Your nickname and optional contact link appear in the public GitHub submission record. New call guides also include them. Updates keep the original submitter credit.",
+      "src": "fd0fadfd"
     },
     "editor.share.lyricsNotice": {
       "text": "When you submit, song info (title, artist, length, etc.) is sent to LRCLIB to check for lyrics. Audio and any lyrics loaded in the editor stay in your browser. Text that can't be checked may need manual review.",
@@ -4340,6 +4344,26 @@
     "editor.share.confirmExport": {
       "text": "Please confirm that the chant text in your file contains no copied lyrics before exporting.",
       "src": "6a30908e"
+    },
+    "editor.share.updateFile": {
+      "text": "Update existing file…",
+      "src": "8a5a6b83"
+    },
+    "editor.share.updateTitle": {
+      "text": "Update this community call guide?",
+      "src": "ea48694b"
+    },
+    "editor.share.updateDetail": {
+      "text": "Your current call guide will be submitted with its edited timings and attached video start times. The community file will update after review.",
+      "src": "0a249de3"
+    },
+    "editor.share.submitUpdate": {
+      "text": "Submit update",
+      "src": "38185d1e"
+    },
+    "editor.share.retryUpdate": {
+      "text": "The community file revision needs to be checked again. Your timing edits are still here. Verify again to submit the update here.",
+      "src": "9302f98c"
     }
   }
 }

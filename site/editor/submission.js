@@ -64,6 +64,27 @@ export function setupSubmission($, prepare, onResult = null) {
   const retry = $('submission-retry'), receipt = $('submission-receipt'), done = $('submission-done');
   let generation = 0, widget = null, api = null, token = '', sending = false, submitted = false;
 
+  const updateButton = $('submission-update'), dialog = $('submission-update-dialog'), confirm = $('submission-update-confirm');
+  let pathFor = null, revisions = new Map(), loadingIndex = false, offered = null;
+  const match = () => revisions.get(pathFor?.(name.value.trim()));
+
+  // The index identifies a published revision without opening it over the visitor's draft.
+  async function loadRevisions(attempt) {
+    if (!pathFor) return;
+    loadingIndex = true;
+    update();
+    try {
+      const response = await fetch('/index.json', { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+      const index = response.ok && await response.json();
+      if (attempt !== generation || !Array.isArray(index?.cheers)) return;
+      revisions = new Map(index.cheers.filter(item => typeof item?.path === 'string' && /^[a-f0-9]{64}$/.test(item.sha256))
+        .map(({ path, sha256 }) => [path, { path, sha256 }]));
+    } catch { /* A new submission can still proceed: the service refuses every unconfirmed overwrite. */ }
+    finally {
+      if (attempt === generation) { loadingIndex = false; update(); }
+    }
+  }
+
   let statusKey = null;
   function say(key) {
     statusKey = key;
@@ -71,9 +92,13 @@ export function setupSubmission($, prepare, onResult = null) {
   }
   document.addEventListener?.('cb-locale-change', () => { if (statusKey) say(statusKey); });
   function update() {
-    send.disabled = sending || submitted || !name.value.trim() || !rights.checked || !token;
+    send.disabled = loadingIndex || sending || submitted || !name.value.trim() || !rights.checked || !token;
     // Once the submission exists there is nothing left to send: the way out takes its place.
-    send.hidden = submitted;
+    const target = match();
+    send.hidden = submitted || !!target;
+    updateButton.hidden = submitted || !target;
+    updateButton.disabled = send.disabled;
+    confirm.disabled = send.disabled || !offered || target !== offered;
     done.hidden = !submitted;
   }
 
@@ -89,6 +114,7 @@ export function setupSubmission($, prepare, onResult = null) {
   async function verify() {
     clearWidget();
     const attempt = generation;
+    void loadRevisions(attempt);
     say('messages.submit.loading');
     try {
       const response = await fetch(endpoint + '/config', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
@@ -127,6 +153,11 @@ export function setupSubmission($, prepare, onResult = null) {
   }
 
   function close() {
+    if (dialog.open) dialog.close();
+    pathFor = null;
+    revisions.clear();
+    loadingIndex = false;
+    offered = null;
     clearWidget();
     sending = false;
     submitted = false;
@@ -138,20 +169,21 @@ export function setupSubmission($, prepare, onResult = null) {
     update();
   }
 
-  function open(defaultName) {
+  function open(defaultName, candidatePath = null) {
     if (!panel.hidden) { $('submission-title').focus(); return; }
     panel.hidden = false;
     $('share-submit').setAttribute('aria-expanded', 'true');
     $('submission-title').focus();
+    pathFor = candidatePath;
     name.value = defaultName;
     contact.value = '';
     verify();
   }
 
-  async function submit() {
-    if (send.disabled) return;
+  async function submit(target = null) {
+    if (send.disabled || (match() ?? null) !== target) return;
     let payload;
-    try { payload = prepare(); }
+    try { payload = prepare(target); }
     catch (error) { statusKey = null; message.textContent = error.message; return; }
     const nickname = name.value.trim(), address = contact.value.trim();
     if (!nickname || !rights.checked || !token) return;
@@ -178,7 +210,10 @@ export function setupSubmission($, prepare, onResult = null) {
         signal: AbortSignal.timeout(45000), redirect: 'error', credentials: 'omit',
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(refusal(result));
+      if (!response.ok) {
+        const retryHere = pathFor && (result?.code === 'fileExists' || (target && result?.code === 'originalChanged'));
+        throw new Error(retryHere ? t('editor.share.retryUpdate') : refusal(result));
+      }
       if (typeof result?.url !== 'string' || !/^https:\/\/github\.com\/alexpsz\/cheerbook\/pull\/[1-9]\d*$/.test(result.url)) {
         throw new Error(t('messages.submit.noReceipt'));
       }
@@ -211,7 +246,22 @@ export function setupSubmission($, prepare, onResult = null) {
   }
 
   for (const field of [name, contact, rights]) field.addEventListener('input', update);
-  send.addEventListener('click', submit);
+  $('share-target').addEventListener('input', update);
+  send.addEventListener('click', () => submit());
+  updateButton.addEventListener('click', () => {
+    offered = match();
+    if (!offered || updateButton.disabled) return;
+    $('submission-update-target').textContent = offered.path;
+    update();
+    dialog.showModal();
+  });
+  confirm.addEventListener('click', () => {
+    if (!dialog.open || confirm.disabled) return;
+    const target = offered;
+    dialog.close();
+    return submit(target);
+  });
+  dialog.addEventListener('close', () => { offered = null; });
   retry.addEventListener('click', verify);
   return { open, close };
 }

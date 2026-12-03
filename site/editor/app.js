@@ -313,8 +313,10 @@ function useChart(next, { compensation, quiet } = {}) {
 
 // The draft remembers whether it holds work not yet saved to a file (`dirty`), so opening another
 // cheer can ask first even right after a reload; the previous draft is also kept as a backup.
+// While the draft and its backup trade places the editor must not write the old draft back.
+let swappingDraft = false;
 const saveDraft = debounce(() => {
-  if (!state.ed) return;
+  if (!state.ed || swappingDraft) return;
   // Remembering the video is a convenience; whatever is wrong with its store, the draft is still saved.
   try { rememberVideo(); } catch { /* the draft matters more */ }
   const ok = storage.set(DRAFT_KEY, draftRecord());
@@ -354,7 +356,31 @@ const hasWorkToLose = () => !!state.ed && (state.dirty || !!(handMade(state.grid
 
 /** The backup "新建" and "导入" promise: the editor as it is now, pending edits included (as `confirmReplace`). */
 function backUpDraft() {
-  return writeBackup(storage, { save: saveDraft, record: state.ed ? draftRecord : null, draftKey: DRAFT_KEY, backupKey: DRAFT_BACKUP_KEY });
+  const kept = writeBackup(storage, { save: saveDraft, record: state.ed ? draftRecord : null, draftKey: DRAFT_KEY, backupKey: DRAFT_BACKUP_KEY });
+  syncBackupItem();
+  return kept;
+}
+/** The way back to the replaced draft is offered only while this browser holds one. */
+function syncBackupItem() { $('restore-backup').hidden = !storage.get(DRAFT_BACKUP_KEY); }
+/**
+ * The backup the replace prompt promises comes back from here. The two copies trade places (the
+ * draft on screen becomes the backup), so nothing is lost either way and no question is needed; the
+ * page then starts again from the stored draft, the one path that restores a draft in full.
+ */
+function restoreBackup() {
+  const backup = storage.get(DRAFT_BACKUP_KEY);
+  if (!backup) { syncBackupItem(); return; }
+  if (saveDraft.pending()) saveDraft.flush();
+  const current = state.ed ? draftRecord() : storage.get(DRAFT_KEY);
+  swappingDraft = true;
+  if (!storage.set(DRAFT_KEY, backup)) {
+    swappingDraft = false;
+    status(statusWord('editor.status.draft.storageFull'), true);
+    return;
+  }
+  if (current) storage.set(DRAFT_BACKUP_KEY, current);
+  state.dirty = false;
+  location.reload();
 }
 
 function markExported() {
@@ -5075,6 +5101,8 @@ function wire() {
   $('word-tap-next').addEventListener('click', () => { if (pointerPressed) { pointerPressed = false; return; } pressWord(); });
   $('word-tap-finish').addEventListener('click', finishWordTap);
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
+  $('restore-backup').addEventListener('click', () => { closeMenu($('more-menu')); restoreBackup(); });
+  syncBackupItem();
   $('new-chart').addEventListener('click', () => {
     if (!confirmReplace(t('editor.draft.newAction'))) return;
     state.dirty = false;
@@ -5128,11 +5156,12 @@ function wire() {
   });
   // Share.
   const editKey = setupEditKey($('submission-panel'), t);
-  const submission = setupSubmission($, () => {
+  const submission = setupSubmission($, matchedTarget => {
     const { prepared, mode, outcome, editing } = renderShare();
     if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));
     if (editing && !state.sourceSha256) throw new Error(t('editor.share.missingRevision'));
-    return { chart: outcome.kind === 'unchecked' ? E.serialize(prepared) : outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}), ...editKey.fields(!!editing) };
+    const target = editing ? { path: editing, sha256: state.sourceSha256 } : matchedTarget;
+    return { chart: outcome.kind === 'unchecked' ? E.serialize(prepared) : outcome.text, ...(target ? { target } : {}), ...editKey.fields(!!target) };
   }, result => editKey.report(result));
   $('open-share').addEventListener('click', () => {
     $('share-video-result').textContent = '';
@@ -5192,7 +5221,11 @@ function wire() {
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
     const { mode, author } = renderShare();
-    if (mode === 'file') submission.open(shareInitialCredits?.authors.length ? '' : author);
+    if (mode === 'file') submission.open(shareInitialCredits?.authors.length ? '' : author, nickname => {
+      const current = chart();
+      if (!nickname || shareTarget(current)) return null;
+      return P.expectedFolder(current.song) + '/' + P.folderName(nickname) + '.cheer.json';
+    });
   });
   $('share-dialog').addEventListener('close', () => {
     if (!storeShareEdits()) status(statusWord('editor.status.share.referenceUnsaved'), true);
@@ -5216,14 +5249,14 @@ function wire() {
 function overlaps(a, b) {
   return b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
-// A modal pauses the player. Dismiss a menu if a layout change puts it over a protected control.
+// A modal pauses the player. Dismiss a menu if a layout change puts it over the video.
 function syncModal() {
   const dialog = !!document.querySelector('dialog[open]');
   const frame = $('video-frame').getBoundingClientRect();
   for (const menu of document.querySelectorAll('.menu:popover-open')) {
     // The protected area is the final menu box, even during a sheet's entrance.
     const box = { left: menu.offsetLeft, top: menu.offsetTop, right: menu.offsetLeft + menu.offsetWidth, bottom: menu.offsetTop + menu.offsetHeight };
-    if (overlaps(box, frame) || (menu.id === 'video-more' && overlaps(box, $('play').getBoundingClientRect()))) closeMenu(menu);
+    if (overlaps(box, frame)) closeMenu(menu);
   }
   const closed = root.dataset.modal === 'open' && !dialog;
   root.dataset.modal = dialog ? 'open' : 'none';
@@ -5233,35 +5266,22 @@ function syncModal() {
   if (dialog) cancelWordTap();
 }
 
-// Try below or above the anchor, then the free space beside the frame.
-function videoMenuPosition(anchor, frame, dock, viewport, width, height) {
-  const gap = 8, left = clamp(anchor.right - width, gap, viewport.width - width - gap);
-  const nearSide = Math.min(anchor.right + gap, viewport.width - width - gap);
-  const farSide = Math.max(nearSide, frame.width ? frame.right + gap : 0);
-  const choices = [];
-  for (const [x, placement] of [[left, 'below'], [left, 'above'], [nearSide, 'beside'], [farSide, 'beside']]) {
-    if (x + width > viewport.width - gap) continue;
-    let strips = [[gap, viewport.height - gap]];
-    for (const box of [frame, dock]) {
-      if (!box.width || x >= box.right + gap || x + width <= box.left - gap) continue;
-      strips = strips.flatMap(([lo, hi]) => [
-        [lo, Math.min(hi, box.top - gap)], [Math.max(lo, box.bottom + gap), hi],
-      ]).filter(([lo, hi]) => hi > lo);
-    }
-    if (placement === 'above') strips.reverse();
-    for (let [lo, hi] of strips) {
-      if (placement === 'below') lo = Math.max(lo, anchor.bottom + gap);
-      if (placement === 'above') hi = Math.min(hi, anchor.top - gap);
-      const available = hi - lo;
-      if (available <= 0) continue;
-      const top = placement === 'above' ? Math.max(lo, hi - height)
-        : placement === 'beside' ? clamp(anchor.top, lo, Math.max(lo, hi - height)) : lo;
-      const choice = { left: x, top, height: hi - top };
-      if (choice.height >= height) return choice;
-      choices.push(choice);
-    }
-  }
-  return choices.sort((a, b) => b.height - a.height)[0];
+// The video's menu opens against its button, like every other menu: below it, or above when that is
+// where the room is. It keeps off the video (the choices act on what is playing) but may lie over the
+// panels and the transport beneath, and scrolls when the window is too short for all of it.
+function videoMenuPosition(anchor, frame, viewport, width, height) {
+  const gap = 8, left = clamp(anchor.right - width, gap, Math.max(gap, viewport.width - width - gap));
+  const across = frame.width > 0 && left < frame.right && left + width > frame.left;
+  let lo = anchor.bottom + gap, hi = viewport.height - gap;
+  if (across && frame.top >= anchor.bottom) hi = Math.min(hi, frame.top - gap);
+  const below = { left, top: lo, height: Math.max(0, hi - lo) };
+  if (below.height >= height) return below;
+  hi = anchor.top - gap; lo = gap;
+  if (across && frame.bottom <= anchor.top) lo = Math.max(lo, frame.bottom + gap);
+  const room = Math.max(0, hi - lo);
+  const above = { left, top: hi - Math.min(room, height), height: Math.min(room, height) };
+  if (room >= height) return above;
+  return below.height >= above.height ? below : above;
 }
 /**
  * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
@@ -5295,14 +5315,9 @@ function wireMenu(menu, button, { up = false } = {}) {
       const wanted = menu.offsetHeight;
       menu.style.display = ''; menu.style.visibility = '';
       const frame = $('video-frame').getBoundingClientRect();
-      const viewport = { width, height: window.innerHeight };
-      const dock = document.querySelector('.ed-dock').getBoundingClientRect();
-      let fit = videoMenuPosition(at, frame, dock, viewport, menuWidth, wanted);
+      const fit = videoMenuPosition(at, frame, { width, height: window.innerHeight }, menuWidth, wanted);
       const chrome = px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth');
-      if (!fit || fit.height <= chrome + px(document.documentElement, 'fontSize')) {
-        fit = videoMenuPosition(at, frame, $('play').getBoundingClientRect(), viewport, menuWidth, wanted);
-      }
-      if (!fit || fit.height <= chrome) { event.preventDefault(); return; }
+      if (fit.height <= chrome) { event.preventDefault(); return; }
       setOrigin(fit.left,
         fit.top + Math.min(wanted, fit.height) / 2 < (at.top + at.bottom) / 2 ? 'bottom' : 'top');
       Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: fit.height + 'px' });

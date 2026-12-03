@@ -12,14 +12,15 @@ const lib = { i18n: require('../lib/i18n'), messages: require('../lib/messages')
 // The words the editor page loads before its scripts (/i18n/editor.<locale>.js).
 const zhWords = () => ({ locale: 'zh-Hans', messages: I18N.flatten(I18N.loadCatalogs(ROOT), 'zh-Hans', I18N.BUNDLES.editor) });
 
-function form({ configured = true, replies = [], lang = 'zh-Hans', words = zhWords() } = {}) {
+function form({ configured = true, replies = [], indexes = [], lang = 'zh-Hans', words = zhWords() } = {}) {
   const elements = new Map(), requests = [], widgets = [], removed = [];
   function $(id) {
     if (!elements.has(id)) elements.set(id, {
       value: '', hidden: true, checked: false, disabled: false, textContent: '',
+      open: false, showModal() { this.open = true; }, close() { this.open = false; this.onClose?.(); },
       items: [], prepend(value) { this.items.unshift(value); },
       focus() {}, setAttribute(key, value) { this[key] = value; }, removeAttribute(key) { delete this[key]; },
-      addEventListener(type, listener) { this[type] = listener; },
+      addEventListener(type, listener) { this[type === 'close' ? 'onClose' : type] = listener; },
     });
     return elements.get(id);
   }
@@ -31,6 +32,7 @@ function form({ configured = true, replies = [], lang = 'zh-Hans', words = zhWor
     } }, AbortSignal, lib, console, CB_MESSAGES: words,
     fetch: async (url, options) => {
       requests.push({ url, options });
+      if (url === '/index.json') return indexes.shift();
       if (url.endsWith('/config')) return { ok: configured, json: async () => ({ siteKey: 'test-only' }) };
       return replies.shift();
     },
@@ -40,7 +42,7 @@ function form({ configured = true, replies = [], lang = 'zh-Hans', words = zhWor
   vm.runInNewContext(source.replace("import lib from '/editor/lib.js';", '').replace('export function setupSubmission', 'function setupSubmission').replace('export const FALLBACK', 'var FALLBACK'), context);
   const target = { path: 'cheers/组合/合成曲/署名.cheer.json', sha256: 'a'.repeat(64) };
   const prepared = { chart: '{"events":[]}', target };
-  return { $, requests, widgets, removed, prepared, FALLBACK: context.FALLBACK, ...context.setupSubmission($, () => prepared) };
+  return { $, requests, widgets, removed, prepared, FALLBACK: context.FALLBACK, ...context.setupSubmission($, match => match ? { ...prepared, target: match } : prepared) };
 }
 
 const settled = () => new Promise(resolve => setImmediate(resolve));
@@ -229,3 +231,36 @@ test('without the page’s words the panel still speaks Chinese, and its fallbac
   assert.equal(f.$('submission-status').textContent, '请完成人机验证。');
 });
 
+
+
+test('imported updates require a fresh confirmation if the published revision changes', async () => {
+  const path = 'cheers/组合/合成曲/昵称.cheer.json';
+  const index = sha256 => ({ ok: true, json: async () => ({ cheers: [{ path, sha256 }] }) });
+  const first = '1'.repeat(64), latest = '2'.repeat(64);
+  const f = form({ indexes: [index(first), index(latest)], replies: [
+    { ok: false, json: async () => ({ code: 'originalChanged', error: '原版本已经变化' }) }, success,
+  ] });
+  delete f.prepared.target;
+  f.prepared.chart = JSON.stringify({ song: { artist: '组合', title: '合成曲' }, events: [{ start: 1.375 }] });
+  f.open('昵称', () => path);
+  await settled();
+  f.$('submission-rights').checked = true;
+  f.widgets[0].callback('first');
+  const posts = () => f.requests.filter(req => req.url === '/api/submissions').map(req => JSON.parse(req.options.body));
+  assert.ok(f.$('submission-send').hidden);
+  await f.$('submission-send').click();
+  f.$('submission-update').click();
+  assert.equal(f.$('submission-update-target').textContent, path);
+  assert.equal(posts().length, 0);
+  await f.$('submission-update-confirm').click();
+  assert.match(f.$('submission-status').textContent, /当前对齐已保留/);
+  await f.$('submission-retry').click();
+  await settled();
+  f.widgets[1].callback('second');
+  assert.equal(posts().length, 1);
+  f.$('submission-update').click();
+  await f.$('submission-update-confirm').click();
+  assert.deepEqual(posts().map(body => body.target), [{ path, sha256: first }, { path, sha256: latest }]);
+  assert.ok(posts().every(body => body.chart === f.prepared.chart));
+  assert.equal(f.$('submission-receipt').href, 'https://github.com/alexpsz/cheerbook/pull/17');
+});

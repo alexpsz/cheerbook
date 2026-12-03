@@ -5176,10 +5176,12 @@ function wire() {
   window.addEventListener('resize', measureLyrics);
   // Anything above the stage (the toolbar wrapping, a notice) changes the editor's own size too.
   // The player's size follows the work area, the left column and the timing bar.
-  const sizing = new ResizeObserver(() => {
+  // sizeVideo can switch the layout of the observed work area itself. Commit that
+  // layout in the next frame, outside the observer's delivery cycle.
+  const sizing = new ResizeObserver(() => requestAnimationFrame(() => {
     sizeVideo();
     if (document.querySelector('.menu:popover-open')) syncModal();
-  });
+  }));
   // The editor itself as well: in the scrolling layout the work area has no box of its own, and a card
   // going away above it (a notice, the file's videos) changes the room only the editor's size shows.
   for (const node of [root, $('workarea'), $('left-column'), $('timing-bar'), document.querySelector('.ed-dock'), document.querySelector('.ed-toolbar')]) sizing.observe(node);
@@ -5415,10 +5417,22 @@ function videoMenuPosition(anchor, frame, viewport, width, height) {
  */
 function wireMenu(menu, button, { up = false } = {}) {
   button.setAttribute('aria-expanded', 'false');
+  // Safari keeps the closing menu in the top layer until its animation finishes.
+  // Finish that close before the button's native toggle decides which way to go.
+  const finishClosing = () => {
+    const closing = menuClosings.get(menu);
+    if (!closing) return;
+    menuClosings.delete(menu);
+    closing.cancel();
+    menu.style.removeProperty('pointer-events');
+    menu.hidePopover();
+  };
+  button.addEventListener('click', finishClosing);
   button.addEventListener('keydown', event => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     event.stopPropagation();
+    finishClosing();
     menu.showPopover();
   });
   menu.addEventListener('beforetoggle', event => {

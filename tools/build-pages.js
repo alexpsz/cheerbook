@@ -33,6 +33,7 @@
 //   or control character is not shown.
 const crypto = require('node:crypto');
 const I = require('../lib/i18n');
+const { artistName } = require('../lib/groups');
 const { RESERVED, nameKey } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
 const { shareId } = require('../lib/library');
@@ -256,7 +257,7 @@ function pages(site, library, shell = require('./build-site')) {
   const out = [];
   for (const song of library.songs) {
     const first = song.entries[0].song;
-    const title = plain(first.title), artist = plain(first.artist);
+    const title = plain(first.title), artist = plain(artistName(first.artist));
     const count = song.entries.length;
     const versions = song.entries.map((entry, i) => {
       const file = files.get(entry.path) || {};
@@ -287,7 +288,7 @@ ${versions}
       const own = (author.links.get(entry.path) || []).filter(url => !author.urls.includes(url));
       return `<li class="group-row work">
 <h3><a href="${escapeHTML(to(song.pathname))}">${name(entry.song.title)}</a></h3>
-<p class="byline">${name(entry.song.artist)}</p>
+<p class="byline">${name(artistName(entry.song.artist))}</p>
 <p class="meta">${facts(entry)}</p>
 ${others.length || own.length ? `<dl class="facts">${others.length ? `<dt>${escapeHTML(t('pages.author.with'))}</dt><dd>${list(others)}</dd>` : ''}${own.length ? `<dt>${escapeHTML(t('pages.author.fileLinks'))}</dt><dd>${list(own.map(linkHTML))}</dd>` : ''}</dl>` : ''}
 ${actions(entry, false)}

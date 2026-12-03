@@ -77,6 +77,15 @@ async function seedDraft(page, lyricsText, lyricsOwned = true) {
 }
 
 const cases = {
+  async reopenClosingMenu(page) {
+    const more = page.locator('#more-button');
+    await more.click();
+    await page.locator('#pick-audio:focus').waitFor();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
+    await page.locator('#open-lyrics').click();
+    await page.locator('#lyrics-dialog[open]').waitFor();
+  },
   async switchSongs(page) {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);

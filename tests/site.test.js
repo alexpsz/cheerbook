@@ -384,7 +384,7 @@ test('a click on a card reaches the editor only through this tab’s session sto
   // The home page writes the intent to session storage only, and builds no address of its own.
   assert.match(browse, /sessionStorage\.setItem\(B\.PLAY_KEY, /);
   // Every other click first drops a choice an earlier click left behind.
-  assert.match(browse, /document\.addEventListener\('click', event => \{\n  dropIntent\(\);/);
+  assert.match(browse, /document\.addEventListener\('click', event => \{\n\s*dropIntent\(\);/);
   assert.doesNotMatch(browse, /localStorage\.setItem\(B\.PLAY_KEY|location\.(?:href|assign|replace)|searchParams\.set|history\.(?:push|replace)State/);
   // The editor takes it out before anything else and checks it against the file it opened.
   const read = app.indexOf('sessionStorage.getItem(lib.browse.PLAY_KEY)');

@@ -40,8 +40,19 @@ test('_headers gives each language’s copy of a page exactly the Chinese page�
 
 test('the build stops before _headers outgrows what Cloudflare Pages reads', () => {
   const pages = Array.from({ length: 20 }, (_, i) => [`/page-${i}/`, S.SITE_CSP]);
-  assert.throws(() => S.headersFor(ALL, pages), /超过上限 90/);
+  assert.throws(() => S.headersFor(ALL, pages), /条规则（上限 90）/);
   assert.doesNotThrow(() => S.headersFor(ALL));
+  // A rule is a URL block, however many header lines it has (Wrangler's parseHeaders counts URL lines): 90
+  // blocks of three lines each still pass, 91 do not.
+  const blocks = n => Array.from({ length: n }, (_, i) => [`/p${i}/`, S.SITE_CSP]);
+  const free = 90 - Object.keys(rules(S.headersFor(['zh-Hans'], []))).length;
+  assert.equal(free % 2, 1);
+  assert.doesNotThrow(() => S.headersFor(['zh-Hans'], blocks((free - 1) / 2)));
+  assert.throws(() => S.headersFor(['zh-Hans'], blocks((free + 1) / 2)), /有 91 条规则（上限 90）/);
+  // A header line Cloudflare Pages would skip (over 2,000 characters) stops the build too.
+  assert.equal(S.MAX_HEADER_LINE, 2000);
+  assert.throws(() => S.headersFor(['zh-Hans'], [['/long/', S.SITE_CSP + ' '.repeat(10) + 'x'.repeat(2000)]]), /最长一行 \d+ 个字符（上限 2000）/);
+  for (const line of S.headersFor(ALL).split('\n')) assert.ok(line.trim().length <= 2000);
 });
 
 test('canonical always; hreflang and x-default (English) only where a page exists in more than one language', () => {

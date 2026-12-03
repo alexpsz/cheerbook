@@ -98,7 +98,19 @@ function bundleScript(catalogs, bundle, locale) {
 // ---------------------------------------------------------------------------------------------
 // The alignment check: one Chinese source, every other language in step.
 
-const TAGS = text => [...String(text).matchAll(/<\/?([a-z][a-z0-9-]*)>/g)].map(m => m[0]).sort();
+const TAG = /<\/?([a-z][a-z0-9-]*)>/g;
+/** The tags of a text, as a sorted list: which tags, how often, in any order (a translation may reorder them). */
+const TAGS = text => [...String(text).matchAll(TAG)].map(m => m[0]).sort();
+/** Whether every tag of a text closes, in order, one that opened before it: `</link>…<link>` and
+ *  `<a><b></a></b>` are not, and `rich` would show them as text. */
+function wellNested(text) {
+  const open = [];
+  for (const [tag, name] of String(text).matchAll(TAG)) {
+    if (!tag.startsWith('</')) open.push(name);
+    else if (open.pop() !== name) return false;
+  }
+  return open.length === 0;
+}
 const strings = value => (typeof value === 'string' ? [value] : Array.isArray(value) ? value : I.isPlural(value) ? Object.values(value) : []);
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -154,7 +166,7 @@ function checkCatalogs(catalogs, { used = null } = {}) {
         const zhTexts = strings(zh[key]), texts = strings(entry.text);
         const names = list => [...new Set(list.flatMap(I.placeholders))].sort();
         if (!sameList(names(zhTexts), names(texts))) problems.push(`${where}：${key} 的占位与中文不同（中文 ${names(zhTexts).join(',') || '无'}，这里 ${names(texts).join(',') || '无'}）`);
-        if (!sameList(TAGS(zhTexts[0] || ''), TAGS(texts[0] || '')) || texts.some(text => !sameList(TAGS(text), TAGS(zhTexts[0] || '')))) problems.push(`${where}：${key} 的标签与中文不同`);
+        if (!sameList(TAGS(zhTexts[0] || ''), TAGS(texts[0] || '')) || texts.some(text => !sameList(TAGS(text), TAGS(zhTexts[0] || '')) || !wellNested(text))) problems.push(`${where}：${key} 的标签与中文不同`);
         if (locale !== 'ko' && texts.some(text => I.particles(text).length)) problems.push(`${where}：${key} 只有韩文可以用助词标记`);
       }
       if (locale !== I.SOURCE_LOCALE) for (const key of Object.keys(zh)) if (!Object.hasOwn(file.messages, key)) problems.push(`${where}：缺少 ${key}`);

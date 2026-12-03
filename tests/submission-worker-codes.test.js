@@ -83,3 +83,9 @@ test('the submitter’s page language is accepted and only noted in the pull req
   assert.equal(submission(body({ locale: { toString: () => 'ja' } })).locale, null);
   assert.equal(submission(body()).locale, null);
 });
+
+test('a refusal’s extra fields never replace its error or code', () => {
+  const index = fs.readFileSync(path.join(WORKER, 'index.js'), 'utf8');
+  const replies = [...index.matchAll(/reply\(\{([^}]*error\.extra[^}]*)\}/g)].map(match => match[1].replace(/\s+/g, ' ').trim());
+  assert.deepEqual(replies, ['...error.extra, error: error.message, code: error.code']);
+});

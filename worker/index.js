@@ -56,7 +56,8 @@ export async function handle(request, env, fetcher = fetch) {
     return reply({ url: await openPull(sub, status, env, fetcher) }, 201);
   } catch (error) {
     // Upstream exceptions can contain request details. No chart, token, IP or key enters logs.
-    return error instanceof SubmissionError ? reply({ error: error.message, code: error.code, ...error.extra }, error.status) :
+    // `extra` (params, issue) never replaces the sentence or the code: they come last.
+    return error instanceof SubmissionError ? reply({ ...error.extra, error: error.message, code: error.code }, error.status) :
       reply({ error: '投稿服务暂时不可用。草稿还在，请稍后重试。', code: 'unavailable' }, 503);
   }
 }

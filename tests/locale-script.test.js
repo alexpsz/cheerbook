@@ -18,25 +18,60 @@ class Node extends EventTarget {
   click() { this.dispatchEvent(new Event('click')); }
 }
 
-/** Runs the script once. `stored`: the saved choice (undefined: none; 'throw': storage blocked). */
-function run({ pathname = '/editor/', search = '', hash = '', locale = 'zh-Hans', locales = 'zh-Hans ja en ko', stored, languages = ['ja-JP'], readyState = 'loading' } = {}) {
+/** Runs the script once. `stored`: the saved choice (undefined: none; 'throw': storage blocked). `storage`: a
+ *  local storage to use instead (shared between two runs); `session`: a Map for session storage; `menu`: a
+ *  language menu (see menuOf); `arrival`: window.__cbArrival. */
+function run({ pathname = '/editor/', search = '', hash = '', locale = 'zh-Hans', locales = 'zh-Hans ja en ko', stored, languages = ['ja-JP'], readyState = 'loading', storage, session, menu = null, arrival } = {}) {
   const store = new Map(stored === undefined || stored === 'throw' ? [] : [['cheerbook.locale.v1', stored]]);
-  const localStorage = stored === 'throw'
+  const localStorage = storage || (stored === 'throw'
     ? { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } }
-    : { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
+    : { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) });
   const replaced = [];
   const document = new Node('#document');
   document.readyState = readyState;
   document.body = new Node('body');
   document.currentScript = { dataset: { locale, locales } };
   document.createElement = tag => new Node(tag);
-  document.querySelector = () => null;
+  document.querySelector = selector => (selector === '[data-locale-menu]' ? menu : null);
   const window = { localStorage, navigator: { languages, language: languages[0] } };
-  const context = vm.createContext({ window, document, location: { pathname, search, hash, replace: url => replaced.push(url) } });
+  if (session) window.sessionStorage = { getItem: k => (session.has(k) ? session.get(k) : null), setItem: (k, v) => session.set(k, String(v)), removeItem: k => session.delete(k) };
+  if (arrival !== undefined) window.__cbArrival = arrival;
+  const location = { pathname, search, hash, replace: url => replaced.push(url) };
+  const context = vm.createContext({ window, document, location });
   window.window = window;
   vm.runInContext(SOURCE, context);
   const ready = () => document.dispatchEvent(new Event('DOMContentLoaded'));
-  return { window, document, store, replaced, ready, bar: () => document.body.children.find(node => node.className === 'locale-offer') };
+  return { window, document, location, store, replaced, ready, bar: () => document.body.children.find(node => node.className === 'locale-offer') };
+}
+
+/** A language menu as build-site.js draws it: one link per language and "Auto", each with data-locale-choice. */
+function menuOf(choices = ['zh-Hans', 'ja', 'en', 'ko', 'auto']) {
+  const menu = new Node('ul');
+  const links = choices.map(choice => {
+    const link = new Node('a');
+    link.setAttribute('data-locale-choice', choice);
+    link.dataset.localeChoice = choice;
+    link.href = '(as built)';
+    link.closest = () => link;
+    link.removeAttribute = k => { delete link.attributes[k]; };
+    link.parent = menu;
+    return link;
+  });
+  const auto = new Node('li');
+  auto.hidden = true;
+  auto.querySelector = () => null;
+  menu.querySelectorAll = () => links;
+  menu.querySelector = selector => (selector === '[data-locale-auto]' ? auto : null);
+  /** Follows a choice as a click does: the menu's listener runs, then the link's href is what the browser opens. */
+  menu.choose = choice => {
+    const link = links.find(item => item.dataset.localeChoice === choice);
+    const event = new Event('click');
+    Object.defineProperty(event, 'target', { value: link });
+    menu.dispatchEvent(event);
+    return link.href;
+  };
+  menu.link = choice => links.find(item => item.dataset.localeChoice === choice);
+  return menu;
 }
 
 test('without a stored choice nothing moves; a bar offers the browser’s language when this page has it', () => {
@@ -124,4 +159,72 @@ test('the pages that load it are the pages with the header; /submit/ and the use
   const submit = build.slice(build.indexOf('function submitPage'), build.indexOf('function submitPage') + 1200);
   assert.doesNotMatch(submit, /locale\.js/);
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../site/extras/bilibili-sync.user.js'), 'utf8'), /locale\.js/);
+});
+
+test('the menu follows the address as it is when used, not as it was when the page opened', () => {
+  const menu = menuOf();
+  const page = run({ pathname: '/mix/', hash: '#builtin', stored: 'zh-Hans', locales: 'zh-Hans en', menu });
+  page.ready();
+  assert.equal(menu.link('en').href, '/en/mix/#builtin');
+  // A link within the page moved to another section; the editor dropped its one-time ?cheer=.
+  page.location.hash = '#artists';
+  assert.equal(menu.choose('en'), '/en/mix/#artists');
+  page.location.search = '?cheer=%2Fcheers%2Fa.cheer.json';
+  page.location.hash = '';
+  menu.dispatchEvent(new Event('pointerdown'));
+  assert.equal(menu.link('ja').href, '/ja/mix/?cheer=%2Fcheers%2Fa.cheer.json');
+  page.location.search = '';
+  menu.dispatchEvent(new Event('focusin'));
+  assert.equal(menu.link('ja').href, '/ja/mix/');
+  assert.equal(page.store.get('cheerbook.locale.v1'), 'en');
+});
+
+test('a choice holds even when local storage refuses to store it: the page it opens does not send the visitor back', () => {
+  // Readable, but every write fails (a full or read-only store); Chinese was chosen earlier.
+  const store = new Map([['cheerbook.locale.v1', 'zh-Hans']]);
+  const storage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem() { throw new Error('QuotaExceededError'); }, removeItem: k => store.delete(k) };
+  const session = new Map();
+  const menu = menuOf();
+  const page = run({ pathname: '/mix/', storage, session, locales: 'zh-Hans en', menu });
+  assert.deepEqual(page.replaced, []);
+  page.ready();
+  assert.equal(menu.choose('en'), '/en/mix/');
+  // The English page, in the same tab with the same storage, stays.
+  const landed = run({ pathname: '/en/mix/', locale: 'en', storage, session, locales: 'zh-Hans en' });
+  assert.deepEqual(landed.replaced, []);
+  assert.equal(landed.window.__cbRedirecting, undefined);
+  // So does the bar's switch.
+  store.set('cheerbook.locale.v1', 'zh-Hans');
+  session.clear();
+  const offered = run({ pathname: '/mix/', storage: { ...storage, getItem: () => null }, session, languages: ['en'], locales: 'zh-Hans en' });
+  offered.ready();
+  offered.bar().children[1].click();
+  assert.deepEqual(offered.replaced, ['/en/mix/']);
+  assert.equal(session.get('cheerbook.locale.v1'), 'en');
+  assert.deepEqual(run({ pathname: '/en/mix/', locale: 'en', storage, session, locales: 'zh-Hans en' }).replaced, []);
+  // Once a choice is stored for good, the tab's own copy is dropped.
+  const working = new Map();
+  const ok = { getItem: k => (working.has(k) ? working.get(k) : null), setItem: (k, v) => working.set(k, v), removeItem: k => working.delete(k) };
+  const later = run({ pathname: '/en/mix/', locale: 'en', storage: ok, session, locales: 'zh-Hans en', menu: menuOf() });
+  later.ready();
+  later.document.querySelector('[data-locale-menu]').choose('zh-Hans');
+  assert.equal(working.get('cheerbook.locale.v1'), 'zh-Hans');
+  assert.equal(session.has('cheerbook.locale.v1'), false);
+});
+
+test('while the page is still taking what its address brought (a draft from Liveglow), a switch carries it', () => {
+  // The editor took #draft= out of the address at once and is still importing it.
+  const page = run({ hash: '', languages: ['ko-KR'], arrival: { search: '', hash: '#draft=abc' }, menu: menuOf() });
+  page.ready();
+  page.bar().children[1].click();
+  assert.deepEqual(page.replaced, ['/ko/editor/#draft=abc']);
+  assert.equal(page.document.querySelector('[data-locale-menu]').link('ja').href, '/ja/editor/#draft=abc');
+  // Once taken (the global removed), the address as it is now.
+  delete page.window.__cbArrival;
+  assert.equal(page.document.querySelector('[data-locale-menu]').choose('ja'), '/ja/editor/');
+  // Only a query and a `#` part are carried; anything else is ignored.
+  for (const arrival of [{ search: '//evil.example', hash: '' }, { search: '', hash: 'javascript:x' }, { search: 1, hash: '#a' }, 'x']) {
+    const odd = run({ stored: 'ja', search: '?a=1', arrival });
+    assert.deepEqual(odd.replaced, ['/ja/editor/?a=1'], JSON.stringify(arrival));
+  }
 });

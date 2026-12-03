@@ -84,3 +84,17 @@ test('page templates take escaped words; run-time bundles hold only their namesp
   assert.deepEqual(JSON.parse(JSON.stringify(context.CB_MESSAGES)), { locale: 'zh-Hans', messages: { 'common.x': '一', 'editor.y': '二' } });
   assert.ok(Object.isFrozen(context.CB_MESSAGES));
 });
+
+test('a translation’s tags must open and close in order: reversed or crossed tags are refused, reordered ones are fine', () => {
+  const zh = { 'site.two': '看<link>指南</link>和<b>说明</b>', 'site.one': '看<link>指南</link>' };
+  const check = (one, two) => C.checkCatalogs({
+    'zh-Hans': { site: file('zh-Hans', zh) },
+    en: { site: file('en', { 'site.one': translated(zh['site.one'], one), 'site.two': translated(zh['site.two'], two) }) },
+  }).problems;
+  // The same tags in another order, each closed: a translation may need that.
+  assert.deepEqual(check('See the <link>guide</link>', 'Read <b>the notes</b> and <link>the guide</link>'), []);
+  assert.deepEqual(check('See </link>the guide<link>', 'See <link>the guide <b>and</link> notes</b>'), [
+    'i18n/en/site.json：site.one 的标签与中文不同',
+    'i18n/en/site.json：site.two 的标签与中文不同',
+  ]);
+});

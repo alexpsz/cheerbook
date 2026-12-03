@@ -342,7 +342,8 @@ function mixFormPage(site, markup) {
 }
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|locale)\.(?:js|css))\1/g;
+const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|locale)\.(?:js|css)/.source;
+const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
@@ -455,8 +456,13 @@ const COMMON_HEADERS = `/*
 // Liveglow's and exists in Chinese only.
 const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP]];
 const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
-// Cloudflare Pages reads at most 100 rules from _headers; past 90 the build stops, with room to spare.
+// Cloudflare Pages reads at most 100 rules from _headers, and ignores a line over 2,000 characters
+// (developers.cloudflare.com/pages/configuration/headers/). A rule is one URL block with all its header
+// lines: Wrangler's parser (workers-sdk, packages/workers-shared/utils/configuration/parseHeaders.ts,
+// MAX_HEADER_RULES) counts a rule per URL line and drops every block past the hundredth. Past 90 blocks
+// the build stops, with room to spare; a line too long to be read stops it too.
 const MAX_HEADER_RULES = 90;
+const MAX_HEADER_LINE = 2000;
 
 /** `_headers` for a site built in `locales` (Chinese first). */
 function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES) {
@@ -470,7 +476,10 @@ function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES) {
   }
   const text = [COMMON_HEADERS, ...rules].join('\n');
   const count = (text.match(/^\/\S*$/gm) || []).length;
-  if (count > MAX_HEADER_RULES) throw new Error(`_headers 有 ${count} 条规则，超过上限 ${MAX_HEADER_RULES}（Cloudflare Pages 最多读 100 条）。`);
+  const longest = Math.max(...text.split('\n').map(line => line.trim().length));
+  if (count > MAX_HEADER_RULES || longest > MAX_HEADER_LINE) {
+    throw new Error(`_headers 有 ${count} 条规则（上限 ${MAX_HEADER_RULES}），最长一行 ${longest} 个字符（上限 ${MAX_HEADER_LINE}）；Cloudflare Pages 最多读 100 条规则，超过 2000 个字符的行会被忽略。`);
+  }
   return text;
 }
 const HEADERS = headersFor();
@@ -619,4 +628,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, SITE_ORIGIN, USER_SCRIPT };
+module.exports = { buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

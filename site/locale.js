@@ -5,7 +5,12 @@
 //   and window.__cbRedirecting is set so this page's own scripts stand still (they check it first).
 // - Never chosen: nothing moves (search engines and first visits stay where they are). When the browser
 //   prefers another language this page exists in, a bar offers it; either answer is remembered.
-// - Without local storage (blocked, private modes): nothing happens, quietly.
+// - Without local storage (blocked, private modes): nothing happens, quietly. When it can be read but
+//   not written, a choice made here still holds for this tab (session storage), and the old one no
+//   longer sends the visitor back.
+// - A page that takes something out of its address as it starts (the editor's `#draft=` from Liveglow)
+//   sets window.__cbArrival = { search, hash } to the address it came with until it has taken it, so a
+//   switch made meanwhile still carries it to the other language.
 // The page says what it is in (data-locale) and which languages it exists in (data-locales).
 (function () {
   'use strict';
@@ -25,11 +30,30 @@
   var here = LOCALES.indexOf(data.locale) >= 0 ? data.locale : 'zh-Hans';
   var available = String(data.locales || here).split(/\s+/).filter(function (locale) { return LOCALES.indexOf(locale) >= 0; });
 
-  function read() {
-    try { return { ok: true, value: window.localStorage.getItem(KEY) }; } catch (error) { return { ok: false, value: null }; }
+  function session() {
+    try { return window.sessionStorage || null; } catch (error) { return null; }
   }
+  function read() {
+    var value;
+    try { value = window.localStorage.getItem(KEY); } catch (error) { return { ok: false, value: null }; }
+    // A choice this tab made when it could not be stored for good (see write) wins over the stored one.
+    var tab = session();
+    try { if (tab && tab.getItem(KEY) !== null) value = tab.getItem(KEY); } catch (error) { /* the stored one, then */ }
+    return { ok: true, value: value };
+  }
+  /** Remembers a choice. When local storage refuses it, the choice still holds for this tab, and the old one is
+   *  forgotten, so the page the visitor is going to does not send them back to the language they left. */
   function write(value) {
-    try { window.localStorage.setItem(KEY, value); return true; } catch (error) { return false; }
+    var tab = session();
+    try {
+      window.localStorage.setItem(KEY, value);
+      try { if (tab) tab.removeItem(KEY); } catch (error) { /* nothing kept there */ }
+      return true;
+    } catch (error) {
+      try { window.localStorage.removeItem(KEY); } catch (ignored) { /* nothing more to do */ }
+      try { if (tab) tab.setItem(KEY, value); } catch (ignored) { /* nothing more to do */ }
+      return false;
+    }
   }
   /** The browser's first language CheerBook has, by prefix (zh, ja, en, ko); English when none. */
   function browserLocale() {
@@ -43,6 +67,12 @@
     }
     return 'en';
   }
+  /** The query and `#` part to carry: the address the page came with while it is still taking it (see above). */
+  function carried() {
+    var kept = window.__cbArrival;
+    if (kept && typeof kept.search === 'string' && typeof kept.hash === 'string' && /^(\?|$)/.test(kept.search) && /^(#|$)/.test(kept.hash)) return kept.search + kept.hash;
+    return (location.search || '') + (location.hash || '');
+  }
   /** This page's address in `locale`: Chinese at the root, the others under /ja/, /en/, /ko/. */
   function addressIn(locale) {
     var path = String(location.pathname || '/');
@@ -50,7 +80,7 @@
     // One leading slash only: '/ja//host/…' must never become '//host/…', an address on another site;
     // '/ja' without its slash is the Japanese home page.
     var rest = '/' + (match ? match[2] || '/' : path).replace(/^[\/\\]+/, '');
-    return (locale === 'zh-Hans' ? '' : '/' + locale) + rest + (location.search || '') + (location.hash || '');
+    return (locale === 'zh-Hans' ? '' : '/' + locale) + rest + carried();
   }
   function go(locale) {
     if (locale === here || available.indexOf(locale) < 0) return false;
@@ -106,29 +136,43 @@
   onReady(function () {
     var menu = document.querySelector('[data-locale-menu]');
     if (!menu || !stored.ok) return;
+    var choices = menu.querySelectorAll('a[data-locale-choice]');
+    /** Where a choice goes: this page in that language, with the query and the `#` part (a shared cheer, a
+     *  draft) as the address is now. Read again on every use: the page may have moved within itself since. */
+    function hrefOf(choice) {
+      if (choice === 'auto') return addressIn(available.indexOf(preferred) >= 0 ? preferred : here);
+      return LOCALES.indexOf(choice) >= 0 ? addressIn(choice) : null;
+    }
+    function refresh() {
+      for (var i = 0; i < choices.length; i++) {
+        var href = hrefOf(choices[i].getAttribute('data-locale-choice'));
+        if (href !== null) choices[i].href = href;
+      }
+    }
     var auto = menu.querySelector('[data-locale-auto]');
     if (auto) {
-      var link = auto.querySelector('a');
-      link.href = addressIn(available.indexOf(preferred) >= 0 ? preferred : here);
       var note = auto.querySelector('[data-locale-auto-note]');
       if (note) note.textContent = String(note.dataset.template || '').replace('{language}', NAMES[preferred]);
       auto.hidden = false;
     }
-    // Every choice keeps the query and the `#` part (a shared cheer, a draft), as the bar does.
-    var choices = menu.querySelectorAll('a[data-locale-choice]');
-    for (var i = 0; i < choices.length; i++) {
-      var choice = choices[i].getAttribute('data-locale-choice');
-      if (choice !== 'auto' && LOCALES.indexOf(choice) >= 0) choices[i].href = addressIn(choice);
-      // One current item: Auto when that is what was chosen, else this page's language.
-      if (stored.value === 'auto') {
-        if (choice === 'auto') choices[i].setAttribute('aria-current', 'true');
+    refresh();
+    // One current item: Auto when that is what was chosen, else this page's language.
+    if (stored.value === 'auto') {
+      for (var i = 0; i < choices.length; i++) {
+        if (choices[i].getAttribute('data-locale-choice') === 'auto') choices[i].setAttribute('aria-current', 'true');
         else choices[i].removeAttribute('aria-current');
       }
     }
+    // Before the menu opens (a pointer or a key on it) and when a choice is followed, the links follow the
+    // address as it is then, so "open in new tab" and the copied link are right too.
+    menu.addEventListener('pointerdown', refresh);
+    menu.addEventListener('focusin', refresh);
     menu.addEventListener('click', function (event) {
       var target = event.target && event.target.closest ? event.target.closest('[data-locale-choice]') : null;
       if (!target) return;
-      write(target.dataset.localeChoice);
+      var href = hrefOf(target.getAttribute('data-locale-choice'));
+      if (href !== null) target.href = href;
+      write(target.getAttribute('data-locale-choice'));
     });
   });
 })();

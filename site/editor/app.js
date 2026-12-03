@@ -23,6 +23,14 @@ const redirecting = globalThis.__cbRedirecting === true;
 // browser never sends to the server. It is taken out of the address before anything else runs, so
 // a reload does not load it again and a copied address does not carry it on.
 const incomingHash = redirecting ? null : HO.fromHash(location.hash);
+// Until the draft is in (or turned down), a language switch (/locale.js) must still take it along: the
+// address it came with is kept for /locale.js, which carries it to the page in the other language.
+if (incomingHash) globalThis.__cbArrival = { search: location.search, hash: location.hash };
+/** The draft from the address has been taken (or turned down): a language switch now goes to the address as it is. */
+const arrivalTaken = () => { delete globalThis.__cbArrival; };
+/** Whether /locale.js began moving the visitor to another language after this page started (the bar, the
+ *  menu): then this page stops where it is, and the page in that language takes the draft instead. */
+const leaving = () => globalThis.__cbRedirecting === true;
 // A library link beside it (`?cheer=`) goes too: one address opens one thing, even after a reload.
 if (incomingHash) {
   const query = new URLSearchParams(location.search);
@@ -3775,7 +3783,7 @@ async function receiveDraftPayload(payload) {
   const request = ++handoffRequest;
   if (typeof DecompressionStream !== 'function') { status('当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。', true); return false; }
   const result = await HO.decode(payload);
-  if (request !== handoffRequest) return false;
+  if (request !== handoffRequest || leaving()) return false;
   if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return false; }
   if (!confirmReplace('载入来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return false; }
   openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
@@ -5554,6 +5562,7 @@ async function start() {
     } catch { return null; }
   };
   const [library, artists] = await Promise.all([fetchJSON('/spec/mix-library.json'), fetchJSON('/mix/artists.json')]);
+  if (leaving()) return;
   state.library = library && typeof library === 'object' ? library : { entries: [], sources: {} };
   state.artistMixes = artists && Array.isArray(artists.mixes) ? artists.mixes : [];
   const draft = readDraft();
@@ -5584,9 +5593,13 @@ async function start() {
   else status('选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。');
   // A draft from Liveglow (taken out of the address when the page started).
   const handed = incomingHash ? await receiveHash(incomingHash) : false;
+  if (leaving()) return;
+  arrivalTaken();
   // A link from the library opens that file once; the address is then cleaned so a reload does
   // not open it again over the visitor's edits.
   const wanted = new URLSearchParams(location.search).get('cheer');
+  // The library link is kept for a language switch, as the draft is, until its file is open.
+  if (wanted !== null && !incomingHash) globalThis.__cbArrival = { search: location.search, hash: location.hash };
   if (wanted !== null) history.replaceState(null, '', location.pathname);
   let chosenVideo = null;
   let communityOpened = false;
@@ -5602,6 +5615,7 @@ async function start() {
         // Keep the revision actually opened, including after closing and restoring this draft.
         const digest = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)) : null;
         const sha256 = digest ? [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('') : null;
+        if (leaving()) return;
         // "在网页中播放": it opens ready to watch, on the silent clock until audio is chosen.
         const opened = importCheer(bytes, '社区库里的这份应援', { path: plainPath ? path : null, sha256 });
         if (opened && !hasAudio()) {
@@ -5620,6 +5634,8 @@ async function start() {
       } else status('没能读取社区库里的这份应援。', true);
     } catch { status('没能读取社区库里的这份应援。', true); }
   }
+  if (leaving()) return;
+  arrivalTaken();
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
     hasContent: chart().events.length > 0 || lyricLines().length > 0 });
   if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';

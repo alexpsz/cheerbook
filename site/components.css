@@ -9,7 +9,15 @@ body {
   font: var(--cb-weight-body) var(--cb-type-body)/var(--cb-leading-body) var(--cb-font);
   overflow-wrap: anywhere;
 }
-:lang(ja) { font-family: var(--cb-font-ja); }
+/* 字体只设在标了语言的元素上，子元素继承，code 等自己的字体仍然有效。 */
+[lang|="ja"] { font-family: var(--cb-font-ja); }
+[lang|="ko"] { font-family: var(--cb-font-ko); }
+/* 页面本身是日文或韩文时，body 的字体简写不能把它换回默认字体栈。 */
+:root[lang|="ja"] body { font-family: var(--cb-font-ja); }
+:root[lang|="ko"] body { font-family: var(--cb-font-ko); }
+/* 韩文按词断行（不在词中间折行）；中文和日文不让小假名、收尾标点落到行首。 */
+:lang(ko) { word-break: keep-all; }
+:lang(zh-Hans), :lang(ja) { line-break: strict; }
 a { color: var(--cb-accent); text-underline-offset: .18em; }
 code { font-family: var(--cb-mono); }
 h1, h2, h3, p, ol { margin: 0; }
@@ -115,6 +123,8 @@ footer.site a { font-size: var(--cb-type-body); }
 @media (max-width: 540px) {
   header.site .wrap { padding-block-start: var(--cb-space-1); column-gap: var(--cb-space-2); }
   nav.site { inline-size: 100%; gap: 0 var(--cb-space-1); }
+  /* 窄屏时语言菜单换到行首，面板从左缘展开，不伸出屏幕。 */
+  .locale-menu > ul { inset-inline: 0 auto; }
 }
 @media (forced-colors: active) {
   nav.site a[aria-current="page"]::after { forced-color-adjust: none; background-color: LinkText; }

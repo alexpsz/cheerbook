@@ -98,7 +98,8 @@ test('a built site: /locale.js first on every page but /submit/, words as versio
   const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
   const ROOT = path.join(__dirname, '..');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-i18n-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  // Chinese only: each test adds the languages it is about, so the repository's own translations change nothing here.
+  for (const dir of ['spec', 'site', 'lib', 'i18n/zh-Hans']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   const out = path.join(root, '_site');
   S.buildSite(root, out);
@@ -144,7 +145,8 @@ test('a catalog alone never names a language: without its pages, nothing points 
   const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
   const ROOT = path.join(__dirname, '..');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-i18n-ja-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  // Chinese only: each test adds the languages it is about, so the repository's own translations change nothing here.
+  for (const dir of ['spec', 'site', 'lib', 'i18n/zh-Hans']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   fs.mkdirSync(path.join(root, 'i18n', 'ja'));
   fs.writeFileSync(path.join(root, 'i18n', 'ja', 'common.json'), JSON.stringify({ meta: { locale: 'ja', status: 'machine' }, messages: {} }));

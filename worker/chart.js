@@ -5,7 +5,7 @@ import paths from '../lib/paths.js';
 import library from '../lib/library.js';
 import lyrics from '../lib/lyrics.js';
 import messages from '../lib/messages.js';
-import { boundedText, reject } from './common.js';
+import { boundedText, reject, SubmissionError } from './common.js';
 
 // Draft 2020-12 treats date format as an annotation; the community parser separately
 // enforces real calendar dates. This interpreter asserts formats by default.
@@ -55,7 +55,7 @@ function refuse(problem, bytes) {
     const issue = (found[1] === 'format' ? parsed.errors : parsed.warnings)?.find(item => item.code === found[2]);
     if (issue) reject(422, 'issue', problem.message, { issue: issueOf(issue) });
   }
-  reject(422, problem.code, problem.message);
+  reject(422, problem.code, problem.message, problem.params ? { params: problem.params } : {});
 }
 // The language the submitter used the page in, written into the pull request for the maintainer.
 const LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
@@ -87,15 +87,69 @@ export function submission(input) {
   if (unsafe) reject(422, 'pathUnsafe', '只能投稿到这首歌的 cheers 路径。');
   const original = library.checkFile(path, bytes);
   if (original.problems.length) refuse(original.problems[0], bytes);
-  chart.submittedBy = submittedBy;
-  const content = JSON.stringify(chart, null, 2) + '\n';
+  const locale = LOCALES.includes(input.locale) ? input.locale : null;
+  const expected = target?.sha256 ?? null;
+  // A new file is signed by its submitter. A changed file keeps the credit it already has:
+  // whoever sends the change is named in the pull request only, and whatever credit the sent chart
+  // carries is dropped. The original credit is read once the original is fetched (openPull), and
+  // `content` until then is the change without any credit, which also names the submission's branch.
+  // `named` is the change signed by its sender, as older Workers built every change: it names the branch.
+  if (expected) {
+    const named = JSON.stringify({ ...chart, submittedBy }, null, 2) + '\n';
+    return { path, content: signed(chart, path, null), named, sign: by => signedKeeping(chart, path, by), chart: parsed.chart, submittedBy, expected, locale };
+  }
+  return { path, content: signed(chart, path, submittedBy), chart: parsed.chart, submittedBy, expected, locale };
+}
+
+// The change itself has passed every check without a credit, so a credit refused now is the original's
+// (written under older rules): the sender is not told it is theirs. A file made too large stays too large.
+function signedKeeping(chart, path, credit) {
+  try { return signed(chart, path, credit); }
+  catch (error) {
+    if (credit && error instanceof SubmissionError && error.code !== 'signedTooLarge') reject(409, 'originalCreditUnreadable', '原文件的投稿署名无法读取，无法保留，请联系维护者。');
+    throw error;
+  }
+}
+
+/** The file as published: `chart` credited to `by` (none when null), checked again in full. */
+export function signed(chart, path, by) {
+  const copy = { ...chart };
+  if (by) copy.submittedBy = by;
+  else delete copy.submittedBy;
+  const content = JSON.stringify(copy, null, 2) + '\n';
   const enriched = encoder.encode(content);
   if (enriched.length > cheer.MAX_BYTES) reject(413, 'signedTooLarge', '附上公开署名后的应援文件超过 512 KiB，请缩小文件。');
-  if (!validateSchema(chart)) reject(422, 'submitterSchema', '公开署名不符合应援文件格式。');
+  if (!validateSchema(copy)) reject(422, 'submitterSchema', '公开署名不符合应援文件格式。');
   const validated = library.checkFile(path, enriched);
   if (validated.problems.length) refuse(validated.problems[0], enriched);
-  const locale = LOCALES.includes(input.locale) ? input.locale : null;
-  return { path, content, chart: parsed.chart, submittedBy, expected: target?.sha256 ?? null, locale };
+  return content;
+}
+
+/**
+ * What a change must keep of the original file: its public credit (`submittedBy`: a name and maybe
+ * a link; null when the file has none) and its authors, for the pull request. A credit that is there but
+ * cannot be read as one is never dropped: the change stops, and the maintainer looks at the original.
+ */
+export function originalOf(bytes) {
+  let file, scanned;
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
+    file = JSON.parse(text);
+    scanned = cheer.scanText(text);
+  } catch { file = null; }
+  if (file === null || typeof file !== 'object' || Array.isArray(file) || scanned.notJSON) reject(409, 'originalUnreadable', '原文件无法读取，请联系维护者。');
+  // JSON.parse keeps the last of two equal keys: a file that names a key twice cannot say which credit it has.
+  if (scanned.duplicate) reject(409, 'originalAmbiguous', '原文件里有重复的项目，无法确定原署名，请联系维护者。');
+  const value = file.submittedBy;
+  let credit = null;
+  if (value !== undefined && value !== null) {
+    const readable = typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key => key === 'name' || key === 'url') &&
+      typeof value.name === 'string' && value.name.trim() !== '' && (value.url === undefined || value.url === null || typeof value.url === 'string');
+    if (!readable) reject(409, 'originalCreditUnreadable', '原文件的投稿署名无法读取，无法保留，请联系维护者。');
+    credit = typeof value.url === 'string' ? { name: value.name, url: value.url } : { name: value.name };
+  }
+  const authors = Array.isArray(file.credits?.authors) ? file.credits.authors : [];
+  return { credit, authors };
 }
 
 export async function compareLyrics(chart, fetcher) {

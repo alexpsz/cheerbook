@@ -129,6 +129,18 @@ function wellNested(text) {
 const strings = value => (typeof value === 'string' ? [value] : Array.isArray(value) ? value : I.isPlural(value) ? Object.values(value) : []);
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+/** Chinese MIX notes live in the built-in library, with only their translations in the catalogs. */
+function mixNoteSources(root) {
+  const library = JSON.parse(fs.readFileSync(path.join(root, 'spec/mix-library.json'), 'utf8'));
+  const messages = {};
+  for (const entry of library.entries) {
+    for (const field of ['note', 'readingNote']) {
+      if (typeof entry[field] === 'string') messages[`mixLibrary.entry.${entry.id}.${field}`] = entry[field];
+    }
+  }
+  return messages;
+}
+
 /** Problems with one value's shape: a string, plural forms, or (content keys only) a list of strings. */
 function shapeProblems(key, value, locale) {
   if (typeof value === 'string') return value.trim() === '' ? ['是空串'] : [];
@@ -150,12 +162,15 @@ function shapeProblems(key, value, locale) {
 /**
  * Every problem in the catalogs, one Chinese line each (empty when all is in step). `used` is the
  * set of keys the code names; with it, keys used but not defined, and defined but unused, are problems.
- * Stale translations of mix-library notes only warn (the maintainer merges new MIX by hand).
+ * `root` is the repository the catalogs came from and supplies the Chinese MIX notes.
+ * Missing or stale translations of mix-library notes only warn.
  */
-function checkCatalogs(catalogs, { used = null } = {}) {
+function checkCatalogs(catalogs, { used = null, root = path.join(__dirname, '..') } = {}) {
   const problems = [], warnings = [];
   const source = catalogs[I.SOURCE_LOCALE];
   if (!source) return { problems: ['缺少 i18n/zh-Hans'], warnings };
+  const sources = Object.fromEntries(Object.entries(source).map(([namespace, file]) => [namespace, file?.messages || {}]));
+  sources['mix-library'] = isObject(source['mix-library']?.messages) ? mixNoteSources(root) : {};
   for (const [locale, namespaces] of Object.entries(catalogs)) {
     for (const [namespace, file] of Object.entries(namespaces)) {
       const where = `i18n/${locale}/${namespace}.json`;
@@ -164,8 +179,13 @@ function checkCatalogs(catalogs, { used = null } = {}) {
       if (locale === I.SOURCE_LOCALE ? file.meta.status !== 'reviewed' : !STATUSES.includes(file.meta.status)) {
         problems.push(`${where}：meta.status 应为 ${locale === I.SOURCE_LOCALE ? 'reviewed' : STATUSES.join(' / ')}`);
       }
+      if (locale === I.SOURCE_LOCALE && namespace === 'mix-library' && Object.keys(file.messages).length) {
+        problems.push(`${where}：请保持 messages 为空，中文说明写在 spec/mix-library.json`);
+        continue;
+      }
       const prefix = NAMESPACES[namespace] + '.';
-      const zh = source[namespace]?.messages || {};
+      const zh = sources[namespace] || {};
+      const translationIssues = namespace === 'mix-library' ? warnings : problems;
       for (const [key, entry] of Object.entries(file.messages)) {
         if (!KEY.test(key) || !key.startsWith(prefix)) { problems.push(`${where}：键 ${key} 须以 ${prefix} 开头，只用字母、数字、点、- 与 _`); continue; }
         if (locale === I.SOURCE_LOCALE) {
@@ -176,7 +196,7 @@ function checkCatalogs(catalogs, { used = null } = {}) {
         if (!Object.hasOwn(zh, key)) { problems.push(`${where}：${key} 在中文里没有`); continue; }
         if (!isObject(entry) || !Object.hasOwn(entry, 'text') || typeof entry.src !== 'string') { problems.push(`${where}：${key} 须写成 { text, src }`); continue; }
         for (const problem of shapeProblems(key, entry.text, locale)) problems.push(`${where}：${key} ${problem}`);
-        if (entry.src !== sourceHash(zh[key])) (namespace === 'mix-library' ? warnings : problems).push(`${where}：${key} 的中文原文已改，译文需要更新`);
+        if (entry.src !== sourceHash(zh[key])) translationIssues.push(`${where}：${key} 的中文原文已改，译文需要更新`);
         if (Array.isArray(zh[key])) continue;
         const zhTexts = strings(zh[key]), texts = strings(entry.text);
         const names = list => [...new Set(list.flatMap(I.placeholders))].sort();
@@ -184,12 +204,12 @@ function checkCatalogs(catalogs, { used = null } = {}) {
         if (!sameList(TAGS(zhTexts[0] || ''), TAGS(texts[0] || '')) || texts.some(text => !sameList(TAGS(text), TAGS(zhTexts[0] || '')) || (wellNested(zhTexts[0] || '') && !wellNested(text)))) problems.push(`${where}：${key} 的标签与中文不同`);
         if (locale !== 'ko' && texts.some(text => I.particles(text).length)) problems.push(`${where}：${key} 只有韩文可以用助词标记`);
       }
-      if (locale !== I.SOURCE_LOCALE) for (const key of Object.keys(zh)) if (!Object.hasOwn(file.messages, key)) problems.push(`${where}：缺少 ${key}`);
+      if (locale !== I.SOURCE_LOCALE) for (const key of Object.keys(zh)) if (!Object.hasOwn(file.messages, key)) translationIssues.push(`${where}：缺少 ${key}`);
     }
     if (locale !== I.SOURCE_LOCALE) for (const namespace of Object.keys(source)) if (!namespaces[namespace]) problems.push(`i18n/${locale}/${namespace}.json：缺少这个文件`);
   }
   if (used) {
-    const defined = new Set(Object.keys(flatten(catalogs, I.SOURCE_LOCALE)));
+    const defined = new Set(Object.values(sources).flatMap(Object.keys));
     for (const key of [...used].sort()) if (!defined.has(key)) problems.push(`代码用了没有定义的词条 ${key}`);
     for (const key of [...defined].sort()) {
       if (!used.has(key) && !DYNAMIC_PREFIXES.some(prefix => key.startsWith(prefix))) problems.push(`词条 ${key} 没有被使用（动态拼出的前缀请登记在 tools/i18n.js DYNAMIC_PREFIXES）`);
@@ -225,6 +245,16 @@ function usedKeys(root) {
   // A literal that only names a prefix (`'messages.issue.' + code`) is not a key.
   for (const key of used) if (DYNAMIC_PREFIXES.some(prefix => prefix === key + '.' || prefix === key)) used.delete(key);
   return used;
+}
+
+if (require.main === module) {
+  const { plain } = require('./check-report');
+  const root = path.join(__dirname, '..');
+  const { problems, warnings } = checkCatalogs(loadCatalogs(root), { root, used: usedKeys(root) });
+  for (const warning of warnings) console.warn(`警告：${plain(warning)}`);
+  for (const problem of problems) console.error(`错误：${plain(problem)}`);
+  if (!problems.length) console.log('四语词表检查通过。');
+  process.exitCode = problems.length ? 1 : 0;
 }
 
 module.exports = {

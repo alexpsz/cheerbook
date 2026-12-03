@@ -1,11 +1,13 @@
 'use strict';
-// One Chinese source in i18n/zh-Hans; every other language in step with it.
+// Every other language is in step with the Chinese catalogs and built-in MIX notes.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const C = require('../tools/i18n');
 
 const ROOT = path.join(__dirname, '..');
+const MIX_FIXTURE = path.join(__dirname, 'fixtures', 'snapshot');
+const MIX_ENTRIES = require('./fixtures/snapshot/spec/mix-library.json').entries;
 const meta = locale => ({ locale, status: locale === 'zh-Hans' ? 'reviewed' : 'machine' });
 const file = (locale, messages) => ({ meta: meta(locale), messages });
 const translated = (zh, text) => ({ text, src: C.sourceHash(zh) });
@@ -67,11 +69,77 @@ test('keys used but not defined, and defined but unused (outside the registered 
   assert.deepEqual(problems, ['代码用了没有定义的词条 messages.ghost', '词条 messages.idle 没有被使用（动态拼出的前缀请登记在 tools/i18n.js DYNAMIC_PREFIXES）']);
 });
 
-test('stale mix-library translations only warn: the maintainer merges new MIX by hand', () => {
-  const zh = { 'mixLibrary.entry.standard.note': '说明' };
-  const { problems, warnings } = C.checkCatalogs({ 'zh-Hans': { 'mix-library': file('zh-Hans', zh) }, ja: { 'mix-library': file('ja', { 'mixLibrary.entry.standard.note': { text: '説明', src: '00000000' } }) } });
-  assert.deepEqual(problems, []);
-  assert.equal(warnings.length, 1);
+test('MIX note translations and keys used in code are checked against the built-in library', () => {
+  const [first, second] = MIX_ENTRIES;
+  const note = `mixLibrary.entry.${first.id}.note`;
+  const readingNote = `mixLibrary.entry.${first.id}.readingNote`;
+  const missingNote = `mixLibrary.entry.${second.id}.note`;
+  const messages = { [note]: translated(first.note, '説明'), [readingNote]: translated(first.readingNote, '読み方') };
+  const catalogs = { 'zh-Hans': { 'mix-library': file('zh-Hans', {}) }, ja: { 'mix-library': file('ja', messages) } };
+  const check = used => C.checkCatalogs(catalogs, { root: MIX_FIXTURE, used });
+
+  assert.deepEqual(check(new Set([note])), { problems: [], warnings: [] });
+
+  messages[missingNote] = translated('说明', '説明');
+  const unknown = 'mixLibrary.entry.missing.note';
+  messages[unknown] = translated('说明', '説明');
+  assert.deepEqual(check(new Set([unknown])), {
+    problems: [
+      `i18n/ja/mix-library.json：${missingNote} 在中文里没有`,
+      `i18n/ja/mix-library.json：${unknown} 在中文里没有`,
+      `代码用了没有定义的词条 ${unknown}`,
+    ],
+    warnings: [],
+  });
+});
+
+test('a changed Chinese MIX note only warns for a translation of its previous wording', () => {
+  const [entry] = MIX_ENTRIES;
+  const note = `mixLibrary.entry.${entry.id}.note`;
+  const catalogs = {
+    'zh-Hans': { 'mix-library': file('zh-Hans', {}) },
+    ja: { 'mix-library': file('ja', {
+      [note]: translated('旧说明', '以前の説明'),
+      [`mixLibrary.entry.${entry.id}.readingNote`]: translated(entry.readingNote, '読み方'),
+    }) },
+  };
+  assert.deepEqual(C.checkCatalogs(catalogs, { root: MIX_FIXTURE }), {
+    problems: [],
+    warnings: [`i18n/ja/mix-library.json：${note} 的中文原文已改，译文需要更新`],
+  });
+});
+
+test('the Chinese MIX catalog rejects messages copied from the library', () => {
+  const [entry] = MIX_ENTRIES;
+  const catalogs = {
+    'zh-Hans': { 'mix-library': file('zh-Hans', { [`mixLibrary.entry.${entry.id}.note`]: entry.note }) },
+  };
+  assert.deepEqual(C.checkCatalogs(catalogs, { root: MIX_FIXTURE }), {
+    problems: ['i18n/zh-Hans/mix-library.json：请保持 messages 为空，中文说明写在 spec/mix-library.json'],
+    warnings: [],
+  });
+});
+
+test('a missing MIX note translation only warns', () => {
+  const [entry] = MIX_ENTRIES;
+  const catalogs = {
+    'zh-Hans': { 'mix-library': file('zh-Hans', {}) },
+    ja: { 'mix-library': file('ja', { [`mixLibrary.entry.${entry.id}.note`]: translated(entry.note, '説明') }) },
+  };
+  assert.deepEqual(C.checkCatalogs(catalogs, { root: MIX_FIXTURE }), {
+    problems: [],
+    warnings: [`i18n/ja/mix-library.json：缺少 mixLibrary.entry.${entry.id}.readingNote`],
+  });
+});
+
+test('catalogs without a Chinese MIX messages object do not load the built-in library', () => {
+  const options = { root: __dirname };
+  assert.deepEqual(C.checkCatalogs({ 'zh-Hans': {} }, options), { problems: [], warnings: [] });
+  const catalogs = { 'zh-Hans': { 'mix-library': file('zh-Hans', []) } };
+  assert.deepEqual(C.checkCatalogs(catalogs, options), {
+    problems: ['i18n/zh-Hans/mix-library.json：须有 meta 与 messages'],
+    warnings: [],
+  });
 });
 
 test('page templates take escaped words; run-time bundles hold only their namespaces', () => {

@@ -53,7 +53,7 @@
       "src": "0d1c863a"
     },
     "takedown.form.githubLead": {
-      "text": "GitHubアカウントがあれば、こちらに直接書き込むこともできます：",
+      "text": "GitHubアカウントがあれば、こちらのフォームから直接送ることもできます：",
       "src": "2447a1d6"
     },
     "takedown.form.github": {
@@ -113,7 +113,7 @@
       "src": "ef2adef9"
     },
     "takedown.form.contactHint": {
-      "text": "公開プロフィールのURL（https:// で始まるもの）またはXアカウント（@ユーザー名）だけ入力できます。Issueに公開で表示されます。メールアドレスや電話番号は書かないでください。",
+      "text": "公開プロフィールのURL（「https://」で始まるもの）またはXアカウント（@ユーザー名）だけ入力できます。Issueに公開で表示されます。メールアドレスや電話番号は書かないでください。",
       "src": "92251fc4"
     },
     "takedown.form.private": {
@@ -169,7 +169,7 @@
       "src": "6159f532"
     },
     "takedown.check.contact": {
-      "text": "公開の連絡先にはhttps:// で始まるプロフィールのURLかXアカウント（@ユーザー名）だけ入力できます。空欄のままでもかまいません。",
+      "text": "公開の連絡先には「https://」で始まるプロフィールのURLかXアカウント（@ユーザー名）だけ入力できます。空欄のままでもかまいません。",
       "src": "6f975ad2"
     },
     "takedown.check.confirm": {
@@ -269,7 +269,7 @@
       "src": "9bb2de82"
     },
     "takedown.worker.rateLimited": {
-      "text": "送信が多すぎます。1分ほど待ってからもう一度試してください（入力した内容は残っています）。",
+      "text": "送信が多すぎます。1分後にもう一度試してください（入力した内容は残っています）。",
       "src": "92434e7e"
     },
     "takedown.worker.bodyTooLarge": {
@@ -305,7 +305,7 @@
       "src": "44fe7316"
     },
     "takedown.worker.reportContact": {
-      "text": "公開の連絡先にはhttps:// で始まるプロフィールのURLかXアカウント（@ユーザー名）だけ入力できます。空欄のままでもかまいません。",
+      "text": "公開の連絡先には「https://」で始まるプロフィールのURLかXアカウント（@ユーザー名）だけ入力できます。空欄のままでもかまいません。",
       "src": "6f975ad2"
     },
     "takedown.worker.reportConfirm": {

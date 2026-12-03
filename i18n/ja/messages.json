@@ -17,7 +17,7 @@
       "src": "8f93f13a"
     },
     "messages.issue.derivedMarkedOriginal": {
-      "text": "このコール表には転載元が記載されています。転載版の場合は許可の状況を入力してください。自分でタップ入力した場合は、参考にした資料を参考リンクに入れてください。",
+      "text": "このコール表には転載元が記載されています。転載版の場合は許可の状況を入力してください。自分でタイムラインを作成した場合は、参考にした資料を参考リンクに入れてください。",
       "src": "a94f3003"
     },
     "messages.issue.duplicateKey": {
@@ -153,7 +153,7 @@
       "src": "ceb9d9bb"
     },
     "messages.issue.steps": {
-      "text": "1文字ごとのタイミングが文字と合いません。拍を割り当て直してください。",
+      "text": "語ごとのタイミングが文字と合いません。拍を割り当て直してください。",
       "src": "f162c7a2"
     },
     "messages.issue.textForbidden": {
@@ -201,11 +201,11 @@
       "src": "83e75f3f"
     },
     "messages.issue.unsupportedVersion": {
-      "text": "新しいLiveglowで作られたファイルです（第{detail}版）。アップデートしてから開いてください。",
+      "text": "新しいLiveglowで作られたファイルです（バージョン{detail}）。アップデートしてから開いてください。",
       "src": "7e465445"
     },
     "messages.issue.url": {
-      "text": "リンクはhttp:// かhttps:// で始まる有効なURLにしてください。",
+      "text": "リンクは「http://」か「https://」で始まる有効なURLにしてください。",
       "src": "fbbdac96"
     },
     "messages.issue.videoID": {
@@ -217,7 +217,7 @@
       "src": "1ffd040d"
     },
     "messages.issue.videoPage": {
-      "text": "分P（パート番号）はBilibili専用で、1から1000までの整数にしてください。",
+      "text": "パート番号（P）はBilibili専用で、1から1000までの整数にしてください。",
       "src": "7f1ec753"
     },
     "messages.issue.videoStart": {
@@ -281,7 +281,7 @@
       "src": "c2ca776e"
     },
     "messages.submit.failed": {
-      "text": "投稿に失敗しました。しばらくしてからもう一度お試しください。",
+      "text": "投稿に失敗しました。しばらくしてからもう一度試してください。",
       "src": "1c2fd367"
     },
     "messages.submit.loading": {
@@ -289,7 +289,7 @@
       "src": "1d5756f3"
     },
     "messages.submit.noReceipt": {
-      "text": "確認できる投稿記録のリンクを受け取れませんでした。しばらくしてからもう一度お試しください。",
+      "text": "確認できる投稿記録のリンクを受け取れませんでした。しばらくしてからもう一度試してください。",
       "src": "baadaf9c"
     },
     "messages.submit.receiptLink": {
@@ -373,7 +373,7 @@
       "src": "19b2fe15"
     },
     "messages.worker.challengeUnavailable": {
-      "text": "人間確認サービスが現在利用できません。しばらくしてからもう一度お試しください。",
+      "text": "人間確認サービスが現在利用できません。しばらくしてからもう一度試してください。",
       "src": "b942be8d"
     },
     "messages.worker.chartMissing": {
@@ -385,7 +385,7 @@
       "src": "cddf210e"
     },
     "messages.worker.clientAddress": {
-      "text": "リクエスト元を確認できません。正式なサイトからもう一度お試しください。",
+      "text": "リクエスト元を確認できません。正式なサイトからもう一度試してください。",
       "src": "f5d34f0e"
     },
     "messages.worker.commitFailed": {
@@ -413,7 +413,7 @@
       "src": "13510b20"
     },
     "messages.worker.githubFailed": {
-      "text": "GitHubが現在投稿を処理できません。しばらくしてからもう一度お試しください。",
+      "text": "GitHubが現在投稿を処理できません。しばらくしてからもう一度試してください。",
       "src": "4e100bdc"
     },
     "messages.worker.invalidBody": {
@@ -449,11 +449,11 @@
       "src": "5466a060"
     },
     "messages.worker.notShareable": {
-      "text": "許可の状況が{permission}のファイルはこの端末だけで使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か作者の同意（consented）が必要です。",
+      "text": "許可の状況が{permission}のファイルはこの端末内でのみ使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か原作者の同意（consented）が必要です。",
       "src": "8f5eecd6"
     },
     "messages.worker.notShareable.original": {
-      "text": "許可の状況が{permission}ですが、出典に他の人の素材が含まれています。このようなファイルはこの端末だけで使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か作者の同意（consented）が必要です。",
+      "text": "許可の状況が{permission}ですが、出典に他の人の素材が含まれています。このようなファイルはこの端末内でのみ使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か原作者の同意（consented）が必要です。",
       "src": "7c2c4945"
     },
     "messages.worker.origin": {
@@ -489,19 +489,19 @@
       "src": "a48ff381"
     },
     "messages.worker.pullFailed": {
-      "text": "GitHubで投稿のレビューページを作成できませんでした。しばらくしてからもう一度お試しください。",
+      "text": "GitHubで投稿のレビューページを作成できませんでした。しばらくしてからもう一度試してください。",
       "src": "f6a16986"
     },
     "messages.worker.rateLimited": {
-      "text": "投稿回数が多すぎます。1分ほど待ってからもう一度お試しください。",
+      "text": "投稿回数が多すぎます。1分後にもう一度試してください。",
       "src": "96533c2b"
     },
     "messages.worker.recordsUnreadable": {
-      "text": "投稿記録の読み込みに失敗しました。しばらくしてからもう一度お試しください。",
+      "text": "投稿記録の読み込みに失敗しました。しばらくしてからもう一度試してください。",
       "src": "4bb0e1ad"
     },
     "messages.worker.rightsNotConfirmed": {
-      "text": "先に投稿の許可、公開クレジット、ファイルに歌詞が含まれていないことを確認してください。",
+      "text": "先に投稿のライセンス・権利、公開クレジット、ファイルに歌詞が含まれていないことを確認してください。",
       "src": "0238bdf4"
     },
     "messages.worker.schema": {
@@ -521,7 +521,7 @@
       "src": "03bd2564"
     },
     "messages.worker.unavailable": {
-      "text": "投稿サービスが現在利用できません。下書きは残っているので、しばらくしてからもう一度お試しください。",
+      "text": "投稿サービスが現在利用できません。下書きは残っているので、しばらくしてからもう一度試してください。",
       "src": "348c01c2"
     },
     "messages.worker.unchanged": {

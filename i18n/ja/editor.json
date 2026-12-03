@@ -135,7 +135,7 @@
       "src": "114606c7"
     },
     "editor.welcome.audioText": {
-      "text": "：聴きながらタップ入力。拍はブラウザ内で解析し、音声はアップロードされません。",
+      "text": "：聴きながらタップ入力でき、拍はブラウザ内で解析します。音声はアップロードされません。",
       "src": "993e79b2"
     },
     "editor.welcome.video": {
@@ -143,7 +143,7 @@
       "src": "0b5dd269"
     },
     "editor.welcome.videoText": {
-      "text": "：YouTubeかBilibiliの完全なリンクを貼り付けて、動画を見ながらコールを作ります。",
+      "text": "：YouTubeかBilibiliのURLをそのまま貼り付けて、動画を見ながらコール表を作ります。",
       "src": "f94807da"
     },
     "editor.welcome.lyrics": {
@@ -167,7 +167,7 @@
       "src": "c1425c02"
     },
     "editor.welcome.keys": {
-      "text": "メンバーボタン（または数字キー1–9、0。11人目以降は現在のメンバーに選んでからPを長押し、[ と ] で現在のメンバーを切り替え）を押し続けるとパートを記録、M / C / NでMIX・コール・メモを記録します。左の「MIX」パネルはタップするだけで挿入できます。MIXかコールを1つ選んでTを押すと、単語ごとにタップ入力できます。歌詞はタイミング合わせにだけ使い、コール表ファイルには書き込まれません。",
+      "text": "メンバーボタン（または数字キー1–9、0。11人目以降は現在のメンバーに選んでからPを長押し、[と]で現在のメンバーを切り替え）を押し続けるとパートを記録、M / C / NでMIX・コール・メモを記録します。左の「MIX」パネルは押すだけで挿入できます。MIXかコールを1つ選んでTを押すと、1語ずつタップで合わせられます。歌詞はタイミング合わせにだけ使い、コール表ファイルには書き込まれません。",
       "src": "77e2c69b"
     },
     "editor.welcome.draft": {
@@ -179,7 +179,7 @@
       "src": "a01594f7"
     },
     "editor.song.titlePlaceholder": {
-      "text": "音声を選ぶと自動で入ります。自分で入力してもOKです",
+      "text": "音声を選ぶと自動入力（手入力も可）",
       "src": "095c2702"
     },
     "editor.song.artist": {
@@ -195,7 +195,7 @@
       "src": "9141914e"
     },
     "editor.song.durationNote": {
-      "text": "曲の長さを 分:秒 で入力します。手元の音声を選んでいるときはここでは変更できません。",
+      "text": "曲の長さを「分:秒」で入力します。手元の音声を選んでいるときはここでは変更できません。",
       "src": "26ce1c59"
     },
     "editor.song.done": {
@@ -239,7 +239,7 @@
       "src": "b10e3ccc"
     },
     "editor.menu.timing": {
-      "text": "タイミング合わせ",
+      "text": "同期",
       "src": "d6c3e58a"
     },
     "editor.menu.display": {
@@ -347,11 +347,11 @@
       "src": "c6cbd374"
     },
     "editor.transport.sourceBilibili": {
-      "text": "Bilibili・手動でタイミング合わせ",
+      "text": "Bilibili・手動同期",
       "src": "0431e346"
     },
     "editor.transport.sourceExternal": {
-      "text": "外部で再生・手動でタイミング合わせ",
+      "text": "外部再生・手動同期",
       "src": "7ae80068"
     },
     "editor.transport.sourceSilent": {
@@ -441,7 +441,7 @@
       "src": "23be1699"
     },
     "editor.status.beat.playAndTapDesktop": {
-      "text": "再生しながらドラムに合わせて「8回タップでBPMを推定」を8回続けて押してください（MIXやコールを選んでいないときはTキーでもOKです）。",
+      "text": "再生しながらドラムに合わせて「8回タップでBPMを推定」を8回続けて押してください（MIXやコールを選んでいないときはTキーでも使えます）。",
       "src": "72fcd111"
     },
     "editor.status.beat.playAndTapPhone": {
@@ -491,7 +491,7 @@
       "src": "8b02ad78"
     },
     "editor.status.beat.uncertain": {
-      "text": "自動解析した拍はあまり確かではありません。再生して拍の点がドラムに合っているか確かめ、ずれていたら ×2、÷2、1拍ずらすで調整するか、8回タップするか、「BPMと1拍目の位置…」で直接入力してください。",
+      "text": "自動解析した拍はあまり確かではありません。再生して拍の点がドラムに合っているか確かめ、ずれていたら「×2」「÷2」「1拍ずらす」で調整するか、8回タップするか、「BPMと1拍目の位置…」で直接入力してください。",
       "src": "2be07b37"
     },
     "editor.status.beat.unsteady": {
@@ -705,7 +705,7 @@
       "src": "e21e905d"
     },
     "editor.status.member.colorFormat": {
-      "text": "メンバーカラーのカラーコードは #RRGGBB（例：#E4007F）か、3桁の #F0Aで書いてください。",
+      "text": "メンバーカラーのカラーコードは#RRGGBB（例：#E4007F）か、3桁の#F0Aで書いてください。",
       "src": "bb5925ff"
     },
     "editor.status.member.currentDesktop": {
@@ -887,11 +887,11 @@
       "src": "36146873"
     },
     "editor.status.share.editCopied": {
-      "text": "修正した内容をクリップボードにコピーし、GitHubで元ファイルの編集ページを開きました。全選択して貼り付け、ページの案内に沿って送信してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人がマージします。",
+      "text": "修正した内容をクリップボードにコピーし、GitHubで元ファイルの編集ページを開きました。全選択して貼り付け、ページの案内に沿って送信してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人が反映します。",
       "src": "7d0a4ba1"
     },
     "editor.status.share.editDownloaded": {
-      "text": "修正したファイルをダウンロードし、GitHubで元ファイルの編集ページを開きました。全選択して貼り付け、ページの案内に沿って送信してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人がマージします。",
+      "text": "修正したファイルをダウンロードし、GitHubで元ファイルの編集ページを開きました。全選択して貼り付け、ページの案内に沿って送信してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人が反映します。",
       "src": "3a94e419"
     },
     "editor.status.share.largeCopied": {
@@ -915,7 +915,7 @@
       "src": "a8ee35e4"
     },
     "editor.status.song.durationFormat": {
-      "text": "分:秒 で入力してください（例：3:45）。",
+      "text": "「分:秒」で入力してください（例：3:45）。",
       "src": "b81ea900"
     },
     "editor.status.song.durationSet": {
@@ -941,7 +941,7 @@
       "src": "f26e008d"
     },
     "editor.status.video.bilibiliDisconnected": {
-      "text": "Bilibiliプレーヤーとの接続が切れたので、手動のタイミング合わせに戻しました。{dropped}",
+      "text": "Bilibiliプレーヤーとの接続が切れたので、手動同期に戻しました。{dropped}",
       "src": "cd40d063"
     },
     "editor.status.video.bilibiliFollowing": {
@@ -949,7 +949,7 @@
       "src": "5903d2fa"
     },
     "editor.status.video.bilibiliManual": {
-      "text": "手動のタイミング合わせに戻しました。{dropped}",
+      "text": "手動同期に戻しました。{dropped}",
       "src": "032f8db5"
     },
     "editor.status.video.bilibiliMarkFirstLine": {
@@ -961,7 +961,7 @@
       "src": "69369977"
     },
     "editor.status.video.bilibiliMidSong": {
-      "text": "Bilibiliの動画を読み込みました。動画は曲の{lead}から始まります。再生が始まったらそのまま下の再生ボタンを押すと、タイムラインは{lead}から数えます。",
+      "text": "Bilibiliの動画を読み込みました。動画は曲の{lead}から始まります。再生が始まったらそのまま下の再生ボタンを押すと、タイムラインは{lead}から進みます。",
       "src": "33343489"
     },
     "editor.status.video.bilibiliNeedDuration": {
@@ -1013,7 +1013,7 @@
       "src": "eb92ec95"
     },
     "editor.status.video.manualEnded": {
-      "text": "手動のタイミング合わせを終了しました。",
+      "text": "手動同期を終了しました。",
       "src": "cc96e4c8"
     },
     "editor.status.video.narrowClosed": {
@@ -1086,25 +1086,25 @@
     },
     "editor.status.video.youtubeLongFirstLine": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、イントロ映像があるかもしれません）。最初の歌詞を歌い始めたら「{mark}」を押してください。"
+        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。最初の歌詞を歌い始めたら「{mark}」を押してください。"
       },
       "src": "74a541b0"
     },
     "editor.status.video.youtubeLongFirstLineCollapsed": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、イントロ映像があるかもしれません）。最初の歌詞を歌い始めたら、動画の下の開始位置スイッチにある「{mark}」を押してください。"
+        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。最初の歌詞を歌い始めたら、動画の下の開始位置スイッチにある「{mark}」を押してください。"
       },
       "src": "2a813888"
     },
     "editor.status.video.youtubeLongSongStart": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、イントロ映像があるかもしれません）。曲が鳴り始めるところまで再生して「{mark}」を押してください。"
+        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。曲が鳴り始めるところまで再生して「{mark}」を押してください。"
       },
       "src": "c4b47a07"
     },
     "editor.status.video.youtubeLongSongStartCollapsed": {
       "text": {
-        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、イントロ映像があるかもしれません）。曲が鳴り始めるところまで再生して、動画の下の開始位置スイッチにある「{mark}」を押してください。"
+        "other": "YouTube動画を読み込みました（タイミングを取った音源より約{count}秒長く、曲の前に映像があるかもしれません）。曲が鳴り始めるところまで再生して、動画の下の開始位置スイッチにある「{mark}」を押してください。"
       },
       "src": "24efd762"
     },
@@ -1145,7 +1145,7 @@
       "src": "ef496ec6"
     },
     "editor.status.words.needDuration": {
-      "text": "1語ずつタップするには、先にタイミング付きの歌詞を読み込むか、長さを入力するか、ローカルの音声を選んでください。",
+      "text": "1語ずつタップするには、先にタイム付きの歌詞を読み込むか、長さを入力するか、手元の音声を選んでください。",
       "src": "e03a449d"
     },
     "editor.status.words.needPlayback": {
@@ -1153,7 +1153,7 @@
       "src": "fd727f6c"
     },
     "editor.status.words.saved": {
-      "text": "{summary}。元に戻せます。",
+      "text": "{summary}。取り消せます。",
       "src": "27e43912"
     },
     "editor.status.words.selectDesktop": {
@@ -1345,7 +1345,7 @@
       "src": "36aaec30"
     },
     "editor.band.needSource": {
-      "text": "タイミング付きの歌詞を読み込むか、長さを入力するか、ローカルの音声を選ぶと再生できます。",
+      "text": "タイム付きの歌詞を読み込むか、長さを入力するか、手元の音声を選ぶと再生できます。",
       "src": "14ba925a"
     },
     "editor.band.upcoming": {
@@ -1599,19 +1599,19 @@
       "src": "b8fc5dc9"
     },
     "editor.members.selectDesktop": {
-      "text": "今のメンバーにする（Pを押している間このメンバーを記録。MIXの{{name}}もこのメンバーになります）",
+      "text": "現在のメンバーにする（Pを押している間このメンバーを記録。MIXの{{name}}もこのメンバーになります）",
       "src": "21f0cdf7"
     },
     "editor.members.selectNamedDesktop": {
-      "text": "{fullName}。今のメンバーにする（Pを押している間このメンバーを記録。MIXの{{name}}もこのメンバーになります）",
+      "text": "{fullName}。現在のメンバーにする（Pを押している間このメンバーを記録。MIXの{{name}}もこのメンバーになります）",
       "src": "5053ff5f"
     },
     "editor.members.selectNamedPhone": {
-      "text": "{fullName}。今のメンバーにする（MIXの{{name}}はこのメンバーになります）",
+      "text": "{fullName}。現在のメンバーにする（MIXの{{name}}はこのメンバーになります）",
       "src": "3e42b131"
     },
     "editor.members.selectPhone": {
-      "text": "今のメンバーにする（MIXの{{name}}はこのメンバーになります）",
+      "text": "現在のメンバーにする（MIXの{{name}}はこのメンバーになります）",
       "src": "21fff308"
     },
     "editor.members.title": {
@@ -1799,7 +1799,7 @@
       "src": "21d67ac9"
     },
     "editor.selected.chantText": {
-      "text": "口上（{{name}}はメンバーの名前）",
+      "text": "フレーズ（{{name}}はメンバーの名前）",
       "src": "0ff6f52a"
     },
     "editor.selected.confirmMoveStart": {
@@ -1831,7 +1831,7 @@
       "src": "c7b24e79"
     },
     "editor.selected.fitEnd": {
-      "text": "歌詞の切れ目に合わせる（終わりだけ）",
+      "text": "歌詞の空きに合わせる（終わりだけ）",
       "src": "a5c7c0fd"
     },
     "editor.selected.fitEndTitle": {
@@ -1839,7 +1839,7 @@
       "src": "cf8aa287"
     },
     "editor.selected.fitGap": {
-      "text": "歌詞の切れ目に合わせる",
+      "text": "歌詞の空きに合わせる",
       "src": "e1cf5f54"
     },
     "editor.selected.fitGapTitle": {
@@ -1867,7 +1867,7 @@
       "src": "943bb3b3"
     },
     "editor.selected.needLyrics": {
-      "text": "先にタイミング付きの歌詞を読み込んでください",
+      "text": "先にタイム付きの歌詞を読み込んでください",
       "src": "994c2ecf"
     },
     "editor.selected.noMembers": {
@@ -1903,7 +1903,7 @@
       "src": "6bf65683"
     },
     "editor.selected.removeWordTitle": {
-      "text": "この語を消す（元に戻せます）",
+      "text": "この語を消す（取り消せます）",
       "src": "44e50e25"
     },
     "editor.selected.removeWords": {
@@ -1947,7 +1947,7 @@
       "src": "07b7f7cc"
     },
     "editor.selected.wordTapNeedText": {
-      "text": "口上か文字を入れると、1語ずつタップできます。",
+      "text": "フレーズか文字を入れると、1語ずつタップできます。",
       "src": "ab6ebfcf"
     },
     "editor.selected.wordTapTip": {
@@ -2075,7 +2075,7 @@
       "src": "46db84eb"
     },
     "editor.timeline.removeTitle": {
-      "text": "削除（元に戻せます）",
+      "text": "削除（取り消せます）",
       "src": "0ce042b0"
     },
     "editor.timeline.singers": {
@@ -2134,7 +2134,7 @@
     },
     "editor.wordTap.nextDesktop": {
       "text": {
-        "other": "{count}/{total}回押しました・スペースでこの語を記録"
+        "other": "{count}/{total}回・スペースでこの語を記録"
       },
       "src": "4b8a5b73"
     },
@@ -2401,7 +2401,7 @@
       "src": "10946cc8"
     },
     "editor.lyrics.subtitleEncoding": {
-      "text": "字幕の文字コードを読み取れません。ファイルをUTF-8で保存し直してからもう一度お試しください。",
+      "text": "字幕の文字コードを読み取れません。ファイルをUTF-8で保存し直してからもう一度試してください。",
       "src": "20d135bd"
     },
     "editor.lyrics.fileReadFailed": {
@@ -2433,11 +2433,11 @@
       "src": "75d65d14"
     },
     "editor.lyrics.lookupBusy": {
-      "text": "LRCLIBが混み合っています。しばらくしてからもう一度お試しください。貼り付けるか、LRC／カラオケ字幕を読み込むこともできます。",
+      "text": "LRCLIBが混み合っています。しばらくしてからもう一度試してください。貼り付けるか、LRC／カラオケ字幕を読み込むこともできます。",
       "src": "ffb46f22"
     },
     "editor.lyrics.lookupOffline": {
-      "text": "LRCLIBにつながりません。しばらくしてからもう一度お試しください。貼り付けるか、LRC／カラオケ字幕を読み込むこともできます。",
+      "text": "LRCLIBにつながりません。しばらくしてからもう一度試してください。貼り付けるか、LRC／カラオケ字幕を読み込むこともできます。",
       "src": "c88802c1"
     },
     "editor.lyrics.noMatch": {
@@ -2469,7 +2469,7 @@
       "src": "3023bc38"
     },
     "editor.video.notice.chooseAudio": {
-      "text": "手元の音声ファイルを選ぶ",
+      "text": "手元の音声を選ぶ",
       "src": "114606c7"
     },
     "editor.video.notice.pasteLink": {
@@ -2509,7 +2509,7 @@
       "src": "dc0def48"
     },
     "editor.video.terms.sitePrivacy": {
-      "text": "プライバシーの説明",
+      "text": "プライバシーについて",
       "src": "9d06d61e"
     },
     "editor.video.terms.end": {
@@ -2533,7 +2533,7 @@
       "src": "a150278d"
     },
     "editor.video.offer.attachedHint": {
-      "text": "動画は投稿者が提供したもので、確認されていません。プライバシー保護のため自動では読み込みません。「動画を読み込む」を押したときだけ動画サイトに接続します。",
+      "text": "動画は投稿者が指定したもので、確認されていません。プライバシー保護のため自動では読み込みません。「動画を読み込む」を押したときだけ動画サイトに接続します。",
       "src": "e67aaf09"
     },
     "editor.video.terms.fileIntro": {
@@ -2557,7 +2557,7 @@
       "src": "54451212"
     },
     "editor.video.terms.shortSeeAlso": {
-      "text": "に同意したことになります。参照：",
+      "text": "に同意したことになります。あわせて",
       "src": "4c2abb87"
     },
     "editor.video.offer.showAvailable": {
@@ -2653,7 +2653,7 @@
       "src": "ea86da65"
     },
     "editor.timing.manual.firstLine": {
-      "text": "最初のフレーズからスタート",
+      "text": "最初の行から開始",
       "src": "a56ccbf0"
     },
     "editor.timing.manual.earlierHint": {
@@ -2865,7 +2865,7 @@
       "src": "edadda6b"
     },
     "editor.video.kind.performance": {
-      "text": "パフォーマンス版",
+      "text": "パフォーマンス",
       "src": "8345dbdb"
     },
     "editor.video.kind.audio": {
@@ -3061,15 +3061,15 @@
       "src": "b27cafba"
     },
     "editor.video.attachment.attached": {
-      "text": "動画リンクと開始位置を添付しました。元に戻せます。",
+      "text": "動画リンクと開始位置を添付しました。取り消せます。",
       "src": "1238f3d4"
     },
     "editor.video.attachment.updated": {
-      "text": "添付の開始位置を更新しました。元に戻せます。",
+      "text": "添付の開始位置を更新しました。取り消せます。",
       "src": "2caffd42"
     },
     "editor.video.attachment.removed": {
-      "text": "添付した動画を外しました。元に戻せます。",
+      "text": "添付した動画を外しました。取り消せます。",
       "src": "b66a942b"
     },
     "editor.video.kind.label": {
@@ -3191,7 +3191,7 @@
       "src": "262a7210"
     },
     "editor.noscript": {
-      "text": "Webエディターを使うにはJavaScriptを有効にしてください。",
+      "text": "Webエディタを使うにはJavaScriptを有効にしてください。",
       "src": "7c803f09"
     },
     "editor.dialog.close": {
@@ -3227,11 +3227,11 @@
       "src": "0831df60"
     },
     "editor.more.fitMixHint": {
-      "text": "各MIXを、前のフレーズが歌い終わったあと・次のフレーズが始まる前に収めます。1語ずつ拍に合わせたものは終わりだけ調整します",
+      "text": "各MIXを、前のフレーズが歌い終わったあと・次のフレーズが始まる前に収めます。1語ずつタップしたものは終わりだけ調整します",
       "src": "6e4f0ffb"
     },
     "editor.more.fitMix": {
-      "text": "すべてのMIXを歌詞の隙間に合わせる",
+      "text": "すべてのMIXを歌詞の空きに合わせる",
       "src": "9ae11de1"
     },
     "editor.more.songInfo": {
@@ -3259,7 +3259,7 @@
       "src": "9b93b3b7"
     },
     "editor.grid.intro": {
-      "text": "自動解析や拍の取り込みがずれるときは、テンポと1小節目の位置を直接入力してください。拍は4/4拍子として扱い、MIXの位置合わせ、1語ずつの位置合わせ、候補にだけ使います。コール表ファイルには書き込まれません。",
+      "text": "自動解析やタップでの推定がずれるときは、テンポと1拍目の位置を直接入力してください。拍は4/4拍子として扱い、MIXの位置合わせ、1語ずつの位置合わせ、候補にだけ使います。コール表ファイルには書き込まれません。",
       "src": "ffa8860b"
     },
     "editor.grid.bpm": {
@@ -3335,7 +3335,7 @@
       "src": "f5c23a29"
     },
     "editor.draft.reason.grid": {
-      "text": "下書きのBPMまたは拍の開始オフセットが許容範囲を超えています。",
+      "text": "下書きのBPMまたは1拍目の位置が許容範囲を超えています。",
       "src": "8ff11f19"
     },
     "editor.draft.reason.source": {
@@ -3391,7 +3391,7 @@
       "src": "88d7f414"
     },
     "editor.shout.insert": {
-      "text": "この一言を追加",
+      "text": "このコールを追加",
       "src": "604a92ca"
     },
     "editor.shout.required": {
@@ -3403,11 +3403,11 @@
       "src": "312a16a7"
     },
     "editor.shout.fourTitle": {
-      "text": "名前4連 · {name}",
+      "text": "名前4連・{name}",
       "src": "a5cb2c36"
     },
     "editor.shout.onceTitle": {
-      "text": "名前コール · {name}",
+      "text": "名前コール・{name}",
       "src": "9f492c80"
     },
     "editor.memberOrder.title": {
@@ -3427,7 +3427,7 @@
       "src": "8e118d81"
     },
     "editor.memberOrder.option": {
-      "text": "{position}番目 · {name}",
+      "text": "{position}番目・{name}",
       "src": "8840e072"
     },
     "editor.rename.title": {
@@ -3483,7 +3483,7 @@
       "src": "7e49427b"
     },
     "editor.callNames.intro": {
-      "text": "名前コールとMIXの{{name}}にはここの名前が使われます。呼び方が2通りある場合はどちらかを選んでください。作成済みの名前コールは変わりません。元に戻せます。",
+      "text": "名前コールとMIXの{{name}}にはここの名前が使われます。呼び方が2通りある場合はどちらかを選んでください。作成済みの名前コールは変わりません。取り消せます。",
       "src": "76d93159"
     },
     "editor.callNames.script": {
@@ -3525,7 +3525,7 @@
       "src": "d5cb599e"
     },
     "editor.paste.desktopIntro": {
-      "text": "Liveglowがコール表ファイルをクリップボードにコピーしました。下の欄で ⌘Vを押して貼り付けると読み込めます。ページが勝手にクリップボードを読むことはありません。",
+      "text": "Liveglowがコール表ファイルをクリップボードにコピーしました。下の欄で⌘Vを押して貼り付けると読み込めます。ページが勝手にクリップボードを読むことはありません。",
       "src": "699af1e2"
     },
     "editor.paste.content": {
@@ -3653,7 +3653,7 @@
       "src": "ef2adef9"
     },
     "editor.share.contactPlaceholder": {
-      "text": "@Xのユーザー名 またはhttps:// の公開ページ",
+      "text": "Xの@ユーザー名 または「https://」の公開ページ",
       "src": "2b1a7cf6"
     },
     "editor.share.contactNotice": {
@@ -3693,7 +3693,7 @@
       "src": "5fe869bf"
     },
     "editor.share.unchecked": {
-      "text": "タイミング付きの歌詞を読み込んでいないため、ファイルに歌詞の原文が含まれているか照合できません。含まれていないことを確認してから、上の項目にチェックを入れてください。",
+      "text": "タイム付きの歌詞を読み込んでいないため、ファイルに歌詞の原文が含まれているか照合できません。含まれていないことを確認してから、上の項目にチェックを入れてください。",
       "src": "9822828d"
     },
     "editor.share.noteOnly": {
@@ -3801,11 +3801,11 @@
       "src": "ed305a11"
     },
     "editor.key.summaryNone": {
-      "text": "編集キー · 初めての投稿時に自動作成（ブラウザを変えたときは開いて貼り付け）",
+      "text": "編集キー・初めての投稿時に自動作成（ブラウザを変えたときは開いて貼り付け）",
       "src": "847a984d"
     },
     "editor.key.summarySaved": {
-      "text": "編集キー · このブラウザに保存済み（開いて表示・コピー）",
+      "text": "編集キー・このブラウザに保存済み（開いて表示・コピー）",
       "src": "734352a0"
     },
     "editor.key.intro": {
@@ -3845,7 +3845,7 @@
       "src": "90d1e54f"
     },
     "editor.key.useLabel": {
-      "text": "ブラウザを変えた？前に保存したキーを貼り付け",
+      "text": "ブラウザを変えましたか？前に保存したキーを貼り付け",
       "src": "9039ff45"
     },
     "editor.key.useApply": {
@@ -3853,7 +3853,7 @@
       "src": "0a94fe7c"
     },
     "editor.key.useInvalid": {
-      "text": "キーの形式が正しくありません。cbk1_ で始まるキーを丸ごと貼り付けてください。",
+      "text": "キーの形式が正しくありません。「cbk1_」で始まるキーを丸ごと貼り付けてください。",
       "src": "2f148978"
     },
     "editor.key.useDone": {

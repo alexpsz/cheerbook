@@ -137,11 +137,11 @@
       "src": "60475804"
     },
     "takedown.relation.sourceAuthor": {
-      "text": "Original creator of a call chart, video, or other material it drew on",
+      "text": "Original creator of a call guide, video, or other material it drew on",
       "src": "3ae14cd0"
     },
     "takedown.relation.videoRightsHolder": {
-      "text": "Rights holder of the sync video in the file (for the video only)",
+      "text": "Rights holder of the synced video in the file (for the video only)",
       "src": "eb5ec5d8"
     },
     "takedown.relation.submitter": {

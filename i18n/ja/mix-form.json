@@ -25,7 +25,7 @@
       "src": "c1fa4127"
     },
     "mixForm.intro": {
-      "text": "口上、読み、小節数を入力すると、右側（画面が狭いときは下）ですぐにチェックとプレビューができます。下書きはこのブラウザに自動保存されます。",
+      "text": "フレーズ、読み、小節数を入力すると、右側（画面が狭いときは下）ですぐにチェックとプレビューができます。下書きはこのブラウザに自動保存されます。",
       "src": "970518b7"
     },
     "mixForm.start.label": {
@@ -41,7 +41,7 @@
       "src": "e387987a"
     },
     "mixForm.type.artistHint": {
-      "text": "このアーティスト（または指定した曲）のコール表を編集するときだけ表示されます。自分でまとめた叫び方や構成を公開できます。",
+      "text": "このアーティスト（または指定した曲）のコール表を編集するときだけ表示されます。自分でまとめたコールや構成を公開できます。",
       "src": "8316d11c"
     },
     "mixForm.type.proposal": {
@@ -49,7 +49,7 @@
       "src": "1a730fd1"
     },
     "mixForm.type.proposalHint": {
-      "text": "管理人のレビューを経て掲載されるとMIXライブラリに入り、エディタの挿入と候補の両方で使われます。Liveglowには次のバージョンで反映されます。アイドル界隈で共通に使われ、特定のグループのものではない口上だけを受け付けます。それが確認できる公開ウェブページを2つ以上添えてください。",
+      "text": "管理人のレビューを経て掲載されるとMIXライブラリに入り、エディタの挿入と候補の両方で使われます。Liveglowには次のバージョンで反映されます。アイドル界隈で共通に使われ、特定のグループのものではないフレーズだけを受け付けます。それが確認できる公開Webページを2つ以上添えてください。",
       "src": "28f4c202"
     },
     "mixForm.import": {
@@ -61,7 +61,7 @@
       "src": "e7ade81b"
     },
     "mixForm.importHint": {
-      "text": "この端末の .mix.json（どちらの種類でも可）を開いて編集を続けます。",
+      "text": "この端末の.mix.json（どちらの種類でも可）を開いて編集を続けます。",
       "src": "e602c668"
     },
     "mixForm.artist.title": {
@@ -89,7 +89,7 @@
       "src": "5f51cf36"
     },
     "mixForm.chant.title": {
-      "text": "口上",
+      "text": "フレーズ",
       "src": "2eac2bfb"
     },
     "mixForm.group.name": {
@@ -105,11 +105,11 @@
       "src": "a28cf187"
     },
     "mixForm.group.text": {
-      "text": "口上",
+      "text": "フレーズ",
       "src": "2eac2bfb"
     },
     "mixForm.text.hint": {
-      "text": "「！」で語に区切ります。メンバー名が入る位置には <code>{{name}}</code> と書くと、挿入時にそのメンバーの名前に置き換わります。波括弧そのものは <code>{{{{</code> と <code>}}}}</code> と書きます。",
+      "text": "「！」で区切ります。メンバー名が入る位置には<code>{{name}}</code>と書くと、挿入時に現在のメンバー名に置き換わります。波括弧そのものは<code>{{{{</code>と<code>}}}}</code>と書きます。",
       "src": "e76f5c20"
     },
     "mixForm.group.readings": {
@@ -133,7 +133,7 @@
       "src": "4cdea363"
     },
     "mixForm.readings.hint": {
-      "text": "1語につき1行。読みの中のメンバー名も <code>{{name}}</code> と書きます。",
+      "text": "1語につき1行で入力します。読みの中のメンバー名も<code>{{name}}</code>と書きます。",
       "src": "734313f4"
     },
     "mixForm.readings.hintProposal": {
@@ -141,7 +141,7 @@
       "src": "12b702ee"
     },
     "mixForm.readings.empty": {
-      "text": "口上を入力すると、ここに「！」で区切った語が並びます。",
+      "text": "フレーズを入力すると、ここに「！」で区切った語が並びます。",
       "src": "b65297ec"
     },
     "mixForm.readings.off": {
@@ -165,7 +165,7 @@
       "src": "3d5c3c3d"
     },
     "mixForm.romaji.hint": {
-      "text": "MIXライブラリと同じ書き方で：語頭は大文字、長音は ā ī ū ē ō。例：「Taigā! Faiyā!」。",
+      "text": "MIXライブラリと同じ書き方で入力します。語頭は大文字、長音はā・ī・ū・ē・ōを使います（例：「Taigā! Faiyā!」）。",
       "src": "bf106ce3"
     },
     "mixForm.group.id": {
@@ -189,7 +189,7 @@
       "src": "eea3b2d2"
     },
     "mixForm.bars.hint": {
-      "text": "1回叫び終えるのにだいたい何小節かかるか。長さが決まっているなら2つとも同じ数にします。",
+      "text": "1回入れ終えるのにだいたい何小節かかるかを入力します。長さが決まっているなら2つとも同じ数にします。",
       "src": "9b21f520"
     },
     "mixForm.group.positions": {
@@ -205,7 +205,7 @@
       "src": "bd5b18f0"
     },
     "mixForm.note.hint": {
-      "text": "ひとことで、最大200文字。例：どのMIXと続けて叫ぶことが多いか。",
+      "text": "ひとことで入力します（最大200文字）。例：どのMIXと続けて入れることが多いか。",
       "src": "9408bcc3"
     },
     "mixForm.readingNote.label": {
@@ -221,11 +221,11 @@
       "src": "569dca03"
     },
     "mixForm.sources.legend": {
-      "text": "公開ウェブページ（2–10件）",
+      "text": "公開Webページ（2〜10件）",
       "src": "b8aac311"
     },
     "mixForm.sources.hint": {
-      "text": "どのページでもこの口上が確認できる必要があります。できれば別々のサイトから選んでください。",
+      "text": "どのページでもこのフレーズが確認できる必要があります。できれば別々のサイトから選んでください。",
       "src": "e09b6c78"
     },
     "mixForm.sources.add": {
@@ -281,7 +281,7 @@
       "src": "3f2e236e"
     },
     "mixForm.permission.consented": {
-      "text": "作者の許可を得て作品を転載",
+      "text": "原作者の許可を得て作品を転載",
       "src": "96daf41d"
     },
     "mixForm.license.label": {
@@ -297,7 +297,7 @@
       "src": "b679194a"
     },
     "mixForm.creditNote.hint": {
-      "text": "ひとことで、最大200文字。",
+      "text": "ひとことで入力します（最大200文字）。",
       "src": "a3bdd4e5"
     },
     "mixForm.output.title": {
@@ -333,15 +333,15 @@
       "src": "029c4adc"
     },
     "mixForm.kind.hint": {
-      "text": "MIXはひと続きの口上で、最大{mix}文字。コールは曲に合わせて叫ぶ短いフレーズで、最大{call}文字です。",
+      "text": "MIXはひと続きのフレーズで最大{mix}文字、コールは曲に合わせて入れる短いフレーズで最大{call}文字です。",
       "src": "18a02cf3"
     },
     "mixForm.id.hintProposal": {
-      "text": "ファイル名mix/proposals/<ID>.mix.jsonになり、収録後はtradition:<ID> と書かれます。ローマ字から自動で作られ、変更もできます。使えるのは小文字の英字、数字と . _ - だけです。空にすると自動で作り直します。",
+      "text": "ファイル名mix/proposals/<ID>.mix.jsonになり、収録後は「tradition:<ID>」と書かれます。ローマ字から自動で作られ、変更もできます。使えるのは小文字の英字、数字と「. _ -」だけです。空にすると自動で作り直します。",
       "src": "8e47d33a"
     },
     "mixForm.id.hintArtist": {
-      "text": "ファイル名 <ID>.mix.jsonになり、アーティストのフォルダに置かれます。ローマ字から自動で作られ、変更もできます。使えるのは小文字の英字、数字と . _ - だけです。空にすると自動で作り直します。",
+      "text": "ファイル名<ID>.mix.jsonになり、アーティストのフォルダに置かれます。ローマ字から自動で作られ、変更もできます。使えるのは小文字の英字、数字と「. _ -」だけです。空にすると自動で作り直します。",
       "src": "20147863"
     },
     "mixForm.editing": {
@@ -405,7 +405,7 @@
       "src": "16bdf0cb"
     },
     "mixForm.license.none": {
-      "text": "書かない（作者が許可した条件に従う）",
+      "text": "書かない（原作者が許可した条件に従う）",
       "src": "f8c25120"
     },
     "mixForm.license.choose": {
@@ -421,11 +421,11 @@
       "src": "c4943fb5"
     },
     "mixForm.license.hintOpenLicense": {
-      "text": "使った元の作品のオープンライセンスです。必須。",
+      "text": "使った元の作品のオープンライセンスを選びます（必須）。",
       "src": "c7beac23"
     },
     "mixForm.license.hintConsented": {
-      "text": "作者の許可の際にライセンスを決めたなら選んでください。決めていなければ書きません。",
+      "text": "原作者の許可の際にライセンスを決めたなら選んでください。決めていなければ書きません。",
       "src": "a61b7a4e"
     },
     "mixForm.license.hintNone": {
@@ -433,7 +433,7 @@
       "src": "02a8bae3"
     },
     "mixForm.sourceLink.hintConsented": {
-      "text": "元の作品のページです。投稿時に、作者から転載の許可を得たことをPull Requestの説明に書いてください（例：許可をもらった投稿へのリンクを添える）。",
+      "text": "元の作品のページです。投稿時に、原作者から転載の許可を得たことをPull Requestの説明に書いてください（例：許可をもらった投稿へのリンクを添える）。",
       "src": "3e6ed7d7"
     },
     "mixForm.sourceLink.hint": {
@@ -457,7 +457,7 @@
       "src": "1253988d"
     },
     "mixForm.summary.libraryFailed": {
-      "text": "MIXライブラリを読み込めなかったため、ライブラリの口上やIDとの重複はチェックしていません。",
+      "text": "MIXライブラリを読み込めなかったため、ライブラリのフレーズやIDとの重複はチェックしていません。",
       "src": "9f35cb27"
     },
     "mixForm.summary.libraryLoading": {
@@ -495,7 +495,7 @@
       "src": "410a66f1"
     },
     "mixForm.preview.idle": {
-      "text": "口上を入力すると、ここにコールバーでの見え方が表示されます。",
+      "text": "フレーズを入力すると、ここにコールバーでの見え方が表示されます。",
       "src": "9d301ef6"
     },
     "mixForm.preview.length": {
@@ -543,7 +543,7 @@
       "src": "e242a6f2"
     },
     "mixForm.submit.noteEditing": {
-      "text": "ファイルの内容をコピーし、GitHubで{path}の編集ページを開きます。元の内容をすべて選択して貼り付け、変更を提案してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人がマージします。",
+      "text": "ファイルの内容をコピーし、GitHubで{path}の編集ページを開きます。元の内容をすべて選択して貼り付け、変更を提案してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人が反映します。",
       "src": "315ef4f9"
     },
     "mixForm.submit.noteNewArtist": {
@@ -559,7 +559,7 @@
       "src": "2d17cad8"
     },
     "mixForm.submit.noteConsented": {
-      "text": "作者から転載の許可を得たことを、Pull Requestの説明に忘れずに書いてください。",
+      "text": "原作者から転載の許可を得たことを、Pull Requestの説明に忘れずに書いてください。",
       "src": "41b844a3"
     },
     "mixForm.summary.none": {
@@ -571,7 +571,7 @@
       "src": "5c3d95ec"
     },
     "mixForm.import.realigned": {
-      "text": "読みの数が口上の語数と違ったため、語に合わせて並べ直しました。確認してください。",
+      "text": "読みの数がフレーズの語数と違ったため、語に合わせて並べ直しました。確認してください。",
       "src": "01b39984"
     },
     "mixForm.open.cannot": {
@@ -595,7 +595,7 @@
       "src": "cc0efc15"
     },
     "mixForm.open.badParam": {
-      "text": "リンクのmixパラメータが、このサイトの /mix/artists/ にある .mix.jsonファイルではないため、開きませんでした。",
+      "text": "リンクのmixパラメータが、このサイトの/mix/artists/にある.mix.jsonファイルではないため、開きませんでした。",
       "src": "f638ebaf"
     },
     "mixForm.open.notFound": {
@@ -637,11 +637,11 @@
       "src": "2540aac3"
     },
     "mixForm.submit.editCopied": {
-      "text": "内容をクリップボードにコピーし、GitHubでこのファイルの編集ページを開きました。元の内容をすべて選択して貼り付け、変更を提案（Propose changes）してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人がマージします。",
+      "text": "内容をクリップボードにコピーし、GitHubでこのファイルの編集ページを開きました。元の内容をすべて選択して貼り付け、変更を提案（Propose changes）してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人が反映します。",
       "src": "0d059e37"
     },
     "mixForm.submit.editDownloaded": {
-      "text": "クリップボードにコピーできなかったため、ファイルをダウンロードし、GitHubでこのファイルの編集ページを開きました（ダウンロードしたファイルの内容を貼り付けます）。元の内容をすべて選択して貼り付け、変更を提案（Propose changes）してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人がマージします。",
+      "text": "クリップボードにコピーできなかったため、ファイルをダウンロードし、GitHubでこのファイルの編集ページを開きました（ダウンロードしたファイルの内容を貼り付けます）。元の内容をすべて選択して貼り付け、変更を提案（Propose changes）してください。既存ファイルの修正には元の作者か管理人の承認が必要で、管理人が反映します。",
       "src": "4cdbda01"
     },
     "mixForm.submit.opened": {
@@ -669,7 +669,7 @@
       "src": "1a3fd312"
     },
     "mixForm.submit.failed": {
-      "text": "GitHubを開けませんでした。しばらくしてからもう一度お試しください。",
+      "text": "GitHubを開けませんでした。しばらくしてからもう一度試してください。",
       "src": "fe2bbd15"
     },
     "mixForm.start.replaceArtist": {
@@ -701,7 +701,7 @@
       "src": "e51b863f"
     },
     "mixForm.position.afterMix": {
-      "text": "MIXの後",
+      "text": "MIXのあと",
       "src": "91795648"
     },
     "mixForm.position.interlude": {
@@ -717,7 +717,7 @@
       "src": "4e229c3e"
     },
     "mixForm.position.verse": {
-      "text": "歌っている間",
+      "text": "歌唱中",
       "src": "71441f02"
     },
     "mixForm.problem.tooLarge": {
@@ -769,7 +769,7 @@
       "src": "f7710699"
     },
     "mixForm.problem.text": {
-      "text": "口上は1–{limit}文字で、改行なしにしてください。メンバー名が入る位置は{{name}}、波括弧そのものは{{{{ と }}}}と書きます。",
+      "text": "フレーズは1〜{limit}文字で、改行なしにしてください。メンバー名が入る位置は{{name}}、波括弧そのものは「{{{{」と「}}}}」と書きます。",
       "src": "b3deebd5"
     },
     "mixForm.problem.romaji": {
@@ -777,7 +777,7 @@
       "src": "476d35e8"
     },
     "mixForm.problem.bars": {
-      "text": "小節数は [最小, 最大] の2つの整数で、1 ≤ 最小 ≤ 最大 ≤ {limit}にしてください。",
+      "text": "小節数は「[最小, 最大]」の2つの整数で、1 ≤ 最小 ≤ 最大 ≤ {limit}にしてください。",
       "src": "e0d8379a"
     },
     "mixForm.problem.positions": {
@@ -797,19 +797,19 @@
       "src": "b16a7ebe"
     },
     "mixForm.problem.readingsBoth": {
-      "text": "読みは語ごとにひらがな（kana）とローマ字（romaji）の両方を、口上の語数と同じ数だけ書いてください。各1–120文字、改行なし。",
+      "text": "読みは語ごとにひらがな（kana）とローマ字（romaji）の両方を、フレーズの語数と同じ数だけ書いてください。各1〜120文字で、改行なしにしてください。",
       "src": "ee668475"
     },
     "mixForm.problem.readingsBothCount": {
-      "text": "読みは語ごとにひらがな（kana）とローマ字（romaji）の両方を、口上の語数（{words}）と同じ数だけ書いてください。各1–120文字、改行なし。",
+      "text": "読みは語ごとにひらがな（kana）とローマ字（romaji）の両方を、フレーズの語数（{words}）と同じ数だけ書いてください。各1〜120文字で、改行なしにしてください。",
       "src": "dfc74216"
     },
     "mixForm.problem.readingsAny": {
-      "text": "読みは語ごとにひらがな（kana）、ローマ字（romaji）、またはその両方を、口上の語数と同じ数だけ書いてください。各1–120文字、改行なし。",
+      "text": "読みは語ごとにひらがな（kana）、ローマ字（romaji）、またはその両方を、フレーズの語数と同じ数だけ書いてください。各1〜120文字で、改行なしにしてください。",
       "src": "59af1c23"
     },
     "mixForm.problem.readingsAnyCount": {
-      "text": "読みは語ごとにひらがな（kana）、ローマ字（romaji）、またはその両方を、口上の語数（{words}）と同じ数だけ書いてください。各1–120文字、改行なし。",
+      "text": "読みは語ごとにひらがな（kana）、ローマ字（romaji）、またはその両方を、フレーズの語数（{words}）と同じ数だけ書いてください。各1〜120文字で、改行なしにしてください。",
       "src": "b85d80b3"
     },
     "mixForm.problem.proposalPath": {
@@ -821,11 +821,11 @@
       "src": "52c98e9b"
     },
     "mixForm.problem.proposalInLibrary": {
-      "text": "MIXライブラリの{name}と口上が同じなので、提案は不要です。",
+      "text": "MIXライブラリの{name}とフレーズが同じなので、提案は不要です。",
       "src": "3edd6aa6"
     },
     "mixForm.problem.sources": {
-      "text": "確認用の出典は、2–{limit}件のhttp(s)のウェブページのリンク（空白なし）で、どれもこの口上が確認できる必要があります。",
+      "text": "確認用の出典は、2〜{limit}件のhttp(s)のWebページのリンク（空白なし）で、どれもこのフレーズが確認できる必要があります。",
       "src": "cd8e5ca4"
     },
     "mixForm.problem.sourcesDuplicate": {
@@ -853,7 +853,7 @@
       "src": "b50aaa60"
     },
     "mixForm.problem.authorURL": {
-      "text": "{n}人目の作者のリンクはhttp(s) のリンクである必要があります。",
+      "text": "{n}人目の作者のリンクはhttp(s)のリンクである必要があります。",
       "src": "7419816d"
     },
     "mixForm.problem.permission": {
@@ -913,7 +913,7 @@
       "src": "ede3e333"
     },
     "mixForm.problem.creditSourceURL": {
-      "text": "{n}件目の出典のリンクはhttp(s) のリンクである必要があります。",
+      "text": "{n}件目の出典のリンクはhttp(s)のリンクである必要があります。",
       "src": "2c999613"
     },
     "mixForm.problem.creditSourceDate": {
@@ -937,7 +937,7 @@
       "src": "c8939e45"
     },
     "mixForm.problem.creditReferenceURL": {
-      "text": "{n}件目の参考資料のリンクはhttp(s) のリンクである必要があります。",
+      "text": "{n}件目の参考資料のリンクはhttp(s)のリンクである必要があります。",
       "src": "ebd6bf95"
     },
     "mixForm.problem.creditReferenceDate": {

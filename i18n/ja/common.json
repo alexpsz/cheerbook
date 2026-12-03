@@ -41,7 +41,7 @@
       "src": "3a262945"
     },
     "common.footer.licenses": {
-      "text": "コードはGPL-3.0-only、フォーマット仕様と内蔵MIXライブラリはCC0、投稿は各ファイルのライセンスに従います（個人版はデフォルトでCC BY 4.0）。",
+      "text": "コードはGPL-3.0-only、フォーマット仕様とMIXライブラリはCC0、投稿は各ファイルのライセンスに従います（個人版はデフォルトでCC BY 4.0）。",
       "src": "8b009b59"
     },
     "common.footer.label": {

@@ -33,7 +33,7 @@
       "src": "4b491f3d"
     },
     "messages.issue.echo": {
-      "text": "\"Sing-along\" only works for calls, and it can't have text too.",
+      "text": "\"Sing-along\" only works for calls, and can't include text.",
       "src": "96d2396b"
     },
     "messages.issue.eventName": {
@@ -69,19 +69,19 @@
       "src": "c717ffcd"
     },
     "messages.issue.lyricOverlap.note": {
-      "text": "The author's note overlaps with the lyrics. Shared files can't include original lyrics, so delete or reword it.",
+      "text": "The author's note overlaps with the lyrics. Shared files can't include song lyrics, so delete or reword it.",
       "src": "81088a82"
     },
     "messages.issue.lyricOverlap.readings": {
-      "text": "The reading overlaps with the lyrics. Shared files can't include original lyrics. If it's a call shouted along with the lyrics, check \"Sing along with this line\" in \"This item\" and the reading is removed too. If not, word it differently.",
+      "text": "The reading overlaps with the lyrics. Shared files can't include song lyrics. If it's a call shouted along with the lyrics, check \"Sing along with this line\" in \"This item\" and the reading is removed too. If not, word it differently.",
       "src": "d37af4d6"
     },
     "messages.issue.lyricOverlap.text": {
-      "text": "The text overlaps with the lyrics. Shared files can't include original lyrics. If it's a call shouted along with the lyrics, check \"Sing along with this line\" in \"This item\". If not, word it differently.",
+      "text": "The text overlaps with the lyrics. Shared files can't include song lyrics. If it's a call shouted along with the lyrics, check \"Sing along with this line\" in \"This item\". If not, word it differently.",
       "src": "29374721"
     },
     "messages.issue.lyricsUnchecked": {
-      "text": "Couldn't check the lyrics. Make sure the file has no original lyrics before you share it.",
+      "text": "Couldn't check the lyrics. Make sure the file has no song lyrics before you share it.",
       "src": "09ab15b9"
     },
     "messages.issue.malformed": {
@@ -185,7 +185,7 @@
       "src": "3282c6c2"
     },
     "messages.issue.tooManyVideos": {
-      "text": "Too many sync videos. The limit is 4.",
+      "text": "Too many synced videos. The limit is 4.",
       "src": "5d7e35a9"
     },
     "messages.issue.unknownKind": {
@@ -217,7 +217,7 @@
       "src": "1ffd040d"
     },
     "messages.issue.videoPage": {
-      "text": "Part numbers are only for Bilibili and must be a whole number from 1 to 1000.",
+      "text": "Part numbers are only for Bilibili and must be whole numbers from 1 to 1,000.",
       "src": "7f1ec753"
     },
     "messages.issue.videoStart": {
@@ -253,7 +253,7 @@
       "src": "02235e5a"
     },
     "messages.place.video": {
-      "text": "Sync video {n}",
+      "text": "Synced video {n}",
       "src": "60e89d17"
     },
     "messages.submit.challenge": {
@@ -265,7 +265,7 @@
       "src": "02681044"
     },
     "messages.submit.done": {
-      "text": "Submission created. Save the link to check on the checks and review anytime.",
+      "text": "Submission created. Save the link to follow the checks and review anytime.",
       "src": "e91957a2"
     },
     "messages.submit.entryResult": {
@@ -429,7 +429,7 @@
       "src": "2ad71c7a"
     },
     "messages.worker.lyricsMatch": {
-      "text": "The call text overlaps with the reference lyrics for this recording. Remove the original lyrics, then submit again.",
+      "text": "The call text overlaps with the reference lyrics for this recording. Remove the song lyrics, then submit again.",
       "src": "69f48f70"
     },
     "messages.worker.method": {
@@ -449,11 +449,11 @@
       "src": "5466a060"
     },
     "messages.worker.notShareable": {
-      "text": "The permission status is {permission}. Files like this can only be used on your own device; the library doesn't accept them. Use original for a version you recorded yourself, and optionally list your references in credits.references. Reposting someone else's whole call guide requires an open license (open-license) or the original creator's consent (consented).",
+      "text": "The permission status is {permission}. Files like this can only be used on your own device; the library doesn't accept them. Use original for a version you made yourself, and optionally list your references in credits.references. Reposting someone else's whole call guide requires an open license (open-license) or the original creator's consent (consented).",
       "src": "8f5eecd6"
     },
     "messages.worker.notShareable.original": {
-      "text": "The permission status is {permission}, but the sources include other people's material. Files like this can only be used on your own device; the library doesn't accept them. Use original for a version you recorded yourself, and optionally list your references in credits.references. Reposting someone else's whole call guide requires an open license (open-license) or the original creator's consent (consented).",
+      "text": "The permission status is {permission}, but the sources include other people's material. Files like this can only be used on your own device; the library doesn't accept them. Use original for a version you made yourself, and optionally list your references in credits.references. Reposting someone else's whole call guide requires an open license (open-license) or the original creator's consent (consented).",
       "src": "7c2c4945"
     },
     "messages.worker.origin": {
@@ -477,7 +477,7 @@
       "src": "ebb24590"
     },
     "messages.worker.path": {
-      "text": "Cheer files go in cheers/<Artist>/<Song title>/<File name>.cheer.json.",
+      "text": "Cheer files must go in cheers/<Artist>/<Song title>/<File name>.cheer.json.",
       "src": "64516b58"
     },
     "messages.worker.pathNotNFC": {
@@ -533,7 +533,7 @@
       "src": "af68f53f"
     },
     "messages.worker.videoFields": {
-      "text": "Each sync video (videos) entry can only have platform, id, page, start, and kind. No titles, descriptions, or URLs (spec/README.md §3.6).",
+      "text": "Each synced video (videos) entry can only have platform, id, page, start, and kind. No titles, descriptions, or URLs (spec/README.md §3.6).",
       "src": "b8258483"
     }
   }

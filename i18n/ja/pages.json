@@ -10,7 +10,7 @@
     },
     "pages.song.description": {
       "text": {
-        "other": "{artist}『{title}』のコール表{count}件：作者、ライセンス、Webで見るためのリンク。ファイルはタイムラインだけで、歌詞は含みません。"
+        "other": "{artist}『{title}』のコール表{count}件：作者、ライセンス、ブラウザで見るためのリンク。ファイルはタイムラインだけで、歌詞は含みません。"
       },
       "src": "f9c43382"
     },
@@ -25,7 +25,7 @@
       "src": "9e070772"
     },
     "pages.song.note": {
-      "text": "備考",
+      "text": "説明",
       "src": "4262c45d"
     },
     "pages.author.title": {
@@ -34,7 +34,7 @@
     },
     "pages.author.description": {
       "text": {
-        "other": "{name}が作ったアイドル楽曲のコール表{count}件。Webで見たり、ダウンロードしたりできます。"
+        "other": "{name}が作ったアイドル楽曲のコール表{count}件。ブラウザで見たり、ダウンロードしたりできます。"
       },
       "src": "b8ed3c0c"
     },
@@ -61,11 +61,11 @@
       "src": "1fb4d574"
     },
     "pages.crumbs.home": {
-      "text": "コール表を探す",
+      "text": "コール表を見る",
       "src": "bb7cf9ba"
     },
     "pages.action.watch": {
-      "text": "Webで見る",
+      "text": "ブラウザで見る",
       "src": "9b3e7bd7"
     },
     "pages.action.liveglow": {
@@ -82,7 +82,7 @@
     },
     "pages.fact.events": {
       "text": {
-        "other": "マーク{count}個"
+        "other": "{count}か所"
       },
       "src": "01dee2e8"
     },
@@ -105,7 +105,7 @@
       "src": "7805e97d"
     },
     "pages.license.byConsent": {
-      "text": "原作者が同意した条件による（投稿時の説明を参照）",
+      "text": "原作者が許可した条件に従う（投稿の説明を参照）",
       "src": "60c6267b"
     },
     "pages.listSeparator": {

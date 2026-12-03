@@ -41,7 +41,7 @@
       "src": "e387987a"
     },
     "mixForm.type.artistHint": {
-      "text": "Only shows up when editing call guides for this artist (or the songs you pick). You can publish the chants and arrangements you've put together yourself.",
+      "text": "Only shows up when editing call guides for this artist (or the songs you pick). You can submit the chants and arrangements you've put together yourself.",
       "src": "8316d11c"
     },
     "mixForm.type.proposal": {
@@ -49,7 +49,7 @@
       "src": "1a730fd1"
     },
     "mixForm.type.proposalHint": {
-      "text": "Once a maintainer reviews and merges it, it joins the built-in library, is used by the editor's insert and suggestion features, and syncs to Liveglow in its next version. Only chants common across the idol scene that don't belong to any one group are accepted, and you need to include at least two public web pages where it can be seen.",
+      "text": "Once a maintainer reviews and merges it, it's added to the built-in library, used by the editor's insert and suggestion features, and synced to Liveglow in its next version. Only chants common across the idol scene that don't belong to any one group are accepted, and you need to include at least two public web pages where the chant can be seen.",
       "src": "28f4c202"
     },
     "mixForm.import": {
@@ -193,7 +193,7 @@
       "src": "9b21f520"
     },
     "mixForm.group.positions": {
-      "text": "Common positions",
+      "text": "Typical positions",
       "src": "4c2f011a"
     },
     "mixForm.positions.hint": {
@@ -217,7 +217,7 @@
       "src": "02a27e77"
     },
     "mixForm.group.sources": {
-      "text": "Sources to verify",
+      "text": "Verification sources",
       "src": "569dca03"
     },
     "mixForm.sources.legend": {
@@ -313,7 +313,7 @@
       "src": "3926d1bb"
     },
     "mixForm.submit.new": {
-      "text": "Submit to GitHub",
+      "text": "Submit on GitHub",
       "src": "1dd3fdaf"
     },
     "mixForm.output.file": {
@@ -337,11 +337,11 @@
       "src": "18a02cf3"
     },
     "mixForm.id.hintProposal": {
-      "text": "Becomes the file name mix/proposals/<ID>.mix.json, and tradition:<ID> once added. Generated from the romaji automatically; you can change it. Use only lowercase letters, digits, and . _ -. Clear it to regenerate.",
+      "text": "Becomes the file name mix/proposals/<ID>.mix.json, and tradition:<ID> once added. Generated from the romaji automatically; you can change it. Use only lowercase letters (a–z), digits, and . _ -. Clear it to regenerate.",
       "src": "8e47d33a"
     },
     "mixForm.id.hintArtist": {
-      "text": "Becomes the file name <ID>.mix.json in the artist's folder. Generated from the romaji automatically; you can change it. Use only lowercase letters, digits, and . _ -. Clear it to regenerate.",
+      "text": "Becomes the file name <ID>.mix.json in the artist's folder. Generated from the romaji automatically; you can change it. Use only lowercase letters (a–z), digits, and . _ -. Clear it to regenerate.",
       "src": "20147863"
     },
     "mixForm.editing": {
@@ -433,7 +433,7 @@
       "src": "02a8bae3"
     },
     "mixForm.sourceLink.hintConsented": {
-      "text": "The original work's page. When you submit, state in the Pull Request description that the original creator agreed to the repost (e.g. link to their post giving permission).",
+      "text": "The original work's page. When you submit, state in the pull request description that the original creator agreed to the repost (e.g. link to their post giving permission).",
       "src": "3e6ed7d7"
     },
     "mixForm.sourceLink.hint": {
@@ -552,11 +552,11 @@
       "src": "315ef4f9"
     },
     "mixForm.submit.noteNewArtist": {
-      "text": "This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a Pull Request. New artist-specific MIXes are added automatically once they pass the checks.",
+      "text": "This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a pull request. New artist-specific MIXes are added automatically once they pass the checks.",
       "src": "14973c45"
     },
     "mixForm.submit.noteNewProposal": {
-      "text": "This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a Pull Request. MIX proposals are reviewed by a maintainer by hand.",
+      "text": "This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a pull request. MIX proposals are reviewed manually by a maintainer.",
       "src": "10ec30fe"
     },
     "mixForm.submit.noteNewFile": {
@@ -564,7 +564,7 @@
       "src": "2d17cad8"
     },
     "mixForm.submit.noteConsented": {
-      "text": "Remember to state in the Pull Request description that the original creator agreed to the repost.",
+      "text": "Remember to state in the pull request description that the original creator agreed to the repost.",
       "src": "41b844a3"
     },
     "mixForm.summary.none": {
@@ -624,7 +624,7 @@
       "src": "3218b80c"
     },
     "mixForm.open.kept": {
-      "text": "Didn't open the file from the site. Keep editing your draft.",
+      "text": "Didn't open the file from the site. Continuing with your draft.",
       "src": "ab3dd2c9"
     },
     "mixForm.open.opened": {
@@ -651,15 +651,15 @@
       "src": "4cdbda01"
     },
     "mixForm.submit.opened": {
-      "text": "Opened GitHub's new file page (file name and contents filled in). Sign in and follow the prompts to open a Pull Request.",
+      "text": "Opened GitHub's new file page (file name and contents filled in). Sign in and follow the prompts to open a pull request.",
       "src": "d5636edf"
     },
     "mixForm.submit.longCopied": {
-      "text": "The file is long, so the contents were copied to your clipboard: paste them into the GitHub page that opened, then open a Pull Request.",
+      "text": "The file is long, so the contents were copied to your clipboard: paste them into the GitHub page that opened, then open a pull request.",
       "src": "fcfa5de1"
     },
     "mixForm.submit.longDownloaded": {
-      "text": "The file is long, so it was downloaded: paste its contents into the GitHub page that opened, then open a Pull Request.",
+      "text": "The file is long, so it was downloaded: paste its contents into the GitHub page that opened, then open a pull request.",
       "src": "a1615e32"
     },
     "mixForm.import.failed": {
@@ -687,7 +687,7 @@
       "src": "24fde581"
     },
     "mixForm.start.continue": {
-      "text": "Keep editing the draft in this browser.",
+      "text": "Continuing with the draft in this browser.",
       "src": "a70fed51"
     },
     "mixForm.start.restored": {
@@ -715,7 +715,7 @@
       "src": "f1de3712"
     },
     "mixForm.position.chorusLead": {
-      "text": "Before chorus",
+      "text": "Before the chorus",
       "src": "6e3e5383"
     },
     "mixForm.position.outro": {
@@ -723,7 +723,7 @@
       "src": "4e229c3e"
     },
     "mixForm.position.verse": {
-      "text": "While singing",
+      "text": "While someone sings",
       "src": "71441f02"
     },
     "mixForm.problem.tooLarge": {
@@ -759,7 +759,7 @@
       "src": "aeb122fb"
     },
     "mixForm.problem.idFormat": {
-      "text": "The ID must be 1–54 lowercase letters, digits, or . _ -, starting with a letter or digit.",
+      "text": "The ID must be 1–54 lowercase letters (a–z), digits, or . _ -, starting with a letter or digit.",
       "src": "1d17166c"
     },
     "mixForm.problem.idReserved": {
@@ -771,7 +771,7 @@
       "src": "9b2bb88f"
     },
     "mixForm.problem.kind": {
-      "text": "The kind must be MIX or call.",
+      "text": "The kind must be `mix` or `call`.",
       "src": "f7710699"
     },
     "mixForm.problem.text": {
@@ -787,7 +787,7 @@
       "src": "e0d8379a"
     },
     "mixForm.problem.positions": {
-      "text": "Common positions can only be picked from {positions}, with no repeats; use an empty array to leave it out of suggestions.",
+      "text": "Typical positions can only be picked from {positions}, with no repeats; use an empty array to leave it out of suggestions.",
       "src": "35df649b"
     },
     "mixForm.problem.note": {
@@ -799,23 +799,23 @@
       "src": "63377b0e"
     },
     "mixForm.problem.readingsMissing": {
-      "text": "Write hiragana (kana) and romaji (romaji) readings for each word.",
+      "text": "Write hiragana (`kana`) and romaji (`romaji`) readings for each word.",
       "src": "b16a7ebe"
     },
     "mixForm.problem.readingsBoth": {
-      "text": "Readings need both hiragana (kana) and romaji (romaji) for each word, one per word in the chant, each 1–120 characters on one line.",
+      "text": "Readings need both hiragana (`kana`) and romaji (`romaji`) for each word, one per word in the chant, each 1–120 characters on one line.",
       "src": "ee668475"
     },
     "mixForm.problem.readingsBothCount": {
-      "text": "Readings need both hiragana (kana) and romaji (romaji) for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.",
+      "text": "Readings need both hiragana (`kana`) and romaji (`romaji`) for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.",
       "src": "dfc74216"
     },
     "mixForm.problem.readingsAny": {
-      "text": "Readings need hiragana (kana), romaji (romaji), or both for each word, one per word in the chant, each 1–120 characters on one line.",
+      "text": "Readings need hiragana (`kana`), romaji (`romaji`), or both for each word, one per word in the chant, each 1–120 characters on one line.",
       "src": "59af1c23"
     },
     "mixForm.problem.readingsAnyCount": {
-      "text": "Readings need hiragana (kana), romaji (romaji), or both for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.",
+      "text": "Readings need hiragana (`kana`), romaji (`romaji`), or both for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.",
       "src": "b85d80b3"
     },
     "mixForm.problem.proposalPath": {
@@ -831,11 +831,11 @@
       "src": "3edd6aa6"
     },
     "mixForm.problem.sources": {
-      "text": "Sources to verify must be 2–{limit} http(s) web page links (no spaces), each showing this chant.",
+      "text": "Verification sources must be 2–{limit} http(s) web page links (no spaces), each showing this chant.",
       "src": "cd8e5ca4"
     },
     "mixForm.problem.sourcesDuplicate": {
-      "text": "Sources to verify include a duplicate link.",
+      "text": "Verification sources include a duplicate link.",
       "src": "5d3611a7"
     },
     "mixForm.problem.retrieved": {
@@ -843,7 +843,7 @@
       "src": "0af87380"
     },
     "mixForm.problem.creditsMissing": {
-      "text": "Credits (credits) are missing.",
+      "text": "The `credits` field is missing.",
       "src": "dabcc8de"
     },
     "mixForm.problem.authors": {
@@ -875,7 +875,7 @@
       "src": "ba68c0e8"
     },
     "mixForm.problem.licenseRequired": {
-      "text": "Open license (open-license) requires a license (license).",
+      "text": "Open license (`open-license`) requires the `license` field.",
       "src": "fc880ada"
     },
     "mixForm.problem.creditNote": {

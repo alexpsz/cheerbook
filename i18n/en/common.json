@@ -21,7 +21,7 @@
       "src": "bb7cf9ba"
     },
     "common.nav.make": {
-      "text": "Make calls",
+      "text": "Make a call guide",
       "src": "4bdc743c"
     },
     "common.nav.mix": {
@@ -73,7 +73,7 @@
       "src": "7eb336e4"
     },
     "common.locale.autoNote": {
-      "text": "Following your browser: {language}",
+      "text": "Matches browser: {language}",
       "src": "42ef8326"
     },
     "common.list.separator": {

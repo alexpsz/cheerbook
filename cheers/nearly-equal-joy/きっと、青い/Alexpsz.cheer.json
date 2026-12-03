@@ -1,0 +1,356 @@
+{
+  "credits": {
+    "authors": [
+      {
+        "name": "Alexpsz"
+      }
+    ],
+    "note": "批量草稿，时间锚定在歌词行，待按音频微调",
+    "permission": "original",
+    "references": [
+      {
+        "kind": "call-sheet",
+        "title": "イコノイジョイ ファンサイト · きっと、青い",
+        "url": "https://www.ikonoijoy.jp/joy/4%E3%81%8D%E3%81%A3%E3%81%A8%E3%80%81%E9%9D%92%E3%81%84.html"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "オシカツ · きっと、青い",
+        "url": "https://oshikatsu.co.jp/nearly-equal-joy/call/kitto-aoi/"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "南翔太 · ニアジョイ コール表",
+        "url": "https://note.com/qshu_u/n/n450920da6b02"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "の · ニアジョイコール表",
+        "url": "https://note.com/sy_tk_jap/n/n229fd8da0dc7"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "ねこぱん · ニアジョイ コール表",
+        "url": "https://note.com/juicy_hare8343/n/n3d75dd496e82"
+      }
+    ],
+    "sources": [
+      {
+        "kind": "self"
+      }
+    ]
+  },
+  "events": [
+    {
+      "end": 12.94,
+      "kind": "call",
+      "name": "前奏 · Fly high",
+      "start": 12.37,
+      "text": "Fly high！"
+    },
+    {
+      "end": 15.36,
+      "kind": "call",
+      "name": "前奏 · Fly high",
+      "start": 14.79,
+      "text": "Fly high！"
+    },
+    {
+      "end": 22.12,
+      "kind": "mix",
+      "mixRef": "tradition:standard",
+      "name": "前奏 · スタンダードMIX",
+      "start": 15.36,
+      "text": "シャー！イクゾ！タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！"
+    },
+    {
+      "end": 26.81,
+      "kind": "call",
+      "members": [
+        "m4"
+      ],
+      "name": "1A · レノン",
+      "start": 24,
+      "text": "ア、ア、アーレノン！"
+    },
+    {
+      "end": 31.3,
+      "kind": "call",
+      "members": [
+        "m4",
+        "m1"
+      ],
+      "name": "1A · 喊名任选",
+      "start": 29,
+      "text": "超絶かわいい レノン！ ／ 超絶かわいい ジュリイ！"
+    },
+    {
+      "end": 36.45,
+      "kind": "call",
+      "members": [
+        "m2"
+      ],
+      "name": "1A · コノア",
+      "start": 34,
+      "text": "ア、ア、アーコノア！"
+    },
+    {
+      "end": 40.29,
+      "kind": "call",
+      "members": [
+        "m2",
+        "m12"
+      ],
+      "name": "1A · 喊名任选",
+      "start": 38.2,
+      "text": "超絶かわいい コノア！ ／ 超絶かわいい アリス！"
+    },
+    {
+      "end": 45.1,
+      "kind": "call",
+      "members": [
+        "m10"
+      ],
+      "name": "1B · ユウカ四连",
+      "start": 40.57,
+      "text": "ユウカ！ユウカ！ユウカ！ユウカ！"
+    },
+    {
+      "end": 49.88,
+      "kind": "call",
+      "members": [
+        "m9"
+      ],
+      "name": "1B · リコチャン四连",
+      "start": 45.37,
+      "text": "リコチャン！リコチャン！リコチャン！リコチャン！"
+    },
+    {
+      "end": 54.63,
+      "kind": "call",
+      "members": [
+        "m6"
+      ],
+      "name": "1B · アオイ四连",
+      "start": 50.17,
+      "text": "アオイ！アオイ！アオイ！アオイ！"
+    },
+    {
+      "end": 75.07,
+      "kind": "call",
+      "name": "1サビ · Hi 三连",
+      "start": 73.85,
+      "text": "Hi！Hi！Hi！"
+    },
+    {
+      "end": 87.34,
+      "kind": "call",
+      "name": "1サビ後 · Fly high",
+      "start": 86.77,
+      "text": "Fly high！"
+    },
+    {
+      "end": 89.76,
+      "kind": "call",
+      "name": "1サビ後 · Fly high",
+      "start": 89.19,
+      "text": "Fly high！"
+    },
+    {
+      "end": 96.52,
+      "kind": "mix",
+      "mixRef": "tradition:japanese",
+      "name": "1サビ後 · ジャパニーズMIX",
+      "start": 89.76,
+      "text": "シャー！イクゾ！虎！火！人造！繊維！海女！振動！化繊！"
+    },
+    {
+      "end": 101.19,
+      "kind": "call",
+      "members": [
+        "m12"
+      ],
+      "name": "2A · アリス",
+      "start": 99,
+      "text": "ア、ア、アーアリス！"
+    },
+    {
+      "end": 105.66,
+      "kind": "call",
+      "members": [
+        "m5"
+      ],
+      "name": "2A · ミッチャン",
+      "start": 103,
+      "text": "超絶かわいい ミッチャン！"
+    },
+    {
+      "end": 110.82,
+      "kind": "call",
+      "members": [
+        "m11"
+      ],
+      "name": "2A · モモカ",
+      "start": 108,
+      "text": "ア、ア、アーモモカ！"
+    },
+    {
+      "end": 114.67,
+      "kind": "call",
+      "members": [
+        "m11",
+        "m5",
+        "m12"
+      ],
+      "name": "2A · 喊名任选",
+      "start": 112.55,
+      "text": "超絶かわいい モモカ！ ／ 超絶かわいい ミッチャン！ ／ 超絶かわいい アリス！"
+    },
+    {
+      "end": 119.56,
+      "kind": "call",
+      "members": [
+        "m3"
+      ],
+      "name": "2B · アユミン四连",
+      "start": 114.97,
+      "text": "アユミン！アユミン！アユミン！アユミン！"
+    },
+    {
+      "end": 124.26,
+      "kind": "call",
+      "members": [
+        "m8"
+      ],
+      "name": "2B · マイチャン四连",
+      "start": 119.77,
+      "text": "マイチャン！マイチャン！マイチャン！マイチャン！"
+    },
+    {
+      "end": 129.1,
+      "kind": "call",
+      "members": [
+        "m9"
+      ],
+      "name": "2B · リコチャン四连",
+      "start": 124.57,
+      "text": "リコチャン！リコチャン！リコチャン！リコチャン！"
+    },
+    {
+      "end": 149.47,
+      "kind": "call",
+      "name": "2サビ · Hi 三连",
+      "start": 148.25,
+      "text": "Hi！Hi！Hi！"
+    },
+    {
+      "end": 168.67,
+      "kind": "mix",
+      "name": "2サビ後 · ジャパニーズ3倍速可変",
+      "start": 160.54,
+      "text": "海女虎人造！海女虎化繊！除去虎人造！海女繊維虎！海女繊維除去飛！振動繊維化繊飛！除去虎振動！海女虎火！"
+    },
+    {
+      "end": 205.87,
+      "kind": "call",
+      "name": "ラスサビ · Hi 三连",
+      "start": 204.63,
+      "text": "Hi！Hi！Hi！"
+    },
+    {
+      "end": 218.14,
+      "kind": "call",
+      "name": "アウトロ · Fly high",
+      "start": 217.57,
+      "text": "Fly high！"
+    },
+    {
+      "end": 220.56,
+      "kind": "call",
+      "name": "アウトロ · Fly high",
+      "start": 219.99,
+      "text": "Fly high！"
+    }
+  ],
+  "format": "liveglow-cheer",
+  "generator": "Codex · ≒JOY 批量应援草稿",
+  "members": [
+    {
+      "color": "#7E2E2D",
+      "id": "m1",
+      "name": "逢田 珠里依"
+    },
+    {
+      "color": "#F79AB9",
+      "id": "m2",
+      "name": "天野 香乃愛"
+    },
+    {
+      "color": "#83438D",
+      "id": "m3",
+      "name": "市原 愛弓"
+    },
+    {
+      "color": "#014A8F",
+      "id": "m4",
+      "name": "江角 怜音"
+    },
+    {
+      "color": "#1D9ADD",
+      "id": "m5",
+      "name": "大信田 美月"
+    },
+    {
+      "color": "#FFFFFF",
+      "id": "m6",
+      "name": "大西 葵"
+    },
+    {
+      "color": "#E7BD19",
+      "id": "m7",
+      "name": "小澤 愛実"
+    },
+    {
+      "color": "#E19D54",
+      "id": "m8",
+      "name": "髙橋 舞"
+    },
+    {
+      "color": "#08843C",
+      "id": "m9",
+      "name": "藤沢 莉子"
+    },
+    {
+      "color": "#C0292E",
+      "id": "m10",
+      "name": "村山 結香"
+    },
+    {
+      "color": "#D4447F",
+      "id": "m11",
+      "name": "山田 杏佳"
+    },
+    {
+      "color": "#76BFB4",
+      "id": "m12",
+      "name": "山野 愛月"
+    }
+  ],
+  "offset": 0,
+  "song": {
+    "artist": "nearly-equal-joy",
+    "duration": 232,
+    "title": "きっと、青い"
+  },
+  "version": 1,
+  "videos": [
+    {
+      "id": "gQ81Vl0OBlQ",
+      "platform": "youtube",
+      "start": 5.6
+    }
+  ],
+  "submittedBy": {
+    "name": "Alexpsz"
+  }
+}

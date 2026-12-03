@@ -33,10 +33,30 @@ function challengeAPI() {
 }
 
 const PAGE_LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
+// When the page's words are missing (their script failed to load, or a language lacks one), the panel
+// still speaks: these are i18n/zh-Hans/messages.json's messages.submit.*, word for word
+// (tests/submission-form.test.js keeps them so). CJK on purpose: the last resort, not the source.
+export const FALLBACK = Object.freeze({
+  'messages.submit.loading': '正在加载人机验证…',
+  'messages.submit.challenge': '请完成人机验证。',
+  'messages.submit.verified': '已完成人机验证。',
+  'messages.submit.expired': '验证已过期，请重新验证。',
+  'messages.submit.timedOut': '验证已超时，请重新验证。',
+  'messages.submit.challengeFailed': '人机验证失败，请重新验证。',
+  'messages.submit.unavailable': '免账号投稿暂时不可用。可以重试、下载文件，或自行在 GitHub 提交。',
+  'messages.submit.sending': '正在创建投稿记录…',
+  'messages.submit.entrySending': '{label}：正在投稿…',
+  'messages.submit.entryResult': '{label}：{reason}',
+  'messages.submit.failed': '投稿失败，请稍后重试。',
+  'messages.submit.noReceipt': '未收到可核对的投稿记录链接，请稍后重试。',
+  'messages.submit.receiptLink': '查看投稿 #{number}',
+  'messages.submit.done': '投稿已创建。请保存链接，随时查看检查与审核进度。',
+  'messages.submit.unknown': '暂时无法确认投稿结果，草稿仍可编辑。请重新验证后重试。',
+});
 
 export function setupSubmission($, prepare) {
   const words = globalThis.CB_MESSAGES;
-  const t = lib.i18n.translator({ locale: words?.locale, messages: words?.messages, warn: text => console.warn(text) });
+  const t = lib.i18n.translator({ locale: words?.locale, messages: words?.messages, fallback: FALLBACK, warn: text => console.warn(text) });
   // What a refusal says: the service's code in the page's language, its Chinese sentence when the page lacks the word.
   const refusal = result => lib.messages.workerMessage(result, t.locale, words?.messages || null) || t('messages.submit.failed');
   const panel = $('submission-panel'), name = $('submission-name'), contact = $('submission-contact');

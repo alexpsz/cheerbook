@@ -118,6 +118,8 @@
     "messages.worker.notShareable.original": "授权状态为 {permission}，但来源里有他人的材料，这样的文件只能在本机使用，社区库不收。自己记录的版本用 original，参考资料可选填在 credits.references；转载他人整份谱须有开放许可（open-license）或原作者同意（consented）。",
     "messages.worker.origin": "请从 CheerBook 制作页投稿。",
     "messages.worker.originalChanged": "原文件已有变化，请重新从社区打开最新版本再提交修改。",
+    "messages.worker.originalCreditUnreadable": "原文件的投稿署名无法读取，无法保留，请联系维护者。",
+    "messages.worker.originalUnreadable": "原文件无法读取，请联系维护者。",
     "messages.worker.path": "应援文件须放在 cheers/<艺人>/<歌名>/<文件名>.cheer.json。",
     "messages.worker.pathNotNFC": "文件路径须为 Unicode NFC 形式（在 macOS 上新建的文件夹名偶尔会是分解形式，请重新输入文件夹名）。",
     "messages.worker.pathUnsafe": "只能投稿到这首歌的 cheers 路径。",

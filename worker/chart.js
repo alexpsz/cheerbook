@@ -5,7 +5,7 @@ import paths from '../lib/paths.js';
 import library from '../lib/library.js';
 import lyrics from '../lib/lyrics.js';
 import messages from '../lib/messages.js';
-import { boundedText, reject } from './common.js';
+import { boundedText, reject, SubmissionError } from './common.js';
 
 // Draft 2020-12 treats date format as an annotation; the community parser separately
 // enforces real calendar dates. This interpreter asserts formats by default.
@@ -93,8 +93,22 @@ export function submission(input) {
   // whoever sends the change is named in the pull request only, and whatever credit the sent chart
   // carries is dropped. The original credit is read once the original is fetched (openPull), and
   // `content` until then is the change without any credit, which also names the submission's branch.
-  if (expected) return { path, content: signed(chart, path, null), sign: by => signed(chart, path, by), chart: parsed.chart, submittedBy, expected, locale };
+  // `legacy` is the content an earlier Worker built for the same change, which named its branch then.
+  if (expected) {
+    const legacy = JSON.stringify({ ...chart, submittedBy }, null, 2) + '\n';
+    return { path, content: signed(chart, path, null), legacy, sign: by => signedKeeping(chart, path, by), chart: parsed.chart, submittedBy, expected, locale };
+  }
   return { path, content: signed(chart, path, submittedBy), chart: parsed.chart, submittedBy, expected, locale };
+}
+
+// The change itself has passed every check without a credit, so a credit refused now is the original's
+// (written under older rules): the sender is not told it is theirs. A file made too large stays too large.
+function signedKeeping(chart, path, credit) {
+  try { return signed(chart, path, credit); }
+  catch (error) {
+    if (credit && error instanceof SubmissionError && error.code !== 'signedTooLarge') reject(409, 'originalCreditUnreadable', '原文件的投稿署名无法读取，无法保留，请联系维护者。');
+    throw error;
+  }
 }
 
 /** The file as published: `chart` credited to `by` (none when null), checked again in full. */
@@ -111,12 +125,25 @@ export function signed(chart, path, by) {
   return content;
 }
 
-/** The public credit of a file in the library (its `submittedBy`: a name and maybe a link), or null when it has none. */
-export function creditOf(bytes) {
-  let value;
-  try { value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '')).submittedBy; } catch { return null; }
-  if (value === null || typeof value !== 'object' || Array.isArray(value) || typeof value.name !== 'string') return null;
-  return typeof value.url === 'string' ? { name: value.name, url: value.url } : { name: value.name };
+/**
+ * What a change must keep of the original file: its public credit (`submittedBy`: a name and maybe
+ * a link; null when the file has none) and its authors, for the pull request. A credit that is there but
+ * cannot be read as one is never dropped: the change stops, and the maintainer looks at the original.
+ */
+export function originalOf(bytes) {
+  let file;
+  try { file = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, '')); } catch { file = null; }
+  if (file === null || typeof file !== 'object' || Array.isArray(file)) reject(409, 'originalUnreadable', '原文件无法读取，请联系维护者。');
+  const value = file.submittedBy;
+  let credit = null;
+  if (value !== undefined && value !== null) {
+    const readable = typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key => key === 'name' || key === 'url') &&
+      typeof value.name === 'string' && value.name.trim() !== '' && (value.url === undefined || value.url === null || typeof value.url === 'string');
+    if (!readable) reject(409, 'originalCreditUnreadable', '原文件的投稿署名无法读取，无法保留，请联系维护者。');
+    credit = typeof value.url === 'string' ? { name: value.name, url: value.url } : { name: value.name };
+  }
+  const authors = Array.isArray(file.credits?.authors) ? file.credits.authors : [];
+  return { credit, authors };
 }
 
 export async function compareLyrics(chart, fetcher) {

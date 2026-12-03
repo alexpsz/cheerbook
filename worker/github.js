@@ -1,7 +1,7 @@
 import { createHash, sign } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { reject } from './common.js';
-import { creditOf } from './chart.js';
+import { originalOf } from './chart.js';
 
 const API = 'https://api.github.com';
 const REPO = '/repos/alexpsz/cheerbook';
@@ -41,6 +41,16 @@ async function installationToken(env, fetcher) {
   return data.token;
 }
 
+const oneLine = text => String(text).replace(/[\r\n\u0085\u2028\u2029]/g, ' ');
+/** An author as the pull request lists it: the name, and the link when there is one. */
+const authorLine = author => '    ' + oneLine(author?.name ?? '') + (typeof author?.url === 'string' ? ' ' + oneLine(author.url) : '');
+// The community pages show credits.authors, not submittedBy: a change to the authors is its own line for the reviewer.
+function authorChange(before, after) {
+  const key = list => JSON.stringify(list.map(author => [author?.name ?? null, author?.url ?? null]));
+  if (key(before) === key(after)) return [];
+  return ['', '作者变化（社区页显示的作者）', '', '原：', '', ...before.map(authorLine), '', '新：', '', ...after.map(authorLine)];
+}
+
 const prURL = number => 'https://github.com/alexpsz/cheerbook/pull/' + number;
 const validNumber = n => Number.isSafeInteger(n) && n > 0;
 
@@ -53,16 +63,21 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
   // the same change each get their own pull request, and a new file keeps the name it always had.
   const id = sha256(JSON.stringify(sub.expected ? [sub.path, sub.expected, sub.content, sub.submittedBy] : [sub.path, sub.expected, sub.content]));
   const branch = 'submission/' + id;
-  const list = REPO + '/pulls?state=all&base=main&head=' + encodeURIComponent('alexpsz:' + branch);
-  async function existingPR() {
-    const { data } = await call(list);
+  async function existingPR(name = branch) {
+    const { data } = await call(REPO + '/pulls?state=all&base=main&head=' + encodeURIComponent('alexpsz:' + name));
     if (!Array.isArray(data)) reject(502, 'recordsUnreadable', '读取投稿记录失败，请稍后再试。');
     const found = data.find(pr => pr.head?.repo?.full_name === 'alexpsz/cheerbook' &&
-      pr.head.ref === branch && pr.base?.ref === 'main' && validNumber(pr.number));
+      pr.head.ref === name && pr.base?.ref === 'main' && validNumber(pr.number));
     return found ? prURL(found.number) : null;
   }
   const old = await existingPR();
   if (old) return old;
+  // A change an earlier Worker opened, while changes still carried credit, went on a branch named from the change signed by its sender:
+  // a retry across the update finds that pull request instead of opening a second one.
+  if (sub.expected && sub.legacy) {
+    const earlier = await existingPR('submission/' + sha256(JSON.stringify([sub.path, sub.expected, sub.legacy])));
+    if (earlier) return earlier;
+  }
   const { data: base } = await call(REPO + '/branches/main');
   const parent = base?.commit?.sha, baseTree = base?.commit?.commit?.tree?.sha;
   if (!hex.test(parent) || !hex.test(baseTree)) reject(502, 'baseUnknown', '无法确定投稿基准版本。');
@@ -77,7 +92,8 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
     reject(409, 'fileExists', '同名文件已经存在。如需修改，请从社区打开该文件并选择「修改原文件」。');
   }
   // A changed file keeps the credit the original carries, or none; the original is the one just verified.
-  const credit = sub.expected ? creditOf(Buffer.from(file.data.content, 'base64')) : null;
+  const original = sub.expected ? originalOf(Buffer.from(file.data.content, 'base64')) : null;
+  const credit = original ? original.credit : null;
   const content = sub.expected ? sub.sign(credit) : sub.content;
   const change = [{ path: sub.path, mode: '100644', type: 'blob', content }];
   const treeOn = async sha => (await call(REPO + '/git/trees', { base_tree: sha, tree: change })).data;
@@ -117,7 +133,8 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
       '这份时间轴由网页制作页代为提交。投稿者自报的公开资料仅用于署名和联系。',
     '', sub.expected ? '修改者的公开昵称' : '公开昵称', '', '    ' + sub.submittedBy.name,
     ...(sub.submittedBy.url ? ['', '公开联系方式', '', '    ' + sub.submittedBy.url] : []),
-    ...(sub.expected ? (credit ? ['', '文件保留的原署名', '', '    ' + credit.name.replace(/[\r\n]/g, ' ')] : ['', '原文件没有投稿署名，修改后也不写入。']) : []),
+    ...(sub.expected ? (credit ? ['', '文件保留的原署名', '', '    ' + oneLine(credit.name)] : ['', '原文件没有投稿署名，修改后也不写入。']) : []),
+    ...(original ? authorChange(original.authors, sub.chart.credits.authors) : []),
     '', '文件路径', '', '    ' + sub.path.replace(/[\r\n]/g, ' '),
     ...(sub.locale ? ['', '投稿者语言：' + sub.locale] : []),
     '', '投稿者已确认内容与分享授权，并同意公开这些信息。',

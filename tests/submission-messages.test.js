@@ -151,3 +151,14 @@ test('the service passes a community rule’s params on with its code', async ()
   assert.throws(() => submission(input), error => error.code === 'folder' && error.extra.params.folder === '"cheers/合成团/合成星/"' &&
     M.workerMessage({ error: error.message, code: error.code, ...error.extra }, 'zh-Hans', zh) === error.message);
 });
+
+test('an issue whose sentence names its detail is said only with that detail; without it, the service’s sentence', () => {
+  // The list is exactly the sentences that would otherwise say "undefined".
+  const needs = M.SENTENCE_CODES.filter(code => M.issueSentence({ code, path: '' }).includes('undefined'));
+  assert.deepEqual([...M.DETAIL_CODES].sort(), needs.sort());
+  for (const code of M.DETAIL_CODES) {
+    assert.equal(M.workerMessage({ error: '中文原句。', code: 'issue', issue: { code, path: 'events[0].text' } }), '中文原句。', code);
+    assert.doesNotMatch(M.workerMessage({ error: '中文原句。', code: 'issue', issue: { code, path: 'events[0].text', detail: 9 } }), /undefined|中文原句/, code);
+  }
+});
+

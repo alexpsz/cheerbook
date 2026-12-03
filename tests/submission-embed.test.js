@@ -239,3 +239,25 @@ test('a format issue is said as the editor says it; other refusals keep the serv
   p.confirm(confirmed);
   assert.deepEqual(await failure(p), { type: 'failure', message: issue.error });
 });
+
+test('/submit/ has no catalog (Chinese only): the service’s sentence, a format issue in the editor’s words, else one Chinese fallback', async () => {
+  const modules = async () => libBundle();
+  for (const [reply, expected] of [
+    // The service always sends its Chinese sentence; this is what the host shows.
+    [{ error: '投稿次数过多，请一分钟后再试。', code: 'rateLimited' }, '投稿次数过多，请一分钟后再试。'],
+    // A known code without a sentence: the page's one fallback, never a key or an empty message.
+    [{ code: 'rateLimited' }, '投稿失败，请稍后重试。'],
+    [{ code: 'rateLimited', error: '' }, '投稿失败，请稍后重试。'],
+    // An issue without a sentence is still said, from the issue itself.
+    [{ code: 'issue', issue: { code: 'songTitle', path: 'song.title' } }, '缺少歌名。'],
+    // An issue that cannot be said (its detail is missing) falls back like any other.
+    [{ code: 'issue', issue: { code: 'textTooLong', path: 'events[0].text' } }, '投稿失败，请稍后重试。'],
+  ]) {
+    const p = page({ replies: [{ ok: false, json: async () => reply }], modules });
+    await settled();
+    p.widgets[0].callback('fixture-token');
+    p.confirm(confirmed);
+    assert.deepEqual(await failure(p), { type: 'failure', message: expected }, JSON.stringify(reply));
+  }
+});
+

@@ -37,9 +37,16 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     if (holding() && frame && !element.isConnected) frame.append(element);
   }) : null;
   if (keep && frame) keep.observe(frame, { childList: true });
-  if (element) stall = later(() => { if (phase === 'waiting') fail('stalled'); }, STALL);
+  // Counted from when the editor starts loading the cover's video, not from the page's start.
+  const wait = () => { if (stall !== null) cancel(stall); stall = later(() => { if (phase === 'waiting') fail('stalled'); }, STALL); };
 
   function holding() { return phase !== 'gone'; }
+
+  /** Runs `load` (the editor loading the cover's video again) without taking its passing close for the end. */
+  function reloading(load) {
+    retrying = true;
+    try { load(); } finally { retrying = false; }
+  }
 
   function end() {
     if (phase === 'gone') return;
@@ -48,6 +55,7 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     keep?.disconnect();
     element.remove();
     root.removeAttribute('data-cover');
+    root.removeAttribute('data-cover-morph');
     // The editor draws the video area again without the cover (it may close, if no video came).
     Promise.resolve().then(() => changed());
   }
@@ -96,11 +104,10 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
       if (phase !== 'failed') return;
       phase = 'waiting';
       clearProblem();
-      if (stall !== null) cancel(stall);
-      stall = later(() => { if (phase === 'waiting') fail('stalled'); }, STALL);
-      // The editor closes the failed video before loading it again: that moment without a video is not a close.
-      retrying = true;
-      try { retry(); } finally { retrying = false; }
+      wait();
+      // The editor closes the failed video before loading it again (a video still loading goes on loading):
+      // that moment without a video is not a close.
+      reloading(retry);
     });
     const open = doc.createElement('a');
     open.href = 'https://www.youtube.com/watch?v=' + note.id;
@@ -150,11 +157,18 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
         return holding();
       }
       if (!ours) { end(); return false; }
+      if (!seen && phase === 'waiting') wait();
       seen = true;
       if (video.mode === 'failed') fail(video.failure || 'failed');
       else if (video.player) ready(video.player);
       else if (phase === 'ready' || phase === 'leaving') { /* loading again after it was ready: let it go on */ }
       return holding();
+    },
+    /** The editor's own "重试" for the cover's video: the cover stays over the new load. */
+    again(load) {
+      if (phase === 'gone') { load(); return; }
+      if (phase === 'failed') { phase = 'waiting'; clearProblem(); wait(); }
+      reloading(load);
     },
     /** The editor has decided what to load first (`video` as it now is): no cover video means the cover goes. */
     settle(video) {

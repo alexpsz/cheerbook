@@ -44,6 +44,8 @@
     var transition = event.viewTransition;
     if (!transition) { html.removeAttribute('data-cover-morph'); return; }
     if (!cover) { skip(transition); return; }
+    // Skipped after all (a hidden tab, a page too slow): `ready` rejects, and nothing waits on it.
+    transition.ready.catch(function () {});
     transition.finished.then(done, done);
     function done() { html.removeAttribute('data-cover-morph'); }
   });

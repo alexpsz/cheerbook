@@ -70,7 +70,7 @@ const t = lib.i18n.translator({
 });
 
 // The home page's cover, drawn where the video goes before the first frame (/editor/cover-sync.js), hands over to the player.
-cover.bind({ words: key => t(key), retry: () => { const video = state.video; if (video && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
+cover.bind({ words: key => t(key), retry: () => { const video = state.video; if (video && video.mode === 'failed' && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -1408,7 +1408,7 @@ function sizeVideo() {
   const width = root.clientWidth;
   const frame = $('video-frame');
   // Below the platform's absolute minimum, keep the link and timing for an explicit reload.
-  if (hasPlayer && width > 0 && width < px(frame, 'minWidth')) {
+  if (hasPlayer && state.video && width > 0 && width < px(frame, 'minWidth')) {
     const video = state.video;
     const offer = currentVideoOffer(video);
     const tapping = !!state.wordTap;
@@ -4535,7 +4535,7 @@ function wire() {
   $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, '已切回手动对时。', 'done'); });
   setupBilibiliEgg($);
   $('video-change').addEventListener('click', openVideoDialog);
-  $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
+  $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) cover.again(() => loadVideo(failed.link, failed.again || {})); });
   $('video-to-external').addEventListener('click', startExternal);
   $('video-mark-start').addEventListener('click', markStart);
   $('video-mark-here').addEventListener('click', () => { closeMenu($('video-more')); markStart(); });
@@ -5666,7 +5666,8 @@ async function start() {
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
     hasContent: chart().events.length > 0 || lyricLines().length > 0 });
   if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';
-  if (entry === 'watch' && root.dataset.mode !== 'watch') setMode(true);
+  // (Read from the switch: a cover may have marked the page watching ahead of setMode.)
+  if (entry === 'watch' && $('mode-watch').getAttribute('aria-checked') !== 'true') setMode(true);
   else if (entry === 'edit' && root.dataset.mode !== 'edit') setMode(false);
   else if (entry === 'empty') showPhoneEmpty(true);
   check.flush();

@@ -296,3 +296,40 @@ test('the home page names only the clicked cover, and drops it with the choice',
     assert.match(read(file), /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{ navigation: auto; \}\s*\}/, file);
   }
 });
+
+test('the wait for a player counts from when the editor starts loading it, not from the page’s start', () => {
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  page.advance(STALL * 2);
+  assert.equal(cover.phase, 'waiting', 'the editor is still fetching the file');
+  cover.track(video('youtube', { loading: true }));
+  page.advance(STALL - 1);
+  assert.equal(cover.phase, 'waiting');
+  page.advance(1);
+  assert.equal(cover.phase, 'failed');
+});
+
+test('the editor’s own retry keeps the cover over the new load; the end clears the transition mark', () => {
+  const page = fakeCover();
+  page.attrs.set('data-cover-morph', '');
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  cover.track(video('failed', { failure: 'failed' }));
+  cover.again(() => { cover.track(null); cover.track(video('youtube', { loading: true })); });
+  assert.equal(cover.phase, 'waiting');
+  assert.equal(page.element.querySelector('.video-cover-problem'), null);
+  cover.track(video('youtube', { player: { paused: false } }));
+  assert.equal(cover.phase, 'gone');
+  assert.equal(page.attrs.has('data-cover-morph'), false);
+});
+
+test('the editor’s hooks: watching taken ahead for a cover never hides a phone’s own watch entry or a chosen mode', () => {
+  const app = read('site/editor/app.js');
+  // Ahead of the file, only the mark and the size; setMode once the file is in.
+  assert.match(app, /if \(cover\.holding\(\) && !incomingHash && [^\n]*\) \{ root\.dataset\.mode = 'watch'; sizeVideo\(\); \}/);
+  // The phone's watch entry reads the switch, not the mark, so it still calls setMode.
+  assert.match(app, /if \(entry === 'watch' && \$\('mode-watch'\)\.getAttribute\('aria-checked'\) !== 'true'\) setMode\(true\);/);
+  // Only a mark that no setMode followed goes back to editing, before the cover settles.
+  assert.match(app, /if \(\$\('mode-watch'\)\.getAttribute\('aria-checked'\) !== String\(root\.dataset\.mode === 'watch'\)\) setMode\(false\);\s*cover\.settle\(state\.video\);/);
+  // The cover's retry reloads only a failed video; one still loading goes on.
+  assert.match(app, /retry: \(\) => \{ const video = state\.video; if \(video && video\.mode === 'failed' && video\.link\)/);
+});

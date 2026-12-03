@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "locale": "zh-Hans",
+    "status": "reviewed"
+  },
+  "messages": {
+    "embed.title": "{title} · {artist} 的应援 · CheerBook 应援本",
+    "embed.by": "应援：",
+    "embed.listSeparator": "、",
+    "embed.play": "播放",
+    "embed.pause": "暂停",
+    "embed.seek": "播放位置",
+    "embed.now": "现在",
+    "embed.next": "接下来",
+    "embed.jump": "跳到 {time}",
+    "embed.silent": "这里只放应援时间轴，不播放音乐：可以对着自己的播放器按“播放”。",
+    "embed.events": "应援时间轴",
+    "embed.empty": "这份应援还没有标记。",
+    "embed.kind.mix": "MIX",
+    "embed.kind.call": "Call",
+    "embed.kind.part": "演唱",
+    "embed.kind.note": "提示",
+    "embed.kind.echo": "跟唱",
+    "embed.permission.original": "个人版本",
+    "embed.permission.open-license": "开放许可",
+    "embed.permission.consented": "作者同意转载",
+    "embed.license.consented": "按原作者同意的条件",
+    "embed.brand": "CheerBook 应援本",
+    "embed.open": "在 CheerBook 打开",
+    "embed.download": "下载文件",
+    "embed.share": "嵌入",
+    "embed.code.title": "嵌入到你的网站",
+    "embed.code.hint": "把下面的代码贴进你网页的 HTML，就能在页面里显示这份应援。嵌入的页面只能观看，不能投稿或修改，也不会加载其他网站的内容。",
+    "embed.code.label": "嵌入代码",
+    "embed.code.copy": "复制代码",
+    "embed.code.copied": "已复制",
+    "embed.code.frameTitle": "{title}（{artist}）的应援 · CheerBook"
+  }
+}

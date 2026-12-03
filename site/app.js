@@ -63,7 +63,8 @@ function filterCatalog() {
 
   input.addEventListener('input', () => {
     const query = fold(input.value.trim());
-    const matches = songs.filter((song, i) => keys[i].includes(query));
+    // Cards the content-language filter left out (/langfilter.js) stay out.
+    const matches = songs.filter((song, i) => keys[i].includes(query) && !song.hasAttribute('data-lang-out'));
     const message = query === '' ? '' : matches.length ? `找到 ${matches.length} ${input.dataset.unit || '首歌'}` : '没有找到，换个关键词试试';
     if (matches.length === visible.length && matches.every((song, i) => song === visible[i]) && status.textContent === message) return;
 

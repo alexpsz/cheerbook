@@ -21,7 +21,8 @@ test('_headers gives each language’s copy of a page exactly the Chinese page�
   const chinese = rules(S.headersFor(['zh-Hans']));
   assert.equal(S.headersFor(['zh-Hans']), S.HEADERS);
   const four = rules(S.headersFor(ALL));
-  assert.equal(Object.keys(four).length, 33);
+  // 33 page rules, plus one /embed/* rule per language.
+  assert.equal(Object.keys(four).length, 37);
   for (const prefix of ['/ja', '/en', '/ko']) {
     for (const page of ['/', '/index.html', '/editor/', '/editor/index.html', '/editor/mix/', '/editor/mix/index.html']) {
       assert.deepEqual(four[prefix + page], chinese[page], prefix + page);
@@ -29,12 +30,13 @@ test('_headers gives each language’s copy of a page exactly the Chinese page�
     }
     assert.equal(four[prefix + '/submit/'], undefined);
     assert.equal(four[prefix + '/*'], undefined);
+    assert.deepEqual(csp(four[prefix + '/embed/*']), [S.VIEWER_CSP], prefix);
   }
   // The cover images of the home page are let in on the four home pages and nowhere else.
   const homes = Object.keys(four).filter(address => csp(four[address]).includes(S.HOME_CSP));
   assert.deepEqual(homes.sort(), ['/', '/en/', '/en/index.html', '/index.html', '/ja/', '/ja/index.html', '/ko/', '/ko/index.html']);
   // Nothing is loosened: every policy is one of the site's own.
-  const policies = new Set([S.SITE_CSP, S.HOME_CSP, S.EDITOR_CSP, S.SUBMISSION_CSP, S.EMBED_CSP]);
+  const policies = new Set([S.SITE_CSP, S.HOME_CSP, S.EDITOR_CSP, S.SUBMISSION_CSP, S.EMBED_CSP, S.VIEWER_CSP]);
   for (const [address, lines] of Object.entries(four)) for (const policy of csp(lines)) assert.ok(policies.has(policy), address);
 });
 
@@ -46,9 +48,10 @@ test('the build stops before _headers outgrows what Cloudflare Pages reads', () 
   // blocks of three lines each still pass, 91 do not.
   const blocks = n => Array.from({ length: n }, (_, i) => [`/p${i}/`, S.SITE_CSP]);
   const free = 90 - Object.keys(rules(S.headersFor(['zh-Hans'], []))).length;
-  assert.equal(free % 2, 1);
-  assert.doesNotThrow(() => S.headersFor(['zh-Hans'], blocks((free - 1) / 2)));
-  assert.throws(() => S.headersFor(['zh-Hans'], blocks((free + 1) / 2)), /有 91 条规则（上限 90）/);
+  // Each page adds two blocks (the address and its index.html): fill to 90 exactly, or one short, then go one past.
+  const fit = Math.floor(free / 2);
+  assert.doesNotThrow(() => S.headersFor(['zh-Hans'], blocks(fit)));
+  assert.throws(() => S.headersFor(['zh-Hans'], blocks(fit + 1)), new RegExp(`有 ${90 - free + 2 * (fit + 1)} 条规则（上限 90）`));
   // A header line Cloudflare Pages would skip (over 2,000 characters) stops the build too.
   assert.equal(S.MAX_HEADER_LINE, 2000);
   assert.throws(() => S.headersFor(['zh-Hans'], [['/long/', S.SITE_CSP + ' '.repeat(10) + 'x'.repeat(2000)]]), /最长一行 \d+ 个字符（上限 2000）/);

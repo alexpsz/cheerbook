@@ -1,7 +1,7 @@
 {
   "files": {
     "404.html": "95510e8e1d3fdb11f9073dda0feeb6424310b0cb9304b4fc195c3c0c74dc8097",
-    "_headers": "c16436fca9153c507d8cd7ccf7acd8539112e4cc7d9763c18da7b4a7462ae32d",
+    "_headers": "5b18ef526c659223953d2ebd0df9cc5ded62d3dc9e6ba8b3a9e72d33c954fd80",
     "app.js": true,
     "browse-lib.js": true,
     "browse.js": true,
@@ -23,15 +23,18 @@
     "editor/timesource.js": true,
     "editor/videostart.js": true,
     "editor/youtube.js": true,
+    "embed/合成组合/合成之歌/合成作者/index.html": "ba490e9b96fd921ccdb0bad44e4aa6a151581d70e99041f5314967c2b119b72b",
+    "embed/合成组合/无声之歌/合成作者/index.html": "e8af23f3aec58f1a85e88227c34125205df5477b56f868108f5ce3162e928032",
     "extras/bilibili-sync.user.js": true,
     "favicon.svg": true,
     "home.css": true,
     "i18n/editor.zh-Hans.js": "843ab1d9183b86339d047722d386ca6e8ca1dfb7a1d3e2d347f10ac568564938",
     "i18n/mix-form.zh-Hans.js": "ae96d552b00370c3fd0e73685e0ef82a0500218a3b2ba1faee8127273b56aed5",
-    "i18n/site.zh-Hans.js": "346e17ac44a9f38f3dc85c63562ea6b54f1169edaaa7be059c7ca1939c621e77",
-    "index.html": "cdbba2dd08cd131960fb4cbf0ee96bbcc938f6503f95645f0e01128926e0e2e3",
+    "i18n/site.zh-Hans.js": "017e2882374d7354eb31df03e9be90e1b8bd03c7c0602cf73a78c3a14ef2dedc",
+    "index.html": "0b22c888fddc6963d4b868078073686a26d544bde234873f38cea3b233797881",
     "index.json": "f9318baee029277c474e9008b4c6321b0bd21de2cee941bad47a57e0ad962c00",
     "information.css": true,
+    "langfilter.js": true,
     "locale.js": true,
     "mix-library.css": true,
     "mix/artists.json": "4d30d4a58274da064a2c693a0bcbb24ec8ccf1546b349d9ef16e1fc8edd0f38a",
@@ -44,6 +47,8 @@
     "submit/embed.css": true,
     "submit/embed.js": true,
     "submit/index.html": "586cb9369eec95b8cf46bedd5543ce64024c8b495240ece34999297be6d0caaf",
-    "tokens.css": true
+    "tokens.css": true,
+    "viewer.css": true,
+    "viewer.js": true
   }
 }

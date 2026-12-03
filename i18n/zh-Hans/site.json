@@ -8,6 +8,10 @@
     "site.notFound.description": "没有这个页面。",
     "site.notFound.text": "链接可能已经失效，或者文件已被下架。",
     "site.notFound.home": "回到首页",
-    "site.notFound.mix": "看看 MIX"
+    "site.notFound.mix": "看看 MIX",
+    "site.filter.label": "内容语言",
+    "site.filter.all": "全部语言（{count}）",
+    "site.filter.option": "{language}（{count}）",
+    "site.filter.unlabeled": "未标注（{count}）"
   }
 }

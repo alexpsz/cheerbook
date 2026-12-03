@@ -86,6 +86,12 @@ test('a stored language moves the page at once, sets the flag first, and keeps s
   // A doubled slash never turns into an address on another site.
   assert.deepEqual(run({ stored: 'zh-Hans', pathname: '/ja//evil.example/x', locale: 'ja' }).replaced, ['/evil.example/x']);
   assert.deepEqual(run({ stored: 'en', pathname: '//evil.example/x' }).replaced, ['/en/evil.example/x']);
+  // '/ja' without its slash is the Japanese home page; a page never replaces itself.
+  assert.deepEqual(run({ stored: 'zh-Hans', pathname: '/ja', locale: 'ja' }).replaced, ['/']);
+  assert.deepEqual(run({ stored: 'en', pathname: '/ja', locale: 'ja' }).replaced, ['/en/']);
+  const mislabelled = run({ stored: 'zh-Hans', pathname: '/mix/', locale: 'ja' });
+  assert.deepEqual(mislabelled.replaced, []);
+  assert.equal(mislabelled.window.__cbRedirecting, undefined);
 });
 
 test('Auto follows the browser by prefix, English when none matches; the page’s own language stays', () => {

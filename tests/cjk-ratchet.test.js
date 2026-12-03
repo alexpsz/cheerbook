@@ -16,6 +16,16 @@ test('only string literals count in scripts: comments and regular expressions do
   assert.equal(C.count(source, '.js'), 4);
 });
 
+test('the tokenizer keeps its place around ${…}, property names like keywords, and postfix ++', () => {
+  const cases = [
+    ["const a = `${x} ${/['\"]/.test(s) ? '中文' : 'en'}`;", 1],
+    ["const b = obj.in / 2 + '中文';", 1],
+    ["let c = i++ / 2 + '中文';", 1],
+    ["return /['\"]/.test(s) && f('中文');", 1],
+  ];
+  for (const [source, n] of cases) assert.equal(C.count(source, '.js'), n, source);
+});
+
 test('pages count text runs and attribute values, stylesheets count strings, comments never', () => {
   assert.equal(C.count('<!-- 说明 --><p title="提示">播放</p><p>{{t:common.skip}}</p>', '.html'), 2);
   assert.equal(C.count('/* 中文 */ a::after { content: "更多"; } b { content: "x"; }', '.css'), 1);

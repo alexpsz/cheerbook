@@ -162,7 +162,8 @@ function showCovers(on) {
 }
 
 if (toggle && dialog && tiles.length) {
-  showCovers(B.coversOn(local.get(B.COVERS_KEY)));
+  // Leaving for another language (/locale.js): fetch no cover images on the way out.
+  if (globalThis.__cbRedirecting !== true) showCovers(B.coversOn(local.get(B.COVERS_KEY)));
   toggle.hidden = false;
   const chooseCovers = on => {
     const stored = B.coverPreference(on);

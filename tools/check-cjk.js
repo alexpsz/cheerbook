@@ -55,6 +55,7 @@ function jsLiterals(source) {
       if (c === '`') { i++; break; }
       if (c === '$' && source[i + 1] === '{') {
         i += 2;
+        last = ''; word = '';
         code(1);
         text += '${}';
         continue;
@@ -98,9 +99,12 @@ function jsLiterals(source) {
       if (/[\w$]/.test(c)) {
         let j = i;
         while (j < n && /[\w$]/.test(source[j])) j++;
-        word = source.slice(i, j); last = 'x'; i = j;
+        // A property named like a keyword (obj.in / 2) is a value, not the keyword.
+        word = last === '.' ? '' : source.slice(i, j); last = 'x'; i = j;
         continue;
       }
+      // i++ / 2: after a postfix ++ or --, a slash divides.
+      if ((c === '+' || c === '-') && source[i + 1] === c && last === 'x') { i += 2; continue; }
       last = c; word = ''; i++;
     }
   }

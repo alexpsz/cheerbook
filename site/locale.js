@@ -46,15 +46,19 @@
   /** This page's address in `locale`: Chinese at the root, the others under /ja/, /en/, /ko/. */
   function addressIn(locale) {
     var path = String(location.pathname || '/');
-    var match = /^\/(ja|en|ko)(\/.*)$/.exec(path);
-    // One leading slash only: '/ja//host/…' must never become '//host/…', an address on another site.
-    var rest = '/' + (match ? match[2] : path).replace(/^\/+/, '');
+    var match = /^\/(ja|en|ko)(\/.*)?$/.exec(path);
+    // One leading slash only: '/ja//host/…' must never become '//host/…', an address on another site;
+    // '/ja' without its slash is the Japanese home page.
+    var rest = '/' + (match ? match[2] || '/' : path).replace(/^[\/\\]+/, '');
     return (locale === 'zh-Hans' ? '' : '/' + locale) + rest + (location.search || '') + (location.hash || '');
   }
   function go(locale) {
     if (locale === here || available.indexOf(locale) < 0) return false;
+    var target = addressIn(locale);
+    // Never replace a page by itself (a page whose data-locale and address disagree): that would loop.
+    if (target === String(location.pathname || '/') + (location.search || '') + (location.hash || '')) return false;
     window.__cbRedirecting = true;
-    location.replace(addressIn(locale));
+    location.replace(target);
     return true;
   }
   function chosen(value) {
@@ -108,8 +112,18 @@
       link.href = addressIn(available.indexOf(preferred) >= 0 ? preferred : here);
       var note = auto.querySelector('[data-locale-auto-note]');
       if (note) note.textContent = String(note.dataset.template || '').replace('{language}', NAMES[preferred]);
-      if (stored.value === 'auto') link.setAttribute('aria-current', 'true');
       auto.hidden = false;
+    }
+    // Every choice keeps the query and the `#` part (a shared cheer, a draft), as the bar does.
+    var choices = menu.querySelectorAll('a[data-locale-choice]');
+    for (var i = 0; i < choices.length; i++) {
+      var choice = choices[i].getAttribute('data-locale-choice');
+      if (choice !== 'auto' && LOCALES.indexOf(choice) >= 0) choices[i].href = addressIn(choice);
+      // One current item: Auto when that is what was chosen, else this page's language.
+      if (stored.value === 'auto') {
+        if (choice === 'auto') choices[i].setAttribute('aria-current', 'true');
+        else choices[i].removeAttribute('aria-current');
+      }
     }
     menu.addEventListener('click', function (event) {
       var target = event.target && event.target.closest ? event.target.closest('[data-locale-choice]') : null;

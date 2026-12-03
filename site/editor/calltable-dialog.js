@@ -24,6 +24,7 @@ const NOTE_KEYS = {
   note: 'editor.calltable.note.note',
   needsMember: 'editor.calltable.note.needsMember',
   tooLong: 'editor.calltable.note.tooLong',
+  pastEnd: 'editor.calltable.note.pastEnd',
 };
 const KIND_KEYS = {
   mix: 'editor.calltable.kind.mix',
@@ -36,7 +37,8 @@ const KIND_KEYS = {
 /**
  * Builds the dialog inside `host` (the editor, whose dialog and phone styles it needs) and wires
  * `opener` to it. `context()` → { chart, lyrics (timed lines only, or null), library, entries,
- * duration, maxEvents }. `loadLyrics()` opens the page's lyrics dialog; `returnFocus` takes the
+ * maxEvents }. Previewed times are playback times, as the editor's time fields show them; the
+ * imported events carry the chart's offset. `loadLyrics()` opens the page's lyrics dialog; `returnFocus` takes the
  * focus back when this one closes (the opener sits in a menu that is gone by then).
  */
 export function setupCalltableDialog({ t, lib, host, opener, returnFocus, context, onImport, loadLyrics }) {
@@ -74,16 +76,19 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
   host.append(dialog);
 
   let result = null;
+  let lastMisread = null;
 
   /** Reads the pasted text against the editor as it is now. */
   function read() {
-    const { chart, lyrics, library, entries, duration, maxEvents } = context();
+    const { chart, lyrics, library, entries, maxEvents } = context();
     const lengthOf = kind => lib.editor.defaultLength(kind);
+    const offset = Number.isFinite(chart.offset) ? chart.offset : 0;
+    const duration = chart.song && chart.song.duration > 0 ? chart.song.duration : undefined;
     const table = CT.parse(field.value, { library, entries, members: chart.members });
     const drafted = CT.draft(table, { lyrics, lengthOf });
-    const items = CT.arrange(drafted.items, { lengthOf, duration: duration > 0 ? duration : undefined });
-    const events = CT.events(items);
-    return { table, drafted, items, events, members: chart.members, existing: chart.events.length, room: maxEvents - chart.events.length };
+    const items = CT.arrange(drafted.items, { lengthOf, duration, songEnd: duration === undefined ? undefined : duration + 5 - offset });
+    const events = CT.events(items, { offset });
+    return { table, drafted, items, events, members: chart.members, existing: chart.events.length, room: maxEvents - chart.events.length, limit: maxEvents };
   }
 
   function where(item, anyPlaced) {
@@ -96,10 +101,10 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
   function what(item, table, members) {
     const { event } = item;
     const kind = t(KIND_KEYS[event.echo ? 'echo' : event.kind]);
-    const names = (event.members || []).map(id => (members.find(member => member.id === id) || { name: id }).name).join('・');
+    const names = (event.members || []).map(id => (members.find(member => member.id === id) || { name: id }).name).join(t('editor.calltable.nameSeparator'));
     const text = event.echo ? table.rows[item.row].lyric
       : event.kind === 'part' ? names
-        : [event.text, names && `（${names}）`].filter(Boolean).join(' ');
+        : names ? t('editor.calltable.withMembers', { text: event.text || '', names }) : event.text;
     return text ? `${kind} · ${text}` : kind;
   }
 
@@ -143,7 +148,9 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     problemTitle.textContent = t('editor.calltable.problemsTitle', { count });
     problems.hidden = !problemList.childElementCount;
     // Open when something was skipped or misread; lines only placed by order can stay folded.
-    problems.open = misread > 0;
+    // Opened or folded only when that changes, so typing does not undo the reader's own choice.
+    if ((misread > 0) !== lastMisread) problems.open = misread > 0;
+    lastMisread = misread > 0;
   }
 
   function render() {
@@ -164,8 +171,8 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     const tooMany = events.length > room;
     if (tooLarge) summary.textContent = t('editor.calltable.tooLarge');
     else if (!items.length) summary.textContent = t('editor.calltable.empty');
-    else if (tooMany && room <= 0) summary.textContent = t('editor.calltable.full');
-    else if (tooMany) summary.textContent = t('editor.calltable.tooMany', { count: events.length, room });
+    else if (tooMany && room <= 0) summary.textContent = t('editor.calltable.full', { limit: result.limit });
+    else if (tooMany) summary.textContent = t('editor.calltable.tooMany', { count: events.length, room, limit: result.limit });
     else summary.textContent = counts(items, events);
     append.hidden = !(existing && events.length && !tooMany);
     append.textContent = append.hidden ? '' : t('editor.calltable.append', { count: existing });
@@ -196,6 +203,9 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     const { lyrics } = context();
     lyricsText.textContent = t(lyrics ? 'editor.calltable.lyricsReady' : 'editor.calltable.lyricsMissing');
     lyricsButton.hidden = !!lyrics || !loadLyrics;
+    // Esc leaves the last returnValue in place; a stale 'lyrics' would keep the focus from coming back.
+    dialog.returnValue = '';
+    lastMisread = null;
     render();
     // On a phone the sheet opens with focus on itself, so the keyboard does not cover it at once.
     const phone = !!host.dataset.phone;

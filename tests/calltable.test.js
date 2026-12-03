@@ -203,6 +203,11 @@ test('a guessed line end does not push an interlude MIX onto the next line', () 
   assert.deepEqual(placedAt(result), [[1, 0, 'mix', 26, 30]]);
 });
 
+test('a lyric line with nothing to place is not reported as missing', () => {
+  const result = calltable.draft(parse('ないしょのうた\nあかいそら（ハイ！）'), { lyrics });
+  assert.deepEqual(result.issues, []);
+});
+
 test('without lyrics only timestamped rows are placed', () => {
   const table = parse('[00:05.00] （MIX）\n[00:20.00] あかいそら（ハイ！）\n（せーの）あおいうみ\nみどり（ハイ！）');
   const result = calltable.draft(table);
@@ -348,6 +353,17 @@ test('imported events from a whole table pass the reader', () => {
     credits: { authors: [], sources: [], permission: 'original' },
   };
   assert.deepEqual(validateChart(chart).errors, []);
+});
+
+test('events carry the chart offset; events past the song end are left out', () => {
+  const items = [
+    { placed: true, event: { kind: 'call', text: 'ア', start: 1, end: 2 } },
+    { placed: true, event: { kind: 'call', text: 'イ', start: 10, end: 11 } },
+  ];
+  assert.deepEqual(calltable.events(items, { offset: 2 }).map(e => [e.start, e.end]), [[3, 4], [12, 13]]);
+  assert.deepEqual(calltable.events(items, { offset: -1.5 }).map(e => [e.start, e.end]), [[0, 0.5], [8.5, 9.5]]);
+  const late = calltable.arrange(calltable.draft(parse('[04:00.00] （せーの）あ\n[00:10.00] あ（ハイ）')).items, { duration: 60, songEnd: 65 });
+  assert.deepEqual(late.map(item => [item.reason, item.placed]), [['pastEnd', false], [undefined, true]]);
 });
 
 test('the module is pure: only lib modules, no DOM, files or Node API', () => {

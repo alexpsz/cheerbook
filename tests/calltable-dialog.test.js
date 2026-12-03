@@ -52,7 +52,7 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
-function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, duration = 60, phone = false } = {}) {
+function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, song = { duration: 60 }, offset, phone = false } = {}) {
   const host = new Element('div');
   if (phone) host.dataset.phone = 'narrow';
   const opener = new Element('button');
@@ -67,10 +67,10 @@ function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, dur
     debounce: fn => fn, formatTime: seconds => seconds.toFixed(1),
   };
   vm.runInNewContext(source + '\nthis.setupCalltableDialog = setupCalltableDialog;', context);
-  const chart = { members, events };
+  const chart = { members, events, song, offset };
   const api = context.setupCalltableDialog({
     t, lib, host, opener, returnFocus: back, loadLyrics: () => { lyricsOpened += 1; },
-    context: () => ({ chart, lyrics, library, entries: [], duration, maxEvents }),
+    context: () => ({ chart, lyrics, library, entries: [], maxEvents }),
     onImport: (list, message) => imported.push({ list, message }),
   });
   const dialog = host.children[0];
@@ -118,10 +118,10 @@ test('typing a table previews what it reads and enables the import with its coun
   assert.equal(ui.apply.textContent, '导入 4 条');
   assert.deepEqual(ui.problems.children.map(item => [item.attributes.class, item.textContent]), [
     ['error', '第 4 行：括号没有闭合，未闭合的部分按歌词处理。'],
-    [undefined, '2 行在已加载的歌词里没找到，会按顺序暂排。行号：3、4'],
+    [undefined, '1 行在已加载的歌词里没找到，会按顺序暂排。行号：3'],
   ]);
   assert.equal(ui.details.open, true);
-  assert.match(ui.details.textContent, /^需要留意的行（3）/);
+  assert.match(ui.details.textContent, /^需要留意的行（2）/);
   const rows = ui.preview.children.map(item => item.textContent);
   assert.match(rows[0], /^6\.0MIX · /);
   assert.match(rows[0], /只写了“MIX”/);
@@ -155,6 +155,35 @@ test('importing hands over the events and a message, then closes, clears and giv
   assert.equal(ui.back.focused, 1);
 });
 
+test('imported times carry the chart offset; lines past the song end are not imported', () => {
+  const ui = setup({ offset: 2, lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
+  ui.opener.dispatch('click');
+  ui.type('（せーの）あかいそら\n[05:00.00] （ハイ）');
+  const rows = ui.preview.children.map(item => item.textContent);
+  assert.match(rows[0], /^9\.0Call/);              // the preview shows playback time
+  assert.match(rows[1], /^不导入Call · ハイ第 2 行 · 超出了歌曲时长/);
+  ui.apply.dispatch('click');
+  assert.deepEqual(ui.imported[0].list.map(event => [event.start, event.end]), [[11, 12]]);
+});
+
+test('Esc after "加载歌词…" still gives the focus back, and the problem list keeps the reader\'s choice', () => {
+  const ui = setup();
+  ui.opener.dispatch('click');
+  ui.lyricsButton.dispatch('click');
+  ui.opener.dispatch('click');
+  // Esc: the browser closes without a new return value.
+  ui.dialog.open = false;
+  ui.dialog.dispatch('close');
+  assert.equal(ui.back.focused, 1);
+  const folded = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
+  folded.opener.dispatch('click');
+  folded.type('ないしょ（オイ！）');
+  assert.equal(folded.details.open, false);
+  folded.details.open = true;
+  folded.type('ないしょ（オイ！）\nないしょ（ハイ！）');
+  assert.equal(folded.details.open, true);
+});
+
 test('nothing to import, too many events, or cancel never call onImport', () => {
   const ui = setup({ events: new Array(1999).fill({}) });
   ui.opener.dispatch('click');
@@ -180,4 +209,6 @@ test('the editor page and app.js hook the dialog up with one menu item and one c
   assert.match(page, /<button type="button" id="open-calltable" data-edit-only>\{\{t:editor\.calltable\.open\}\}<\/button>/);
   assert.match(app, /import \{ setupCalltableDialog \} from '\/editor\/calltable-dialog\.js';/);
   assert.equal(app.match(/setupCalltableDialog\(/g).length, 1);
+  // Opening it pauses and hides the video, as every dialog does.
+  assert.match(app, /watcher\.observe\(calltable\.dialog, \{ attributes: true, attributeFilter: \['open'\] \}\);/);
 });

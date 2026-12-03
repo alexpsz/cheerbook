@@ -45,9 +45,9 @@
     "editor.calltable.empty": "没有识别到应援内容。请把喊法写在括号里，如“歌词（ハイ！）”，或单独一行写 MIX 名称，如“【間奏】MIX”。",
     "editor.calltable.tooLarge": "文字表超出长度上限，请分批导入。",
     "editor.calltable.tooMany": {
-      "other": "可导入 {count} 条，但这份应援最多还能加 {room} 条（上限 2000 条）。请删减后再导入。"
+      "other": "可导入 {count} 条，但这份应援最多还能加 {room} 条（上限 {limit} 条）。请删减后再导入。"
     },
-    "editor.calltable.full": "这份应援已经有 2000 条，不能再加了。请先删掉一些已有条目。",
+    "editor.calltable.full": "这份应援已经有 {limit} 条，不能再加了。请先删掉一些已有条目。",
     "editor.calltable.more": {
       "other": "另有 {count} 条没有列出，其中可导入的会一并导入。"
     },
@@ -90,6 +90,9 @@
     },
     "editor.calltable.importedAll": {
       "other": "已导入 {count} 条，请播放核对，可撤销。"
-    }
+    },
+    "editor.calltable.note.pastEnd": "超出了歌曲时长，不会导入；请先核对歌曲时长或这一行的时间",
+    "editor.calltable.withMembers": "{text}（{names}）",
+    "editor.calltable.nameSeparator": "・"
   }
 }

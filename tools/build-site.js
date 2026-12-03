@@ -14,6 +14,7 @@ const path = require('node:path');
 const { checkLibrary, buildIndex, regularFile } = require('../lib/library');
 const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const B = require('../lib/browse');
+const T = require('./i18n');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
@@ -35,11 +36,12 @@ const clock = seconds => { const total = Math.round(seconds); return `${Math.flo
 
 // `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
 // the editor, whose phone watching layout fills the screen.
-function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '' }) {
-  const nav = [['/', '浏览应援', 'home'], ['/editor/', '制作应援', 'editor'], ['/mix/', 'MIX', 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', '投稿', ''], [REPO, 'GitHub', '']];
+// `t` gives the page's words in its language (tools/i18n.js); every page function passes its own on.
+function layout({ t, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '' }) {
+  const nav = [['/', t('common.nav.browse'), 'home'], ['/editor/', t('common.nav.make'), 'editor'], ['/mix/', t('common.nav.mix'), 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', t('common.nav.contribute'), ''], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [['/privacy/', '隐私说明'], [REPO + '/blob/main/docs/takedown.md', '下架请求'], [REPO, '源代码'], [LIVEGLOW, '映场 Liveglow']]
-    .map(([url, label]) => `<a href="${escapeHTML(url)}">${label}</a>`).join('<span aria-hidden="true"> · </span>');
+  const footerLinks = [['/privacy/', t('common.footer.privacy')], [REPO + '/blob/main/docs/takedown.md', t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+    .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="zh-Hans">
 <head>
@@ -54,19 +56,19 @@ ${sheets.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).joi
 ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML(script.src)}"></script>` : `<script src="${escapeHTML(script.src)}" defer></script>`).join('\n')}
 </head>
 <body${page ? ` class="${escapeHTML(page)}"` : ''}>
-<a class="skip" href="#main">跳到正文</a>
+<a class="skip" href="#main">${escapeHTML(t('common.skip'))}</a>
 <header class="site"><div class="wrap">
-<a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">CheerBook 应援本</a>
-<nav class="site" aria-label="主导航">${nav.map(([link, label, key]) => `<a href="${escapeHTML(link)}"${key && key === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+<a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">${escapeHTML(t('common.brand'))}</a>
+<nav class="site" aria-label="${escapeHTML(t('common.nav.label'))}">${nav.map(([link, label, key]) => `<a href="${escapeHTML(link)}"${key && key === current ? ' aria-current="page"' : ''}>${escapeHTML(label)}</a>`).join('')}</nav>
 </div></header>
 <main id="main"><div class="wrap${wide ? ' wide' : ''}">
 ${body}
 </div></main>
 <footer class="site"><div class="wrap">
 ${footerNote}
-<p>CheerBook 是社区维护的应援时间轴库，不隶属于任何偶像组合、事务所或音乐平台；文件不含歌词。</p>
-<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。</p>
-<nav class="actions" aria-label="站点信息">${footerLinks}</nav>
+<p>${escapeHTML(t('common.footer.about'))}</p>
+<p>${escapeHTML(t('common.footer.licenses'))}</p>
+<nav class="actions" aria-label="${escapeHTML(t('common.footer.label'))}">${footerLinks}</nav>
 </div></footer>
 </body>
 </html>
@@ -147,7 +149,7 @@ ${entry.note ? `<p class="meta">说明：${userText(entry.note)}</p>` : ''}${vid
 </li>`;
 }
 
-function homePage(entries, library, mixRecords) {
+function homePage(t, entries, library, mixRecords) {
   const songCount = new Set(entries.map(entry => entry.path.split('/').slice(1, 3).join('/').toLowerCase())).size;
   const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
   const withVideos = listed.some(entry => entry.videos && entry.videos.length);
@@ -187,7 +189,7 @@ ${browse}
 <div class="group-row"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
 </div>
 </section>`;
-  return layout({ title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body, page: 'home-page',
+  return layout({ t, title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body, page: 'home-page',
     footerNote: withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : '',
     scripts: [{ src: '/app.js' }, { src: '/browse.js', module: true }] });
 }
@@ -218,7 +220,7 @@ ${referenceLinks(record.references, true)}
 </ul></div>`).join('\n')}`;
 }
 
-function mixPage(library, mixRecords) {
+function mixPage(t, library, mixRecords) {
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
   // Entry ids get a prefix so they can never clash with the page's own ids.
   // Name, kind and length on one line; the chant and its romaji; then the quieter facts.
@@ -251,18 +253,18 @@ ${items}
 <a class="button" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a></div>
 ${artistMixSection(mixRecords)}
 </section>`;
-  return layout({ title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
+  return layout({ t, title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
 }
 
-function notFoundPage() {
-  const body = `<div class="hero"><h1>没有这个页面</h1><p>链接可能已经失效，或者文件已被下架。</p><p class="actions"><a class="button primary" href="/">回到首页</a><a class="button" href="/mix/">看看 MIX</a></p></div>`;
-  return layout({ title: '没有这个页面 · CheerBook 应援本', description: '没有这个页面。', current: '', body, page: 'p-404', styles: ['/information.css'] });
+function notFoundPage(t) {
+  const body = `<div class="hero"><h1>${escapeHTML(t('site.notFound.title'))}</h1><p>${escapeHTML(t('site.notFound.text'))}</p><p class="actions"><a class="button primary" href="/">${escapeHTML(t('site.notFound.home'))}</a><a class="button" href="/mix/">${escapeHTML(t('site.notFound.mix'))}</a></p></div>`;
+  return layout({ t, title: `${t('site.notFound.title')} · ${t('common.brand')}`, description: t('site.notFound.description'), current: '', body, page: 'p-404', styles: ['/information.css'] });
 }
 
 // What the site keeps, and which other services it reaches and when. Loading a YouTube video
 // uses YouTube API Services, whose terms ask for this page: that the site says so, links YouTube's
 // terms and Google's privacy policy, and tells what it does with user information (nothing).
-function privacyPage() {
+function privacyPage(t) {
   const body = `<div class="hero"><h1>隐私说明</h1><p>CheerBook 不设访问统计，不放广告，没有账号系统。下面写明网站保存什么，以及什么时候会连接别的服务。</p></div>
 <section aria-labelledby="privacy-local"><h2 id="privacy-local">留在你浏览器里的</h2>
 <ul>
@@ -287,12 +289,12 @@ function privacyPage() {
 <p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
 <p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
-  return layout({ page: 'p-doc', styles: ['/information.css'], title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
+  return layout({ t, page: 'p-doc', styles: ['/information.css'], title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
 }
 
-function editorPage(markup) {
-  return layout({
-    title: '制作应援 · CheerBook 应援本', current: 'editor', body: markup, wide: true, viewportFit: true,
+function editorPage(t, markup) {
+  return layout({ t,
+    title: '制作应援 · CheerBook 应援本', current: 'editor', body: T.renderTemplate(markup, t), wide: true, viewportFit: true,
     description: '在浏览器里边听本地歌曲边打应援：歌词卷轴、应援棒打点、通用 MIX、节拍分析与智能推荐，即时检查格式；音频不会上传。',
     scripts: [{ src: '/editor/app.js', module: true }], styles: ['/editor/editor.css'],
   });
@@ -300,9 +302,9 @@ function editorPage(markup) {
 
 // The MIX form lives under /editor/ for the editor's policy: it reads this site's MIX library and
 // the artist MIX being edited.
-function mixFormPage(markup) {
-  return layout({
-    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: markup, page: 'p-mixform',
+function mixFormPage(t, markup) {
+  return layout({ t,
+    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: T.renderTemplate(markup, t), page: 'p-mixform',
     description: '提议一条通用 MIX，或投稿某位艺人的专属 MIX：填写口号、读音与小节数，即时检查，一键打开 GitHub 投稿。',
     scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/mix.css'],
   });
@@ -321,6 +323,8 @@ function bundleLib(read, files) {
   const parts = names.map(name => {
     const source = read('lib/' + name + '.js').toString('utf8');
     if (/require\(\s*['"](?!\.\/)/.test(source)) throw new Error(`lib/${name}.js 引用了包外的模块，不能放进浏览器包。`);
+    // The bundle holds lib/'s top level only: './i18n/ja.json' would pass the check above and fail in the browser.
+    if (/require\(\s*['"]\.\/[^'"]*[/\\]/.test(source)) throw new Error(`lib/${name}.js 引用了子目录里的文件，浏览器包只收 lib/ 顶层的模块。`);
     return `${JSON.stringify(name)}: function (module, exports, require) {\n${source}\n}`;
   });
   return `// Generated by tools/build-site.js from lib/ (GPL-3.0-only); do not edit.
@@ -470,6 +474,10 @@ function buildSite(root, output) {
   // Every file the site copies must be a real file inside the repository, never a symbolic link.
   const read = relative => { regularFile(root, relative); return fs.readFileSync(path.join(root, relative)); };
   const library = JSON.parse(read('spec/mix-library.json').toString('utf8'));
+  // The words of the pages. Chinese only for now; a missing word stops the build.
+  const catalogs = T.loadCatalogs(root);
+  for (const file of T.catalogFiles(root)) regularFile(root, file);
+  const t = T.buildTranslator(catalogs, 'zh-Hans');
   // Browsers keep this site's scripts and styles for hours (the host adds that to static files) but
   // fetch a page afresh every time. Right after an update a returning visitor would get the new page
   // with the old scripts, and buttons that do nothing. So every address a page or a script uses for
@@ -490,10 +498,10 @@ function buildSite(root, output) {
     fs.writeFileSync(path.join(output, file), stamped(file) ? stampAssets(content.toString('utf8'), version) : content);
   };
   write(MARKER, 'Generated by tools/build-site.js; the whole folder is replaced on every build.\n');
-  write('404.html', notFoundPage());
-  write('privacy/index.html', privacyPage());
-  write('editor/index.html', editorPage(read('site/editor/page.html').toString('utf8')));
-  if (fs.existsSync(path.join(root, 'site', 'editor', 'mix.html'))) write('editor/mix/index.html', mixFormPage(read('site/editor/mix.html').toString('utf8')));
+  write('404.html', notFoundPage(t));
+  write('privacy/index.html', privacyPage(t));
+  write('editor/index.html', editorPage(t, read('site/editor/page.html').toString('utf8')));
+  if (fs.existsSync(path.join(root, 'site', 'editor', 'mix.html'))) write('editor/mix/index.html', mixFormPage(t, read('site/editor/mix.html').toString('utf8')));
   write('editor/lib.js', bundle);
   write('browse-lib.js', browseBundle);
   const pages = new Set(['page.html', 'mix.html']);
@@ -518,8 +526,8 @@ function buildSite(root, output) {
   });
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
   const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references }));
-  write('index.html', homePage(listedEntries, library, mixRecords));
-  write('mix/index.html', mixPage(library, listedMixes));
+  write('index.html', homePage(t, listedEntries, library, mixRecords));
+  write('mix/index.html', mixPage(t, library, listedMixes));
   write('mix/artists.json', JSON.stringify({
     format: 'cheerbook-artist-mixes', version: 1,
     description: 'Every artist MIX in CheerBook (mix/artists/), each file\'s content plus its path, for the web editor. Generated by tools/build-site.js.',

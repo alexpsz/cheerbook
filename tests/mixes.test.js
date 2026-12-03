@@ -41,7 +41,7 @@ function artistMix(overrides = {}) {
 /** A repository in a temporary directory: spec/, lib/ and tools/ copied, `files` written as JSON. */
 function makeRepo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-mix-'));
-  for (const dir of ['spec', 'lib', 'tools', 'site']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  for (const dir of ['spec', 'lib', 'tools', 'site', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   for (const [file, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });

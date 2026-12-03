@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 
 function makeRepo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-site-'));
-  for (const dir of ['spec', 'site', 'lib']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   for (const [file, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -314,6 +314,14 @@ test('a lib module that requires something outside the bundle stops the build', 
   const root = makeRepo({});
   fs.writeFileSync(path.join(root, 'lib', 'leaky.js'), "'use strict';\nmodule.exports = require('node:fs');\n");
   assert.throws(() => buildSite(root, path.join(root, '_site')), /lib\/leaky\.js 引用了包外的模块/);
+});
+
+test('a lib module that requires a file in a subfolder stops the build (catalogs stay outside the bundle)', () => {
+  for (const request of ['./i18n/ja.json', './i18n/ja', './sub\\file']) {
+    const root = makeRepo({});
+    fs.writeFileSync(path.join(root, 'lib', 'nested.js'), `'use strict';\nmodule.exports = require(${JSON.stringify(request)});\n`);
+    assert.throws(() => buildSite(root, path.join(root, '_site')), /lib\/nested\.js 引用了子目录里的文件/, request);
+  }
 });
 
 test('only the chart editor may load a video player, from exactly the hosts the link reader names', () => {

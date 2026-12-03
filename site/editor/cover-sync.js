@@ -29,9 +29,13 @@
   var SRC = /^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\/(?:mq|hq|sd|maxres)default\.jpg$/;
   var html = document.documentElement;
 
-  window.addEventListener('pageswap', function (event) {
-    if (event.viewTransition) event.viewTransition.skipTransition();
-  });
+  // A skipped transition rejects its `ready` promise; nothing waits on it.
+  function skip(transition) {
+    if (!transition) return;
+    if (transition.ready) transition.ready.catch(function () {});
+    transition.skipTransition();
+  }
+  window.addEventListener('pageswap', function (event) { skip(event.viewTransition); });
 
   var cover = window.__cbRedirecting === true ? null : take();
   var mounted = false;
@@ -39,7 +43,7 @@
   window.addEventListener('pagereveal', function (event) {
     var transition = event.viewTransition;
     if (!transition) { html.removeAttribute('data-cover-morph'); return; }
-    if (!cover) { transition.skipTransition(); return; }
+    if (!cover) { skip(transition); return; }
     transition.finished.then(done, done);
     function done() { html.removeAttribute('data-cover-morph'); }
   });

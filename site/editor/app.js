@@ -5577,6 +5577,9 @@ function readDraft() {
 }
 
 async function start() {
+  // Opened from a cover on the home page: the file opens to watch (setMode, once it is in), so the video area takes
+  // that place now, under the cover, in the first frame (/editor/cover-sync.js holds it for this module).
+  if (cover.holding() && !incomingHash && new URLSearchParams(location.search).get('cheer') && !hasAudio()) { root.dataset.mode = 'watch'; sizeVideo(); }
   if (redirecting) return;
   wire();
   const fetchJSON = async url => {
@@ -5677,4 +5680,9 @@ async function start() {
 }
 
 // Settles once start() has restored the draft; null afterwards.
-let startup = start().finally(() => { startup = null; cover.settle(state.video); });
+let startup = start().finally(() => {
+  startup = null;
+  // Watching was taken ahead for a cover (start): a file that never opened goes back to editing.
+  if ($('mode-watch').getAttribute('aria-checked') !== String(root.dataset.mode === 'watch')) setMode(false);
+  cover.settle(state.video);
+});

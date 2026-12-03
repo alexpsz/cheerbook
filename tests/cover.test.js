@@ -1,0 +1,298 @@
+'use strict';
+// The home page's cover becoming the editor's video (continuity): the note a cover click leaves
+// (lib/browse.js coverNote), the editor's <head> script that draws it before the first frame
+// (site/editor/cover-sync.js), and the hand-over to the player (site/editor/cover.js). Synthetic data only.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const B = require('../lib/browse');
+
+const ID = 'Synthetic01';
+const PATH = '/cheers/合成组合/合成之歌/合成作者.cheer.json';
+const SRC = `https://i.ytimg.com/vi/${ID}/mqdefault.jpg`;
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+
+test('a cover note keeps only what the editor may draw, for a YouTube video', () => {
+  const intent = B.playIntent(PATH, { platform: 'youtube', id: ID }, 1000);
+  const note = B.coverNote(intent, { palette: 'blue', initial: '合', scale: 0.05123456, src: SRC });
+  assert.deepEqual(note, { path: PATH, id: ID, at: 1000, palette: 'blue', initial: '合', scale: 0.0512, src: SRC });
+  // An image of another video, another host or another size name is never passed on; the sleeve still is.
+  for (const src of [`https://i.ytimg.com/vi/Synthetic02/mqdefault.jpg`, `https://example.com/vi/${ID}/mqdefault.jpg`, `https://i.ytimg.com/vi/${ID}/default.jpg`, 42]) {
+    assert.equal(B.coverNote(intent, { src }).src, undefined, String(src));
+  }
+  assert.equal(B.coverNote(intent, { palette: 'green' }).palette, 'rose');
+  assert.equal(B.coverNote(intent, { scale: 3 }).scale, undefined);
+  // Bilibili has no cover a page may load, and no ready signal: no note.
+  assert.equal(B.coverNote(B.playIntent(PATH, { platform: 'bilibili', id: 'BV1xx411c7mD' }, 1000), {}), null);
+  // The listener's own video: the id comes from the card's choice.
+  const own = B.playIntent(PATH, 'own', 1000);
+  assert.equal(B.coverNote(own, {}), null);
+  assert.equal(B.coverNote(own, { id: ID }).id, ID);
+  assert.equal(B.coverNote(null, { id: ID }), null);
+});
+
+test('the editor’s head script uses the same keys and rules as lib/browse.js', () => {
+  const source = read('site/editor/cover-sync.js');
+  assert.ok(source.includes(`var KEY = '${B.COVER_KEY}';`));
+  assert.ok(source.includes(`var PLAY_KEY = '${B.PLAY_KEY}';`));
+  assert.ok(source.includes(`var TTL = ${B.PLAY_TTL};`));
+  assert.ok(source.includes(`var HOME = ${B.HOME_PATH};`));
+  assert.ok(source.includes(`var SRC = ${B.COVER_SRC};`));
+});
+
+/** Runs cover-sync.js against a fake page; `parse()` then adds the editor's video area as the parser would. */
+function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '' } = {}) {
+  const session = new Map();
+  if (note !== undefined) session.set(B.COVER_KEY, typeof note === 'string' ? note : JSON.stringify(note));
+  if (intent !== undefined) session.set(B.PLAY_KEY, JSON.stringify(intent));
+  const listeners = {};
+  const attrs = new Map();
+  const nodes = {};
+  let observer = null;
+  const element = tag => {
+    const node = { tag, children: [], dataset: {}, attributes: new Map(), style: { props: new Map(), setProperty(k, v) { this.props.set(k, v); } },
+      setAttribute(k, v) { this.attributes.set(k, String(v)); }, appendChild(child) { this.children.push(child); child.parentNode = this; return child; },
+      addEventListener() {}, remove() {} };
+    return node;
+  };
+  const head = element('head');
+  const document = {
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: k => attrs.delete(k) },
+    head, referrer, createElement: element,
+    getElementById: id => nodes[id] || null,
+    querySelectorAll: () => [],
+    addEventListener: () => {},
+  };
+  const window = {
+    sessionStorage: { getItem: k => session.has(k) ? session.get(k) : null, removeItem: k => session.delete(k), setItem: (k, v) => session.set(k, v) },
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+  };
+  if (redirecting) window.__cbRedirecting = true;
+  const context = vm.createContext({
+    window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
+    MutationObserver: class { constructor(fn) { observer = fn; } observe() {} disconnect() { observer = null; } },
+    Date: { now: () => now },
+  });
+  vm.runInContext(read('site/editor/cover-sync.js'), context);
+  return {
+    attrs, session, listeners, head, window,
+    parse() {
+      nodes['editor'] = element('div');
+      nodes['video-panel'] = Object.assign(element('section'), { hidden: true });
+      nodes['video-frame'] = element('div');
+      observer?.();
+      return nodes;
+    },
+  };
+}
+
+const goodNote = () => ({ path: PATH, id: ID, at: 1000, palette: 'blue', initial: '合', scale: 0.05, src: SRC });
+const goodIntent = () => B.playIntent(PATH, { platform: 'youtube', id: ID }, 1000);
+
+test('the head script draws the clicked cover before the first frame, once', () => {
+  const page = syncPage({ note: goodNote(), intent: goodIntent() });
+  assert.equal(page.attrs.get('data-cover'), 'loading');
+  assert.ok(page.attrs.has('data-cover-morph'));
+  assert.equal(page.session.has(B.COVER_KEY), false, 'taken at once');
+  assert.equal(page.session.has(B.PLAY_KEY), true, 'the play intent stays for the editor');
+  assert.equal(page.head.children[0].rel, 'expect');
+  const nodes = page.parse();
+  assert.equal(nodes['video-panel'].hidden, false);
+  assert.equal(nodes.editor.dataset.video, 'frame');
+  const [cover] = nodes['video-frame'].children;
+  assert.equal(cover.id, 'video-cover');
+  assert.equal(cover.dataset.palette, 'blue');
+  const [sleeve, img] = cover.children;
+  assert.equal(sleeve.children[0].textContent, '合');
+  assert.equal(sleeve.children[0].style.props.get('font-size'), '5.000cqw');
+  assert.equal(img.src, SRC);
+  assert.equal(page.window.__cbCover.id, ID);
+  assert.equal(page.window.__cbCover.element, cover);
+});
+
+test('without the image the same sleeve is drawn, and no image is asked for', () => {
+  const note = goodNote();
+  delete note.src;
+  const nodes = syncPage({ note, intent: goodIntent() }).parse();
+  assert.equal(nodes['video-frame'].children[0].children.length, 1);
+});
+
+test('a note for another page, too old, from elsewhere or without its play intent draws nothing and is dropped', () => {
+  const cases = {
+    'another file': { search: '?cheer=' + encodeURIComponent('/cheers/a/b/c.cheer.json') },
+    'too old': { now: 1000 + B.PLAY_TTL + 1 },
+    'from the future': { now: 999 },
+    'not from the home page': { referrer: 'https://cheerbook.example.com/mix/' },
+    'from another site': { referrer: 'https://example.com/' },
+    'a draft in the address': { hash: '#draft=x' },
+    'no play intent': { intent: undefined },
+    'another video chosen': { intent: B.playIntent(PATH, { platform: 'youtube', id: 'Synthetic02' }, 1000) },
+    'another click': { intent: goodIntent(), note: { ...goodNote(), at: 999 } },
+    'broken': { note: '{' },
+  };
+  for (const [name, options] of Object.entries(cases)) {
+    const page = syncPage({ note: goodNote(), intent: goodIntent(), ...options });
+    assert.equal(page.attrs.has('data-cover'), false, name);
+    assert.equal(page.session.has(B.COVER_KEY), false, name);
+    assert.deepEqual(page.parse()['video-frame'].children, [], name);
+  }
+});
+
+test('while leaving for another language the head script reads, writes and draws nothing', () => {
+  const page = syncPage({ note: goodNote(), intent: goodIntent(), redirecting: true });
+  assert.equal(page.attrs.has('data-cover'), false);
+  assert.equal(page.session.has(B.COVER_KEY), true);
+  assert.deepEqual(page.parse()['video-frame'].children, []);
+});
+
+test('no transition ever leaves the editor, and one into it runs only to show a cover', () => {
+  const skipped = [];
+  const transition = name => ({ skipTransition: () => skipped.push(name), ready: Promise.resolve(), finished: Promise.resolve() });
+  const plain = syncPage({});
+  plain.listeners.pageswap({ viewTransition: transition('leave') });
+  plain.listeners.pagereveal({ viewTransition: transition('plain arrival') });
+  const covered = syncPage({ note: goodNote(), intent: goodIntent() });
+  covered.listeners.pagereveal({ viewTransition: transition('cover arrival') });
+  assert.deepEqual(skipped, ['leave', 'plain arrival']);
+});
+
+// The hand-over, with a fake frame and fake timers.
+function coverModule() {
+  const source = read('site/editor/cover.js').replace(/^export /gm, '').replace(/^const cover = .*$/m, '');
+  const context = vm.createContext({ globalThis: {}, Promise });
+  vm.runInContext(source + '\nglobalThis.createCover = createCover; globalThis.READY_HOLD = READY_HOLD; globalThis.STALL = STALL;', context);
+  return context.globalThis;
+}
+const { createCover, READY_HOLD, STALL } = coverModule();
+
+function fakeCover() {
+  const attrs = new Map([['data-cover', 'loading']]);
+  const make = tag => {
+    const node = {
+      tag, children: [], dataset: {}, attributes: new Map(), listeners: {}, parentNode: null, textContent: '',
+      get isConnected() { return !!this.parentNode; },
+      setAttribute(k, v) { this.attributes.set(k, v); }, removeAttribute(k) { this.attributes.delete(k); },
+      append(...items) { for (const item of items) { item.parentNode = this; this.children.push(item); } },
+      remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(child => child !== this); this.parentNode = null; },
+      addEventListener(type, fn) { this.listeners[type] = fn; },
+      querySelector(selector) {
+        const name = selector.replace(/^\./, '');
+        const walk = node => node.children.find(child => child.className === name) || node.children.map(walk).find(Boolean);
+        return walk(this) || null;
+      },
+      ownerDocument: null,
+    };
+    return node;
+  };
+  const document = { documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: k => attrs.delete(k) }, createElement: make, defaultView: null };
+  const frame = make('div');
+  const element = make('div');
+  element.ownerDocument = document;
+  for (const node of [frame, element]) node.ownerDocument = document;
+  document.createElement = tag => Object.assign(make(tag), { ownerDocument: document });
+  frame.append(element);
+  let clock = 0;
+  const timers = [];
+  const timing = {
+    setTimeout: (fn, ms) => { const timer = { fn, at: clock + ms, done: false }; timers.push(timer); return timer; },
+    clearTimeout: timer => { if (timer) timer.done = true; },
+    fadeMs: () => 0,
+  };
+  const advance = ms => {
+    clock += ms;
+    for (const timer of timers) if (!timer.done && timer.at <= clock) { timer.done = true; timer.fn(); }
+  };
+  return { element, frame, attrs, timing, advance };
+}
+
+const video = (mode, extra = {}) => ({ mode, link: { platform: 'youtube', id: ID }, ...extra });
+
+test('a ready player that is not playing takes over after a short hold, never only on playing', () => {
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  let redraws = 0;
+  cover.bind({ changed: () => redraws++ });
+  assert.equal(cover.track(null), true, 'before the editor decides, no video yet is only the start');
+  assert.equal(cover.track(video('youtube', { loading: true })), true);
+  assert.equal(cover.track(video('youtube', { player: { paused: true } })), true);
+  assert.equal(cover.phase, 'ready');
+  page.advance(READY_HOLD - 1);
+  assert.equal(cover.phase, 'ready');
+  page.advance(1);
+  assert.equal(cover.phase, 'gone');
+  assert.equal(page.element.parentNode, null);
+  assert.equal(page.attrs.has('data-cover'), false);
+  return Promise.resolve().then(() => assert.equal(redraws, 1));
+});
+
+test('a player already playing takes over at once', () => {
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  cover.track(video('youtube', { player: { paused: false } }));
+  assert.equal(cover.phase, 'gone');
+});
+
+test('nothing ready in time, or a failure, says so on the cover; retry waits again; a late player still takes over', () => {
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const retried = [];
+  cover.bind({ words: key => '«' + key + '»', retry: () => { retried.push(cover.track(null)); cover.track(video('youtube', { loading: true })); } });
+  cover.track(video('youtube', { loading: true }));
+  page.advance(STALL);
+  assert.equal(cover.phase, 'failed');
+  const problem = page.element.querySelector('.video-cover-problem');
+  assert.equal(problem.children[0].textContent, '«editor.cover.failed»');
+  const [again, open] = problem.children[1].children;
+  assert.equal(again.textContent, '«editor.cover.retry»');
+  assert.equal(open.href, `https://www.youtube.com/watch?v=${ID}`);
+  assert.equal(open.rel, 'noopener noreferrer');
+  again.listeners.click();
+  assert.deepEqual(retried, [true], 'the moment without a video while retrying is not a close');
+  assert.equal(cover.phase, 'waiting');
+  assert.equal(page.element.querySelector('.video-cover-problem'), null);
+  cover.track(video('failed', { failure: 'embedDisabled' }));
+  assert.equal(cover.phase, 'failed');
+  assert.equal(cover.failure, 'embedDisabled');
+  cover.track(video('youtube', { player: { paused: true } }));
+  assert.equal(cover.phase, 'ready');
+  assert.equal(page.element.querySelector('.video-cover-problem'), null);
+});
+
+test('another video, none once decided, or a close removes the cover at once', () => {
+  for (const [name, steps] of Object.entries({
+    'another video': [video('youtube', { link: { platform: 'youtube', id: 'Synthetic02' } })],
+    'a Bilibili video': [{ mode: 'bilibili', link: { platform: 'bilibili', bvid: 'BV1xx411c7mD' } }],
+    'closed after loading': [video('youtube', { loading: true }), null],
+  })) {
+    const page = fakeCover();
+    const cover = createCover({ id: ID, element: page.element }, page.timing);
+    for (const step of steps) cover.track(step);
+    assert.equal(cover.phase, 'gone', name);
+    assert.equal(cover.holding(), false, name);
+  }
+  const page = fakeCover();
+  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  assert.equal(cover.settle(null), false, 'the editor decided to load nothing');
+  page.advance(STALL);
+  assert.equal(cover.phase, 'gone');
+});
+
+test('with no cover every call holds nothing', () => {
+  const cover = createCover(null);
+  assert.equal(cover.track(video('youtube', { loading: true })), false);
+  assert.equal(cover.settle(null), false);
+  assert.equal(cover.holding(), false);
+});
+
+test('the home page names only the clicked cover, and drops it with the choice', () => {
+  const source = read('site/browse.js');
+  assert.match(source, /if \(intent && onCover\) leaveByCover\(link, tile, intent\);/);
+  assert.match(source, /const dropIntent = \(\) => \{[^\n]*B\.COVER_KEY[^\n]*unname\(\);/);
+  assert.match(source, /addEventListener\('pageswap', event => \{ if \(!named\) skip\(event\.viewTransition\); \}\)/);
+  // Under reduced motion neither page opts in to the transition.
+  for (const file of ['site/home.css', 'site/editor/editor.css']) {
+    assert.match(read(file), /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{ navigation: auto; \}\s*\}/, file);
+  }
+});

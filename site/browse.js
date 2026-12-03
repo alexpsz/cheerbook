@@ -103,8 +103,10 @@ if (!leaving) {
     if (intent && onCover) leaveByCover(link, tile, intent);
   }, true);
   // Only a cover's click goes to the editor by a transition; this page is never one's destination.
-  window.addEventListener('pageswap', event => { if (!named) event.viewTransition?.skipTransition(); });
-  window.addEventListener('pagereveal', event => event.viewTransition?.skipTransition());
+  // (A skipped transition rejects its `ready` promise; nothing waits on it.)
+  const skip = transition => { transition?.ready.catch(() => {}); transition?.skipTransition(); };
+  window.addEventListener('pageswap', event => { if (!named) skip(event.viewTransition); });
+  window.addEventListener('pagereveal', event => skip(event.viewTransition));
   // Middle clicks open new tabs, which may copy this tab's session storage.
   document.addEventListener('auxclick', dropIntent, true);
   // Coming back to this page (Back, or a stopped navigation) drops a choice the editor did not take,

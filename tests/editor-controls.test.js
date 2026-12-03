@@ -88,6 +88,8 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '' }
   const run = code => vm.runInContext(code, context);
   run(source('videostart.js').replace(/^export /gm, ''));
   run('const debounce = fn => fn;');
+  // No cover from the home page here: the real module, holding nothing.
+  run(source('cover.js').replace(/^export /gm, ''));
   run(source('app.js').replace(/^import .*;$/gm, '').split('let startup = start()')[0]);
   run('wireModeSwitch(); wireTiming();');
   function video(mode) {

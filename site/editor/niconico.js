@@ -33,15 +33,16 @@ export function niconicoErrorKind(code) {
  * `container` and resolves with a source for the transport (site/editor/timesource.js `useVideo`)
  * once the player says the video is loaded.
  *
- * `start` is where the video opens (the `from` the address carries, here exact). `notify(name)` is told
+ * `start` is where the video opens (the `from` the address carries, here exact); `videoId`, when given,
+ * is the id the player must report, so another video it moves on to is not followed. `notify(name)` is told
  * 'play', 'pause', 'ended', 'seeked' and 'durationchange'; `onError(kind)` gets 'embedDisabled', 'gone'
  * or 'failed' after it is ready; `onBlocked()` when the browser refused a play the page asked for.
  * `current()` says whether this load is still wanted: one closed or replaced while it waited rejects
- * with 'cancelled'. Rejects with 'timeout' when the player does not come up in time, or with the error
- * kind when the video fails first.
+ * with 'cancelled'. Rejects with 'timeout' when the player does not come up in time ('failed' when it
+ * sent an unclear error meanwhile), or at once with 'embedDisabled' or 'gone'.
  */
 export function createNiconicoPlayer(container, src, playerId, {
-  start = 0, title = 'niconico', notify = () => {}, onError = () => {}, onBlocked = () => {}, current = () => true,
+  start = 0, videoId = null, title = 'niconico', notify = () => {}, onError = () => {}, onBlocked = () => {}, current = () => true,
   win = window, doc = document, now = () => performance.now() / 1000, timeout = 15000,
 } = {}) {
   return new Promise((resolve, reject) => {
@@ -54,7 +55,7 @@ export function createNiconicoPlayer(container, src, playerId, {
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation');
     container.replaceChildren(frame);
 
-    let ready = false, gone = false, length = 0, played = false, pendingSeek = null, askedPlay = false, reported = null;
+    let ready = false, gone = false, length = 0, played = false, pendingSeek = null, askedPlay = false, reported = null, earlyError = false, foreign = false;
     let sample = { time: start, at: now(), playing: false };
     const expected = () => (sample.playing ? sample.time + (now() - sample.at) : sample.time);
     const post = (eventName, data) => {
@@ -79,7 +80,11 @@ export function createNiconicoPlayer(container, src, playerId, {
       const data = message.data && typeof message.data === 'object' ? message.data : {};
       switch (message.eventName) {
         case 'loadComplete': {
-          setLength(Number(data.videoInfo && data.videoInfo.lengthInSeconds));
+          // The player may move on to another video (one it recommends at the end): that one is not followed.
+          const info = data.videoInfo && typeof data.videoInfo === 'object' ? data.videoInfo : {};
+          foreign = videoId !== null && info.watchId !== videoId && info.videoId !== videoId;
+          if (foreign) { setPlaying(false); return; }
+          setLength(Number(info.lengthInSeconds));
           if (ready) return;
           if (!current()) { fail('cancelled'); return; }
           ready = true;
@@ -88,9 +93,13 @@ export function createNiconicoPlayer(container, src, playerId, {
           return;
         }
         case 'playerMetadataChange': {
+          if (foreign) return;
           setLength(Number(data.duration) / 1000);
           const time = Number(data.currentTime) / 1000;
           if (!Number.isFinite(time) || time < 0) return;
+          // A seek asked for before the first play waits for it (the player ignores it until then): its
+          // reports of the opening second meanwhile do not take the position back.
+          if (pendingSeek !== null) return;
           // The player sometimes sends the same position twice; taken again, it would set the clock back.
           if (time === reported && sample.playing) return;
           reported = time;
@@ -102,6 +111,7 @@ export function createNiconicoPlayer(container, src, playerId, {
         }
         case 'statusChange':
         case 'playerStatusChange': {
+          if (foreign) return;
           const status = data.playerStatus;
           if (status === STATUS.playing) {
             askedPlay = false;
@@ -124,6 +134,9 @@ export function createNiconicoPlayer(container, src, playerId, {
           return;
         case 'error': {
           const kind = niconicoErrorKind(typeof data.code === 'string' ? data.code : '');
+          // Before the video loads, an error that says nothing definite may pass (a first load on a
+          // phone has been seen to fail once and then load): it is kept, and the wait goes on.
+          if (!ready && kind === 'failed') { earlyError = true; return; }
           if (!ready) fail(kind); else onError(kind);
           return;
         }
@@ -156,7 +169,7 @@ export function createNiconicoPlayer(container, src, playerId, {
       },
     };
     const fail = reason => { source.destroy(); reject(new Error(reason)); };
-    const waiting = setTimeout(() => { if (!ready) fail('timeout'); }, timeout);
+    const waiting = setTimeout(() => { if (!ready) fail(earlyError ? 'failed' : 'timeout'); }, timeout);
     win.addEventListener('message', onMessage);
   });
 }

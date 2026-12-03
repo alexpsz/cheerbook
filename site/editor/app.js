@@ -799,7 +799,7 @@ function loadNiconico(link, from, events) {
   const src = VD.niconicoEmbedURL(link, { start: opensAt, playerId });
   if (!src) return Promise.reject(new Error('failed'));
   return createNiconicoPlayer($('video-frame'), src, playerId, {
-    ...events, start: opensAt, title: t('editor.niconico.frameTitle'),
+    ...events, start: opensAt, videoId: link.id, title: t('editor.niconico.frameTitle'),
     onBlocked: () => status(t('editor.niconico.playBlocked'), true),
   });
 }

@@ -187,12 +187,33 @@ test('a seek before the video ever played is sent again when it first plays', as
   send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
   const source = await pending;
   source.seek(5);
+  // The player's reports of where it still is meanwhile do not take the position back.
+  send('playerMetadataChange', { currentTime: 0, duration: 60000 });
+  assert.equal(source.position(), 5);
   posted.length = 0;
   send('statusChange', { playerStatus: 2 });
   assert.deepEqual(posted.map(item => item.message.data), [{ time: 5000 }]);
   send('statusChange', { playerStatus: 3 });
   send('statusChange', { playerStatus: 2 });
   assert.equal(posted.length, 1);
+});
+
+test('another video the player moves on to is not followed', async () => {
+  const { open, send } = setup();
+  const told = [];
+  const pending = open({ videoId: 'sm9', notify: name => told.push(name) });
+  send('loadComplete', { videoInfo: { watchId: 'sm10', lengthInSeconds: 30 } });
+  send('loadComplete', { videoInfo: { watchId: 'sm9', videoId: 'sm9', lengthInSeconds: 60 } });
+  const source = await pending;
+  send('statusChange', { playerStatus: 2 });
+  send('playerMetadataChange', { currentTime: 40000, duration: 60000 });
+  send('loadComplete', { videoInfo: { watchId: 'sm10', lengthInSeconds: 30 } });
+  assert.equal(source.paused, true);
+  send('playerMetadataChange', { currentTime: 1000, duration: 30000 });
+  send('statusChange', { playerStatus: 2 });
+  assert.equal(source.duration(), 60);
+  assert.equal(source.paused, true);
+  assert.deepEqual(told, ['play', 'seeked', 'pause']);
 });
 
 test('a play the browser refused is told, whichever way the player says it', async () => {
@@ -215,6 +236,18 @@ test('a failure before it is ready rejects and takes the frame away; after, it i
   await assert.rejects(pending, /gone/);
   assert.equal(first.container.children.length, 0);
   assert.equal(first.listeners.size, 0);
+
+  // An unclear error before the video loads is waited out: the player may still load.
+  const third = setup();
+  const later = third.open();
+  third.send('error', { code: 'watch_api_error' });
+  third.send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
+  assert.equal((await later).duration(), 60);
+  const fourth = setup();
+  const never = fourth.open();
+  fourth.send('error', { code: 'watch_api_error' });
+  fourth.advance(5);
+  await assert.rejects(never, /failed/);
 
   const second = setup();
   const errors = [];

@@ -64,10 +64,36 @@ const playIntent = (() => {
 
 // The page's words: /i18n/editor.<locale>.js runs before this module. `?i18n-debug` makes a
 // missing word an error; otherwise it falls back and warns once.
+// The Chinese words, fetched only when the page's own are missing (their script did not load, or lacks a
+// word): until they arrive a missing word shows as its key, and `fileWord` keeps keys out of any file.
+const sourceWords = {};
+let sourceWordsLoading = null;
+function loadSourceWords() {
+  if (!sourceWordsLoading) {
+    sourceWordsLoading = new Promise(resolve => {
+      const before = globalThis.CB_MESSAGES;
+      const script = document.createElement('script');
+      script.src = '/i18n/editor.zh-Hans.js';
+      script.onload = () => {
+        const loaded = globalThis.CB_MESSAGES;
+        if (loaded && loaded !== before && loaded.locale === lib.i18n.SOURCE_LOCALE) Object.assign(sourceWords, loaded.messages);
+        // A page that had its own words keeps them for the other scripts (submission.js); one without keeps Chinese.
+        if (before) globalThis.CB_MESSAGES = before;
+        resolve();
+      };
+      script.onerror = () => resolve();
+      document.head.append(script);
+    });
+  }
+  return sourceWordsLoading;
+}
 const t = lib.i18n.translator({
-  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages,
-  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
+  locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages, fallback: sourceWords,
+  strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''),
+  warn: message => { console.warn(message); loadSourceWords(); },
 });
+/** A word that goes into a file or its name: the page's, else the Chinese one, else null (never the key). */
+const fileWord = (key, params) => (t.has(key) || Object.hasOwn(sourceWords, key) ? t(key, params) : null);
 // lib/editor.js names kinds, members and the band in the page's language too.
 lib.editor.useWords(t);
 
@@ -2058,9 +2084,9 @@ function placeAt(kind, start, end, { member = null, echo = false, focusText = fa
 }
 
 /** Notes offered with one click in "这一条": things the audience does without shouting (content, per language). */
-const QUICK_NOTES = t.list('editor.content.quickNotes');
+const quickNotes = () => t.list('editor.content.quickNotes');
 /** What a new note says until the maker writes something: the usual silent move. Never a key in a file. */
-const DEFAULT_NOTE = t.has('editor.content.defaultNote') ? t('editor.content.defaultNote') : '';
+const defaultNote = () => fileWord('editor.content.defaultNote') ?? '';
 
 /** The member a name call on this lyric line is for, and whether the line's own singer said so. */
 function singerOf(row) {
@@ -2435,8 +2461,26 @@ function lineText(line) {
   return h('div', { class: 'text' }, h('span', { class: 'ink' }, line.text));
 }
 
+// Gaps and suggestions in the page's language, from what lib/suggest.js and lib/lyricsview.js know of them
+// (kind, confidence, times), not their Chinese titles.
+const GAP_WORDS = { intro: 'editor.mix.gap.intro', interlude: 'editor.mix.gap.interlude', chorusLead: 'editor.mix.gap.chorusLead', outro: 'editor.mix.gap.outro' };
+const CONFIDENCE_WORDS = { high: 'editor.mix.confidence.high', medium: 'editor.mix.confidence.medium', gapOnly: 'editor.mix.confidence.gapOnly' };
+const gapTitle = kind => (Object.hasOwn(GAP_WORDS, kind) ? t(GAP_WORDS[kind]) : String(kind));
+/** "2:05", as lib/suggest.js writes a gap's span. */
+const gapClock = seconds => {
+  const whole = Math.trunc(Math.max(0, Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.trunc(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+};
+/** A suggestion read out: its gap, span, and bars or seconds. */
+function suggestionSummary(gap) {
+  const params = { title: gapTitle(gap.kind), span: `${gapClock(gap.start)}–${gapClock(gap.end)}` };
+  return gap.bars !== undefined ? t('editor.mix.summaryBars', { ...params, count: gap.bars })
+    : t('editor.mix.summarySeconds', { ...params, count: Math.round(Math.max(0, gap.end - gap.start)) });
+}
 function gapLabel(row) {
-  return V.gapLabel(row, lyricLines().length);
+  const name = gapTitle(V.gapKind(row, lyricLines().length));
+  if (!Number.isFinite(row.start) || !Number.isFinite(row.end)) return name;
+  return t('editor.timeline.gapSeconds', { name, count: Math.round(Math.max(0, row.end - row.start)) });
 }
 
 /** Colours of the members singing over most of each line, from the `part` events. */
@@ -2763,7 +2807,7 @@ function renderSelected() {
     const kind = e.target.value;
     const patch = { kind };
     if (kind === 'part') { patch.text = undefined; patch.echo = undefined; patch.mixRef = undefined; patch.name = undefined; patch.steps = undefined; patch.readings = undefined; if (!(event.members || []).length && chart().members[0]) patch.members = [chart().members[0].id]; }
-    else if (!event.text && !(kind === 'call' && event.echo)) patch.text = kind === 'note' ? DEFAULT_NOTE : '';
+    else if (!event.text && !(kind === 'call' && event.echo)) patch.text = kind === 'note' ? defaultNote() : '';
     if (kind !== 'mix') patch.mixRef = undefined;
     if (kind !== 'call') patch.echo = undefined;
     update(patch);
@@ -2874,7 +2918,7 @@ function renderSelected() {
     } }, t('editor.selected.moveStart')) : null,
     tapped ? null : h('p', { class: 'meta' }, t(E.wordTappable(event) ? 'editor.selected.wordTapTip' : 'editor.selected.wordTapNeedText'))) : null;
   // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
-  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': t('editor.selected.quickNotes') }, QUICK_NOTES.map((text, i) =>
+  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': t('editor.selected.quickNotes') }, quickNotes().map((text, i) =>
     h('button', { type: 'button', dataset: { focus: 'quick:' + i }, onclick: () => update({ text }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
     h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, t('editor.selected.kind')), kindSelect), name),
@@ -3501,14 +3545,15 @@ function ghostTag({ suggestion }) {
   const choice = state.choices.get(suggestion.id) || 0;
   const options = suggestion.candidates || [];
   const names = options.length ? options[choice % options.length].map(entry => entry.name).join(' + ') : '';
-  const { title, bars, start, end } = suggestion.gap;
+  const { bars, start, end } = suggestion.gap;
+  const title = gapTitle(suggestion.gap.kind);
   const description = bars
     ? (names ? 'editor.mix.suggestBarsNamed' : 'editor.mix.suggestBars')
     : (names ? 'editor.mix.suggestSecondsNamed' : 'editor.mix.suggestSeconds');
-  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestion.summary }) },
+  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestionSummary(suggestion.gap) }) },
     h('span', { class: 'kind' }, t('editor.mix.suggestion')),
     h('span', {}, t(description, { title, count: bars || Math.round(end - start), names })),
-    h('span', { class: 'when' }, suggestion.confidenceTitle || ''),
+    h('span', { class: 'when' }, Object.hasOwn(CONFIDENCE_WORDS, suggestion.confidence) ? t(CONFIDENCE_WORDS[suggestion.confidence]) : ''),
     options.length ? h('button', { type: 'button', onclick: () => {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);
@@ -3974,15 +4019,26 @@ async function receiveHash(found) {
   return true;
 }
 
+/** “填入制作说明”: the note on how the chart was timed, in the page's language. Waits for the Chinese words when
+ *  the page lacks it, and writes nothing rather than a key. */
+async function fillShareNote(setNote) {
+  const key = state.watched ? 'editor.share.watchedNote' : 'editor.share.unheardNote';
+  if (fileWord(key) === null) await loadSourceWords();
+  const note = fileWord(key);
+  if (note === null) return false;
+  $('share-note').value = note;
+  setNote(note);
+  $('share-note').focus();
+  return true;
+}
+
 function fileName(song, suffix = '') {
-  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || t('editor.share.defaultFileName'));
+  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || fileWord('editor.share.defaultFileName') || 'cheer');
   return `${base}${suffix}.cheer.json`;
 }
 
 /** A cheer made here without ever being checked against the recording, and not yet saying so in its note. */
 const unheard = () => !state.heard && chart().events.length > 0 && !(chart().credits.note || '').trim();
-const UNHEARD_NOTE = t('editor.share.unheardNote');
-const WATCHED_NOTE = t('editor.share.watchedNote');
 
 function saveLocal() {
   // A file the reader would refuse to open (over 512 KB) is not written; the draft here stays.
@@ -4144,7 +4200,7 @@ async function submitShareOnGitHub() {
   if (editing) {
     // GitHub's edit page cannot be prefilled, so the new text goes to the clipboard (or a download).
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
     window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
     status(t(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
@@ -4152,7 +4208,7 @@ async function submitShareOnGitHub() {
     return;
   }
   const folder = P.expectedFolder(prepared.song);
-  const name = `${folder}/${P.folderName(author) || t('editor.share.defaultFileName')}.cheer.json`;
+  const name = `${folder}/${P.folderName(author) || fileWord('editor.share.defaultFileName') || 'cheer'}.cheer.json`;
   const base = `${REPO}/new/main?filename=${encodeURIComponent(name)}`;
   const full = `${base}&value=${encodeURIComponent(content)}`;
   markExported();
@@ -4161,7 +4217,7 @@ async function submitShareOnGitHub() {
     status(t('editor.status.share.newFile'), true, { kind: 'done' });
   } else {
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
     window.open(base, '_blank', 'noopener');
     status(t(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
   }
@@ -4987,16 +5043,11 @@ function wire() {
   };
   $('share-note').addEventListener('input', e => { if (!e.isComposing) setNote(e.target.value); });
   $('share-note').addEventListener('compositionend', e => setNote(e.target.value));
-  $('share-note-fill').addEventListener('click', () => {
-    const note = state.watched ? WATCHED_NOTE : UNHEARD_NOTE;
-    $('share-note').value = note;
-    setNote(note);
-    $('share-note').focus();
-  });
+  $('share-note-fill').addEventListener('click', () => fillShareNote(setNote));
   $('share-download').addEventListener('click', () => {
     const { prepared, outcome, mode } = renderShare();
-    if (mode === 'file') { download(fileName(prepared.song, t('editor.share.fileSuffix')), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
-    else if (mode === 'note') { download(fileName(prepared.song, t('editor.share.noteSuffix')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
+    if (mode === 'file') { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
+    else if (mode === 'note') { download(fileName(prepared.song, (fileWord('editor.share.noteSuffix') ?? '')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
@@ -5716,6 +5767,7 @@ function readDraft() {
 
 async function start() {
   if (redirecting) return;
+  if (!globalThis.CB_MESSAGES?.messages) await loadSourceWords();
   wire();
   const fetchJSON = async url => {
     try {

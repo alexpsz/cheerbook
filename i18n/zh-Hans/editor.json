@@ -1078,6 +1078,22 @@
     "editor.key.result.unverified": "未能核对为原作者本人（钥匙不符，或这份文件投稿时没有登记钥匙）。修改已照常提交，等待维护者审核。",
     "editor.key.result.unavailable": "编辑钥匙服务暂时不可用，这次没有登记或核对钥匙；投稿已照常提交，等待维护者审核。",
     "editor.key.result.unknown": "投稿已存在，暂时无法读取钥匙核对结果，请查看 PR。",
-    "editor.key.result.pageOnly": "浏览器没有保存这把钥匙，关闭页面后就会丢失：请在关闭页面前点“复制钥匙”保存。"
+    "editor.key.result.pageOnly": "浏览器没有保存这把钥匙，关闭页面后就会丢失：请在关闭页面前点“复制钥匙”保存。",
+    "editor.mix.gap.intro": "前奏",
+    "editor.mix.gap.interlude": "间奏",
+    "editor.mix.gap.chorusLead": "副歌前连接段",
+    "editor.mix.gap.outro": "尾奏",
+    "editor.mix.confidence.high": "把握高",
+    "editor.mix.confidence.medium": "把握中",
+    "editor.mix.confidence.gapOnly": "只标空位",
+    "editor.mix.summaryBars": {
+      "other": "{title} · {span} · {count} 小节"
+    },
+    "editor.mix.summarySeconds": {
+      "other": "{title} · {span} · {count} 秒"
+    },
+    "editor.timeline.gapSeconds": {
+      "other": "{name} · {count} 秒"
+    }
   }
 }

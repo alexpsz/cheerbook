@@ -9,7 +9,7 @@ const { editorSource: source, editorMessages } = require('./fixtures/editor-word
 const html = source('page.html');
 
 // Run the page's handlers against the controls declared in its HTML. No player, network or timer.
-function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', messages = editorMessages() } = {}) {
+function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', messages = editorMessages(), missingWords = 'throw', onScript = null } = {}) {
   const nodes = new Map();
   const document = new EventTarget();
   for (const tag of html.matchAll(/<[\w-]+\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -27,6 +27,10 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   }
   const get = id => nodes.get(id);
   document.getElementById = get;
+  // Scripts the page adds (the Chinese words when its own are missing); a test answers through document.onScript.
+  document.createElement = tag => ({ tag });
+  document.onScript = onScript;
+  document.head = { append(script) { if (document.onScript) document.onScript(script); } };
   document.documentElement = { clientWidth: width };
   const root = get('editor');
   root.dataset.mode = 'edit';
@@ -59,7 +63,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages') },
+    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash, search, pathname: '/editor/' },
     history: { replaceState(state, title, url) { const [, query = '', fragment = ''] = /^[^?#]*(\?[^#]*)?(#.*)?$/.exec(url); Object.assign(context.location, { search: query, hash: fragment }); } },
@@ -86,7 +90,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
     requestAnimationFrame() {}, storage,
     // The Chinese words /i18n/editor.zh-Hans.js gives; a missing one stops the test.
     CB_MESSAGES: messages,
-    console: { ...console, warn(message) { if (String(message).startsWith('[i18n]')) throw new Error(message); console.warn(message); } },
+    console: { ...console, warn(message) { if (String(message).startsWith('[i18n]')) { if (missingWords === 'throw') throw new Error(message); return; } console.warn(message); } },
   });
   const run = code => vm.runInContext(code, context);
   run(source('videostart.js').replace(/^export /gm, ''));
@@ -1179,4 +1183,103 @@ test('the issues panel gives the checks in the page language, places included', 
   assert.equal(run(`issueText({ code: 'notJSON', path: 'members[1].name' })`), '合成：メンバー 2 / 合成：読めません');
   // A Chinese page keeps the Chinese source sentences.
   assert.equal(editor().run(`issueText({ code: 'notJSON', path: 'members[1].name' })`), '第 2 位成员：这不是有效的应援文件，内容无法读取。');
+});
+
+// When the page's words did not load, or lack one, the editor fetches the Chinese words and never writes a key
+// into the file.
+function wordsFallback({ messages, load = 'ok' }) {
+  const pending = [];
+  const fixture = editor({ messages, missingWords: 'quiet', onScript: script => pending.push(script) });
+  const { run, document, get } = fixture;
+  const scripts = [];
+  // The page asked for the Chinese words while it loaded (a word was missing); they arrive now.
+  const answer = script => {
+    scripts.push(script.src);
+    if (load === 'ok') { run(`globalThis.CB_MESSAGES = ${JSON.stringify(editorMessages())};`); script.onload(); } else script.onerror();
+  };
+  document.onScript = answer;
+  const arrive = () => { for (const script of pending.splice(0)) answer(script); };
+  run(`state.ed = new E.CheerEditor(E.newChart({ title: 'Fixture', duration: 100 }, '')); state.watched = false;
+    var noteWritten = null;
+    var setNoteForTest = text => { noteWritten = text; state.ed.edit(draft => { draft.credits.note = text; }, 'credits:note'); };`);
+  get('share-note').value = '';
+  return { ...fixture, scripts, arrive, pending };
+}
+const UNHEARD = editorMessages().messages['editor.share.unheardNote'];
+
+test('with no words script, “填入制作说明” waits for the Chinese words and writes them, not the key', async () => {
+  const { run, get, scripts, arrive, pending } = wordsFallback({ messages: null });
+  assert.equal(pending.length, 1, 'asked for the Chinese words once, while loading');
+  assert.equal(run(`fileWord('editor.share.unheardNote')`), null);
+  const filled = run(`fillShareNote(setNoteForTest)`);
+  assert.equal(get('share-note').value, '', 'nothing written while the words are on their way');
+  arrive();
+  assert.equal(await filled, true);
+  assert.deepEqual(scripts, ['/i18n/editor.zh-Hans.js']);
+  assert.equal(get('share-note').value, UNHEARD);
+  assert.equal(run(`state.ed.chart.credits.note`), UNHEARD);
+  assert.doesNotMatch(run(`JSON.stringify(state.ed.chart)`), /editor\.share\./);
+  // Later words come from the Chinese too, and a file is named in them rather than by a key.
+  assert.equal(run(`t('editor.share.watchedNote')`), editorMessages().messages['editor.share.watchedNote']);
+  assert.doesNotMatch(run(`fileName({ title: '', artist: '' }, fileWord('editor.share.fileSuffix') ?? '')`), /editor\./);
+});
+
+test('a page lacking one word keeps its own words and fills that one from Chinese', async () => {
+  const own = { ...editorMessages().messages, 'editor.dialog.cancel': 'Cancel' };
+  delete own['editor.share.unheardNote'];
+  const { run, scripts, arrive } = wordsFallback({ messages: { locale: 'en', messages: own } });
+  const filled = run(`fillShareNote(setNoteForTest)`);
+  arrive();
+  assert.equal(await filled, true);
+  assert.equal(scripts.length, 1);
+  assert.equal(run(`state.ed.chart.credits.note`), UNHEARD);
+  assert.equal(run(`t('editor.dialog.cancel')`), 'Cancel');
+  assert.equal(run(`globalThis.CB_MESSAGES.locale`), 'en', 'the page keeps its words for submission.js');
+});
+
+test('when the Chinese words cannot load either, nothing is written', async () => {
+  const own = { ...editorMessages().messages };
+  delete own['editor.share.unheardNote'];
+  const { run, get, arrive } = wordsFallback({ messages: { locale: 'en', messages: own }, load: 'fail' });
+  const filled = run(`fillShareNote(setNoteForTest)`);
+  arrive();
+  assert.equal(await filled, false);
+  assert.equal(get('share-note').value, '');
+  assert.equal(run(`noteWritten`), null);
+  assert.equal(run(`state.ed.chart.credits.note`), undefined);
+});
+
+test('suggestion cards and gap rows speak the page language, and say in Chinese what lib/suggest.js says', () => {
+  const S = require('../lib/suggest');
+  const V = require('../lib/lyricsview');
+  const zh = editor();
+  zh.run(`state.lyrics = { lines: [{ start: 15.4, text: 'a' }, { start: 30, text: 'b' }, { start: 52.6, text: 'c' }] };`);
+  const gaps = [{ kind: 'intro', start: 0, end: 15.4 }, { kind: 'interlude', start: 61.2, end: 75, barStart: 61.2, bars: 8 }, { kind: 'chorusLead', start: 125, end: 133.6 }];
+  for (const gap of gaps) {
+    const title = S.GAP_TITLES[gap.kind];
+    const span = `${Math.trunc(gap.start / 60)}:${String(Math.trunc(gap.start) % 60).padStart(2, '0')}–${Math.trunc(gap.end / 60)}:${String(Math.trunc(gap.end) % 60).padStart(2, '0')}`;
+    const expected = `${title} · ${span} · ${gap.bars !== undefined ? `${gap.bars} 小节` : `${Math.round(gap.end - gap.start)} 秒`}`;
+    assert.equal(zh.run(`suggestionSummary(${JSON.stringify(gap)})`), expected, 'the Chinese summary as lib/suggest.js writes it');
+  }
+  const rows = [{ before: 0, start: 0, end: 15.4 }, { before: 2, start: 40, end: 52.6 }, { before: 3, start: 200, end: 210 }, { before: 1 }];
+  for (const row of rows) assert.equal(zh.run(`gapLabel(${JSON.stringify(row)})`), V.gapLabel(row, 3));
+
+  const messages = { ...editorMessages().messages, 'editor.mix.gap.intro': 'Intro', 'editor.mix.confidence.gapOnly': 'Gap only',
+    'editor.mix.summarySeconds': { one: '{title} · {span} · {count} second', other: '{title} · {span} · {count} seconds' },
+    'editor.mix.suggestionLabel': 'Suggestion: {summary}', 'editor.mix.suggestSeconds': { one: '{title} {count} s', other: '{title} {count} s' },
+    'editor.timeline.gapSeconds': { one: '{name} · {count} second', other: '{name} · {count} seconds' } };
+  const en = editor({ messages: { locale: 'en', messages } });
+  en.run(`state.lyrics = { lines: [{ start: 15.4, text: 'a' }, { start: 30, text: 'b' }, { start: 52.6, text: 'c' }] };`);
+  // A stand-in for dom.js h(): the card's label and the words it shows.
+  en.run(`globalThis.h = (tag, attributes, ...children) => ({ attributes, children: children.flat().filter(c => c !== null && c !== undefined && c !== '') });
+    globalThis.textOf = node => typeof node === 'string' ? node : node.children.map(textOf).join(' ');`);
+  const card = JSON.parse(en.run(`(() => {
+    const node = ghostTag({ suggestion: { id: 'intro-0', gap: { kind: 'intro', title: '前奏', start: 0, end: 15 }, candidates: [], confidence: 'gapOnly', confidenceTitle: '只标空位', summary: '前奏 · 0:00–0:15 · 15 秒' } });
+    return JSON.stringify({ label: node.attributes['aria-label'], text: textOf(node) });
+  })()`));
+  assert.equal(card.label, 'Suggestion: Intro · 0:00–0:15 · 15 seconds');
+  assert.doesNotMatch(card.text, /[前奏只标空位秒]/u);
+  assert.match(card.text, /Intro 15 s/);
+  assert.match(card.text, /Gap only/);
+  assert.equal(en.run(`gapLabel({ before: 0, start: 0, end: 15 })`), 'Intro · 15 seconds');
 });

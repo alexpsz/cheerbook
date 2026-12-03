@@ -12,8 +12,9 @@
 #
 # Only main's code runs here: the checkout is main, nothing from a pull request is checked out or
 # executed, and pull request data reaches the program only through the GitHub API. The App token is
-# created inside that program, limited to this repository's contents and pull requests, and is never
-# printed or passed to another step. Comments use GITHUB_TOKEN, so they start nothing.
+# created inside that program, limited to this repository's contents and pull requests, masked in
+# the log as soon as it exists, and never printed or passed to another step. Only pull requests the
+# App itself opened are updated. Comments use GITHUB_TOKEN, so they start nothing.
 #
 # No loop: an update goes to the contribution's own branch, never to main, and a contribution that
 # is already up to date is never updated again. Each merge starts one run, which updates at most
@@ -36,17 +37,25 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: cheerbook-update-branches
-  cancel-in-progress: false
-
 jobs:
   update:
     # "自动合并" completes after every "检查", usually with its job skipped (a push to main, or a
-    # check that failed); such a run changed nothing, so it starts no update either.
+    # check that failed); such a run changed nothing, so it starts no update either. Like
+    # "自动合并" itself, only the real workflow counts: workflow_run matches by name, and a workflow
+    # in a pull request could take the same name.
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped')
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.path == '.github/workflows/auto-merge.yml' &&
+        github.event.workflow_run.event == 'workflow_run' &&
+        (github.event.workflow_run.conclusion == 'success' ||
+         github.event.workflow_run.conclusion == 'failure')))
+    # One run at a time, on the job rather than the workflow: a run whose job is skipped then never
+    # takes a place in the group, and queue: max keeps every waiting run instead of only the latest
+    # (each run looks at the whole queue afresh, so an extra one only finds nothing to do).
+    concurrency:
+      group: cheerbook-update-branches
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -187,6 +187,25 @@ async function run() {
         await page.locator('#phone-language-menu [data-locale-choice="en"]').click();
         assert.equal(await globe.evaluate(button => document.activeElement === button), true,
           'choosing a language after leaving a field should return to the globe');
+        // Dismissed without a choice, the field is forgotten: a later keyboard opening returns to the globe.
+        await field.evaluate(input => input.focus());
+        await globe.click();
+        await page.locator('#phone-language-menu').evaluate(sheet => sheet.hidePopover());
+        await page.waitForFunction(() => document.querySelector('#phone-language').getAttribute('aria-expanded') === 'false');
+        await globe.focus();
+        await globe.press('ArrowDown');
+        await page.locator('#phone-language-menu [data-locale-choice="en"]').click();
+        assert.equal(await globe.evaluate(button => document.activeElement === button), true,
+          'a field from a dismissed menu should not be focused again');
+        await field.evaluate(input => input.focus());
+        await globe.click();
+        await page.keyboard.press('Escape');
+        assert.equal(await field.evaluate(input => document.activeElement === input), true, 'Escape returns to the field being edited');
+        await page.locator('#more-button').focus();
+        await globe.click();
+        await page.keyboard.press('Escape');
+        assert.equal(await globe.evaluate(button => document.activeElement === button), true,
+          'Escape after arriving from another control returns to the globe');
       }
       if (!mobile && wanted === 'ja') {
         await openByEnter(page, SONG_A);

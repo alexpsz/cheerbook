@@ -78,7 +78,7 @@ const state = {
   // The video dialog was opened to change a loaded Bilibili video's start, not to paste a new link.
   changingStart: false,
   grid: null,
-  gridNote: '',
+  gridNote: () => '',
   // The last analysis of the loaded audio, to go back to after tapping or typing a grid.
   autoGrid: null,
   autoNote: '',
@@ -1333,6 +1333,15 @@ function shareVideoRow(entry, index) {
   const kind = playable ? h('select', { class: 'field', 'aria-label': t('editor.video.kind.labelNamed', name) },
     h('option', { value: '' }, t('editor.video.kind.unspecified')),
     ...Object.entries(videoKinds()).map(([value, title]) => h('option', { value }, title))) : null;
+  // After a language switch the same controls are named again; the chosen type and the focus stay.
+  function relabel() {
+    remove.textContent = t('editor.video.attachment.remove');
+    remove.setAttribute('aria-label', t('editor.video.attachment.removeNamed', name));
+    if (!kind) return;
+    kind.setAttribute('aria-label', t('editor.video.kind.labelNamed', name));
+    const titles = { '': t('editor.video.kind.unspecified'), ...videoKinds() };
+    for (const option of kind.options) option.textContent = titles[option.value];
+  }
   kind?.addEventListener('change', () => {
     if (!current()) return;
     state.ed.edit(draft => {
@@ -1348,7 +1357,7 @@ function shareVideoRow(entry, index) {
     if (text !== label.textContent) label.textContent = text;
     if (kind && kind.value !== (video.kind || '')) kind.value = video.kind || '';
   }
-  return { entry, element: h('li', {}, label, kind, remove), kind, update };
+  return { entry, element: h('li', {}, label, kind, remove), kind, update, relabel };
 }
 
 let shareVideoRows = [];
@@ -1386,7 +1395,7 @@ function dropAudio({ quiet = false } = {}) {
   audio.load();
   // A beat already found stays (it is this song's); an analysis cut short is no longer "正在分析…".
   const kept = state.grid;
-  setGrid(kept, !kept ? '' : kept.source === 'beatMap' ? t('editor.beat.automatic', { bpm: Math.round(kept.bpm) }) : handNote(kept));
+  setGrid(kept, () => !kept ? '' : kept.source === 'beatMap' ? t('editor.beat.automatic', { bpm: Math.round(kept.bpm) }) : handNote(kept));
   state.taps = null;
   syncTapButton();
   syncSource();
@@ -1424,7 +1433,7 @@ function syncSource() {
   // A tempo typed or tapped for the silent clock comes back with the draft, as one for a file does.
   if (!hasAudio() && ready && !state.grid && typedForThisAudio()) {
     const typed = S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration());
-    if (typed) setGrid(typed, handNote(typed));
+    if (typed) setGrid(typed, () => handNote(typed));
   }
 }
 
@@ -1653,7 +1662,7 @@ async function analyseBeat(file) {
   // Called once the metadata is in, so the length is known.
   const typed = typedForThisAudio() ? S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration()) : null;
   const kept = typed || (state.grid && (state.grid.source === 'taps' || state.grid.source === 'words') ? state.grid : null);
-  setGrid(kept, kept ? handNote(kept, 'analysing') : t('editor.beat.analysing'));
+  setGrid(kept, () => kept ? handNote(kept, 'analysing') : t('editor.beat.analysing'));
   if (state.worker) { state.worker.terminate(); state.worker = null; }
   try {
     const bytes = await file.arrayBuffer();
@@ -1680,19 +1689,19 @@ async function analyseBeat(file) {
     if (found) {
       const note = found.confidence >= 0.66 ? 'editor.beat.autoHigh' : found.confidence >= 0.4 ? 'editor.beat.autoMedium' : 'editor.beat.autoLow';
       state.autoGrid = S.makeGrid(found.beat, found.anchor, 'beatMap');
-      state.autoNote = t(note, { bpm: Math.round(found.bpm) });
+      state.autoNote = () => t(note, { bpm: Math.round(found.bpm) });
     }
     // A grid tapped or typed in by hand stays over the analysis.
     const hand = handMade(state.grid);
     if (hand) {
-      setGrid(hand, found ? handNote(hand, 'found', { detected: Math.round(found.bpm) }) : handNote(hand));
+      setGrid(hand, () => found ? handNote(hand, 'found', { detected: Math.round(found.bpm) }) : handNote(hand));
       status(statusWord(hand.source === 'manual' ? 'editor.status.audio.manualTempo' : 'editor.status.audio.tappedTempo', { bpm: bpmText(hand) }), false, { brief: true });
       return;
     }
     // A grid guessed from word taps stays when the analysis finds none.
     const guessed = state.grid && state.grid.source === 'words' ? state.grid : null;
-    if (!found && guessed) { setGrid(guessed, t('editor.beat.wordsNoTempo', { bpm: bpmText(guessed) })); status(statusWord('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
-    if (!found) { setGrid(null, t('editor.beat.noTempo')); status(statusWord('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
+    if (!found && guessed) { setGrid(guessed, () => t('editor.beat.wordsNoTempo', { bpm: bpmText(guessed) })); status(statusWord('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
+    if (!found) { setGrid(null, () => t('editor.beat.noTempo')); status(statusWord('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
     status(statusWord(lyricLines().length ? 'editor.status.audio.beatReady' : 'editor.status.audio.beatReadyNoLyrics', { bpm: Math.round(found.bpm) }), false, { brief: true });
@@ -1700,7 +1709,7 @@ async function analyseBeat(file) {
   } catch (error) {
     if (run !== state.analysisRun) return;
     const hand = handMade(state.grid) || (state.grid && state.grid.source === 'words' ? state.grid : null);
-    setGrid(hand, hand ? handNote(hand, 'failed', { reason: error.message }) : t('editor.beat.analysisFailed', { reason: error.message }));
+    setGrid(hand, () => hand ? handNote(hand, 'failed', { reason: error.message }) : t('editor.beat.analysisFailed', { reason: error.message }));
   }
 }
 
@@ -1754,19 +1763,24 @@ function handNote(grid, analysis = 'ready', params = {}) {
   return t(handNotes[analysis][method], { bpm: bpmText(grid), ...params });
 }
 
+function syncMetronomeTitle() {
+  $('metronome-row').title = t(state.grid ? 'editor.beat.metronomeReady' : 'editor.beat.metronomeUnavailable');
+}
+
 function setGrid(grid, note) {
   state.grid = grid;
-  state.gridNote = note;
-  $('grid-status').textContent = note;
+  // Kept as a function so a language switch can say the same thing again.
+  state.gridNote = typeof note === 'function' ? note : () => note;
+  $('grid-status').textContent = state.gridNote();
   for (const id of ['grid-double', 'grid-half', 'grid-shift']) $(id).hidden = !grid;
   desktopMixHint = grid ? 'editor.mix.insertOnBeat' : 'editor.mix.insertHere';
   syncMixHint();
   $('metronome').disabled = !grid;
-  $('metronome-row').title = t(grid ? 'editor.beat.metronomeReady' : 'editor.beat.metronomeUnavailable');
+  syncMetronomeTitle();
   if (!grid && click.on) { click.enable(false); $('metronome').checked = false; }
   click.reset();
   state.suggestions = null;
-  $('suggest').textContent = t('editor.toolbar.suggest');
+  syncSuggestLabel();
   // The analysis can finish while the beat dialog is open.
   if ($('grid-dialog').open) syncGridRestore();
   renderTimeline();
@@ -1784,7 +1798,7 @@ function adjustGrid(kind) {
   const anchor = kind === 'shift' ? grid.anchor + grid.beat : grid.anchor;
   const next = S.makeGrid(beat, anchor, grid.source);
   if (next.source === 'manual') rememberManualGrid(next);
-  setGrid(next, t('editor.beat.adjusted', { bpm: bpmText(next) }));
+  setGrid(next, () => t('editor.beat.adjusted', { bpm: bpmText(next) }));
   status(statusWord(kind === 'shift' ? 'editor.status.beat.barShifted' : 'editor.status.beat.tempoChanged', { bpm: bpmText(next) }), true, { brief: true });
 }
 
@@ -1833,7 +1847,7 @@ function applyGridDialog() {
   const grid = S.gridFromBPM(Number($('grid-bpm').value), Number($('grid-anchor').value), duration());
   if (!grid) { status(statusWord('editor.status.beat.invalid', { min: S.GRID_BPM.min, max: S.GRID_BPM.max }), true); return; }
   rememberManualGrid(grid);
-  setGrid(grid, handNote(grid));
+  setGrid(grid, () => handNote(grid));
   status(statusWord('editor.status.beat.set', { bpm: bpmText(grid), anchor: grid.anchor.toFixed(3) }), true);
 }
 
@@ -2980,7 +2994,11 @@ function renderSelected(box = $('selected-editor')) {
 let groupArtist = null;
 function syncGroupPreset() {
   const select = $('group-preset');
-  if (!select.options.length) for (const group of G.groupList()) select.append(h('option', { value: group.id }, t('editor.members.groupCount', { name: group.name, count: group.count })));
+  const groups = G.groupList();
+  const label = group => t('editor.members.groupCount', { name: group.name, count: group.count });
+  if (!select.options.length) for (const group of groups) select.append(h('option', { value: group.id }, label(group)));
+  // The same options are named again after a language switch; the choice stays.
+  else groups.forEach((group, i) => { if (select.options[i].textContent !== label(group)) select.options[i].textContent = label(group); });
   const artist = chart().song.artist || '';
   if (artist === groupArtist) return;
   groupArtist = artist;
@@ -3592,8 +3610,13 @@ function computeSuggestions() {
   state.choices.clear();
   const count = state.suggestions.length;
   status(statusWord(count ? (state.grid ? 'editor.status.mix.gaps' : 'editor.status.mix.gapsWithoutBeat') : 'editor.status.mix.noGaps', { count }), true);
-  $('suggest').textContent = count ? t('editor.toolbar.suggestCount', { count }) : t('editor.toolbar.suggest');
+  syncSuggestLabel();
   renderTimeline();
+}
+
+function syncSuggestLabel() {
+  const count = state.suggestions ? state.suggestions.length : 0;
+  $('suggest').textContent = count ? t('editor.toolbar.suggestCount', { count }) : t('editor.toolbar.suggest');
 }
 
 function suggestionGhosts() {
@@ -3992,7 +4015,7 @@ function useHandedGrid(grid) {
   state.manualGrid = { bpm: grid.bpm, anchor: grid.anchor, audioName: fits ? state.audioName : '', duration: fits ? duration() : chart().song.duration };
   saveDraft();
   const typed = typedForThisAudio() ? S.gridFromBPM(grid.bpm, grid.anchor, duration()) : null;
-  if (typed) setGrid(typed, handNote(typed));
+  if (typed) setGrid(typed, () => handNote(typed));
   return t(typed ? 'editor.grid.handoffApplied' : 'editor.grid.handoffPending', {
     bpm: Math.round(grid.bpm * 100) / 100, anchor: grid.anchor.toFixed(3),
   });
@@ -4381,7 +4404,7 @@ function finishWordTap() {
   // Presses on the beat are also a tempo: kept for a song with no beat yet, as Liveglow does.
   if (result.gridFromPresses && !state.grid && result.grid) {
     const guessed = S.makeGrid(result.grid.beat, result.grid.anchor, 'words');
-    setGrid(guessed, handNote(guessed));
+    setGrid(guessed, () => handNote(guessed));
   }
   state.selected = tap.index;
   state.fresh = tap.index;
@@ -4530,7 +4553,7 @@ function tapTempo() {
   if (playing) {
     // The taps replace a grid typed in for this recording.
     if (typedForThisAudio()) rememberManualGrid(null);
-    setGrid(found, t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
+    setGrid(found, () => t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
     status(statusWord('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
     return;
   }
@@ -4538,7 +4561,7 @@ function tapTempo() {
   const grid = S.gridFromBPM(Math.round(found.bpm * 10) / 10, first ? Math.min(first.start, duration()) : 0, duration());
   if (!grid) { status(statusWord('editor.status.beat.unsteady'), true); return; }
   rememberManualGrid(grid);
-  setGrid(grid, t('editor.beat.tapped', { bpm: bpmText(grid) }));
+  setGrid(grid, () => t('editor.beat.tapped', { bpm: bpmText(grid) }));
   status(statusWord(first ? 'editor.status.beat.tappedFirstLine' : 'editor.status.beat.tappedZero', { bpm: bpmText(grid) }), true, { kind: 'done' });
 }
 
@@ -4724,7 +4747,17 @@ document.addEventListener('cb-locale-change', () => {
   renderVideo();
   renderVideoOffer();
   syncSource();
+  // Words that scripts wrote over the page's own are said again in the new language.
+  syncSuggestLabel();
+  $('grid-status').textContent = state.gridNote();
+  syncMetronomeTitle();
+  syncGroupPreset();
+  syncPlayLabel();
+  syncTiming();
+  for (const row of shareVideoRows) row.relabel();
   if ($('share-dialog').open) renderShare();
+  // Paused, no frame is due: the band is drawn once more.
+  frame(true, { reposition: false });
 });
 
 // Wiring.
@@ -5494,14 +5527,19 @@ function wirePhoneLanguage() {
   menu.before(home);
   button.hidden = false;
   wireMenu(sheet, button);
-  let field, range;
-  root.addEventListener('focusout', event => {
-    const el = event.target;
-    if (!el.matches('input, textarea, select') || sheet.contains(el)) return;
-    field = el;
-    range = typeof el.selectionStart === 'number' ? [el.selectionStart, el.selectionEnd, el.selectionDirection] : null;
+  // Only the field being edited when the globe is pressed is returned to. Pressing comes before
+  // the focus moves, so the field and its selection are read here; arriving from any other
+  // control, or by keyboard, leaves nothing to restore.
+  let field = null, range = null;
+  button.addEventListener('pointerdown', () => {
+    const el = document.activeElement;
+    field = el && el.matches('input, textarea, select') ? el : null;
+    range = field && typeof field.selectionStart === 'number' ? [field.selectionStart, field.selectionEnd, field.selectionDirection] : null;
   });
   sheet.addEventListener('beforetoggle', event => {
+    // Closed any way (a choice, Esc, a tap outside): the next opening starts from nothing.
+    // Said here, not on "toggle", which arrives later and merges a quick close and reopen.
+    if (event.newState === 'closed') field = range = null;
     if (event.newState !== 'open' || event.defaultPrevented) return;
     sheet.append(menu);
     menu.open = true;
@@ -5513,12 +5551,12 @@ function wirePhoneLanguage() {
     }
   });
   function finish() {
+    const to = field, select = range;
+    field = range = null;
     sheet.hidePopover();
-    const target = field?.isConnected && field.checkVisibility() && !field.disabled ? field : button;
+    const target = to?.isConnected && to.checkVisibility() && !to.disabled ? to : button;
     target.focus({ preventScroll: true });
-    if (target === field && range) field.setSelectionRange(...range);
-    field = null;
-    range = null;
+    if (target === to && select) to.setSelectionRange(...select);
   }
   root.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !sheet.matches(':popover-open')) return;

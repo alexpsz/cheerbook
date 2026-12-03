@@ -413,6 +413,8 @@ function guessSong(name) {
 // has pasted a link and chosen "加载视频"; the link and the start are kept in this browser only.
 
 const VIDEOS_KEY = 'cheerbook.editor.videos.v1';
+// 按歌记住的歌词（lib/lyrics.js songLyricsKey），只在这个浏览器里。
+const LYRICS_KEY = 'cheerbook.editor.lyrics.v1';
 const manual = () => (state.video && ((state.video.mode === 'bilibili' && !state.video.synced) || state.video.mode === 'external') ? state.video : null);
 /** Whether the loaded video is the time: YouTube, or Bilibili while the visitor's script reports from it. */
 const follows = video => !!video && !video.loading && (video.mode === 'youtube' || (video.mode === 'bilibili' && video.synced === true));
@@ -644,6 +646,9 @@ function loadFromDialog() {
     if (start === null) { $('video-recognized').textContent = '歌曲起点请按 分:秒 填写，例如 1:23；不填就从头加载。'; return; }
   }
   $('video-dialog').close('load');
+  // 贴的正是这份应援附带的视频、又没另填起点时，沿用文件里对好的起点，不从 0 开始。
+  const fromFile = fileVideos().find(entry => VD.sameVideo(entry, link));
+  if (fromFile && start === null && !link.start) { loadFileVideo(fromFile); return; }
   loadVideo(link, { start });
 }
 
@@ -3461,20 +3466,47 @@ function openLyrics() {
   $('lyrics-dialog').showModal();
 }
 
+/** Lyrics as the page holds them: LRC when any line has a time, else plain lines; null for blank text. */
+function parsedLyrics(text) {
+  if (!text.trim()) return null;
+  const parsed = L.parseLRC(text);
+  return parsed.lines.some(line => Number.isFinite(line.start)) ? parsed : L.parsePlain(text);
+}
+
+/** Keeps the lyrics now loaded for this chart's song, so they come back when the song is opened again. */
+function keepSongLyrics() {
+  const key = L.songLyricsKey(chart().song);
+  if (key) storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now()));
+}
+
+/**
+ * Before another song's chart replaces this one: the lyrics now loaded are kept for this song, and the
+ * ones kept for the next song (or none) are put in their place. A chart for the same song keeps them.
+ * Returns a sentence for the status line.
+ */
+function lyricsForNextSong(nextSong) {
+  const before = state.ed ? L.songLyricsKey(chart().song) : null;
+  const next = L.songLyricsKey(nextSong);
+  if (next && next === before) return '';
+  if (state.ed) keepSongLyrics();
+  const had = !!state.lyricsText.trim();
+  const text = L.songLyrics(storage.get(LYRICS_KEY), next);
+  state.lyricsText = text;
+  state.lyrics = parsedLyrics(text);
+  state.suggestions = null;
+  return text ? '已换上这首歌上次用的歌词。' : had ? '上一首的歌词已收起，这首歌请另外加载歌词。' : '';
+}
+
 function applyLyrics(text, { restoring = false } = {}) {
   state.lyricsText = text;
-  if (!text.trim()) { state.lyrics = null; }
-  else {
-    const parsed = L.parseLRC(text);
-    const timed = parsed.lines.some(line => Number.isFinite(line.start));
-    state.lyrics = timed ? parsed : L.parsePlain(text);
-    if (timed && state.lyrics.meta) {
-      const song = chart().song;
-      const patch = {};
-      if (!song.title && state.lyrics.meta.ti) patch.title = state.lyrics.meta.ti;
-      if (!song.artist && state.lyrics.meta.ar) patch.artist = state.lyrics.meta.ar;
-      if (Object.keys(patch).length) updateSong(patch, 'song');
-    }
+  state.lyrics = parsedLyrics(text);
+  const timed = !!state.lyrics && state.lyrics.lines.some(line => Number.isFinite(line.start));
+  if (timed && state.lyrics.meta) {
+    const song = chart().song;
+    const patch = {};
+    if (!song.title && state.lyrics.meta.ti) patch.title = state.lyrics.meta.ti;
+    if (!song.artist && state.lyrics.meta.ar) patch.artist = state.lyrics.meta.ar;
+    if (Object.keys(patch).length) updateSong(patch, 'song');
   }
   // With no audio and no length yet, the length comes with the lyrics: the record picked online,
   // the file's own length tag, or a guess from its last line that the maker should check.
@@ -3489,6 +3521,7 @@ function applyLyrics(text, { restoring = false } = {}) {
   }
   state.lyricsDuration = null;
   state.suggestions = null;
+  keepSongLyrics();
   changed();
   // "对齐首句" comes and goes with synced lyrics.
   if (state.video) renderVideo();
@@ -3622,6 +3655,7 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   state.watched = false;
   state.notice = null;
   closeVideo({ quiet: true });
+  const lyricsNote = lyricsForNextSong(result.chart.song);
   useChart(result.chart);
   offerVideo();
   state.dirty = false;
@@ -3640,7 +3674,7 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
     saveDraft();
   }
   const tempo = grid ? useHandedGrid(grid) : '';
-  status(`已打开${source}（${chart().events.length} 条应援）。${tempo}${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true);
+  status(`已打开${source}（${chart().events.length} 条应援）。${lyricsNote}${tempo}${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true);
   return true;
 }
 

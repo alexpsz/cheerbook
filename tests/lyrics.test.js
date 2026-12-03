@@ -579,3 +579,26 @@ test('overlappingLines names every lyric line a text repeats', () => {
   assert.deepEqual(lyrics.overlappingLines(undefined, lines), []);
   assert.deepEqual(lyrics.overlappingLines('ミライショウ！', [{ text: '星空ミライショウ!' }]), [0]);
 });
+
+test('lyrics are kept per song: matched by artist and title, newest first, at most 20', () => {
+  const key = lyrics.songLyricsKey({ title: '合成 の 歌', artist: 'Test Group' });
+  assert.equal(key, lyrics.songLyricsKey({ title: '合成の歌', artist: 'test group' }));
+  assert.notEqual(key, lyrics.songLyricsKey({ title: '別の歌', artist: 'Test Group' }));
+  assert.equal(lyrics.songLyricsKey({ title: '合成の歌', artist: '' }), null);
+  assert.equal(lyrics.songLyricsKey(null), null);
+  let store = lyrics.rememberSongLyrics(null, key, '[00:01.00]合成一行', 1);
+  assert.equal(lyrics.songLyrics(store, key), '[00:01.00]合成一行');
+  assert.equal(lyrics.songLyrics(store, 'other'), '');
+  // Clearing the lyrics forgets them for that song.
+  assert.equal(lyrics.songLyrics(lyrics.rememberSongLyrics(store, key, '  ', 2), key), '');
+  // No key: nothing is written.
+  assert.deepEqual(lyrics.rememberSongLyrics(store, null, 'x', 3), store);
+  for (let i = 0; i < 25; i++) store = lyrics.rememberSongLyrics(store, 'song' + i, 'text' + i, 10 + i);
+  assert.equal(Object.keys(store).length, lyrics.SONG_LYRICS_KEEP);
+  assert.equal(lyrics.songLyrics(store, key), '');
+  assert.equal(lyrics.songLyrics(store, 'song24'), 'text24');
+  // What is not a record is dropped.
+  assert.equal(lyrics.songLyrics({ a: { text: 5, at: 1 }, b: 'x', c: { text: 'ok', at: 1 } }, 'c'), 'ok');
+  assert.equal(lyrics.songLyrics({ a: { text: 5, at: 1 } }, 'a'), '');
+  assert.equal(lyrics.songLyrics([], 'a'), '');
+});

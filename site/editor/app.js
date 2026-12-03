@@ -4931,6 +4931,12 @@ function wire() {
   });
   // Share.
   const editKey = setupEditKey($('submission-panel'), t);
+  // The takedown and correction page names the community file open here, so the request says which one it is.
+  $('menu-report')?.addEventListener('click', event => {
+    const target = new URL(event.currentTarget.href);
+    target.search = state.sourcePath ? '?file=' + encodeURIComponent(state.sourcePath) : '';
+    event.currentTarget.href = target.href;
+  });
   const submission = setupSubmission($, () => {
     const { mode, outcome, editing } = renderShare();
     if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));

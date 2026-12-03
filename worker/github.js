@@ -66,11 +66,12 @@ const validNumber = n => Number.isSafeInteger(n) && n > 0;
 
 // A submission has a stable branch. Create the commit before the ref, so interruption cannot
 // leave a live empty branch. A retry can recover the ref and PR without rewriting either.
-// `note(call)` (worker/editkey.js), when given, may add lines to the body and replace the title.
+// `note(call, parent)` (worker/editkey.js), when given, may add lines to the body and replace the title. It runs
+// only when no pull request exists yet, after the base is fixed: it reads main's history at that same commit,
+// so what it says is about the file this branch is built on.
 export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   const token = await installationToken(env, fetcher);
   const call = github(fetcher, token);
-  const extra = note ? await note(call) : null;
   // A change no longer carries its sender's credit, but its branch is still named as before:
   // from the change signed by its sender (`sub.named`). So two people sending the same change each get their
   // own pull request, and a request to an older Worker that still signed changes and one to this Worker for
@@ -103,6 +104,7 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   } else if (file.status !== 404) {
     reject(409, 'fileExists', '同名文件已经存在。如需修改，请从社区打开该文件并选择「修改原文件」。');
   }
+  const extra = note ? await note(call, parent) : null;
   // A changed file keeps the credit the original carries, or none; the original is the one just verified.
   const original = sub.expected ? originalOf(Buffer.from(file.data.content, 'base64')) : null;
   const credit = original ? original.credit : null;

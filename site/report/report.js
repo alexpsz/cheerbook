@@ -61,6 +61,7 @@ function setup() {
   // What went wrong with the last press of Send, apart from the challenge's own state: it stays until the next.
   const error = $('report-error');
   const send = $('report-send'), retry = $('report-retry'), done = $('report-done'), link = $('report-link');
+  const address = $('report-address');
   const hint = $('report-reason-hint'), tip = $('report-submitter-tip');
   let generation = 0, widget = null, api = null, token = '', sending = false;
 
@@ -192,13 +193,22 @@ function setup() {
   $('report-copy').addEventListener('click', async () => {
     const said = $('report-done-status');
     try { await navigator.clipboard.writeText(link.href); said.textContent = t('takedown.done.copied'); }
-    catch { window.getSelection()?.selectAllChildren(link); said.textContent = t('takedown.done.copyFailed'); }
+    catch {
+      // By hand: the whole address, shown and selected, not the link's words.
+      address.hidden = false;
+      address.value = link.href;
+      address.focus();
+      address.select();
+      said.textContent = t('takedown.done.copyFailed');
+    }
   });
   $('report-again').addEventListener('click', () => {
     form.reset();
     for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
     $('report-done-status').textContent = '';
     error.textContent = '';
+    address.hidden = true;
+    address.value = '';
     done.hidden = true;
     form.hidden = false;
     showKind();

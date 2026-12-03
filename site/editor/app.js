@@ -67,6 +67,8 @@ const t = lib.i18n.translator({
   locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages,
   strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
 });
+// lib/editor.js names kinds, members and the band in the page's language too.
+lib.editor.useWords(t);
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -185,7 +187,7 @@ let desktopMixHint = $('mix-hint').textContent;
 const shortcutTitles = ['undo', 'redo', 'tap-tempo'].map(id => [$(id), $(id).title]);
 const desktopPasteIntro = $('paste-intro').textContent;
 function syncMixHint() {
-  $('mix-hint').textContent = root.dataset.phone ? (state.grid ? '点一下插入，对齐到下一拍。' : '点一下插入到当前位置。') : desktopMixHint;
+  $('mix-hint').textContent = root.dataset.phone ? t(state.grid ? 'editor.mix.insertOnBeatPhone' : 'editor.mix.insertHere') : desktopMixHint;
 }
 
 /** Focuses a dialog's text field as it opens, on a computer only (see syncPhone). */
@@ -206,7 +208,7 @@ function syncPhone() {
   if (value) startInput.enterKeyHint = 'done';
   else startInput.removeAttribute('enterkeyhint');
   for (const [button, title] of shortcutTitles) {
-    const touchTitle = button.id === 'tap-tempo' ? '跟着节奏连点 8 下' : button.getAttribute('aria-label');
+    const touchTitle = button.id === 'tap-tempo' ? t('editor.beat.tapTempoPhoneTitle') : button.getAttribute('aria-label');
     button.title = root.dataset.phone ? touchTitle : title;
   }
   // A phone's dialog opens with focus on itself: a text field focused at once would raise the
@@ -224,7 +226,7 @@ function syncPhone() {
     };
     dialog.showModal.phoneFocus = true;
   }
-  $('paste-intro').textContent = root.dataset.phone ? '映场已复制应援文件，在下方粘贴即可载入。网页不会主动读取剪贴板。' : desktopPasteIntro;
+  $('paste-intro').textContent = root.dataset.phone ? t('editor.paste.phoneIntro') : desktopPasteIntro;
   syncMixHint();
   return true;
 }
@@ -327,7 +329,7 @@ const saveDraft = debounce(() => {
   state.draftKept = !!ok;
   if (!ok && !state.storageWarned) {
     state.storageWarned = true;
-    status('草稿没能保存在这个浏览器里（存储已满或被禁用）。请记得“保存到本机”。', true);
+    status(t('editor.status.draft.storageFull'), true);
   }
 }, 400);
 
@@ -399,13 +401,13 @@ function pickAudio() { $('audio-file').click(); }
 
 async function loadAudio(file) {
   if (!file) return;
-  cancelWordTap('换了时间来源，已取消逐词跟拍，这一条没有改动。', 'action');
+  cancelWordTap(t('editor.status.words.sourceChanged'), 'action');
   closeVideo({ quiet: true });
   if (state.audioURL) URL.revokeObjectURL(state.audioURL);
   state.audioURL = URL.createObjectURL(file);
   state.audioName = file.name;
   audio.src = state.audioURL;
-  status(`已载入“${file.name}”，正在读取时长与节拍…`);
+  status(t('editor.status.audio.loading', { file: file.name }));
   const meta = await new Promise(resolve => {
     const done = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(true); };
     const fail = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(false); };
@@ -413,7 +415,7 @@ async function loadAudio(file) {
     audio.addEventListener('error', fail);
   });
   if (!meta) {
-    status('这个文件无法在浏览器里播放。请换成 MP3、AAC / M4A、FLAC、WAV 或 Ogg 文件。', true);
+    status(t('editor.status.audio.unsupported'), true);
     // The element now points at a file it cannot play, whatever it played before.
     dropAudio({ quiet: true });
     return;
@@ -428,7 +430,9 @@ async function loadAudio(file) {
   let mismatch = '';
   if (!song.duration || !chart().events.length) edits.duration = Math.round(audio.duration * 1000) / 1000;
   else if (!cheer.matchSong({ title: 'x', artist: 'x', duration: song.duration }, { title: 'x', artist: 'x', duration: audio.duration })) {
-    mismatch = `注意：这份应援按 ${formatClock(song.duration)} 长的录音打轴，这个音频是 ${formatClock(audio.duration)}，可能不是同一个版本。`;
+    mismatch = t('editor.status.audio.durationMismatch', {
+      chartDuration: formatClock(song.duration), audioDuration: formatClock(audio.duration),
+    });
   }
   if (Object.keys(edits).length) updateSong(edits, 'song');
   if (mismatch) status(mismatch, true);
@@ -463,16 +467,32 @@ const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibil
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
 const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
-const VIDEO_KINDS = { mv: 'MV', audio: '音频', performance: '表演版', live: '现场', other: '其他视频' };
+const VIDEO_KINDS = {
+  mv: t('editor.video.kind.mv'),
+  audio: t('editor.video.kind.audio'),
+  performance: t('editor.video.kind.performance'),
+  live: t('editor.video.kind.live'),
+  other: t('editor.video.kind.other'),
+};
 /** Where the song's 0 s is in the video now loaded: one value for what is shown, remembered and written (lib/video.js). */
 const songStartOf = video => VD.loadedSongStart(video, transport.videoOffset);
 // A start in a sentence: "视频 0:12.3", or for a video that begins mid-song "−0:01.2（视频从歌曲 0:01.2 开始）".
-const startWords = start => (start < 0 ? ` ${formatSignedStart(start)}（视频从歌曲 ${formatSignedStart(-start)} 开始）` : `视频 ${formatSignedStart(start)}`);
-const describeStart = start => (start < 0 ? `视频从歌曲 ${formatTime(-start)} 开始` : `歌曲起点在视频 ${formatTime(start)}`);
-function describeFileVideo(entry) {
-  const link = VD.linkFromFile(entry);
-  const site = platformName(link) + (link.platform === 'bilibili' && link.page > 1 ? ` P${link.page}` : '');
-  return [site, VIDEO_KINDS[entry.kind], describeStart(VD.fileStart(entry))].filter(Boolean).join(' · ');
+const startWords = start => start < 0
+  ? t('editor.timing.signedMidSong', { offset: formatSignedStart(start), start: formatSignedStart(-start) })
+  : t('editor.timing.signedStart', { start: formatSignedStart(start) });
+const describeStart = start => start < 0
+  ? t('editor.timing.videoStartsAt', { start: formatTime(-start) })
+  : t('editor.timing.songStartsAt', { start: formatTime(start) });
+
+function describeFileVideo(entry, compact = false) {
+  const link = VD.linkFromFile(entry), offset = VD.fileStart(entry);
+  const platform = platformName(link);
+  const site = link.platform === 'bilibili' && link.page > 1 ? t('editor.video.platformPage', { platform, page: link.page }) : platform;
+  const start = compact
+    ? t(offset < 0 ? 'editor.timing.shortMidSong' : 'editor.timing.shortStart', { start: formatTime(Math.abs(offset)) })
+    : describeStart(offset);
+  const kind = VIDEO_KINDS[entry.kind];
+  return t(kind ? 'editor.video.descriptionWithKind' : 'editor.video.description', { site, kind, start });
 }
 /** Loads one of the file's videos at the file's start. */
 function loadFileVideo(entry) {
@@ -544,7 +564,7 @@ function renderVideoOffer() {
   $('video-offer-shortcut').hidden = hideShortcut;
   $('toolbar-video-options').hidden = hideShortcut;
   $('video-offer').hidden = !offer;
-  if (offer) $('video-offer-text').textContent = `上次用的是 ${platformName(offer.link)} 视频；为保护隐私，点“加载视频”后才会连接 ${platformName(offer.link)}。`;
+  if (offer) $('video-offer-text').textContent = t('editor.video.offer.remembered', { platform: platformName(offer.link) });
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
   $('video-offer-file').hidden = !(offer && fileVideos().length) || state.fileOffer;
   renderFileOffer();
@@ -554,35 +574,29 @@ function renderVideoOffer() {
 // A phone watching shows one video to load where the player goes (the stylesheet shows it only there): the
 // one the editor offers first, as the cards below do; still nothing is loaded until "加载视频".
 let pendingChoice = null;
-/** A file's video in a phone's one line: "YouTube · MV · 起点 0:02.0". */
-function shortFileVideo(entry) {
-  const link = VD.linkFromFile(entry), start = VD.fileStart(entry);
-  const site = platformName(link) + (link.platform === 'bilibili' && link.page > 1 ? ` P${link.page}` : '');
-  return [site, VIDEO_KINDS[entry.kind], start < 0 ? `从歌曲 ${formatTime(-start)} 开始` : `起点 ${formatTime(start)}`].filter(Boolean).join(' · ');
-}
 function renderPendingVideo() {
   const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
   const offer = !state.video && !state.offersCollapsed && state.videoOffer;
   pendingChoice = null;
   if (offer) {
     const start = offer.link.platform === 'youtube' ? offer.offset : offer.songStart ?? offer.start;
-    pendingChoice = { what: `上次用的 ${platformName(offer.link)} 视频`, link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
+    pendingChoice = { what: t('editor.video.offer.lastPlatform', { platform: platformName(offer.link) }), link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
   } else if (files.length) {
     const key = chartKey();
     const last = key ? VD.lastFileVideo(videoHistory()[key], files) : -1;
     const entry = files[last >= 0 ? last : 0];
-    pendingChoice = { what: shortFileVideo(entry), link: VD.linkFromFile(entry), start: VD.fileStart(entry),
+    pendingChoice = { what: describeFileVideo(entry, true), link: VD.linkFromFile(entry), start: VD.fileStart(entry),
       load: () => loadFileVideo(entry), again: last >= 0, others: files.length - 1 };
   }
   $('video-pending').hidden = !pendingChoice;
   if (!pendingChoice) { delete root.dataset.offerList; return; }
   const { what, link, again, others } = pendingChoice;
   syncPendingTitle();
-  const load = again ? '加载上次视频' : '加载视频';
+  const load = t(again ? 'editor.video.offer.loadLast' : 'editor.video.load');
   $('video-pending-load').textContent = load;
-  $('video-pending-load').setAttribute('aria-label', `${load}：${what}`);
+  $('video-pending-load').setAttribute('aria-label', t(again ? 'editor.video.offer.loadLastNamed' : 'editor.video.offer.loadNamed', { what }));
   $('video-pending-open').href = VD.videoWatchURL(link);
-  $('video-pending-open').setAttribute('aria-label', `原站打开：${what}`);
+  $('video-pending-open').setAttribute('aria-label', t('editor.video.offer.openNamed', { what }));
   $('video-pending-more').hidden = !(others > 0);
   $('video-pending-terms').hidden = link.platform !== 'youtube';
 }
@@ -591,7 +605,7 @@ function syncPendingTitle() {
   if (!pendingChoice) return;
   const { what, link, start } = pendingChoice;
   $('video-pending-what').textContent = root.dataset.phone && root.dataset.phSeg && Number.isFinite(start)
-    ? platformName(link) + ' · 起点 ' + formatSignedStart(start) : what;
+    ? t('editor.video.offer.platformStart', { platform: platformName(link), start: formatSignedStart(start) }) : what;
 }
 
 /** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
@@ -608,12 +622,14 @@ function renderFileOffer() {
   clear($('file-videos-list')).append(...ordered.map(entry => {
     const link = VD.linkFromFile(entry);
     const again = entry === files[last], what = describeFileVideo(entry);
-    const open = `去 ${platformName(link)} 打开`, load = again ? '加载上次视频' : '加载视频';
+    const platform = platformName(link);
+    const open = t('editor.video.offer.openPlatform', { platform });
+    const load = t(again ? 'editor.video.offer.loadLast' : 'editor.video.load');
     // Read aloud apart: each control names its video, starting with the words on it.
     return h('li', {},
       h('span', {}, what),
-      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${open}：${what}` }, open),
-      h('button', { type: 'button', class: again ? 'primary' : null, 'aria-label': `${load}：${what}`, onclick: () => loadFileVideo(entry) }, load));
+      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer', 'aria-label': t('editor.video.offer.openPlatformNamed', { platform, what }) }, open),
+      h('button', { type: 'button', class: again ? 'primary' : null, 'aria-label': t(again ? 'editor.video.offer.loadLastNamed' : 'editor.video.offer.loadNamed', { what }), onclick: () => loadFileVideo(entry) }, load));
   }));
 }
 
@@ -663,9 +679,9 @@ function renderVideoDialog() {
   if (!bilibili) $('video-start').value = '';
   else if (!$('video-start').value && found.start) $('video-start').value = formatClock(found.start);
   $('video-recognized').textContent = !text ? ''
-    : ok ? (bilibili ? (bilibiliUnlocked() ? '已识别：Bilibili 视频（自动跟随；没连上时用底部播放键对时）。' : '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。') : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
-      : found.reason === 'shortLink' ? '这是短链，页面认不出它指向哪个视频。请先在浏览器打开视频，再复制地址栏的完整链接。'
-        : '认不出这个链接。目前只支持 YouTube 和 Bilibili 的链接，不支持 b23.tv 这类短链——请先在浏览器打开视频，再复制地址栏的完整链接。其他来源请点下方“改用手动对时”。';
+    : !ok ? t(found.reason === 'shortLink' ? 'editor.video.dialog.shortLink' : 'editor.video.dialog.unknownLink')
+      : bilibili ? t(bilibiliUnlocked() ? 'editor.video.dialog.bilibiliAuto' : 'editor.video.dialog.bilibiliManual')
+        : t('editor.video.dialog.youtube');
   return ok ? found : null;
 }
 
@@ -685,7 +701,10 @@ function loadFromDialog() {
   let start = null;
   if (link.platform === 'bilibili' && $('video-start').value.trim()) {
     start = parseStartClock($('video-start').value);
-    if (start === null) { $('video-recognized').textContent = (state.changingStart ? '歌曲起点请按 分:秒 填写，例如 1:23；不填就从头加载。' : '歌曲起点请按 分:秒 填写，例如 1:23；不填时，这份应援附带的同一视频按对好的起点加载，其他视频从头加载。'); return; }
+    if (start === null) {
+      $('video-recognized').textContent = t(state.changingStart ? 'editor.video.dialog.invalidRestart' : 'editor.video.dialog.invalidStart');
+      return;
+    }
   }
   $('video-dialog').close('load');
   // 新贴的正是这份应援用过或附带的视频、又没给起点时，沿用对好的起点，不从 0 开始；
@@ -708,7 +727,7 @@ function loadFromDialog() {
  */
 async function loadVideo(link, { start = null, offset = null, marked = false, songStart = null } = {}) {
   if (root.clientWidth < px($('video-frame'), 'minWidth')) {
-    status('窗口太窄，无法显示播放器。请加宽窗口后再加载。', true);
+    status(t('editor.status.video.tooNarrow'), true);
     return;
   }
   closeVideo({ quiet: true });
@@ -721,7 +740,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     if (!src) return;
     // The frame may run its player and open Bilibili in a new tab, but can never navigate this page away.
     const player = h('iframe', {
-      src, title: 'Bilibili 视频', allow: 'fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true,
+      src, title: t('editor.video.bilibiliFrame'), allow: 'fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true,
       sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation',
     });
     clear($('video-frame')).append(player);
@@ -732,17 +751,19 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     video.bridge = watchBilibili(player, link, {
       notify: name => transport.notify(name),
       onSync: source => bilibiliSynced(video, source),
-      onLost: () => bilibiliLost(video, '与 Bilibili 播放器断开，已切回手动对时。'),
-      onBlocked: () => status('浏览器拦截了播放：先在视频画面里点一下播放，之后底部播放键就能用。', true),
-      onStall: () => { const dropped = letGoRecording(); if (dropped) status(`视频没有回应，${dropped}`, true); },
+      onLost: () => bilibiliLost(video, 'editor.status.video.bilibiliDisconnected'),
+      onBlocked: () => status(t('editor.status.video.blocked'), true),
+      onStall: () => { const dropped = letGoRecording(); if (dropped) status(t('editor.status.video.stalled', { dropped }), true); },
     });
     restAtStart();
     rememberVideo();
     syncSource();
     renderVideo();
     const lead = formatTime(-state.video.songStart);
-    const midSong = state.video.songStart < 0 ? `视频从歌曲 ${lead} 开始：开播时直接点底部播放键，时间轴会从 ${lead} 起算。` : '在视频里播放，歌一响就点底部播放键。';
-    status(transport.ready ? `已加载 Bilibili 视频。${midSong}` : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true, { kind: 'done' });
+    const message = !transport.ready ? t('editor.status.video.bilibiliNeedDuration')
+      : state.video.songStart < 0 ? t('editor.status.video.bilibiliMidSong', { lead })
+        : t('editor.status.video.bilibiliReady');
+    status(message, true, { kind: 'done' });
     return;
   }
   // `again` is what a retry needs, so a start marked earlier survives a failed load.
@@ -775,11 +796,25 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     // An MV often runs longer than the recording a cheer was timed to (an intro, a drama part): at 0:00
     // the cheers would all come early by however long the video plays before the song starts.
     const extra = player.duration() - (chart().song.duration || 0);
-    const longer = !video.marked && chart().song.duration > 0 && extra >= 2
-      ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
-    status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
-      : longer ? `已加载 YouTube 视频${longer}：${firstLine() ? '首句开唱时' : '播到歌响起的地方，'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`
-        : `已加载 YouTube 视频。${firstLine() ? '首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked, kind: 'done' });
+    let message;
+    if (video.marked) {
+      message = t('editor.status.video.youtubeMarked', { start: describeStart(from) });
+    } else {
+      const collapsed = root.dataset.timing === 'collapsed';
+      const longer = chart().song.duration > 0 && extra >= 2;
+      let key;
+      if (longer) {
+        key = firstLine()
+          ? (collapsed ? 'editor.status.video.youtubeLongFirstLineCollapsed' : 'editor.status.video.youtubeLongFirstLine')
+          : (collapsed ? 'editor.status.video.youtubeLongSongStartCollapsed' : 'editor.status.video.youtubeLongSongStart');
+      } else {
+        key = firstLine()
+          ? (collapsed ? 'editor.status.video.youtubeFirstLineCollapsed' : 'editor.status.video.youtubeFirstLine')
+          : (collapsed ? 'editor.status.video.youtubeSongStartCollapsed' : 'editor.status.video.youtubeSongStart');
+      }
+      message = t(key, { count: Math.round(extra), mark: markName() });
+    }
+    status(message, true, { brief: !!video.marked, kind: 'done' });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -828,12 +863,15 @@ function bilibiliSynced(video, source) {
   frame(true);
   const first = !bilibiliUnlocked();
   markBilibiliUnlocked();
-  if (stale) { status(`记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“${markName()}”。${dropped}`, true); return; }
-  status((first ? '已解锁 Bilibili 自动跟随。' : video.marked ? '应援已跟上视频。' : `应援已跟上视频。${firstLine() ? '首句开唱时' : '歌响起时'}点“${markName()}”。`) + dropped, true, { brief: !first && video.marked && !dropped, kind: first ? 'done' : 'action' });
+  if (stale) { status(t('editor.status.video.staleStartWithRecording', { mark: markName(), dropped }), true); return; }
+  const message = first ? t('editor.status.video.bilibiliUnlocked', { dropped })
+    : video.marked ? t('editor.status.video.bilibiliFollowing', { dropped })
+      : t(firstLine() ? 'editor.status.video.bilibiliMarkFirstLine' : 'editor.status.video.bilibiliMarkSongStart', { mark: markName(), dropped });
+  status(message, true, { brief: !first && video.marked && !dropped, kind: first ? 'done' : 'action' });
 }
 
 /** Back to hand timing (the script stopped answering, or the visitor chose it); the start found so far is kept for it. */
-function bilibiliLost(video, message, kind = 'action') {
+function bilibiliLost(video, messageKey, kind = 'action') {
   if (state.video !== video || !video.synced) return;
   // What was being recorded on the video's clock would end on the hand clock: it is let go, and said so.
   const dropped = letGoRecording();
@@ -852,7 +890,7 @@ function bilibiliLost(video, message, kind = 'action') {
   syncSource();
   renderVideo();
   frame(true);
-  status(message + dropped, true, { kind });
+  status(t(messageKey, { dropped }), true, { kind });
 }
 
 /**
@@ -865,7 +903,7 @@ function letGoRecording() {
   dropHeld(null);
   cancelWordTap(null);
   if (state.taps) { state.taps = null; syncTapButton(); }
-  return held ? '已取消正在记录的这一下。' : tapping ? '已取消逐词跟拍，这一条没有改动。' : '';
+  return held ? t('editor.status.recording.cancelled') : tapping ? t('editor.status.words.cancelled') : '';
 }
 
 /** Hand sync waits at 0:00 for "开始", whatever the silent clock was doing. */
@@ -884,7 +922,7 @@ function startExternal() {
   restAtStart();
   syncSource();
   renderVideo();
-  status(transport.ready ? '在别处播放这首歌，歌一响就点底部播放键。' : '先在上方填写歌曲时长，才能对时。', true);
+  status(t(transport.ready ? 'editor.status.video.externalReady' : 'editor.status.video.externalNeedDuration'), true);
 }
 
 function currentVideoOffer(video) {
@@ -913,7 +951,7 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
     state.fileOffer = (!offer || video.mode === 'failed') && fileVideos().length > 0;
     state.offersCollapsed = false;
     renderVideoOffer();
-    status(offer ? '已关闭视频，当前使用无声计时。' : '已结束手动对时。', true, { brief: true });
+    status(t(offer ? 'editor.status.video.closed' : 'editor.status.video.manualEnded'), true, { brief: true });
     ($('video-offer').hidden ? $('more-button') : $('video-offer-load')).focus();
   }
 }
@@ -922,10 +960,10 @@ function closeVideo({ quiet = false, keepWordTap = false } = {}) {
 function manualStart(line = null) {
   const hand = manual();
   if (!hand) return;
-  if (!transport.ready) { status('还不知道这首歌多长：先点上方的歌名填“时长”，或在“更多 → 加载歌词…”里在线查找。', true); return; }
+  if (!transport.ready) { status(t('editor.status.video.needDuration'), true); return; }
   // A Bilibili video that begins after the song's 0 s: "开始" at its first frame is that far in.
   const lead = hand.mode === 'bilibili' && hand.songStart < 0 ? -hand.songStart : 0;
-  if (lead >= duration()) { status('这个视频从这首歌结束之后才开始，对不上这份应援。', true); return; }
+  if (lead >= duration()) { status(t('editor.status.video.startsAfterSong'), true); return; }
   // Pressed a reaction time after the line began, as "对齐首句" takes it (lib/video.js startFromPress).
   const from = line ? line.start + state.ed.compensation : lead;
   if (from >= duration()) return;
@@ -965,7 +1003,7 @@ const playRate = () => Number($('rate').value) || 1;
 /** The first sung line of the synced lyrics (lib/video.js firstSungLine), the anchor for "对齐首句"; null without one. */
 const firstLine = () => VD.firstSungLine(state.lyrics);
 /** The main timing action's name, as the status messages refer to it. */
-const markName = () => (firstLine() ? '对齐首句' : '设为起点');
+const markName = () => t(firstLine() ? 'editor.timing.alignFirstLine' : 'editor.timing.markStart');
 
 /**
  * One press of "设为起点" (`line` null: the song's 0 s is where the video is) or "对齐首句" (`line`: the
@@ -977,17 +1015,17 @@ function pressStart(line) {
   if (!video || transport.kind !== 'video') return;
   const lag = transport.paused ? 0 : state.ed.compensation;
   const start = VD.startFromPress({ videoPosition: transport.videoPosition(), lineStart: line ? line.start : 0, lag, rate: playRate() });
-  if (start === null) { status('起点超出范围，未改动。', true); return; }
+  if (start === null) { status(t('editor.status.video.invalidStart'), true); return; }
   setStart(start);
-  if (!line) { status(`起点已设为${startWords(transport.videoOffset)}。`, true, { brief: true }); return; }
-  status(`已对齐首句，起点 ${formatSignedStart(transport.videoOffset)}。`, true, { brief: true });
+  if (!line) { status(t('editor.status.video.startSet', { start: startWords(transport.videoOffset) }), true, { brief: true }); return; }
+  status(t('editor.status.video.firstLineAligned', { start: formatSignedStart(transport.videoOffset) }), true, { brief: true });
 }
 /** YouTube: the song starts where the video is now; from then on the editor's time is the song's. */
 function markStart() { pressStart(null); }
 /** YouTube with synced lyrics: the first sung line begins where the video is now. */
 function alignFirstLine() {
   const line = firstLine();
-  if (!line) { status('歌词里没有可对齐的首句。', true); return; }
+  if (!line) { status(t('editor.status.video.noFirstLine'), true); return; }
   pressStart(line);
 }
 /** The song's 0 s in the video (negative: the video begins after it); every change goes through here. */
@@ -1035,13 +1073,13 @@ function commitStart(focusValue) {
   // The exact start only while it is still the one in use (a late video length can reset it meanwhile).
   const kept = startEdit && startEdit.start === transport.videoOffset ? startEdit : null;
   const seconds = kept ? typedStart(input.value, kept.shown, kept.start) : parseSignedStart(input.value);
-  if (seconds === null) { status('请按“分:秒”或秒数填写，如 1:23.4 或 -0.5（负数表示视频从歌曲中途开始）。', true); return; }
+  if (seconds === null) { status(t('editor.status.video.startFormat'), true); return; }
   const length = state.video && state.video.player ? state.video.player.duration() : 0;
-  if (length > 0 && seconds >= length) { status(`起点要在视频之内（这个视频长 ${formatTime(length)}）。`, true); return; }
+  if (length > 0 && seconds >= length) { status(t('editor.status.video.startBeyondVideo', { duration: formatTime(length) }), true); return; }
   editStart(false);
   setStart(seconds);
   if (focusValue) $('video-mark-at').focus();
-  status(`歌曲起点已设为${startWords(transport.videoOffset)}。`, true, { brief: true });
+  status(t('editor.status.video.songStartSet', { start: startWords(transport.videoOffset) }), true, { brief: true });
 }
 
 function wireStartEdit() {
@@ -1060,7 +1098,7 @@ function wireStartEdit() {
 }
 
 function afterOffset() {
-  cancelWordTap('歌曲起点变了，已取消逐词跟拍，这一条没有改动。', 'action');
+  cancelWordTap(t('editor.status.words.startChanged'), 'action');
   rememberVideo();
   syncSource();
   renderVideo();
@@ -1074,25 +1112,25 @@ function pastEnd(seconds) {
   const late = chart().events.filter(event => event.end > seconds + 5);
   if (!late.length) return '';
   const last = Math.max(...late.map(event => event.end));
-  return `有 ${late.length} 条应援在这之后（最晚到 ${formatTime(playbackTime(last))}）。先删掉或移动它们，再改时长。`;
+  return t('editor.timing.pastEnd', { count: late.length, end: formatTime(playbackTime(last)) });
 }
 
 /** YouTube, while making a cheer: the song ends where the video is now. */
 function markEnd() {
   if (transport.kind !== 'video') return;
   const seconds = Math.round(position() * 1000) / 1000;
-  if (seconds < 10) { status('离歌曲起点太近了：先标记歌曲起点，再把视频播到歌结束的地方。', true); return; }
-  if (seconds > 7200) { status('歌曲最长 2 小时。', true); return; }
+  if (seconds < 10) { status(t('editor.status.video.endTooEarly'), true); return; }
+  if (seconds > 7200) { status(t('editor.status.song.tooLong'), true); return; }
   const conflict = pastEnd(seconds);
-  if (conflict) { status(`没有改时长：${conflict}`, true); return; }
+  if (conflict) { status(t('editor.status.song.durationConflict', { conflict }), true); return; }
   updateSong({ duration: seconds }, 'song:duration');
   const from = transport.videoOffset;
-  status(`已将歌曲时长设为 ${formatClock(seconds)}（视频 ${formatTime(from)}–${formatTime(from + seconds)}）。`, true, { brief: true });
+  status(t('editor.status.video.durationSet', { duration: formatClock(seconds), start: formatTime(from), end: formatTime(from + seconds) }), true, { brief: true });
 }
 
 const VIDEO_FAILURES = {
-  embedDisabled: '上传者禁止在其他网站播放这个视频。可以换一个视频，或在原网站打开它，再在这里用“手动对时”。',
-  gone: '这个视频不存在，或者已被删除、设为不公开。可以换一个视频。',
+  embedDisabled: t('editor.video.failure.embedDisabled'),
+  gone: t('editor.video.failure.gone'),
 };
 
 function renderVideo() {
@@ -1115,12 +1153,15 @@ function renderVideo() {
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
-  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : video.mode === 'failed' ? '返回视频选择' : '关闭视频';
-  $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
-    : video.loading ? '正在连接 YouTube…'
-      : youtube ? `${platformName(video.link)} 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。`
-        : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点底部播放键' : '歌一响，就点底部播放键'}`
-          : transport.paused ? '已暂停' : '正在跟着计时。对不上时用“提前 / 推后 0.1 秒”。';
+  $('video-close').textContent = t(video.mode === 'external' ? 'editor.timing.endManual'
+    : failed ? 'editor.video.returnToOffers' : 'editor.video.close');
+  $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || t('editor.video.failure.connection', { platform: platformName(video.link) })
+    : video.loading ? t('editor.video.connectingYoutube')
+      : youtube ? t('editor.video.following', { platform: platformName(video.link) })
+        : hand.phase === 'standby' ? t(video.mode === 'bilibili'
+          ? (video.ended ? 'editor.timing.manual.replayBilibili' : 'editor.timing.manual.standbyBilibili')
+          : (video.ended ? 'editor.timing.manual.replayExternal' : 'editor.timing.manual.standbyExternal'))
+          : t(transport.paused ? 'editor.timing.paused' : 'editor.timing.running');
   // Only what asks for a step (connecting, a failure, "点开始") stays on screen; the rest is still
   // read out (the element keeps aria-live) but no longer sits beside the player.
   $('video-status').classList.toggle('visually-hidden', youtube || (!!hand && hand.phase !== 'standby'));
@@ -1128,7 +1169,7 @@ function renderVideo() {
     // The start and its nudges are there as soon as the video is: no marking first.
     const offset = transport.videoOffset, actions = startActions(offset, fileStartFor(video));
     $('video-mark-at').textContent = formatSignedStart(offset);
-    $('video-mark-at').title = `${describeStart(offset)}，点按修改`;
+    $('video-mark-at').title = t('editor.timing.changeStart', { start: describeStart(offset) });
     $('video-zero').disabled = !actions.zero;
     $('video-file-start').hidden = !actions.fileStart;
     // With synced lyrics the first sung line is the anchor; without, the song's start, and a way to load lyrics.
@@ -1139,16 +1180,17 @@ function renderVideo() {
     $('video-mark-here').hidden = !line;
     $('video-no-anchor').hidden = !!line;
     if (line) {
-      $('video-first-line').textContent = `首句 · ${line.text}`;
+      $('video-first-line').textContent = t('editor.timing.firstLine', { line: line.text });
       $('video-first-line').title = line.text;
-      $('video-align').title = '首句开唱时点按';
+      $('video-align').title = t('editor.timing.alignTitle');
     }
   }
   if (hand) {
     const running = hand.phase === 'running';
     for (const id of ['manual-earlier', 'manual-later', 'manual-reset']) $(id).disabled = !running;
     $('manual-first-line').hidden = running || !firstLine();
-    $('manual-nudge').textContent = hand.nudge > 0.049 ? `已提前 ${hand.nudge.toFixed(1)} 秒` : hand.nudge < -0.049 ? `已推后 ${(-hand.nudge).toFixed(1)} 秒` : '';
+    $('manual-nudge').textContent = hand.nudge > 0.049 ? t('editor.timing.manual.advanced', { count: hand.nudge.toFixed(1) })
+      : hand.nudge < -0.049 ? t('editor.timing.manual.delayed', { count: (-hand.nudge).toFixed(1) }) : '';
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
     if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
@@ -1178,31 +1220,36 @@ function renderFileVideoRow() {
   const attach = $('video-write');
   attach.hidden = written;
   attach.disabled = !writable || full;
-  attach.textContent = present ? '更新附带起点' : '附带到这份应援';
+  attach.textContent = t(present ? 'editor.video.attachment.update' : 'editor.video.attachment.attach');
   $('video-unwrite').hidden = !present;
   hint.hidden = written;
   if (written) prompt.hidden = true;
   else {
-    const limit = `已附带 ${VD.MAX_FILE_VIDEOS} 个视频。要换成当前视频，请先移除一个。`;
-    const unavailable = video.link.aid ? '要附带这个视频，请改贴 BV 号链接。' : '当前起点无法附带，请调整起点。';
+    const limit = t('editor.video.attachment.limit', { count: VD.MAX_FILE_VIDEOS });
+    const unavailable = t(video.link.aid ? 'editor.video.attachment.needBv' : 'editor.video.attachment.invalidStart');
     const blocked = !writable ? unavailable : full ? limit : '';
-    hint.textContent = blocked || (present
-      ? '新起点仅存此浏览器，可在「···」里更新。' : '视频链接仅存此浏览器，可在「···」里附带。');
+    hint.textContent = blocked || t(present ? 'editor.video.attachment.localStartHint' : 'editor.video.attachment.localLinkHint');
     prompt.dataset.key = JSON.stringify([VD.videoWatchURL({ ...video.link, start: null }), Math.round(start * 1000)]);
     prompt.hidden = state.skippedShareVideos.has(prompt.dataset.key);
-    $('share-video-question').textContent = blocked || (present
-      ? '要更新这份应援里的视频起点吗？' : '要一起分享视频链接和起点吗？');
-    const part = video.link.page > 1 ? ` P${video.link.page}` : '';
-    $('share-video-detail').textContent = platformName(video.link) + part + ' · ' + describeStart(start);
+    $('share-video-question').textContent = blocked || t(present ? 'editor.video.attachment.askUpdate' : 'editor.video.attachment.askShare');
+    const platform = platformName(video.link);
+    const site = video.link.page > 1 ? t('editor.video.platformPage', { platform, page: video.link.page }) : platform;
+    $('share-video-detail').textContent = t('editor.video.description', { site, start: describeStart(start) });
     $('share-video-attach').textContent = attach.textContent;
     $('share-video-attach').hidden = attach.disabled;
-    $('share-video-skip').textContent = present ? '暂不更新' : '暂不附带';
+    $('share-video-skip').textContent = t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach');
   }
-  const bilibili = video.mode === 'bilibili' && !video.synced ? ' Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。' : '';
-  $('video-file-state').textContent = (written ? `已附带到这份应援（${describeStart(start)}），分享/投稿时会随文件公开。`
-    : !writable || full ? $('video-local-hint').textContent
-      : present ? `当前起点（${describeStart(start)}）与这份应援里记的不同，仅存在本机浏览器里。`
-        : '目前只存在本机浏览器里；附带后会在分享/投稿时随文件公开。') + (writable ? bilibili : '');
+  const manualBilibili = writable && video.mode === 'bilibili' && !video.synced;
+  const fileState = $('video-file-state');
+  if (written) {
+    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.writtenBilibili' : 'editor.video.attachment.written', { start: describeStart(start) });
+  } else if (!writable || full) {
+    fileState.textContent = manualBilibili ? t('editor.video.attachment.limitBilibili', { count: VD.MAX_FILE_VIDEOS }) : hint.textContent;
+  } else if (present) {
+    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.localStartBilibili' : 'editor.video.attachment.localStart', { start: describeStart(start) });
+  } else {
+    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.localLinkBilibili' : 'editor.video.attachment.localLink');
+  }
 }
 
 /** "附带到这份应援": the loaded video and its start go into the file, as one step that can be undone. */
@@ -1211,12 +1258,12 @@ function writeVideo() {
   const entry = start === null ? null : VD.fileEntry(video.link, start);
   if (!entry) return;
   const next = VD.withFileVideo(chart().videos, entry);
-  if (!next) { status(`一份应援最多附带 ${VD.MAX_FILE_VIDEOS} 个视频，请先到“分享 / 投稿”里移除一个。`, true); return; }
+  if (!next) { status(t('editor.status.video.attachmentLimit', { count: VD.MAX_FILE_VIDEOS }), true); return; }
   state.ed.edit(draft => { draft.videos = next.videos; });
   changed();
   rememberVideo();
   renderFileVideoRow();
-  const message = next.replaced ? '已更新附带起点，可撤销。' : '已附带视频链接和起点，可撤销。';
+  const message = t(next.replaced ? 'editor.video.attachment.updated' : 'editor.video.attachment.attached');
   if ($('share-dialog').open) $('share-video-result').textContent = message;
   status(message, true, { brief: true });
 }
@@ -1229,8 +1276,8 @@ function removeFileVideo(target) {
   changed();
   if (state.video && state.video.link) rememberVideo();
   renderFileVideoRow();
-  if ($('share-dialog').open) $('share-video-result').textContent = '已移除附带视频，可撤销。';
-  status('已取消随这份应援附带，可撤销。', true, { brief: true });
+  if ($('share-dialog').open) $('share-video-result').textContent = t('editor.video.attachment.removed');
+  status(t('editor.status.video.attachmentRemoved'), true, { brief: true });
 }
 
 /** The share dialog lists the videos that go out with the file, with their kind and a way to remove each. */
@@ -1239,8 +1286,8 @@ function renderShareVideos() {
   renderFileVideoRow();
   $('share-videos').hidden = !files.length;
   clear($('share-videos-list')).append(...files.map(entry => {
-    const kind = h('select', { class: 'field', 'aria-label': '视频类型' },
-      h('option', { value: '' }, '不标明类型'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
+    const kind = h('select', { class: 'field', 'aria-label': t('editor.video.kind.label') },
+      h('option', { value: '' }, t('editor.video.kind.unspecified')), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
     kind.value = entry.kind || '';
     kind.addEventListener('change', () => {
       state.ed.edit(draft => {
@@ -1251,7 +1298,7 @@ function renderShareVideos() {
       changed();
     });
     return h('li', {}, h('span', {}, describeFileVideo(entry)), kind,
-      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShare(); } }, '移除'));
+      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShare(); } }, t('editor.video.attachment.remove')));
   }));
 }
 
@@ -1270,12 +1317,12 @@ function dropAudio({ quiet = false } = {}) {
   audio.load();
   // A beat already found stays (it is this song's); an analysis cut short is no longer "正在分析…".
   const kept = state.grid;
-  setGrid(kept, !kept ? '' : kept.source === 'beatMap' ? `节拍：${Math.round(kept.bpm)} BPM · 自动分析` : handNote(kept));
+  setGrid(kept, !kept ? '' : kept.source === 'beatMap' ? t('editor.beat.automatic', { bpm: Math.round(kept.bpm) }) : handNote(kept));
   state.taps = null;
   syncTapButton();
   syncSource();
   frame(true);
-  if (!quiet) status('已切回无声计时：页面自己计时，没有声音。', true, { brief: true });
+  if (!quiet) status(t('editor.status.audio.silent'), true, { brief: true });
 }
 
 // Without an audio file the silent clock plays the song's own length, so a cheer with a length can
@@ -1298,8 +1345,8 @@ function syncSource() {
   $('total-time').textContent = formatClock(duration());
   $('grid-set').hidden = !ready;
   $('source').hidden = !ready;
-  $('source').textContent = hasAudio() ? '本地音频' : transport.kind === 'video' ? platformName(video.link)
-    : video && video.mode === 'bilibili' ? 'Bilibili · 手动对时' : video && video.mode === 'external' ? '外部播放 · 手动对时' : '无声计时';
+  $('source').textContent = hasAudio() ? t('editor.transport.sourceAudio') : transport.kind === 'video' ? platformName(video.link)
+    : video && video.mode === 'bilibili' ? t('editor.transport.sourceBilibili') : video && video.mode === 'external' ? t('editor.transport.sourceExternal') : t('editor.transport.sourceSilent');
   $('source-silent').hidden = !hasAudio();
   $('song-duration').readOnly = hasAudio();
   $('notice').hidden = !(state.notice && !hasAudio() && !video && ready);
@@ -1313,7 +1360,7 @@ function syncSource() {
 }
 
 function setMode(watching) {
-  dropHeld('已取消正在记录的这一下。', 'done');
+  dropHeld(t('editor.status.recording.cancelled'), 'done');
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
   if (!watching) setLoop(null);
@@ -1363,7 +1410,7 @@ function showSplit(axis, space, min, max, autoSize) {
   Object.assign(pref, { space, min, max, value });
   const handle = $(axis === 'x' ? 'splitter' : 'vsplitter');
   for (const [name, n] of Object.entries({ min, max, now: value })) handle.setAttribute('aria-value' + name, String(Math.round(n)));
-  handle.setAttribute('aria-valuetext', (axis === 'x' ? '左栏宽 ' : '视频高 ') + Math.round(value) + ' 像素');
+  handle.setAttribute('aria-valuetext', t(axis === 'x' ? 'editor.layout.columnWidth' : 'editor.layout.videoHeight', { px: Math.round(value) }));
   return value;
 }
 
@@ -1412,9 +1459,8 @@ function sizeVideo() {
     state.videoOffer = offer;
     state.offersCollapsed = false;
     renderVideoOffer();
-    if (tapping && wasPlaying) transport.play().catch(() => status('跟拍记录已保留，点播放可继续无声计时。', true));
-    status(tapping ? '窗口太窄，视频已收起。跟拍记录已保留，可用无声计时继续。'
-      : '窗口太窄，已收起播放器。加宽窗口后可重新加载视频。', true);
+    if (tapping && wasPlaying) transport.play().catch(() => status(t('editor.status.video.resumeTapping'), true));
+    status(t(tapping ? 'editor.status.video.narrowKeepTaps' : 'editor.status.video.narrowClosed'), true);
     return;
   }
   // Phone layouts size the player in the stylesheet.
@@ -1538,7 +1584,7 @@ async function analyseBeat(file) {
   // Called once the metadata is in, so the length is known.
   const typed = typedForThisAudio() ? S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration()) : null;
   const kept = typed || (state.grid && (state.grid.source === 'taps' || state.grid.source === 'words') ? state.grid : null);
-  setGrid(kept, kept ? handNote(kept, '（正在分析…）') : '节拍：正在分析…');
+  setGrid(kept, kept ? handNote(kept, 'analysing') : t('editor.beat.analysing'));
   if (state.worker) { state.worker.terminate(); state.worker = null; }
   try {
     const bytes = await file.arrayBuffer();
@@ -1552,7 +1598,7 @@ async function analyseBeat(file) {
     try {
       reply = await new Promise((resolve, reject) => {
         worker.onmessage = event => resolve(event.data);
-        worker.onerror = event => reject(new Error(event.message || '分析线程出错'));
+        worker.onerror = event => reject(new Error(event.message || t('editor.beat.workerError')));
         worker.postMessage({ channels, sampleRate: buffer.sampleRate }, channels.map(channel => channel.buffer));
       });
     } finally {
@@ -1563,29 +1609,29 @@ async function analyseBeat(file) {
     if (!reply.ok) throw new Error(reply.message);
     const found = reply.result;
     if (found) {
-      const level = found.confidence >= 0.66 ? '高' : found.confidence >= 0.4 ? '中' : '低';
+      const note = found.confidence >= 0.66 ? 'editor.beat.autoHigh' : found.confidence >= 0.4 ? 'editor.beat.autoMedium' : 'editor.beat.autoLow';
       state.autoGrid = S.makeGrid(found.beat, found.anchor, 'beatMap');
-      state.autoNote = `节拍：${Math.round(found.bpm)} BPM · 自动分析（把握${level}）`;
+      state.autoNote = t(note, { bpm: Math.round(found.bpm) });
     }
     // A grid tapped or typed in by hand stays over the analysis.
     const hand = handMade(state.grid);
     if (hand) {
-      setGrid(hand, handNote(hand, found ? `（自动分析为 ${Math.round(found.bpm)} BPM）` : ''));
-      status(`已载入音频，按${hand.source === 'manual' ? '手动设置' : '跟拍'}的 ${bpmText(hand)} BPM 对齐。`, false, { brief: true });
+      setGrid(hand, found ? handNote(hand, 'found', { detected: Math.round(found.bpm) }) : handNote(hand));
+      status(t(hand.source === 'manual' ? 'editor.status.audio.manualTempo' : 'editor.status.audio.tappedTempo', { bpm: bpmText(hand) }), false, { brief: true });
       return;
     }
     // A grid guessed from word taps stays when the analysis finds none.
     const guessed = state.grid && state.grid.source === 'words' ? state.grid : null;
-    if (!found && guessed) { setGrid(guessed, handNote(guessed, '（自动分析没找到稳定的节拍）')); status('已载入音频。自动分析没找到稳定的节拍，先按逐词跟拍估出的速度对齐。', true, { kind: 'done' }); return; }
-    if (!found) { setGrid(null, '节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。'); status('已载入音频。没找到稳定的节拍：MIX 会插到当前位置，推荐只标出空位。', true, { kind: 'done' }); return; }
+    if (!found && guessed) { setGrid(guessed, t('editor.beat.wordsNoTempo', { bpm: bpmText(guessed) })); status(t('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
+    if (!found) { setGrid(null, t('editor.beat.noTempo')); status(t('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
-    status(`已载入音频，节拍 ${Math.round(found.bpm)} BPM。${lyricLines().length ? '可以边听边点了。' : '可以加载歌词，然后边听边点。'}`, false, { brief: true });
-    if (doubtful) status('自动分析的节拍把握不大：播放时看节拍点是否跟上鼓点，不对可以用 ×2、÷2、移一拍调整，跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。', true);
+    status(t(lyricLines().length ? 'editor.status.audio.beatReady' : 'editor.status.audio.beatReadyNoLyrics', { bpm: Math.round(found.bpm) }), false, { brief: true });
+    if (doubtful) status(t('editor.status.beat.uncertain'), true);
   } catch (error) {
     if (run !== state.analysisRun) return;
     const hand = handMade(state.grid) || (state.grid && state.grid.source === 'words' ? state.grid : null);
-    setGrid(hand, hand ? handNote(hand, `（自动分析失败：${error.message}）`) : '节拍：分析失败（' + error.message + '），可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。');
+    setGrid(hand, hand ? handNote(hand, 'failed', { reason: error.message }) : t('editor.beat.analysisFailed', { reason: error.message }));
   }
 }
 
@@ -1613,21 +1659,45 @@ const bpmText = grid => String(grid.source === 'manual' ? Math.round(grid.bpm * 
  */
 const handMade = grid => (grid && grid.source !== 'beatMap' && grid.source !== 'words' ? grid : null);
 /** The grid status for a tapped or typed-in grid, with an optional note on the analysis. */
-const handNote = (grid, extra = '') => `节拍：${bpmText(grid)} BPM · ${grid.source === 'manual' ? '手动设置' : grid.source === 'words' ? '逐词跟拍估计' : '跟拍'}${extra}`;
+const handNotes = {
+  ready: {
+    manual: 'editor.beat.manual',
+    words: 'editor.beat.words',
+    tapped: 'editor.beat.tapped',
+  },
+  analysing: {
+    manual: 'editor.beat.manualAnalysing',
+    words: 'editor.beat.wordsAnalysing',
+    tapped: 'editor.beat.tappedAnalysing',
+  },
+  found: {
+    manual: 'editor.beat.manualFound',
+    tapped: 'editor.beat.tappedFound',
+  },
+  failed: {
+    manual: 'editor.beat.manualFailed',
+    words: 'editor.beat.wordsFailed',
+    tapped: 'editor.beat.tappedFailed',
+  },
+};
+function handNote(grid, analysis = 'ready', params = {}) {
+  const method = grid.source === 'manual' ? 'manual' : grid.source === 'words' ? 'words' : 'tapped';
+  return t(handNotes[analysis][method], { bpm: bpmText(grid), ...params });
+}
 
 function setGrid(grid, note) {
   state.grid = grid;
   state.gridNote = note;
   $('grid-status').textContent = note;
   for (const id of ['grid-double', 'grid-half', 'grid-shift']) $(id).hidden = !grid;
-  desktopMixHint = grid ? '点一下插入到当前位置，对齐到下一拍。' : '点一下插入到当前位置。';
+  desktopMixHint = t(grid ? 'editor.mix.insertOnBeat' : 'editor.mix.insertHere');
   syncMixHint();
   $('metronome').disabled = !grid;
-  $('metronome-row').title = grid ? '按当前 BPM 打拍，只有嘀嘀声，不是歌。' : '设置或跟拍估出 BPM 后可开启（只有嘀嘀声）。';
+  $('metronome-row').title = t(grid ? 'editor.beat.metronomeReady' : 'editor.beat.metronomeUnavailable');
   if (!grid && click.on) { click.enable(false); $('metronome').checked = false; }
   click.reset();
   state.suggestions = null;
-  $('suggest').textContent = '✦ 推荐';
+  $('suggest').textContent = t('editor.toolbar.suggest');
   // The analysis can finish while the beat dialog is open.
   if ($('grid-dialog').open) syncGridRestore();
   renderTimeline();
@@ -1645,8 +1715,8 @@ function adjustGrid(kind) {
   const anchor = kind === 'shift' ? grid.anchor + grid.beat : grid.anchor;
   const next = S.makeGrid(beat, anchor, grid.source);
   if (next.source === 'manual') rememberManualGrid(next);
-  setGrid(next, `节拍：${bpmText(next)} BPM · 已手动调整`);
-  status(kind === 'shift' ? '小节线已移后一拍。' : `已改为 ${bpmText(next)} BPM。`, true, { brief: true });
+  setGrid(next, t('editor.beat.adjusted', { bpm: bpmText(next) }));
+  status(kind === 'shift' ? t('editor.status.beat.barShifted') : t('editor.status.beat.tempoChanged', { bpm: bpmText(next) }), true, { brief: true });
 }
 
 // Tempo and first bar line typed in by hand, for when the analysis and the taps both miss: a
@@ -1669,7 +1739,7 @@ function syncGridRestore() {
 }
 
 function openGridDialog() {
-  if (!audioKnown()) { status('先填写歌曲时长或选择本地音频，再设置 BPM 与起拍偏移。', true); return; }
+  if (!audioKnown()) { status(t('editor.status.beat.needDuration'), true); return; }
   const grid = state.grid;
   $('grid-bpm').value = grid ? String(Math.round(grid.bpm * 100) / 100) : '';
   $('grid-anchor').value = String(Math.round((grid ? barLineInside(grid) : 0) * 1000) / 1000);
@@ -1692,10 +1762,10 @@ function applyGridDialog() {
   if (shown && shown.grid && shown.grid === state.grid && $('grid-bpm').value === shown.bpm && $('grid-anchor').value === shown.anchor) return;
   if (!audioKnown()) return;
   const grid = S.gridFromBPM(Number($('grid-bpm').value), Number($('grid-anchor').value), duration());
-  if (!grid) { status(`没能设置节拍：节拍速度要在 ${S.GRID_BPM.min}–${S.GRID_BPM.max} BPM 之间，起拍偏移在 0 到歌曲长度之间。`, true); return; }
+  if (!grid) { status(t('editor.status.beat.invalid', { min: S.GRID_BPM.min, max: S.GRID_BPM.max }), true); return; }
   rememberManualGrid(grid);
   setGrid(grid, handNote(grid));
-  status(`节拍已设为 ${bpmText(grid)} BPM，${grid.anchor.toFixed(3)} 秒处是一个小节的第一拍。播放时看节拍点是否跟上鼓点。`, true);
+  status(t('editor.status.beat.set', { bpm: bpmText(grid), anchor: grid.anchor.toFixed(3) }), true);
 }
 
 function restoreAutoGrid() {
@@ -1703,7 +1773,7 @@ function restoreAutoGrid() {
   if (typedForThisAudio()) rememberManualGrid(null);
   setGrid(state.autoGrid, state.autoNote);
   $('grid-dialog').close('cancel');
-  status('已恢复自动分析的节拍。', true, { brief: true });
+  status(t('editor.status.beat.restored'), true, { brief: true });
 }
 
 /** The source has its own label. Keep the manual clock's start/resume distinction. */
@@ -1713,7 +1783,7 @@ function stepLine(direction) {
   if (!transport.ready) return;
   // Repeating, steps count from the row repeated, not from how far into it (or the next one's lead-in) it is.
   const target = V.stepTarget(V.stepRows(rows).map(row => row.start), state.loop ? state.loop.start : position(), direction);
-  if (target === null) { const text = '已是最后一句。'; status(text, false, { brief: true }); if (root.dataset.phone) phoneToast(text); return; }
+  if (target === null) { const text = t('editor.status.lyrics.lastLine'); status(text, false, { brief: true }); if (root.dataset.phone) phoneToast(text); return; }
   // Repeating, the repeat moves with the step to the row stepped to.
   const repeating = !!state.loop;
   setLoop(null);
@@ -1742,7 +1812,7 @@ function toggleLoop() {
   const earliest = transport.kind === 'video' ? Math.max(0, -transport.videoOffset) : 0;
   span.start = Math.max(span.start, earliest);
   if (duration() > 0) span.end = Math.min(span.end, duration());
-  if (span.end - span.start < 0.5) { status('视频里没有这一段。', true); return; }
+  if (span.end - span.start < 0.5) { status(t('editor.status.video.noSegment'), true); return; }
   span.source = loopSource();
   setLoop(span);
   const pos = position();
@@ -1769,7 +1839,7 @@ function seekFill() {
 
 function syncPlayLabel() {
   const hand = manual();
-  const label = !transport.paused ? '暂停' : hand ? (hand.phase === 'standby' ? '开始' : '继续') : '播放';
+  const label = t(!transport.paused ? 'editor.transport.pause' : hand ? (hand.phase === 'standby' ? 'editor.transport.start' : 'editor.transport.resume') : 'editor.transport.play');
   $('play').setAttribute('aria-label', label);
   $('play').title = label;
   // The phone's icon follows this, not the label's words (editor.css).
@@ -1780,8 +1850,8 @@ function syncPlayLabel() {
 function togglePlay() {
   const hand = manual();
   if (hand && hand.phase === 'standby') { manualStart(); return; }
-  if (!transport.ready) { status('还不知道这首歌多长：点上方的歌名填“时长”，在“更多 → 加载歌词…”里在线查找，或选择本地音频。', true); return; }
-  if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
+  if (!transport.ready) { status(t('editor.status.playback.needDuration'), true); return; }
+  if (transport.paused) transport.play().catch(() => status(t('editor.status.playback.blocked'), true));
   else transport.pause();
 }
 
@@ -1858,7 +1928,7 @@ transport.on('durationchange', () => {
   // The length arrived late and the remembered start lies beyond it: begin at the top.
   if (video && video.player && video.player.duration() > 0 && transport.videoOffset >= video.player.duration()) {
     setStart(0);
-    status(`记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“${markName()}”。`, true);
+    status(t('editor.status.video.staleStart', { mark: markName() }), true);
   }
   fillLengthFromVideo(transport.duration());
   syncSource();
@@ -1871,7 +1941,7 @@ function showRate(value) {
   const button = $('rate');
   button.value = value;
   button.textContent = value + '×';
-  button.setAttribute('aria-label', '播放速度，' + button.textContent);
+  button.setAttribute('aria-label', t('editor.transport.rateValue', { rate: button.textContent }));
   for (const choice of choices) choice.setAttribute('aria-checked', String(choice.value === value));
 }
 transport.on('ratechange', () => {
@@ -1912,7 +1982,7 @@ function stickKeys() {
     const hint = E.memberHint(i);
     return { key: { member: member.id }, codes: hint ? [`Digit${hint}`, `Numpad${hint}`] : [], label: member.name, hint, color: member.color, id: 'member:' + member.id };
   });
-  keys.push({ key: 'mix', codes: ['KeyM'], hint: 'M', label: 'MIX', id: 'mix' }, { key: 'call', codes: ['KeyC'], hint: 'C', label: 'Call', id: 'call' }, { key: 'note', codes: ['KeyN'], hint: 'N', label: '提示', id: 'note' });
+  keys.push({ key: 'mix', codes: ['KeyM'], hint: 'M', label: t('editor.kind.mix'), id: 'mix' }, { key: 'call', codes: ['KeyC'], hint: 'C', label: t('editor.kind.call'), id: 'call' }, { key: 'note', codes: ['KeyN'], hint: 'N', label: t('editor.kind.note'), id: 'note' });
   return keys;
 }
 
@@ -1920,7 +1990,7 @@ function stickKeys() {
 let memberSelectionId = null;
 function press(stick, via = {}) {
   if (root.dataset.mode === 'watch' || state.held.has(stick.id)) return;
-  if (!transport.ready) { status('先填写歌曲时长或选择本地音频，再打点。', true); return; }
+  if (!transport.ready) { status(t('editor.status.recording.needDuration'), true); return; }
   const pos = via.placementPosition ?? position();
   const held = { stick, start: pos, code: via.code || null, pointerId: via.pointerId };
   const member = stick.key.member;
@@ -1944,7 +2014,7 @@ function press(stick, via = {}) {
   state.held.set(stick.id, held);
   const button = document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
   if (button) button.classList.add('down');
-  status(`正在记录 · ${stick.label}`, true, { brief: !!root.dataset.phone });
+  status(t('editor.status.recording.started', { label: stick.label }), true, { brief: !!root.dataset.phone });
   renderHeldTags(pos);
 }
 
@@ -1955,29 +2025,29 @@ function release(stick) {
   const button = document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
   if (button) button.classList.remove('down');
   const index = state.ed.release(stick.key, position());
-  if (index === null || index === undefined) { status('这一下太短或不在歌曲范围内，没有记录。', true); changed({ save: false }); return; }
+  if (index === null || index === undefined) { status(t('editor.status.recording.tooShort'), true); changed({ save: false }); return; }
   state.selected = index;
   state.fresh = index;
   const event = chart().events[index];
-  status(`已记录 ${describe(event)} · ${formatTime(playbackTime(event.start))}–${formatTime(playbackTime(event.end))}`, true, { brief: true });
+  status(t('editor.status.recording.saved', { event: describe(event), start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }), true, { brief: true });
   changed();
 }
 
 /** Puts a cheer down at a position rather than by holding a key: from a lyric row, or with the clock stopped. */
 function placeAt(kind, start, end, { member = null, echo = false, focusText = false } = {}) {
   if (kind === 'part') {
-    if (!chart().members.length) { status('请先在“成员”页添加成员，再标记演唱段落。', true); return; }
+    if (!chart().members.length) { status(t('editor.status.member.needSinger'), true); return; }
     member = member || state.member || chart().members[0].id;
   } else if (kind === 'mix') member = state.member;
   else member = null;
   const index = state.ed.place(kind, start, end, { member, echo });
-  if (index === null || index === undefined) { status('这里放不下：不在歌曲范围内。', true); return; }
+  if (index === null || index === undefined) { status(t('editor.status.event.outsideSong'), true); return; }
   state.selected = index;
   state.fresh = index;
   state.adding = null;
   const event = chart().events[index];
-  const fill = event.kind === 'part' || event.echo ? '' : '在“这一条”里填写内容。';
-  status(`已添加 ${describe(event)} · ${formatTime(playbackTime(event.start))}。${fill}`, true, { kind: 'done' });
+  const key = event.kind === 'part' || event.echo ? 'editor.status.event.added' : 'editor.status.event.addedFillText';
+  status(t(key, { event: describe(event), start: formatTime(playbackTime(event.start)) }), true, { kind: 'done' });
   changed();
   if (focusText) {
     $('issues-bar').open = false;
@@ -2005,7 +2075,7 @@ function singerOf(row) {
  * the current one; the text is written out, so it can be corrected in "这一条" like any call.
  */
 function nameCall(pattern, row) {
-  if (!chart().members.length) { status('请先在“成员”页添加成员，名字用现场喊的叫法（如“レノン”）。', true); return; }
+  if (!chart().members.length) { status(t('editor.status.member.needCallName'), true); return; }
   const { member, sung } = singerOf(row);
   const person = chart().members.find(item => item.id === member);
   const choices = G.callNamesFor(person.name);
@@ -2016,9 +2086,9 @@ function nameCall(pattern, row) {
     const value = input.value.trim();
     const text = value ? N.callText(value, pattern) : '';
     $('shout-preview').textContent = text;
-    input.setCustomValidity(!value ? '请填写现场喊名。' : cheer.length(text) > cheer.TEXT_LIMIT.call ? '喊名太长，请缩短。' : '');
+    input.setCustomValidity(!value ? t('editor.shout.required') : cheer.length(text) > cheer.TEXT_LIMIT.call ? t('editor.shout.tooLong') : '');
   };
-  $('shout-title').textContent = (pattern === 'four' ? '名字四连 · ' : '喊名字 · ') + person.name;
+  $('shout-title').textContent = t(pattern === 'four' ? 'editor.shout.fourTitle' : 'editor.shout.onceTitle', { name: person.name });
   input.oninput = preview;
   preview();
   $('shout-form').onsubmit = e => {
@@ -2037,8 +2107,8 @@ function insertNameCall(pattern, row, member, sung, shout) {
   // The line's start keeps the call on the line asked for (lib/namecall.js afterLine).
   const result = position < duration() ? N.place(chart(), { member, pattern, position, lineStart: row.start, lineEnd: row.end, grid: state.grid, spans: spans(), shout }) : { index: null, reason: 'room' };
   if (result.index === null) {
-    status(result.reason === 'long' ? '这位成员的名字太长，放不进一条 Call（上限 60 字）。可以加一条 Call 自己写。'
-      : result.reason === 'full' ? '这份应援已经有 2000 条，不能再加了。' : '这里放不下：不在歌曲范围内。', true);
+    status(t(result.reason === 'long' ? 'editor.status.member.callTooLong'
+      : result.reason === 'full' ? 'editor.status.event.limit' : 'editor.status.event.outsideSong'), true);
     return;
   }
   state.ed.apply(result.chart);
@@ -2047,12 +2117,13 @@ function insertNameCall(pattern, row, member, sung, shout) {
   state.adding = null;
   const event = chart().events[result.index];
   const name = chart().members.find(item => item.id === member).name;
-  const who = sung ? `按这一句标的演唱成员（${name}）` : `这一句没有标演唱，用了${state.member === member ? '当前成员' : '第一位成员'}（${name}）`;
+  const key = sung ? 'editor.status.member.callSinger'
+    : state.member === member ? 'editor.status.member.callCurrent' : 'editor.status.member.callFirst';
   // Sung lines that follow one another without a rest leave no room after the line: the call goes over its end.
   const to = playbackTime(event.end);
-  const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，暂放到 ${formatTime(to)}，可逐词跟拍。`)
-    : result.fit === 'tail' ? '后面没有空档，放在了这一句的结尾，请按实际调整时间。' : '';
-  status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true, { kind: 'done' });
+  const lengthNote = pattern === 'four' ? (state.grid ? '' : t('editor.status.member.callWithoutBeat', { end: formatTime(to) }))
+    : result.fit === 'tail' ? t('editor.status.member.callAtLineEnd') : '';
+  status(t(key, { pattern: N.NAMES[pattern], text: event.text, start: formatTime(playbackTime(event.start)), name, lengthNote }), true, { kind: 'done' });
   changed();
   $('issues-bar').open = false;
   revealSelectedTab({ focus: true });
@@ -2062,7 +2133,7 @@ function insertNameCall(pattern, row, member, sung, shout) {
 function afterLineCall(row) {
   const line = spans().find(span => Math.abs(span.start - row.start) < 1e-3);
   const spot = N.afterLine({ lineStart: row.start, lineEnd: line ? line.end : row.end, spans: spans(), length: 1 });
-  if (!spot) { status('这里放不下：不在歌曲范围内。', true); return; }
+  if (!spot) { status(t('editor.status.event.outsideSong'), true); return; }
   placeAt('call', spot.start, spot.end);
 }
 
@@ -2071,24 +2142,24 @@ function rowActions(row) {
   const start = row.start, end = row.end;
   const act = (label, run) => h('button', { type: 'button', onclick: event => { event.stopPropagation(); run(); } }, label);
   if (row.kind === 'line') return [
-    act('标演唱', () => placeAt('part', start, end)),
-    act('标跟唱', () => placeAt('call', start, end, { echo: true })),
-    act('句前 Call', () => placeAt('call', Math.max(0, start - 1), start)),
-    act('句后 Call', () => afterLineCall(row)),
-    act('喊名字', () => nameCall('once', row)),
-    act('名字 4 連', () => nameCall('four', row)),
-    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
+    act(t('editor.timeline.markSinger'), () => placeAt('part', start, end)),
+    act(t('editor.timeline.markEcho'), () => placeAt('call', start, end, { echo: true })),
+    act(t('editor.timeline.callBefore'), () => placeAt('call', Math.max(0, start - 1), start)),
+    act(t('editor.timeline.callAfter'), () => afterLineCall(row)),
+    act(t('editor.timeline.callName'), () => nameCall('once', row)),
+    act(t('editor.timeline.callNameFour'), () => nameCall('four', row)),
+    act(t('editor.timeline.addNote'), () => placeAt('note', start, start + 1, { focusText: true })),
   ];
   return [
-    act('插入 MIX…', () => {
+    act(t('editor.timeline.insertMix'), () => {
       state.adding = null;
       seek(start);
       renderTimeline();
       $('mix-title').scrollIntoView({ block: 'nearest' });
-      status('已定位到这段空位：在“MIX”栏点一条插入。', true, { kind: 'done' });
+      status(t('editor.status.mix.gapLocated'), true, { kind: 'done' });
     }),
-    act('加 Call', () => placeAt('call', start, start + 1)),
-    act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
+    act(t('editor.timeline.addCall'), () => placeAt('call', start, start + 1)),
+    act(t('editor.timeline.addNote'), () => placeAt('note', start, start + 1, { focusText: true })),
   ];
 }
 
@@ -2103,7 +2174,7 @@ function dropHeld(reason, kind = 'action') {
 }
 
 function describe(event) {
-  if (event.kind === 'part') return '演唱 · ' + memberNames(event.members).join('・');
+  if (event.kind === 'part') return t('editor.timeline.singers', { names: memberNames(event.members).join(t('editor.timeline.memberSeparator')) });
   return E.eventTitle(event, chart(), state.library);
 }
 
@@ -2239,7 +2310,7 @@ function moveFrom(before, speed = 'enter') {
 }
 
 function actionGroup(row) {
-  return h('div', { class: 'row-actions', role: 'group', 'aria-label': '在这里添加' }, rowActions(row));
+  return h('div', { class: 'row-actions', role: 'group', 'aria-label': t('editor.timeline.addHere') }, rowActions(row));
 }
 
 // An exiting group leaves the layout and focus order immediately. Keeping its node
@@ -2325,12 +2396,14 @@ function renderTimeline() {
     const body = row.kind === 'line'
       ? h('div', { class: 'body' }, lineText(row.line), cueLine, tags, actions)
       : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, cueLine, tags, actions);
-    const add = canAdd ? h('button', { type: 'button', class: 'row-add', 'aria-expanded': String(open), 'aria-label': '在这里添加应援', title: '在这里添加',
+    const add = canAdd ? h('button', { type: 'button', class: 'row-add', 'aria-expanded': String(open), 'aria-label': t('editor.timeline.addCheerHere'), title: t('editor.timeline.addHere'),
       onclick: event => { event.stopPropagation(); toggleRowActions(event.currentTarget, row, addKey); } }, '＋') : null;
     const bars = h('span', { class: 'singers', 'aria-hidden': 'true' },
       (row.kind === 'line' ? singers.get(row.lineIndex) || [] : []).map(color => h('i', { style: { '--member': color } })));
-    const label = (row.kind === 'line' ? `${formatTime(row.start)} ${row.line.text}` : row.kind === 'gap' ? gapLabel(row) : formatTime(row.start))
-      + cues.map(cue => `，${cue.label}${cue.text ? ' ' + cue.text : ''}`).join('');
+    const rowLabel = row.kind === 'line' ? t('editor.timeline.lineLabel', { time: formatTime(row.start), text: row.line.text })
+      : row.kind === 'gap' ? gapLabel(row) : formatTime(row.start);
+    const cueLabels = cues.map(cue => cue.text ? t('editor.timeline.cueLabel', { kind: cue.label, text: cue.text }) : cue.label);
+    const label = [rowLabel, ...cueLabels].join(t('editor.timeline.cueSeparator'));
     const cued = row.kind === 'gap' && watching && V.shownWhileWatching(row.kind, cues.length, state.cues.below);
     const content = h(watching ? 'li' : 'div', { class: `row ${row.kind}${cued ? ' cued' : ''}`, dataset: { row: String(i) }, tabindex: '-1', 'aria-label': watching ? label : null,
       onclick: event => { if (!event.target.closest('.tag, .row-actions, .row-add')) { follow.manualAt = -Infinity; seek(row.start); } } },
@@ -2385,15 +2458,15 @@ function singersByLine() {
 
 function eventTag({ event, index }) {
   const color = memberColor(event.members);
-  const kind = { mix: 'MIX', call: event.echo ? '跟唱' : 'CALL', part: '演唱', note: '提示' }[event.kind] || event.kind;
-  const text = event.kind === 'part' ? memberNames(event.members).join('・') : event.echo ? '跟唱这一句' : describe(event);
+  const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
+  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : describe(event);
   const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
-    'aria-label': `${kind} ${text}，${formatTime(playbackTime(event.start))} 到 ${formatTime(playbackTime(event.end))}`,
+    'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
     onclick: () => select(index) },
   h('span', { class: 'kind' }, kind), h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
-  const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': `删除 ${kind} ${text}`, title: '删除（可以撤销）',
+  const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text }), title: t('editor.timeline.removeTitle'),
     onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');
   return h('span', { class: 'tag-wrap' }, tag, remove);
 }
@@ -2402,7 +2475,7 @@ function removeEventAt(index) {
   cancelWordTap(null);
   state.ed.removeEvent(index);
   state.selected = null;
-  status('已删除这一条（可以撤销）。', true, { brief: true });
+  status(t('editor.status.event.deleted'), true, { brief: true });
   changed();
   // Keyboard users stay on the timeline: the next cheer, else the one before.
   const next = document.querySelector(`.tag[data-event="${index}"]`) || document.querySelector(`.tag[data-event="${index - 1}"]`);
@@ -2415,7 +2488,7 @@ function renderHeldTags(pos) {
   for (const { stick, start, pendingPlace } of state.held.values()) {
     if (pendingPlace) continue;
     row.append(h('span', { class: 'tag recording', style: stick.color ? { '--member': stick.color } : undefined },
-      h('span', { class: 'kind' }, '正在记录'), stick.label, h('span', { class: 'when' }, `${formatTime(start)}–${formatTime(pos)}`)));
+      h('span', { class: 'kind' }, t('editor.timeline.recording')), stick.label, h('span', { class: 'when' }, `${formatTime(start)}–${formatTime(pos)}`)));
   }
 }
 
@@ -2581,7 +2654,7 @@ function renderBand(pos) {
   band.dataset.readings = state.display && (state.display.kana || state.display.romaji) ? 'on' : 'off';
   if (view.singers && view.singers.length) {
     band.append(h('span', { class: 'item singing', style: { '--member': memberColor([view.singers[0].id]) || view.singers[0].color } },
-      h('span', { class: 'kind meta' }, '演唱'), view.singers.map(singer => singer.name).join('・')));
+      h('span', { class: 'kind meta' }, t('editor.kind.part')), view.singers.map(singer => singer.name).join(t('editor.timeline.memberSeparator'))));
   }
   const show = state.display;
   for (const item of view.current || []) {
@@ -2598,12 +2671,13 @@ function renderBand(pos) {
         column.romaji ? h('span', { class: 'romaji', lang: 'ja-Latn' }, column.romaji) : null))));
   }
   if (view.upcoming) {
-    band.append(h('span', { class: 'next' }, '下一条：', view.upcoming.title || view.upcoming.text || ''),
-      view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : `${view.countdown} 秒后`) : null);
+    const next = t.rich('editor.band.upcoming', ['title'], { title: view.upcoming.title || view.upcoming.text || '' });
+    band.append(h('span', { class: 'next' }, next.flatMap(part => part.tag ? part.children.map(child => child.text) : part.text)),
+      view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : t('editor.band.inSeconds', { count: view.countdown })) : null);
   }
   // Nothing under way and nothing ahead: the band stays, empty and the same height; a standing explanation
   // there would say nothing. Only the step still missing before anything can play is said.
-  if (!band.childNodes.length && !transport.ready) band.append(h('span', { class: 'idle' }, '加载带时间的歌词、填写时长，或选择本地音频，就能播放。'));
+  if (!band.childNodes.length && !transport.ready) band.append(h('span', { class: 'idle' }, t('editor.band.needSource')));
   fitBand(band);
 }
 
@@ -2683,7 +2757,7 @@ function renderSelected() {
     oninput: e => { if (!e.isComposing) update({ [field]: transform(e.target.value) }, { coalescing: `${field}:${index}`, keepPanel: true }); },
     oncompositionend: e => update({ [field]: transform(e.target.value) }, { coalescing: `${field}:${index}`, keepPanel: true }),
   });
-  const kinds = [['mix', 'MIX'], ['call', 'Call'], ['note', '提示'], ['part', '演唱段落']];
+  const kinds = [['mix', t('editor.kind.mix')], ['call', t('editor.kind.call')], ['note', t('editor.kind.note')], ['part', t('editor.selected.singingPart')]];
   const kindSelect = h('select', { class: 'field', id: 'sel-kind', dataset: { focus: 'kind' }, onchange: e => {
     const kind = e.target.value;
     const patch = { kind };
@@ -2704,13 +2778,13 @@ function renderSelected() {
     const current = chart().events[index];
     const words = cheer.words(current.text || '');
     if (words.length) {
-      wordBox.append(h('div', { class: 'word-chips', role: 'group', 'aria-label': '逐词删去' }, words.map((word, i) => h('span', { class: 'word-chip' }, word,
-        words.length > 1 ? h('button', { type: 'button', dataset: { focus: 'word:' + i }, 'aria-label': `删去“${word}”`, title: '删去这个词（可以撤销）',
+      wordBox.append(h('div', { class: 'word-chips', role: 'group', 'aria-label': t('editor.selected.removeWords') }, words.map((word, i) => h('span', { class: 'word-chip' }, word,
+        words.length > 1 ? h('button', { type: 'button', dataset: { focus: 'word:' + i }, 'aria-label': t('editor.selected.removeWord', { word }), title: t('editor.selected.removeWordTitle'),
           onclick: () => {
             const patch = E.removeWordPatch(chart().events[index], i, state.library);
             if (!patch) return;
             update(patch);
-            status(`已删去“${word}”（可以撤销）。`, false, { brief: true });
+            status(t('editor.status.event.wordDeleted', { word }), false, { brief: true });
             // The rebuilt panel has no button for this word any more: focus the next word's, else the text box.
             const next = box.querySelector(`[data-focus="word:${Math.min(i, words.length - 2)}"]`) || box.querySelector('[data-focus="text"]');
             if (next) next.focus();
@@ -2718,8 +2792,8 @@ function renderSelected() {
     }
     const origin = E.libraryOrigin(current, state.library);
     if (origin && origin.edited) {
-      wordBox.append(h('p', { class: 'meta word-origin' }, `改自库里的“${origin.entry.name}”。`,
-        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status('已恢复库里的原文（可以撤销）。', false, { brief: true }); } }, '恢复原文')));
+      wordBox.append(h('p', { class: 'meta word-origin' }, t('editor.selected.editedFrom', { name: origin.entry.name }),
+        h('button', { type: 'button', dataset: { focus: 'restore' }, onclick: () => { update(E.retextPatch(chart().events[index], origin.entry.text, state.library)); status(t('editor.status.event.textRestored'), false, { brief: true }); } }, t('editor.selected.restoreText'))));
     }
   };
   const retyped = e => {
@@ -2727,15 +2801,15 @@ function renderSelected() {
     if (nameInput && document.activeElement !== nameInput) nameInput.value = chart().events[index].name || '';
     renderWords();
   };
-  const textField = event.kind === 'part' ? null : h('label', { class: 'ed-field block' }, h('span', {}, event.kind === 'mix' ? '口号（{name} 代表成员名字）' : '文字'),
+  const textField = event.kind === 'part' ? null : h('label', { class: 'ed-field block' }, h('span', {}, t(event.kind === 'mix' ? 'editor.selected.chantText' : 'editor.selected.text')),
     h('textarea', { class: 'field', rows: '2', dataset: { focus: 'text' }, disabled: event.kind === 'call' && event.echo,
       ...(wordy ? { oninput: e => { if (!e.isComposing) retyped(e); }, oncompositionend: retyped } : typed('text')) }, event.text || ''));
   const echo = event.kind === 'call' ? h('label', { class: 'check' }, h('input', { type: 'checkbox', dataset: { focus: 'echo' }, checked: !!event.echo,
-    onchange: e => update(e.target.checked ? { echo: true, text: undefined, steps: undefined, readings: undefined } : { echo: undefined, text: '' }) }), '跟唱这一句（不写文字，播放时显示歌词）') : null;
-  const name = event.kind === 'mix' || event.kind === 'call' ? h('label', { class: 'ed-field' }, h('span', {}, '名称（可选，显示在“下一条”）'),
+    onchange: e => update(e.target.checked ? { echo: true, text: undefined, steps: undefined, readings: undefined } : { echo: undefined, text: '' }) }), t('editor.selected.echoLine')) : null;
+  const name = event.kind === 'mix' || event.kind === 'call' ? h('label', { class: 'ed-field' }, h('span', {}, t('editor.selected.name')),
     nameInput = h('input', { class: 'field', maxlength: '32', dataset: { focus: 'name' }, value: event.name || '', ...typed('name', value => value || undefined) })) : null;
   renderWords();
-  const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': '成员' }, chart().members.map(member => h('label', { class: 'ph-pill' },
+  const picks = h('div', { class: 'member-picks', role: 'group', 'aria-label': t('editor.members.title') }, chart().members.map(member => h('label', { class: 'ph-pill' },
     h('input', { type: 'checkbox', dataset: { focus: 'member:' + member.id }, checked: (event.members || []).includes(member.id), onchange: e => {
       const set = new Set(chart().events[index].members || []);
       if (e.target.checked) set.add(member.id); else set.delete(member.id);
@@ -2754,59 +2828,62 @@ function renderSelected() {
   // edge, or the whole cheer, moves by 0.1 s, or by a beat when the beat is known (Liveglow's
   // "这一条"); a move that would leave it shorter than 0.05 s changes nothing.
   const moves = (label, apply, focusKey) => E.edgeSteps(state.grid).map(step => {
-    const name = `${label}${step.seconds < 0 ? '提前' : '推后'} ${step.beat ? '1 拍' : '0.1 秒'}`;
+    const nudge = step.beat
+      ? (step.seconds < 0 ? 'editor.selected.earlierBeat' : 'editor.selected.laterBeat')
+      : (step.seconds < 0 ? 'editor.selected.earlierTenth' : 'editor.selected.laterTenth');
+    const name = t(nudge, { label });
     return h('button', { type: 'button', class: 'step', dataset: { focus: `${focusKey}:${step.beat ? 'beat' : 'tenth'}:${step.seconds < 0 ? '-' : '+'}` }, 'aria-label': name, title: name,
-      onclick: () => { if (!apply(step.seconds)) { status('没法再移了：再移会让这一条短于 0.05 秒，或超出歌曲范围。', true); return; } changed(); } },
+      onclick: () => { if (!apply(step.seconds)) { status(t('editor.status.event.cannotMove'), true); return; } changed(); } },
     step.beat ? (step.seconds < 0 ? '«' : '»') : (step.seconds < 0 ? '‹' : '›'));
   });
   const time = (field, label) => {
     const [before, after] = (() => { const all = moves(label, seconds => state.ed.shift(index, { [field]: seconds }), field); const half = all.length / 2; return [all.slice(0, half), all.slice(half)]; })();
     return h('div', { class: 'nudge', role: 'group', 'aria-label': label }, h('span', { class: 'meta' }, label), before,
       h('input', { type: 'number', step: '0.05', min: '0',
-        ...(root.dataset.phone ? { inputmode: 'decimal', enterkeyhint: 'done' } : {}), dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': `${label}（秒）`, class: 'field time-input',
+        ...(root.dataset.phone ? { inputmode: 'decimal', enterkeyhint: 'done' } : {}), dataset: { focus: field }, value: String(Math.round(playbackTime(event[field]) * 1000) / 1000), 'aria-label': t('editor.selected.timeInSeconds', { label }), class: 'field time-input',
         onchange: e => { const value = Number(e.target.value); if (Number.isFinite(value)) update({ [field]: Math.round((value + (chart().offset || 0)) * 1000) / 1000 }); } }),
       after);
   };
-  const whole = h('div', { class: 'nudge', role: 'group', 'aria-label': '整条' }, h('span', { class: 'meta' }, '整条'),
-    moves('整条', seconds => state.ed.shift(index, { start: seconds, end: seconds }), 'whole'));
+  const whole = h('div', { class: 'nudge', role: 'group', 'aria-label': t('editor.selected.whole') }, h('span', { class: 'meta' }, t('editor.selected.whole')),
+    moves(t('editor.selected.whole'), seconds => state.ed.shift(index, { start: seconds, end: seconds }), 'whole'));
   // The arrows are named only on hover and for screen readers; touch screens get this key.
-  const legend = h('p', { class: 'meta legend', 'aria-hidden': 'true' }, state.grid ? '‹ › 挪 0.1 秒 · « » 挪 1 拍' : '‹ › 每次挪 0.1 秒');
+  const legend = h('p', { class: 'meta legend', 'aria-hidden': 'true' }, t(state.grid ? 'editor.selected.nudgeLegendBeat' : 'editor.selected.nudgeLegend'));
   // MIX and calls with words: word tapping and fitting to the lyric gap (Liveglow's "这一条").
   const shouted = (event.kind === 'mix' || event.kind === 'call') && event.echo !== true;
   const tapped = event.tapped === true;
   const lyricSpans = spans();
-  const timing = shouted ? h('div', { class: 'timing', role: 'group', 'aria-label': '对时' },
+  const timing = shouted ? h('div', { class: 'timing', role: 'group', 'aria-label': t('editor.selected.timing') },
     E.wordTappable(event) ? h('button', { type: 'button', dataset: { focus: 'word-tap' }, 'aria-keyshortcuts': 'T', onclick: startWordTap,
-      title: root.dataset.phone ? '每喊一个词，点一下“记下这个词”' : '从前面一点开始播放，每喊一个词按一下空格' }, root.dataset.phone ? '逐词跟拍' : '逐词跟拍（T）') : null,
+      title: t(root.dataset.phone ? 'editor.wordTap.markPhoneTitle' : 'editor.wordTap.markDesktopTitle') }, t(root.dataset.phone ? 'editor.wordTap.title' : 'editor.wordTap.titleWithKey')) : null,
     h('button', { type: 'button', dataset: { focus: 'fit' },
-      title: !lyricSpans.length ? '请先加载带时间的歌词' : tapped ? '保留逐词跟拍的起点和每个词，只把越过下一句的结尾收回来' : '放到上一句唱完后、下一句开始前，并重新分配每个词的时间',
+      title: !lyricSpans.length ? t('editor.selected.needLyrics') : t(tapped ? 'editor.selected.fitEndTitle' : 'editor.selected.fitGapTitle'),
       onclick: () => {
-        if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
-        if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status('没有改动：已经在歌词空档里，或这里放不下。', true); return; }
-        status(tapped ? '已收回结尾，起点和每个词没动。' : '已对齐到歌词空档。', true, { brief: true });
+        if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
+        if (!state.ed.fitToLyricGap(index, lyricSpans, state.grid)) { status(t('editor.status.mix.gapUnchanged'), true); return; }
+        status(t(tapped ? 'editor.status.mix.endTrimmed' : 'editor.status.mix.gapAligned'), true, { brief: true });
         changed();
       } },
-    tapped ? '对齐到歌词空档（只调结尾）' : '对齐到歌词空档'),
+    t(tapped ? 'editor.selected.fitEnd' : 'editor.selected.fitGap')),
     tapped ? h('button', { type: 'button', dataset: { focus: 'fit-start' }, onclick: () => {
-      if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
-      if (!confirm('这一条是逐词跟拍按出来的。移动起点会覆盖原结果，并重新分配每个词的时间，确定继续？')) return;
-      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status('已移动起点并重新分配每个词（可以撤销）。', true, { brief: true });
-      else status('没法移动：这里留给这一条的时间不够。', true);
+      if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
+      if (!confirm(t('editor.selected.confirmMoveStart'))) return;
+      if (state.ed.fitToLyricGap(index, lyricSpans, state.grid, { movingStart: true })) status(t('editor.status.mix.startMoved'), true, { brief: true });
+      else status(t('editor.status.mix.noRoom'), true);
       changed();
-    } }, '也移动起点…') : null,
-    tapped ? null : h('p', { class: 'meta' }, E.wordTappable(event) ? '用“逐词跟拍”对准每个词最准。' : '填好口号或文字后，就可以逐词跟拍。')) : null;
+    } }, t('editor.selected.moveStart')) : null,
+    tapped ? null : h('p', { class: 'meta' }, t(E.wordTappable(event) ? 'editor.selected.wordTapTip' : 'editor.selected.wordTapNeedText'))) : null;
   // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
-  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': '常用提示，点一个填入文字' }, QUICK_NOTES.map((text, i) =>
+  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': t('editor.selected.quickNotes') }, QUICK_NOTES.map((text, i) =>
     h('button', { type: 'button', dataset: { focus: 'quick:' + i }, onclick: () => update({ text }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
-    h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, '种类'), kindSelect), name),
-    textField, wordBox, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
-    h('div', { class: 'times' }, time('start', '开始'), time('end', '结束'), whole, legend),
+    h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, t('editor.selected.kind')), kindSelect), name),
+    textField, wordBox, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, t('editor.selected.noMembers')),
+    h('div', { class: 'times' }, time('start', t('editor.selected.start')), time('end', t('editor.selected.end')), whole, legend),
     timing,
     h('div', { class: 'row2' },
-      h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, '从这里前 1 秒播放'),
-      (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, state.grid ? '逐词对齐到拍子' : '逐词均分') : null,
-      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status('已删除这一条（可以撤销）。', true, { brief: true }); changed(); } }, '删除'))));
+      h('button', { type: 'button', dataset: { focus: 'play' }, onclick: () => seek(playbackTime(event.start) - 1) }, t('editor.selected.playBefore')),
+      (event.kind === 'mix' || event.kind === 'call') && event.text ? h('button', { type: 'button', dataset: { focus: 'steps' }, onclick: () => commit(S.redistributeSteps(chart(), index, state.grid, spans())) }, t(state.grid ? 'editor.selected.alignWords' : 'editor.selected.spaceWords')) : null,
+      h('button', { type: 'button', class: 'danger', onclick: () => { cancelWordTap(null); state.ed.removeEvent(index); state.selected = null; status(t('editor.status.event.deleted'), true, { brief: true }); changed(); } }, t('editor.selected.remove')))));
   if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus({ preventScroll: !!root.dataset.phSeg }); }
 }
 
@@ -2817,7 +2894,7 @@ function renderSelected() {
 let groupArtist = null;
 function syncGroupPreset() {
   const select = $('group-preset');
-  if (!select.options.length) for (const group of G.groupList()) select.append(h('option', { value: group.id }, `${group.name}（${group.count} 人）`));
+  if (!select.options.length) for (const group of G.groupList()) select.append(h('option', { value: group.id }, t('editor.members.groupCount', { name: group.name, count: group.count })));
   const artist = chart().song.artist || '';
   if (artist === groupArtist) return;
   groupArtist = artist;
@@ -2828,15 +2905,17 @@ function syncGroupPreset() {
 function addGroup() {
   const plan = G.membersToAdd(chart(), $('group-preset').value, savedCallNameScript());
   if (!plan) return;
-  if (!plan.add.length) { status(`${plan.group} 的成员都已在列表里。`, true); return; }
+  if (!plan.add.length) { status(t('editor.status.member.allListed', { group: plan.group }), true); return; }
   // The format allows 64 members (spec/README.md §3).
-  if (chart().members.length + plan.add.length > 64) { status(`加上 ${plan.group} 的 ${plan.add.length} 位会超过 64 位成员的上限，没有添加。`, true); return; }
+  if (chart().members.length + plan.add.length > 64) { status(t('editor.status.member.limit', { group: plan.group, count: plan.add.length }), true); return; }
   cancelWordTap(null);
   state.ed.addMembers(plan.add);
   if (!state.member) state.member = state.ed.currentMember;
   changed();
   // The workbench shows the status on one line: the names come first.
-  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员，名字用现场喊法，两种写法的请“改名”留一种${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}。`, true, { kind: 'done' });
+  status(t(plan.skipped ? 'editor.status.member.addedWithSkipped' : 'editor.status.member.added', {
+    group: plan.group, count: plan.add.length, skipped: plan.skipped,
+  }), true, { kind: 'done' });
 }
 
 /** The current member's penlight carries a mark (what P records for). */
@@ -2857,14 +2936,14 @@ function memberControl(id, control) {
 
 function moveMemberTo(id, to, before = positions($('members').children)) {
   if (state.held.size || state.ed.recordings.size) {
-    status('请先松开正在记录的键，再移动成员。', true);
+    status(t('editor.status.member.releaseFirst'), true);
     return;
   }
   const moved = state.ed.moveMemberTo(id, to);
   if (moved) changed();
   moveFrom(before);
   memberControl(id, 'grip')?.focus();
-  status(E.memberPosition(chart().members, id) + '。', false, { brief: true });
+  status(t('editor.status.member.position', { position: E.memberPosition(chart().members, id) }), false, { brief: true });
 }
 
 function openMemberOrder(id) {
@@ -2873,9 +2952,9 @@ function openMemberOrder(id) {
   if (from < 0) return;
   const dialog = $('member-order-dialog');
   dialog.dataset.member = id;
-  $('member-order-title').textContent = `移动“${members[from].name}”`;
+  $('member-order-title').textContent = t('editor.memberOrder.namedTitle', { name: members[from].name });
   const select = clear($('member-order-position'));
-  members.forEach((member, i) => select.append(h('option', { value: i }, `第 ${i + 1} 位 · ${member.name}`)));
+  members.forEach((member, i) => select.append(h('option', { value: i }, t('editor.memberOrder.option', { position: i + 1, name: member.name }))));
   select.value = String(from);
   dialog.showModal();
 }
@@ -3017,7 +3096,7 @@ function wireMemberOrder() {
 function removeMember(id) {
   const members = chart().members;
   const index = members.findIndex(member => member.id === id);
-  if (index < 0 || !confirm(`删除成员“${members[index].name}”？她的演唱段落也会一起删除。`)) return;
+  if (index < 0 || !confirm(t('editor.members.confirmRemove', { name: members[index].name }))) return;
   if ($('rename-dialog').open) $('rename-dialog').close();
   cancelWordTap(null);
   state.ed.removeMember(id);
@@ -3046,23 +3125,27 @@ function renderMembers() {
     if (old && memberPresentation.get(old) === signature) {
       const grip = old.querySelector('.member-grip');
       grip.disabled = members.length === 1;
-      grip.setAttribute('aria-label', '移动' + E.memberPosition(members, member.id));
+      grip.setAttribute('aria-label', t('editor.members.move', { position: E.memberPosition(members, member.id) }));
       if (!phone) old.querySelector('.key').textContent = E.memberHint(i) || 'P';
       if (old !== list.children[i]) list.insertBefore(old, list.children[i] || null);
       return;
     }
     const grip = h('button', { type: 'button', class: 'member-grip', dataset: { control: 'grip' },
-      'aria-label': '移动' + E.memberPosition(members, member.id), 'aria-describedby': 'member-order-help',
+      'aria-label': t('editor.members.move', { position: E.memberPosition(members, member.id) }), 'aria-describedby': 'member-order-help',
       'aria-keyshortcuts': 'ArrowUp ArrowDown Home End', 'aria-haspopup': 'dialog', disabled: members.length === 1,
-      title: phone ? '拖动排序，点按选择位置' : '拖动排序，点按选择位置（数字键跟着位置变）' }, h('span', { 'aria-hidden': 'true' }));
+      title: t(phone ? 'editor.members.movePhoneTitle' : 'editor.members.moveDesktopTitle') }, h('span', { 'aria-hidden': 'true' }));
     const color = h('input', { type: 'color', value: member.color.toLowerCase(), dataset: { control: 'color' },
-      'aria-label': `${member.name}的应援色`, title: '修改应援色', onchange: e => {
+      'aria-label': t('editor.members.namedColor', { name: member.name }), title: t('editor.members.changeColor'), onchange: e => {
         const value = e.target.value.toUpperCase();
         state.ed.edit(draft => { const target = draft.members.find(m => m.id === member.id); if (target) target.color = value; });
         changed();
       } });
+    const fullName = G.fullNameFor(member.name);
+    const selectTitle = fullName
+      ? (phone ? 'editor.members.selectNamedPhone' : 'editor.members.selectNamedDesktop')
+      : (phone ? 'editor.members.selectPhone' : 'editor.members.selectDesktop');
     const name = h('button', { type: 'button', class: 'name', dataset: { control: 'name' }, 'aria-pressed': String(state.member === member.id),
-      title: (G.fullNameFor(member.name) ? `${G.fullNameFor(member.name)}。` : '') + (phone ? '设为当前成员，MIX 的 {name} 会用这位' : '设为当前成员（按住 P 记录这位；MIX 的 {name} 也用这位）'),
+      title: t(selectTitle, { fullName }),
       onclick: () => {
         memberSelectionId = null;
         state.member = state.member === member.id ? null : member.id;
@@ -3071,15 +3154,15 @@ function renderMembers() {
         renderMembers();
       } }, h('span', {}, member.name));
     const edit = h('button', { type: 'button', class: 'member-edit', dataset: { control: 'edit' },
-      'aria-label': phone ? `${member.name}的操作` : `给${member.name}改名`, 'aria-haspopup': 'dialog',
-      title: phone ? '成员操作' : '改名（喊名字时喊的就是这个名字）', onclick: () => openRename(member.id) }, phone ? '⋯' : '改名');
+      'aria-label': t(phone ? 'editor.members.namedActions' : 'editor.members.renameMember', { name: member.name }), 'aria-haspopup': 'dialog',
+      title: t(phone ? 'editor.members.actions' : 'editor.members.renameTitle'), onclick: () => openRename(member.id) }, phone ? '⋯' : t('editor.members.rename'));
     const row = h('li', { dataset: { member: member.id }, 'aria-current': String(state.member === member.id) });
     if (phone) {
       row.append(grip, h('label', { class: 'member-color', style: { '--member': member.color } }, color), name, edit);
     } else {
       row.append(grip, h('span', { class: 'swatch', style: { '--member': member.color } }), name,
         h('span', { class: 'key' }, E.memberHint(i) || 'P'), edit, color,
-        h('button', { type: 'button', dataset: { control: 'remove' }, 'aria-label': `删除成员${member.name}`, onclick: () => removeMember(member.id) }, '×'));
+        h('button', { type: 'button', dataset: { control: 'remove' }, 'aria-label': t('editor.members.remove', { name: member.name }), onclick: () => removeMember(member.id) }, '×'));
     }
     memberPresentation.set(row, signature);
     if (old) old.remove();
@@ -3095,7 +3178,7 @@ function renderCallNameOffer() {
   const updates = G.callNameUpdates(chart(), savedCallNameScript());
   $('callnames-offer').hidden = !updates.length;
   if (!updates.length) return;
-  $('callnames-offer-text').textContent = `有 ${updates.length} 位成员可换成现场喊法。`;
+  $('callnames-offer-text').textContent = t('editor.members.callNamesOffer', { count: updates.length });
 }
 
 /** Renames member `id` to `typed`, if it is a usable name: true when renamed. One undo step. */
@@ -3103,16 +3186,16 @@ function renameMember(id, typed) {
   const member = chart().members.find(m => m.id === id);
   if (!member) return false;
   const name = cheer.trimmed(typed);
-  if (cheer.isBlank(name) || cheer.hasNewline(name)) { $('rename-result').textContent = '名字不能为空。'; return false; }
-  if (cheer.length(name) > 32) { $('rename-result').textContent = '名字不能超过 32 字。'; return false; }
+  if (cheer.isBlank(name) || cheer.hasNewline(name)) { $('rename-result').textContent = t('editor.rename.required'); return false; }
+  if (cheer.length(name) > 32) { $('rename-result').textContent = t('editor.rename.tooLong'); return false; }
   // Two members with one name would make {name} and the penlights ambiguous.
-  if (chart().members.some(m => m.id !== id && m.name === name)) { $('rename-result').textContent = `已有成员叫“${name}”，请换一个名字。`; return false; }
+  if (chart().members.some(m => m.id !== id && m.name === name)) { $('rename-result').textContent = t('editor.rename.duplicate', { name }); return false; }
   $('rename-dialog').close('done');
   if (name === member.name) return false;
   cancelWordTap(null);
   state.ed.edit(draft => { const target = draft.members.find(m => m.id === id); if (target) target.name = name; });
   changed();
-  status(`已改名为“${name}”；已生成的喊名字 call 不会跟着改。`, true, { brief: true });
+  status(t('editor.status.member.renamed', { name }), true, { brief: true });
   memberControl(id, 'edit')?.focus();
   return true;
 }
@@ -3124,12 +3207,14 @@ function openRename(id) {
   const calls = G.callNamesFor(member.name);
   const taken = new Set(chart().members.filter(m => m.id !== id).map(m => m.name));
   const choices = calls ? calls.choices.filter(name => name !== member.name && !taken.has(name)) : [];
-  $('rename-title').textContent = root.dataset.phone ? `编辑“${member.name}”` : `给“${member.name}”改名`;
+  $('rename-title').textContent = t(root.dataset.phone ? 'editor.rename.phoneTitle' : 'editor.rename.desktopTitle', { name: member.name });
   $('member-remove').hidden = !root.dataset.phone;
   $('rename-calls').hidden = !choices.length;
-  $('rename-calls-note').textContent = calls && calls.fullName !== member.name ? `${calls.fullName}的现场喊法（点一下直接改名）：` : '现场喊法（点一下直接改名）：';
+  $('rename-calls-note').textContent = calls && calls.fullName !== member.name
+    ? t('editor.rename.namedCalls', { fullName: calls.fullName })
+    : t('editor.rename.calls');
   clear($('rename-choices')).append(...choices.map(name => h('button', { type: 'button', onclick: () => renameMember(id, name) }, name)));
-  $('rename-label').textContent = choices.length ? '或自定义名字' : '新名字';
+  $('rename-label').textContent = t(choices.length ? 'editor.rename.customName' : 'editor.rename.newName');
   $('rename-name').value = member.name;
   $('rename-result').textContent = '';
   $('rename-dialog').dataset.member = id;
@@ -3156,18 +3241,18 @@ function renderCallNameList(updates, kept) {
   const script = callNameScript();
   const list = clear($('callnames-list'));
   for (const update of updates) {
-    const shown = update.name === update.fullName ? update.name : `${update.name}（${update.fullName}）`;
+    const shown = update.name === update.fullName ? update.name : t('editor.callNames.withFullName', { name: update.name, fullName: update.fullName });
     const choices = update.choices.map(name => G.inScript(name, script));
     const was = kept ? kept.get(update.id) : undefined;
     if (choices.length === 1) {
       list.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: was === undefined ? true : was, dataset: { member: update.id, name: choices[0] } }),
-        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, '改为'),
+        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, t('editor.callNames.changeTo')),
           h('span', { class: 'callname-result' }, choices[0]))));
     } else {
       const group = 'callname-' + update.id;
       list.append(h('fieldset', { class: 'ed-choice' }, h('legend', {}, shown),
         ...choices.map((name, at) => h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: name, checked: was === at, dataset: { member: update.id, name, form: String(at) } }), ' ', name, phoneCheck())),
-        h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: '', checked: !(typeof was === 'number' && was >= 0) }), ' 保持原样', phoneCheck())));
+        h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: '', checked: !(typeof was === 'number' && was >= 0) }), t('editor.callNames.keep'), phoneCheck())));
     }
   }
   countCallNames();
@@ -3200,7 +3285,7 @@ function phoneCheck() {
 /** The confirm button says how many will be renamed, and waits while none is picked. */
 function countCallNames() {
   const count = $('callnames-list').querySelectorAll('input[data-member]:checked').length;
-  $('callnames-apply').textContent = count ? `替换这 ${count} 位` : '替换所选';
+  $('callnames-apply').textContent = count ? t('editor.callNames.applyCount', { count }) : t('editor.callNames.apply');
   $('callnames-apply').disabled = !count;
 }
 
@@ -3211,11 +3296,11 @@ function applyCallNames() {
   const script = callNameScript();
   const allowed = new Map(G.callNameUpdates(chart(), script).map(update => [update.id, update.choices]));
   const renames = picks.filter(pick => (allowed.get(pick.id) || []).includes(pick.name));
-  if (!renames.length) { status('没有换名字。', true); return; }
+  if (!renames.length) { status(t('editor.status.member.noRenames'), true); return; }
   cancelWordTap(null);
   state.ed.edit(draft => { for (const pick of renames) { const target = draft.members.find(m => m.id === pick.id); if (target) target.name = pick.name; } });
   changed();
-  status(`已将 ${renames.length} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。`, true, { brief: true });
+  status(t('editor.status.member.callNamesApplied', { count: renames.length }), true, { brief: true });
   const offer = $('callnames-offer');
   (offer.hidden ? $('group-add') : $('callnames-open')).focus();
 }
@@ -3237,38 +3322,62 @@ function renderLibrary() {
   const key = JSON.stringify([state.library ? S.libraryEntries(state.library).length : null, state.artistMixes ? state.artistMixes.length : null, artist.map(entry => entry.path)]);
   const artistName = state.ed ? cheer.trimmed(chart().song.artist || '') : '';
   $('mix-contribute').href = '/editor/mix/?type=artist' + (artistName ? '&artist=' + encodeURIComponent(artistName) : '');
-  $('mix-contribute').textContent = artistName ? `投稿 ${artistName} 的专属 MIX` : '投稿艺人专属 MIX';
+  $('mix-contribute').textContent = artistName ? t('editor.mix.contributeNamedArtist', { artist: artistName }) : t('editor.mix.contributeArtist');
   if (key === libraryKey) return;
   libraryKey = key;
   const list = clear($('mix-library'));
-  if (!state.library) { list.append(h('li', { class: 'meta' }, '正在读取 MIX 库…')); return; }
+  if (!state.library) { list.append(h('li', { class: 'meta' }, t('editor.mix.loading'))); return; }
   const entries = S.libraryEntries(state.library);
-  if (!entries.length && !artist.length) { list.append(h('li', { class: 'meta' }, '没能读取 MIX 库，刷新页面再试。')); return; }
+  if (!entries.length && !artist.length) { list.append(h('li', { class: 'meta' }, t('editor.mix.loadFailed'))); return; }
+  const descriptions = {
+    general: {
+      single: 'editor.mix.generalSingle',
+      range: 'editor.mix.generalRange',
+      singleNamed: 'editor.mix.generalSingleNamed',
+      rangeNamed: 'editor.mix.generalRangeNamed',
+    },
+    song: {
+      single: 'editor.mix.songSingle',
+      range: 'editor.mix.songRange',
+      singleNamed: 'editor.mix.songSingleNamed',
+      rangeNamed: 'editor.mix.songRangeNamed',
+    },
+    artist: {
+      single: 'editor.mix.artistSingle',
+      range: 'editor.mix.artistRange',
+      singleNamed: 'editor.mix.artistSingleNamed',
+      rangeNamed: 'editor.mix.artistRangeNamed',
+    },
+  };
   const item = entry => {
-    const bars = entry.bars[0] === entry.bars[1] ? entry.bars[0] : `${entry.bars[0]}–${entry.bars[1]}`;
-    const scope = entry.scope === 'artist' ? (entry.match === 'song' ? ' · 这首歌专属' : ' · 艺人专属') : '';
+    const [min, count] = entry.bars;
+    const named = entry.text.includes('{name}');
+    const variant = min === count ? (named ? 'singleNamed' : 'single') : (named ? 'rangeNamed' : 'range');
+    const scope = entry.scope === 'artist' ? (entry.match === 'song' ? 'song' : 'artist') : 'general';
     return h('li', {}, h('button', { type: 'button', class: 'ph-list-action mix-insert', onclick: () => insertMix(entry), title: entry.text },
       h('span', { class: 'mix-name', lang: entry.scope === 'artist' ? undefined : 'ja' }, entry.name),
-      h('span', { class: 'mix-meta' }, `${entry.kind === 'call' ? 'Call' : 'MIX'} · 约 ${bars} 小节${entry.text.includes('{name}') ? ' · 有名字空位' : ''}${scope}`)));
+      h('span', { class: 'mix-meta' }, t(descriptions[scope][variant], { kind: t(entry.kind === 'call' ? 'editor.kind.call' : 'editor.kind.mix'), min, count }))));
   };
   if (artist.length) {
-    list.append(h('li', { class: 'mix-group' }, `${[...new Set(artist.map(entry => entry.artist))].join('、')} 专属`));
+    list.append(h('li', { class: 'mix-group' }, t('editor.mix.artistGroup', { artists: [...new Set(artist.map(entry => entry.artist))].join(t('editor.mix.artistSeparator')) })));
     for (const entry of artist) list.append(item(entry));
-    list.append(h('li', { class: 'mix-group' }, '通用 MIX'));
+    list.append(h('li', { class: 'mix-group' }, t('editor.mix.general')));
   }
   for (const entry of entries) list.append(item(entry));
 }
 
 function insertMix(entry) {
-  if (!transport.ready) { status('先填写歌曲时长或选择本地音频，MIX 会插入到当前位置。', true); return; }
+  if (!transport.ready) { status(t('editor.status.mix.needDuration'), true); return; }
   const member = state.member || (entry.text.includes('{name}') && chart().members[0] ? chart().members[0].id : null);
   const result = S.insertMix(chart(), entry, position(), state.grid, member, { spans: spans() });
-  if (!result || result.index === null || result.index === undefined) { status('这里放不下这条 MIX（会超出歌曲或与别的 MIX 重叠），换个位置再试。', true); return; }
+  if (!result || result.index === null || result.index === undefined) { status(t('editor.status.mix.noRoomAtPosition'), true); return; }
   state.ed.apply(result.chart);
   state.selected = result.index;
   state.fresh = result.index;
   const event = chart().events[result.index];
-  status(`已插入 ${entry.name} · ${formatTime(playbackTime(event.start))}${state.grid ? '（对齐到拍子）' : ''}`, true, { brief: true });
+  status(t(state.grid ? 'editor.status.mix.insertedOnBeat' : 'editor.status.mix.inserted', {
+    name: entry.name, start: formatTime(playbackTime(event.start)),
+  }), true, { brief: true });
   changed();
 }
 
@@ -3285,7 +3394,8 @@ function renderSticks() {
     // 在两者交点 √21 切换文字颜色，手机端用对应的纯黑或纯白。
     const ink = stick.color ? (E.contrastOnBlack(stick.color) >= Math.sqrt(21) ? 'dark' : 'light') : undefined;
     const button = h('button', { type: 'button', class: 'stick', dataset: ink ? { stick: stick.id, ink } : { stick: stick.id }, style: stick.color ? { '--member': stick.color } : undefined,
-      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined, 'aria-label': stick.label + '，按住记录' + (!root.dataset.phone && stick.hint ? '，快捷键 ' + stick.hint : '') },
+      title: stick.label, 'aria-keyshortcuts': stick.hint || undefined,
+      'aria-label': t(!root.dataset.phone && stick.hint ? 'editor.sticks.holdWithKey' : 'editor.sticks.hold', { label: stick.label, key: stick.hint }) },
     h('span', {}, stick.label), h('span', { class: 'k' }, stick.hint));
     wireStickPointer(button, stick);
     button.addEventListener('keydown', event => {
@@ -3363,21 +3473,21 @@ function cancelHeld(held, button) {
     renderHeldTags(position());
   }
   if (!state.held.size) { renderSticks(); markCurrentStick(); }
-  status('已取消这一下', true, { brief: true });
+  status(t('editor.status.recording.tapCancelled'), true, { brief: true });
 }
 
 // ---------------------------------------------------------------------------------------------
 // Suggestions: dashed ghosts in the timeline; only a click adopts one.
 
 function computeSuggestions() {
-  if (!lyricLines().length) { status('智能推荐要用到带时间的歌词：先在“更多 → 加载歌词…”里加载 LRC。', true); return; }
-  if (!duration()) { status('先填写歌曲时长或选择本地音频。', true); return; }
+  if (!lyricLines().length) { status(t('editor.status.mix.needTimedLyrics'), true); return; }
+  if (!duration()) { status(t('editor.status.song.needDuration'), true); return; }
   state.suggestions = S.suggestions(state.lyrics, duration(), state.grid, chart(), state.library, { extra: artistEntries() });
   state.dismissed.clear();
   state.choices.clear();
   const count = state.suggestions.length;
-  status(count ? `找到 ${count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。${state.grid ? '' : '没有节拍信息，只标出空位和秒数。'}` : '没找到合适的空位。', true);
-  $('suggest').textContent = count ? `✦ 推荐 ${count}` : '✦ 推荐';
+  status(count ? t(state.grid ? 'editor.status.mix.gaps' : 'editor.status.mix.gapsWithoutBeat', { count }) : t('editor.status.mix.noGaps'), true);
+  $('suggest').textContent = count ? t('editor.toolbar.suggestCount', { count }) : t('editor.toolbar.suggest');
   renderTimeline();
 }
 
@@ -3390,33 +3500,39 @@ function ghostTag({ suggestion }) {
   const choice = state.choices.get(suggestion.id) || 0;
   const options = suggestion.candidates || [];
   const names = options.length ? options[choice % options.length].map(entry => entry.name).join(' + ') : '';
-  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': `推荐：${suggestion.summary}` },
-    h('span', { class: 'kind' }, '推荐'),
-    h('span', {}, `${suggestion.gap.title}${suggestion.gap.bars ? ` ${suggestion.gap.bars} 小节` : ` ${Math.round(suggestion.gap.end - suggestion.gap.start)} 秒`}${names ? ' · ' + names : ''}`),
+  const { title, bars, start, end } = suggestion.gap;
+  const description = bars
+    ? (names ? 'editor.mix.suggestBarsNamed' : 'editor.mix.suggestBars')
+    : (names ? 'editor.mix.suggestSecondsNamed' : 'editor.mix.suggestSeconds');
+  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestion.summary }) },
+    h('span', { class: 'kind' }, t('editor.mix.suggestion')),
+    h('span', {}, t(description, { title, count: bars || Math.round(end - start), names })),
     h('span', { class: 'when' }, suggestion.confidenceTitle || ''),
     options.length ? h('button', { type: 'button', onclick: () => {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);
       commit(next);
-      status(`已采纳：${names}（可以撤销）`, true, { brief: true });
-    } }, '采纳') : null,
-    options.length > 1 ? h('button', { type: 'button', onclick: () => { state.choices.set(suggestion.id, choice + 1); renderTimeline(); } }, '换一个') : null,
-    h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, '忽略'));
+      status(t('editor.status.mix.adopted', { names }), true, { brief: true });
+    } }, t('editor.mix.accept')) : null,
+    options.length > 1 ? h('button', { type: 'button', onclick: () => { state.choices.set(suggestion.id, choice + 1); renderTimeline(); } }, t('editor.mix.tryAnother')) : null,
+    h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, t('editor.mix.dismiss')));
 }
 
 // ---------------------------------------------------------------------------------------------
 // Issues panel.
 
 let issuesSummary = '';
+// The checks' sentences and places in the page's language (messages.issue.*, messages.place.*).
+const issueText = issue => M.issueMessage(issue, t.locale, globalThis.CB_MESSAGES?.messages || null);
 function renderIssues() {
   const list = clear($('issues'));
   const errors = state.issues.filter(found => found.error).length;
-  const summary = errors ? `还有 ${errors} 个问题要改` : state.issues.length ? `格式检查通过，有 ${state.issues.length} 条提醒` : '格式检查通过';
+  const summary = errors ? t('editor.issues.errors', { count: errors }) : state.issues.length ? t('editor.issues.warnings', { count: state.issues.length }) : t('editor.issues.ok');
   if (summary !== issuesSummary) { issuesSummary = summary; $('issues-summary').textContent = summary; }
   $('issues-line').textContent = summary;
   $('issues-line').title = summary;
   $('issues-bar').dataset.state = errors ? 'error' : state.issues.length ? 'warning' : 'ok';
-  if (!state.issues.length) { list.append(h('li', { class: 'ok' }, '格式检查通过。')); return; }
+  if (!state.issues.length) { list.append(h('li', { class: 'ok' }, t('editor.issues.okLine'))); return; }
   for (const found of state.issues) {
     const { index, where, sentence, detail } = issueParts(found, chart());
     const parts = [
@@ -3433,18 +3549,19 @@ function renderIssues() {
 // 点整行跳过去。
 const clip = (text, limit = 40) => ([...text].length > limit ? [...text].slice(0, limit).join('') + '…' : text);
 function issueParts(found, source) {
-  const sentence = M.issueSentence(found);
+  const catalog = globalThis.CB_MESSAGES?.messages || null;
+  const sentence = M.issueSentence(found, t.locale, catalog);
   let index = eventIndexOf(found.path);
   const event = index === null ? undefined : source.events[index];
   if (!event) {
     index = null;
     if (found.code === 'lyricOverlap' && (found.path || '').startsWith('credits.note')) {
-      return { index, where: '制作说明', sentence, detail: lyricHit(source.credits.note, { literal: false }) };
+      return { index, where: t('editor.issues.creditsNote'), sentence, detail: lyricHit(source.credits.note, { literal: false }) };
     }
-    return { index, where: M.issuePlace(found), sentence, detail: '' };
+    return { index, where: M.issuePlace(found, t.locale, catalog), sentence, detail: '' };
   }
-  const where = `第 ${index + 1} 条 · ${formatTime(playbackTime(event.start))} · ${describe(event)}`;
-  const shown = event.echo ? '跟唱这一句' : typeof event.text === 'string' && event.text ? `「${clip(event.text)}」` : '';
+  const where = t('editor.issues.where', { n: index + 1, time: formatTime(playbackTime(event.start)), what: describe(event) });
+  const shown = event.echo ? t('editor.issues.echo') : typeof event.text === 'string' && event.text ? t('editor.issues.quoted', { text: clip(event.text) }) : '';
   const hit = found.code === 'lyricOverlap' && /\.text$/.test(found.path) ? lyricHit(event.text, undefined, playbackTime(event.start)) : '';
   return { index, where, sentence, detail: [shown, hit].filter(Boolean).join(' · ') };
 }
@@ -3457,7 +3574,7 @@ function lyricHit(text, options, near) {
   const distance = i => (Number.isFinite(near) && Number.isFinite(lines[i].start) ? Math.abs(lines[i].start - near) : Infinity);
   const i = found.reduce((best, next) => (distance(next) < distance(best) ? next : best));
   const line = lines[i];
-  return `撞上歌词 ${Number.isFinite(line.start) ? formatTime(line.start) : ''}「${clip(line.text)}」`;
+  return Number.isFinite(line.start) ? t('editor.issues.lyricHit', { time: formatTime(line.start), text: clip(line.text) }) : t('editor.issues.lyricHitUntimed', { text: clip(line.text) });
 }
 
 // “查看”除了改选中项，还收起盖着“这一条”的检查列表、把时间轴滚到这一条：只改选中项看起来像没反应。
@@ -3490,10 +3607,10 @@ function syncSongFields() {
   // The title first, the artist after it in a lighter voice (a built-in group by its own name); the
   // length is beside the progress bar, so it is named here only while it is missing.
   const artist = G.artistName(song.artist);
-  $('song-summary-text').replaceChildren(h('span', { class: 'song-title' }, song.title || '未填歌名'),
+  $('song-summary-text').replaceChildren(h('span', { class: 'song-title' }, song.title || t('editor.toolbar.songUntitled')),
     // Read out with a pause between them, as the eye sees them apart.
-    artist ? h('span', { class: 'visually-hidden' }, '，') : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
-    song.duration ? '' : h('span', { class: 'visually-hidden' }, '，'), song.duration ? '' : h('span', { class: 'song-missing' }, '未填时长'));
+    artist ? h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')) : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
+    song.duration ? '' : h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')), song.duration ? '' : h('span', { class: 'song-missing' }, t('editor.toolbar.songNoDuration')));
   $('offset').value = String(chart().offset || 0);
   $('compensation').value = String(state.ed.compensation);
 }
@@ -3539,9 +3656,9 @@ function keepSongLyrics() {
   return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now())) ? 'kept' : 'refused';
 }
 const LYRICS_NOT_KEPT = {
-  unknown: '上一首的歌词无法确认属于哪首歌，没有记住，已清除。',
-  unnamed: '上一首没填歌名和歌手，歌词没法记住，已清除。',
-  refused: '上一首的歌词没能存进这个浏览器（存储已满或被禁用），已清除。',
+  unknown: 'editor.lyrics.previousUnknown',
+  unnamed: 'editor.lyrics.previousUnnamed',
+  refused: 'editor.lyrics.previousStorageFailed',
 };
 
 /**
@@ -3559,8 +3676,9 @@ function lyricsForNextSong(nextSong) {
   state.lyrics = parsedLyrics(text);
   state.lyricsOwned = true;
   state.suggestions = null;
-  const before = kept === 'kept' ? (had ? '上一首的歌词已记在这个浏览器里。' : '') : LYRICS_NOT_KEPT[kept];
-  return before + (text ? '已换上这首歌上次用的歌词。' : had ? '这首歌请另外加载歌词。' : '');
+  const before = kept === 'kept' ? (had ? t('editor.lyrics.previousSaved') : '') : t(LYRICS_NOT_KEPT[kept]);
+  if (!text && !had) return '';
+  return t(text ? 'editor.lyrics.nextRestored' : 'editor.lyrics.nextNeedsLyrics', { previous: before });
 }
 
 function applyLyrics(text, { restoring = false, owned = true } = {}) {
@@ -3582,7 +3700,9 @@ function applyLyrics(text, { restoring = false, owned = true } = {}) {
     const guess = picked ? { duration: picked, source: 'picked' } : lyricLines().length ? L.durationFromLyrics(state.lyrics) : null;
     if (guess) {
       updateSong({ duration: guess.duration }, 'song');
-      lengthNote = guess.source === 'lastLine' ? `歌曲时长按最后一句估为 ${formatClock(guess.duration)}，请在上方“时长”里核对。` : `歌曲时长设为 ${formatClock(guess.duration)}。`;
+      lengthNote = t(guess.source === 'lastLine' ? 'editor.status.lyrics.durationEstimated' : 'editor.status.lyrics.durationSet', {
+        duration: formatClock(guess.duration),
+      });
     }
   }
   state.lyricsDuration = null;
@@ -3595,8 +3715,11 @@ function applyLyrics(text, { restoring = false, owned = true } = {}) {
   if (state.video) renderVideo();
   const count = state.lyrics ? state.lyrics.lines.length : 0;
   // Without audio or a video, say that the play button now runs the lyrics on the page's own clock.
-  const silentNote = lyricLines().length && transport.kind === 'silent' && transport.ready && !manual() ? '点“播放”，歌词和应援就跟着页面计时走（没有声音）。' : '';
-  status(count ? (lyricLines().length ? `已加载 ${count} 行歌词。${lengthNote}${silentNote}` : `已加载 ${count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。`) : '已清除歌词。', true, { brief: !count || (lyricLines().length > 0 && !lengthNote && !silentNote), kind: 'done' });
+  const silentNote = lyricLines().length && transport.kind === 'silent' && transport.ready && !manual() ? t('editor.status.lyrics.silentPlayback') : '';
+  const message = !count ? t('editor.status.lyrics.cleared')
+    : lyricLines().length ? t('editor.status.lyrics.timed', { count, lengthNote, silentNote })
+      : t('editor.status.lyrics.plain', { count });
+  status(message, true, { brief: !count || (lyricLines().length > 0 && !lengthNote && !silentNote), kind: 'done' });
 }
 
 /** The records an online search found when the song's length is not known yet; picking one fills the box. */
@@ -3606,17 +3729,15 @@ function renderCandidates(list) {
   $('lyrics-candidates-note').hidden = !(list && list.length);
   if (!list) return;
   for (const found of list) {
-    const parts = [found.title, found.artist, found.album, found.duration ? formatClock(found.duration) : '时长未知', found.synced ? '带时间' : '无时间'].filter(Boolean);
+    const parts = [found.title, found.artist, found.album, found.duration ? formatClock(found.duration) : t('editor.lyrics.unknownDuration'), t(found.synced ? 'editor.lyrics.timed' : 'editor.lyrics.untimed')].filter(Boolean);
     box.append(h('li', {}, h('button', { type: 'button', class: 'ph-list-action', onclick: () => {
       const record = L.fromLRCLIB(found.record);
       const text = record.synced || record.plain || '';
       $('lyrics-text').value = text;
       state.lyricsDuration = found.duration ? { duration: found.duration, text } : null;
-      const length = found.duration ? `时长 ${formatClock(found.duration)}` : '时长未知';
-      $('lyrics-result').textContent = found.synced
-        ? `已填入带时间的歌词（${length}），确认后点“使用这些歌词”。`
-        : `已填入纯文本歌词（不含时间，${length}），不能用来按句对时间；确认后点“使用这些歌词”。`;
-    } }, parts.join(' · '))));
+      const length = found.duration ? t('editor.lyrics.duration', { duration: formatClock(found.duration) }) : t('editor.lyrics.unknownDuration');
+      $('lyrics-result').textContent = t(found.synced ? 'editor.lyrics.candidateTimed' : 'editor.lyrics.candidatePlain', { length });
+    } }, parts.join(t('editor.lyrics.candidateSeparator')))));
   }
 }
 
@@ -3632,18 +3753,21 @@ async function importLyricsFile(input, karaoke) {
   const current = () => !request.signal.aborted && field.value === before && $('lyrics-dialog').open;
   renderCandidates(null);
   try {
-    if (karaoke && file.size > lib.karaoke.MAX_ASS_BYTES) throw new Error('请选择不超过 2 MB 的字幕文件。');
+    if (karaoke && file.size > lib.karaoke.MAX_ASS_BYTES) throw new Error(t('editor.lyrics.subtitleTooLarge'));
     const text = karaoke ? lib.karaoke.decodeASS(new Uint8Array(await file.arrayBuffer())) : await file.text();
     if (!current()) return;
     const result = karaoke ? lib.karaoke.convertASS(text, before) : null;
     field.value = result ? result.text : text;
     state.lyricsDuration = null;
     const shift = result?.offset;
-    const alignment = shift ? `，已按当前歌词${shift < 0 ? '提前' : '推后'} ${Math.abs(shift).toFixed(2)} 秒` : '，使用字幕原时间';
-    $('lyrics-result').textContent = result ? `已读取 ${result.lines} 行逐字歌词${alignment}。` : '';
+    $('lyrics-result').textContent = !result ? '' : shift
+      ? t(shift < 0 ? 'editor.lyrics.importEarlier' : 'editor.lyrics.importLater', {
+        count: result.lines, seconds: Math.abs(shift).toFixed(2),
+      })
+      : t('editor.lyrics.importOriginal', { count: result.lines });
   } catch (error) {
     if (current()) $('lyrics-result').textContent = error instanceof TypeError
-      ? '无法读取字幕编码，请将文件另存为 UTF-8 后重试。' : (error.message || '文件读取失败。');
+      ? t('editor.lyrics.subtitleEncoding') : (error.message || t('editor.lyrics.fileReadFailed'));
   } finally {
     if (state.lyricsLookup === request) state.lyricsLookup = null;
   }
@@ -3661,19 +3785,18 @@ function pauseFor(ms, signal) {
 
 async function lookupLyrics() {
   const song = chart().song;
-  if (!song.title || !song.artist) { $('lyrics-result').textContent = '请先在页面上方填写歌名和艺人。'; return; }
+  if (!song.title || !song.artist) { $('lyrics-result').textContent = t('editor.lyrics.lookupNeedsSong'); return; }
   // As Liveglow does: no album in the exact lookup (catalogues name albums differently). Then
   // searches with the same matching rule as cheer files (spec §8), widened to other spellings of
   // the title and artist (lib/lyrics.js lookupLRCLIB), a few requests one after another.
   const query = { title: song.title, artist: song.artist, duration: duration() || song.duration };
-  $('lyrics-result').textContent = '正在查找…';
+  $('lyrics-result').textContent = t('editor.lyrics.searching');
   if (state.lyricsLookup) state.lyricsLookup.abort();
   const lookup = new AbortController();
   state.lyricsLookup = lookup;
   const before = $('lyrics-text').value;
   const options = { referrerPolicy: 'no-referrer', credentials: 'omit' };
   renderCandidates(null);
-  const exits = '可以粘贴，或导入 LRC / 卡拉 OK 字幕。';
   try {
     const result = await L.lookupLRCLIB(query, { fetch: (url, init) => fetch(url, init), sleep: pauseFor, signal: lookup.signal, options });
     if (lookup.signal.aborted || result.outcome === 'aborted') return;
@@ -3681,23 +3804,23 @@ async function lookupLyrics() {
     if (result.outcome === 'candidates') {
       renderCandidates(result.candidates);
       // Without a length the maker picks one and its length comes along; with one, nothing matched for sure.
-      if (!(query.duration > 0)) say(result.candidates.some(found => found.synced) ? '' : `没有找到带时间的歌词。${exits}`);
-      else say('没有完全对上的。上面是同名、时长相近的，核对后选一条。');
+      if (!(query.duration > 0)) say(result.candidates.some(found => found.synced) ? '' : t('editor.lyrics.noTimedMatches'));
+      else say(t('editor.lyrics.nearMatches'));
       return;
     }
-    if (result.outcome === 'busy') { say(`LRCLIB 这会儿太忙，请稍后再试。${exits}`); return; }
-    if (result.outcome === 'offline') { say(`连不上 LRCLIB，请稍后再试。${exits}`); return; }
-    if (result.outcome === 'instrumental') { say('LRCLIB 标注这首是纯音乐。'); return; }
+    if (result.outcome === 'busy') { say(t('editor.lyrics.lookupBusy')); return; }
+    if (result.outcome === 'offline') { say(t('editor.lyrics.lookupOffline')); return; }
+    if (result.outcome === 'instrumental') { say(t('editor.lyrics.instrumental')); return; }
     const found = result.outcome === 'found' ? L.fromLRCLIB(result.record) : null;
     if (!found || (!found.synced && !found.plain)) {
-      say(!(query.duration > 0) ? `没有找到这首歌的歌词。${exits}或手填歌曲时长后用无声计时打点。` : `没有找到这首歌的歌词。${exits}`);
+      say(t(!(query.duration > 0) ? 'editor.lyrics.noMatchWithoutDuration' : 'editor.lyrics.noMatch'));
       return;
     }
-    if ($('lyrics-text').value !== before) { say('查到了歌词，但你已经改过文本框，没有覆盖。'); return; }
+    if ($('lyrics-text').value !== before) { say(t('editor.lyrics.preserveEdits')); return; }
     $('lyrics-text').value = found.synced || found.plain;
-    say(found.synced ? '找到了带时间的歌词，确认后点“使用这些歌词”。' : '只找到不带时间的歌词：不会显示在时间轴上，也不能用来对时间和推荐。');
+    say(t(found.synced ? 'editor.lyrics.foundTimed' : 'editor.lyrics.foundPlain'));
   } catch {
-    if (!lookup.signal.aborted) $('lyrics-result').textContent = `连不上 LRCLIB，请稍后再试。${exits}`;
+    if (!lookup.signal.aborted) $('lyrics-result').textContent = t('editor.lyrics.lookupOffline');
   } finally {
     if (state.lyricsLookup === lookup) state.lyricsLookup = null;
   }
@@ -3709,8 +3832,8 @@ async function lookupLyrics() {
 /** Opens a cheer file; `path` is its place in the repository when it came from the community library. */
 function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) { status(`无法打开${source}：${result.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return false; }
-  if (!confirmReplace(`打开${source}`)) return false;
+  if (!result.valid) { status(t('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(issueText).join(' ') }), true); return false; }
+  if (!confirmReplace(t('editor.draft.openSource', { source }))) return false;
   return openParsed(result, source, { path, sha256 });
 }
 
@@ -3731,7 +3854,7 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
   const song = chart().song;
   const playing = { title: song.title, artist: song.artist, duration: audio.duration };
   const mismatch = hasAudio() && audio.duration && !cheer.matchSong({ title: song.title, artist: song.artist, duration: song.duration }, playing);
-  const notes = result.warnings.length ? ' ' + result.warnings.map(M.issueMessage).join(' ') : '';
+  const notes = result.warnings.length ? ' ' + result.warnings.map(issueText).join(' ') : '';
   // On the silent clock a tempo belongs to the chart it was set for, not to the one opened now.
   if (!hasAudio()) {
     if (state.manualGrid && state.manualGrid.audioName === state.audioName) state.manualGrid = null;
@@ -3742,7 +3865,9 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
     saveDraft();
   }
   const tempo = grid ? useHandedGrid(grid) : '';
-  status(`已打开${source}（${chart().events.length} 条应援）。${lyricsNote}${tempo}${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true, { kind: mismatch ? 'action' : 'done' });
+  status(t(mismatch ? 'editor.status.file.openedMismatch' : 'editor.status.file.opened', {
+    source, count: chart().events.length, lyricsNote, tempo, notes,
+  }), true, { kind: mismatch ? 'action' : 'done' });
   return true;
 }
 
@@ -3756,24 +3881,27 @@ function useHandedGrid(grid) {
   saveDraft();
   const typed = typedForThisAudio() ? S.gridFromBPM(grid.bpm, grid.anchor, duration()) : null;
   if (typed) setGrid(typed, handNote(typed));
-  const text = `${Math.round(grid.bpm * 100) / 100} BPM，起拍偏移 ${grid.anchor.toFixed(3)} 秒`;
-  return typed ? `已沿用 BPM 与起拍偏移（${text}）。` : `来自映场的 BPM 与起拍偏移（${text}）会在不选音频、点“播放”无声计时时使用。`;
+  return t(typed ? 'editor.grid.handoffApplied' : 'editor.grid.handoffPending', {
+    bpm: Math.round(grid.bpm * 100) / 100, anchor: grid.anchor.toFixed(3),
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
 // Drafts handed over from Liveglow: `#draft=` in the address, or `#paste` and the clipboard.
 
 const HANDOFF_REASONS = {
-  payload: '网址里的草稿不完整或已损坏，可能是网址被截断了。',
-  version: '这份草稿的格式较新，请刷新页面后再从映场重新打开。',
-  tooLarge: '草稿超过了应援文件 512 KB 的大小上限。',
-  notJSON: '草稿格式不正确。',
-  duplicateKey: '草稿格式不正确（有重复的字段）。',
-  unknownField: '草稿包含当前页面不支持的内容。',
-  grid: '草稿里的 BPM 或起拍偏移超出允许范围。',
-  source: '草稿里的社区原文件信息无效。',
+  payload: 'editor.draft.reason.payload',
+  version: 'editor.draft.reason.version',
+  tooLarge: 'editor.draft.reason.tooLarge',
+  notJSON: 'editor.draft.reason.invalidJson',
+  duplicateKey: 'editor.draft.reason.duplicateKey',
+  unknownField: 'editor.draft.reason.unknownField',
+  grid: 'editor.draft.reason.grid',
+  source: 'editor.draft.reason.source',
 };
-const handoffReason = result => (result.reason === 'chart' ? '应援文件有误：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ') : HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
+const handoffReason = result => result.reason === 'chart'
+  ? t('editor.draft.invalidChart', { issues: result.errors.slice(0, 2).map(issueText).join(' ') })
+  : t(HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
 
 /**
  * Before a handed-over draft replaces this one: the draft as it is now (pending edits written
@@ -3783,7 +3911,7 @@ const handoffReason = result => (result.reason === 'chart' ? '应援文件有误
 /** Every way of replacing the draft asks the same (dom.js confirmReplace). The backup is made from the
  *  editor itself, so it holds the latest edits even when saving the draft failed. */
 function confirmReplace(action) {
-  return askReplace({ unsaved: hasWorkToLose(), action, ask: text => confirm(text), backUp: backUpDraft });
+  return askReplace({ unsaved: hasWorkToLose(), action, t, ask: text => confirm(text), backUp: backUpDraft });
 }
 
 // Each draft handed over (address or paste) takes a number; a slower decode that finishes after a
@@ -3792,13 +3920,13 @@ let handoffRequest = 0;
 
 async function receiveDraftPayload(payload) {
   const request = ++handoffRequest;
-  if (typeof DecompressionStream !== 'function') { status('当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。', true); return false; }
+  if (typeof DecompressionStream !== 'function') { status(t('editor.status.draft.unsupported'), true); return false; }
   const result = await HO.decode(payload);
   if (leaving()) await stayedOn();
   if (request !== handoffRequest) return false;
-  if (!result.ok) { status(`未能载入来自映场的草稿。${handoffReason(result)}当前草稿没有改动。`, true); return false; }
-  if (!confirmReplace('载入来自映场的草稿')) { status('没有载入来自映场的草稿，当前草稿没有改动。', true); return false; }
-  openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
+  if (!result.ok) { status(t('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return false; }
+  if (!confirmReplace(t('editor.draft.handoffAction'))) { status(t('editor.status.draft.declined'), true); return false; }
+  openParsed({ chart: result.chart, warnings: result.warnings }, t('editor.draft.fromLiveglow'),
     { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
   handedOver();
   return true;
@@ -3814,11 +3942,11 @@ function receivePastedText(text) {
   handoffRequest++;
   // Each character is at least one byte, so text this long is over the limit without encoding it.
   const bytes = text.length > cheer.MAX_BYTES ? null : new TextEncoder().encode(text);
-  if (!bytes || bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
+  if (!bytes || bytes.length > cheer.MAX_BYTES) return t('editor.paste.tooLarge');
   const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
-  if (!confirmReplace('载入粘贴的草稿')) return '没有载入，当前草稿没有改动。';
-  openParsed(result, '粘贴的草稿');
+  if (!result.valid) return t('editor.paste.invalid', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
+  if (!confirmReplace(t('editor.paste.replaceAction'))) return t('editor.paste.declined');
+  openParsed(result, t('editor.paste.source'));
   handedOver();
   return '';
 }
@@ -3831,7 +3959,7 @@ function openPasteDialog() {
 }
 
 function loadPasted(text) {
-  if (!text.trim()) { $('paste-result').textContent = '还没有粘贴内容。'; return; }
+  if (!text.trim()) { $('paste-result').textContent = t('editor.paste.empty'); return; }
   const message = receivePastedText(text);
   if (message) { $('paste-result').textContent = message; return; }
   $('paste-dialog').close();
@@ -3846,23 +3974,23 @@ async function receiveHash(found) {
 }
 
 function fileName(song, suffix = '') {
-  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || '应援');
+  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || t('editor.share.defaultFileName'));
   return `${base}${suffix}.cheer.json`;
 }
 
 /** A cheer made here without ever being checked against the recording, and not yet saying so in its note. */
 const unheard = () => !state.heard && chart().events.length > 0 && !(chart().credits.note || '').trim();
-const UNHEARD_NOTE = '凭记忆与歌词时间制作，未对着音频校对，在映场播放时可能需要微调偏移。';
-const WATCHED_NOTE = '对着视频制作（请写明版本或场次），未对着音源校对。';
+const UNHEARD_NOTE = t('editor.share.unheardNote');
+const WATCHED_NOTE = t('editor.share.watchedNote');
 
 function saveLocal() {
   // A file the reader would refuse to open (over 512 KB) is not written; the draft here stays.
   const saved = E.localSave(chart());
-  if (saved.text === null) { status(`没有保存：${saved.errors.map(M.issueMessage).join(' ')}草稿仍保存在这个浏览器里，删掉一些应援后再保存。`, true); return; }
+  if (saved.text === null) { status(t('editor.status.file.saveFailed', { issues: saved.errors.map(issueText).join(' ') }), true); return; }
   download(fileName(chart().song), saved.text);
   markExported();
-  if (saved.errors.length) { status(`已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：${saved.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true, { kind: 'done' }); return; }
-  status('本地已保存', true, { brief: true });
+  if (saved.errors.length) { status(t('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(issueText).join(' ') }), true, { kind: 'done' }); return; }
+  status(t('editor.status.file.saved'), true, { brief: true });
 }
 
 // CheerEditor replaces its immutable chart on edits. A completed copy is usable only while
@@ -3907,18 +4035,17 @@ async function openDraftInLiveglow() {
     const result = await E.copyLocalDraft(snapshot, text => navigator.clipboard.writeText(text), extras);
     if (!current()) return;
     if (result.errors) {
-      $('draft-result').textContent = '请先修正应援文件：' + result.errors.slice(0, 2).map(M.issueMessage).join(' ');
+      $('draft-result').textContent = t('editor.draft.fixChart', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
       return;
     }
     const link = $('draft-launch');
     link.href = result.url;
     link.hidden = false;
     const dropped = extras.source && !result.url.includes('&path=');
-    $('draft-result').textContent = '已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。' +
-      (dropped ? '社区原文件的路径太长，这次没有带上原文件信息。' : '');
+    $('draft-result').textContent = t(dropped ? 'editor.draft.copiedWithoutSource' : 'editor.draft.copied');
     link.click();
   } catch {
-    if (current()) $('draft-result').textContent = '浏览器未能完成剪贴板交接，草稿仍保存在此编辑器。可以允许本站写入剪贴板后重试，或关闭后点“保存到本机”备份。';
+    if (current()) $('draft-result').textContent = t('editor.draft.copyFailed');
   } finally {
     draftCopyPending = false;
     $('draft-copy').disabled = false;
@@ -3954,9 +4081,7 @@ function shareTarget(prepared) {
 function renderShare() {
   renderShareVideos();
   $('share-unheard').hidden = !unheard();
-  $('share-unheard-text').textContent = state.watched
-    ? '对着视频制作时，时间只匹配这个视频里的版本（尤其是现场录像）。建议在制作说明里写明版本或场次。'
-    : '这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。';
+  $('share-unheard-text').textContent = t(state.watched ? 'editor.share.watchedHint' : 'editor.share.unheardHint');
   const choice = shareChoice();
   $('share-referenced').hidden = choice.kind !== 'referenced';
   $('share-citations-row').hidden = choice.kind === 'referenced';
@@ -3972,27 +4097,32 @@ function renderShare() {
   const outcome = E.shareOutcome(prepared, lyricTexts(), $('share-confirm').checked);
   $('share-confirm-row').hidden = outcome.kind !== 'unchecked' && !$('share-confirm').checked;
   let message = '', mode = null;
-  if (outcome.kind === 'blocked') message = '还不能分享：' + outcome.issues.slice(0, 3).map(found => {
-    const { where, sentence, detail } = issueParts(found, prepared);
-    return `${where ? where + '：' : ''}${sentence}${detail ? `（${detail}）` : ''}`;
-  }).join(' ') + (outcome.issues.length > 3 ? ` 另有 ${outcome.issues.length - 3} 处，改完这些后会接着列出。` : '');
-  else if (outcome.kind === 'unchecked') message = '没有加载带时间的歌词，无法核对文件里有没有歌词原文。确认没有后勾选上面的选项。';
-  else if (outcome.kind === 'noteOnly') { message = '转载他人的成谱需要开放许可或原作者同意。目前可以分享来源说明。'; mode = 'note'; }
+  if (outcome.kind === 'blocked') {
+    const issues = outcome.issues.slice(0, 3).map(found => {
+      const { where, sentence, detail } = issueParts(found, prepared);
+      if (where && detail) return t('editor.share.issueAtDetailed', { where, sentence, detail });
+      if (where) return t('editor.share.issueAt', { where, sentence });
+      return detail ? t('editor.share.issueDetailed', { sentence, detail }) : sentence;
+    }).join(' ');
+    const count = outcome.issues.length - 3;
+    message = count > 0 ? t('editor.share.blockedMore', { issues, count }) : t('editor.share.blocked', { issues });
+  } else if (outcome.kind === 'unchecked') message = t('editor.share.unchecked');
+  else if (outcome.kind === 'noteOnly') { message = t('editor.share.noteOnly'); mode = 'note'; }
   else if (outcome.kind === 'file') {
     mode = 'file';
-    message = published ? '分享会保留原文件的全部作者、来源和使用条件。'
+    message = published ? t('editor.share.published')
       : choice.kind === 'referenced'
-      ? '可以分享：会保留你和原作者的署名与链接。投稿时请在 Pull Request 里附上原作者同意的说明。'
-      : prepared.credits.license ? `可以投稿。这份谱以 ${prepared.credits.license} 分享。` : '可以投稿。你的版本默认以 CC BY 4.0 分享。';
+      ? t('editor.share.referenced')
+      : prepared.credits.license ? t('editor.share.withLicense', { license: prepared.credits.license }) : t('editor.share.defaultLicense');
   }
   if ($('share-outcome').textContent !== message) $('share-outcome').textContent = message;
   $('share-dialog').classList.toggle('source-note-only', mode === 'note');
-  $('share-download').textContent = mode === 'note' ? '下载来源说明' : '下载分享文件';
+  $('share-download').textContent = t(mode === 'note' ? 'editor.share.downloadNote' : 'editor.share.downloadFile');
   $('share-download').disabled = !mode;
   $('share-submit').disabled = mode !== 'file';
   const editing = shareTarget(prepared);
   $('share-github').disabled = mode !== 'file';
-  $('share-submit').textContent = editing ? '免账号提交修改…' : '免账号投稿…';
+  $('share-submit').textContent = t(editing ? 'editor.share.submitEdit' : 'editor.share.submit');
   return { prepared, outcome, mode, author, editing };
 }
 
@@ -4013,26 +4143,26 @@ async function submitShareOnGitHub() {
   if (editing) {
     // GitHub's edit page cannot be prefilled, so the new text goes to the clipboard (or a download).
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, ' (分享)'), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
     window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
-    status(`${copied ? '修改后的内容已复制到剪贴板' : '已下载修改后的文件'}，并打开了 GitHub 上原文件的编辑页面：全选、粘贴后按页面提示提交。修改已有文件需要原作者或维护者批准，由维护者合并。`, true, { kind: copied ? 'action' : 'done' });
+    status(t(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
     $('share-dialog').close();
     return;
   }
   const folder = P.expectedFolder(prepared.song);
-  const name = `${folder}/${P.folderName(author) || '应援'}.cheer.json`;
+  const name = `${folder}/${P.folderName(author) || t('editor.share.defaultFileName')}.cheer.json`;
   const base = `${REPO}/new/main?filename=${encodeURIComponent(name)}`;
   const full = `${base}&value=${encodeURIComponent(content)}`;
   markExported();
   if (full.length <= 7500) {
     window.open(full, '_blank', 'noopener');
-    status('已打开 GitHub 的新建文件页面（内容已填好）。登录后按页面提示提交 Pull Request。', true, { kind: 'done' });
+    status(t('editor.status.share.newFile'), true, { kind: 'done' });
   } else {
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, ' (分享)'), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
     window.open(base, '_blank', 'noopener');
-    status(copied ? '文件较大，内容已复制到剪贴板：在打开的 GitHub 页面里粘贴，然后提交 Pull Request。' : '文件较大，已下载分享文件：在打开的 GitHub 页面里粘贴文件内容，然后提交 Pull Request。', true);
+    status(t(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
   }
   $('share-dialog').close();
 }
@@ -4053,14 +4183,14 @@ function startWordTap() {
   const index = state.selected;
   const event = wordTapEvent();
   if (!E.wordTappable(event)) {
-    status(root.dataset.phone ? '先选一条有文字的 MIX 或 Call，再点“逐词跟拍”。' : '先点选一条有文字的 MIX 或 Call（跟唱不能逐词跟拍），再点“逐词跟拍”或按 T。', true);
+    status(t(root.dataset.phone ? 'editor.status.words.selectPhone' : 'editor.status.words.selectDesktop'), true);
     return;
   }
-  if (!transport.ready) { status('先加载带时间的歌词、填写时长或选择本地音频，才能逐词跟拍。', true); return; }
+  if (!transport.ready) { status(t('editor.status.words.needDuration'), true); return; }
   // Hand sync follows a player elsewhere: the clock cannot be moved back for the run-up.
   const hand = manual();
-  if (hand && hand.phase !== 'running') { status('先开始播放、点底部播放键对上时间，再逐词跟拍。', true); return; }
-  dropHeld('已取消正在记录的这一下。', 'done');
+  if (hand && hand.phase !== 'running') { status(t('editor.status.words.needPlayback'), true); return; }
+  dropHeld(t('editor.status.recording.cancelled'), 'done');
   pointerPressed = false;
   // Tempo taps left unfinished are dropped, so a later T does not finish them by surprise.
   state.taps = null;
@@ -4076,8 +4206,8 @@ function startWordTap() {
   // 其他应援的起点也算进起播参照，前奏里连续的 MIX 也能先听到上一句。
   const cueStarts = chart().events.filter((other, at) => at !== index).map(other => playbackTime(other.start));
   if (!hand) seek(E.wordTapLeadIn(expectedStart, lyricSpans, state.grid, cueStarts));
-  if (transport.paused) transport.play().catch(() => status('浏览器没有允许播放，请再点一次播放。', true));
-  status(root.dataset.phone ? '每喊一个词点一下“记下这个词”，记完自动结束，也可以点“提前结束”。' : '每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。', true);
+  if (transport.paused) transport.play().catch(() => status(t('editor.status.playback.blocked'), true));
+  status(t(root.dataset.phone ? 'editor.status.words.tapPhone' : 'editor.status.words.tapDesktop'), true);
   renderWordTap(true);
   revealWordTap();
 }
@@ -4116,12 +4246,12 @@ function finishWordTap() {
   state.wordTap = null;
   returnFocus(tap);
   renderWordTap(true);
-  if (!tap.presses.length) { status(root.dataset.phone ? '没记下词，已结束逐词跟拍，这一条没有改动。' : '没有按键，已结束逐词跟拍，这一条没有改动。', true); return; }
+  if (!tap.presses.length) { status(t(root.dataset.phone ? 'editor.status.words.emptyPhone' : 'editor.status.words.emptyDesktop'), true); return; }
   // Its kind or words changed meanwhile in "这一条": the presses no longer fit it.
   const now = chart().events[tap.index];
-  if (!E.wordTappable(now) || cheer.words(now.text).length !== tap.words) { status('这一条在跟拍时改过，跟拍结果没有写入。', true); return; }
+  if (!E.wordTappable(now) || cheer.words(now.text).length !== tap.words) { status(t('editor.status.words.eventChanged'), true); return; }
   const result = state.ed.applyWordTaps(tap.index, tap.presses, tap.grid, tap.spans);
-  if (!result) { status('没能记下逐词跟拍，这一条没有改动。', true); return; }
+  if (!result) { status(t('editor.status.words.failed'), true); return; }
   // Presses on the beat are also a tempo: kept for a song with no beat yet, as Liveglow does.
   if (result.gridFromPresses && !state.grid && result.grid) {
     const guessed = S.makeGrid(result.grid.beat, result.grid.anchor, 'words');
@@ -4130,12 +4260,12 @@ function finishWordTap() {
   state.selected = tap.index;
   state.fresh = tap.index;
   // Words left off the beat or filled in are worth a look: that summary stays.
-  status(result.summary + '。可以撤销。', true, { brief: !(result.unsnapped > 0 || result.filled > 0), kind: 'done' });
+  status(t('editor.status.words.saved', { summary: result.summary }), true, { brief: !(result.unsnapped > 0 || result.filled > 0), kind: 'done' });
   changed();
 }
 
 /** Esc, or anything that takes the event away (undo, a new chart, watching): the event stays as it was. */
-function cancelWordTap(reason = '已取消逐词跟拍，这一条没有改动。', kind = 'done') {
+function cancelWordTap(reason = t('editor.status.words.cancelled'), kind = 'done') {
   const tap = state.wordTap;
   if (!tap) return;
   state.wordTap = null;
@@ -4173,7 +4303,7 @@ function renderWordTap(force = false) {
   if (!tap) {
     box.hidden = true;
     wordTapKey = '';
-    button.replaceChildren(h('span', {}, '逐词跟拍'), h('span', { class: 'k' }, 'T'));
+    button.replaceChildren(h('span', {}, t('editor.wordTap.title')), h('span', { class: 'k' }, 'T'));
     button.setAttribute('aria-pressed', 'false');
     syncWordTapButton();
     return;
@@ -4183,19 +4313,19 @@ function renderWordTap(force = false) {
   if (!force && key === wordTapKey) return;
   wordTapKey = key;
   box.hidden = false;
-  button.replaceChildren(h('span', {}, `已按 ${tap.presses.length}/${tap.words}`), h('span', { class: 'k' }, 'T'));
+  button.replaceChildren(h('span', {}, t('editor.wordTap.progress', { count: tap.presses.length, total: tap.words })), h('span', { class: 'k' }, 'T'));
   button.setAttribute('aria-pressed', 'true');
   syncWordTapButton();
   const view = E.wordTapWords(chart(), tap.index, state.library) || { words: [], kana: [], romaji: [] };
   const next = prompt.kind === 'next' ? prompt.index : prompt.kind === 'done' ? tap.words : (tap.presses.length ? tap.words : null);
-  let line = '完成';
-  if (prompt.kind === 'waiting') line = root.dataset.phone ? '喊第一个词时，点“记下这个词”' : '该喊第一个词时按空格';
-  if (prompt.kind === 'countdown') line = `准备 ${prompt.value}`;
+  let line = t('editor.wordTap.done');
+  if (prompt.kind === 'waiting') line = t(root.dataset.phone ? 'editor.wordTap.waitPhone' : 'editor.wordTap.waitDesktop');
+  if (prompt.kind === 'countdown') line = t('editor.wordTap.countdown', { count: prompt.value });
   if (prompt.kind === 'next') {
-    line = root.dataset.phone ? `已记 ${tap.presses.length}/${tap.words} · 点“记下这个词”` : `已按 ${tap.presses.length}/${tap.words} · 按空格记这个词`;
+    line = t(root.dataset.phone ? 'editor.wordTap.nextPhone' : 'editor.wordTap.nextDesktop', { count: tap.presses.length, total: tap.words });
   }
   // Screen readers hear the word to press with the count; the large words are for the eyes.
-  $('word-tap-line').replaceChildren(line, prompt.kind === 'next' && view.words[prompt.index] ? h('span', { class: 'visually-hidden' }, `：${view.words[prompt.index]}`) : '');
+  $('word-tap-line').replaceChildren(line, prompt.kind === 'next' && view.words[prompt.index] ? h('span', { class: 'visually-hidden' }, t('editor.wordTap.spokenWord', { word: view.words[prompt.index] })) : '');
   $('word-tap-line').classList.toggle('count', prompt.kind === 'countdown');
   const show = state.display;
   const words = clear($('word-tap-words'));
@@ -4218,21 +4348,21 @@ function syncWordTapButton() {
   const tapping = !!state.wordTap;
   const ready = tapping || (root.dataset.mode !== 'watch' && E.wordTappable(wordTapEvent()));
   button.setAttribute('aria-disabled', String(!ready));
-  if (tapping) button.title = root.dataset.phone ? '提前结束并保存' : '提前结束并保存（T）';
-  else if (ready) button.title = root.dataset.phone ? '每喊一个词，点一下“记下这个词”' : '从前面一点开始播放，每喊一个词按一下空格（T）';
-  else button.title = '先点选一条有文字的 MIX 或 Call';
+  if (tapping) button.title = t(root.dataset.phone ? 'editor.wordTap.saveEarly' : 'editor.wordTap.saveEarlyWithKey');
+  else if (ready) button.title = t(root.dataset.phone ? 'editor.wordTap.markPhoneTitle' : 'editor.wordTap.markWithKeyTitle');
+  else button.title = t('editor.wordTap.selectEvent');
 }
 
 /** 更多 → every MIX fitted to its lyric gap, earliest first; tapped ones keep their start and words. */
 function fitAllMix() {
   $('more-dialog').close();
   const lyricSpans = spans();
-  if (!lyricSpans.length) { status('请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。', true); return; }
-  if (!chart().events.some(event => event.kind === 'mix')) { status('还没有 MIX。', true); return; }
+  if (!lyricSpans.length) { status(t('editor.status.mix.needLyricGap'), true); return; }
+  if (!chart().events.some(event => event.kind === 'mix')) { status(t('editor.status.mix.none'), true); return; }
   cancelWordTap(null);
   const moved = state.ed.fitAllMixToLyricGaps(lyricSpans, state.grid);
-  if (!moved) { status('没有改动：全部 MIX 都已经在歌词空档里，或放不下。', true); return; }
-  status('已把全部 MIX 对齐到歌词空档（逐词跟拍过的只调结尾）。可以撤销。', true, { brief: true });
+  if (!moved) { status(t('editor.status.mix.allUnchanged'), true); return; }
+  status(t('editor.status.mix.allAligned'), true, { brief: true });
   changed();
 }
 
@@ -4240,7 +4370,7 @@ function fitAllMix() {
 // Tap tempo and reaction calibration.
 
 function syncTapButton() {
-  $('tap-tempo').textContent = state.taps && state.taps.length ? `继续敲（${state.taps.length} / 8）` : '跟拍 8 下估 BPM';
+  $('tap-tempo').textContent = state.taps && state.taps.length ? t('editor.beat.tapProgress', { count: state.taps.length }) : t('editor.beat.tapTempo');
 }
 
 function tapTempo() {
@@ -4249,10 +4379,10 @@ function tapTempo() {
   if (!playing && (hasAudio() || transport.kind === 'video')) {
     state.taps = null;
     syncTapButton();
-    status(root.dataset.phone ? '先播放，再跟着鼓点连点“跟拍 8 下估 BPM”。' : '边播放边跟着鼓点连点“跟拍 8 下估 BPM”8 下（没选中 MIX 或 Call 时也可以按 T）。', true);
+    status(t(root.dataset.phone ? 'editor.status.beat.playAndTapPhone' : 'editor.status.beat.playAndTapDesktop'), true);
     return;
   }
-  if (!playing && !(duration() > 0)) { status('先填写歌曲时长或选择本地音频，再跟拍。', true); return; }
+  if (!playing && !(duration() > 0)) { status(t('editor.status.beat.needDurationToTap'), true); return; }
   // Without playback the taps are timed on the wall clock: they give the tempo, not where a bar starts.
   const now = performance.now() / 1000;
   if (state.taps && (state.wallTaps === playing || (!playing && now - state.taps[state.taps.length - 1] > 3))) state.taps = null;
@@ -4263,27 +4393,27 @@ function tapTempo() {
   state.tapsAt = now;
   if (state.taps.length < 8) {
     syncTapButton();
-    if (playing) status(`跟拍 ${state.taps.length} / 8`, true);
-    else status(root.dataset.phone ? `跟着节奏连点 8 下（${state.taps.length} / 8）。` : `跟着心里的节奏，连点按钮或按 T 键 8 下（${state.taps.length} / 8）。`, true);
+    if (playing) status(t('editor.status.beat.tapProgress', { count: state.taps.length }), true);
+    else status(t(root.dataset.phone ? 'editor.status.beat.silentTapsPhone' : 'editor.status.beat.silentTapsDesktop', { count: state.taps.length }), true);
     return;
   }
   const found = S.gridFromTaps(state.taps);
   state.taps = null;
   syncTapButton();
-  if (!found) { status('跟拍不太稳，没能估出速度，再试一次。', true); return; }
+  if (!found) { status(t('editor.status.beat.unsteady'), true); return; }
   if (playing) {
     // The taps replace a grid typed in for this recording.
     if (typedForThisAudio()) rememberManualGrid(null);
-    setGrid(found, `节拍：${Math.round(found.bpm)} BPM · 跟拍`);
-    status(`已按跟拍对齐：${Math.round(found.bpm)} BPM。`, true, { brief: true });
+    setGrid(found, t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
+    status(t('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
     return;
   }
   const first = lyricLines()[0];
   const grid = S.gridFromBPM(Math.round(found.bpm * 10) / 10, first ? Math.min(first.start, duration()) : 0, duration());
-  if (!grid) { status('跟拍不太稳，没能估出速度，再试一次。', true); return; }
+  if (!grid) { status(t('editor.status.beat.unsteady'), true); return; }
   rememberManualGrid(grid);
-  setGrid(grid, `节拍：${bpmText(grid)} BPM · 跟拍`);
-  status(`已按跟拍设为 ${bpmText(grid)} BPM。小节线暂时对在${first ? '第一句歌词' : ' 0:00'}，可以在“BPM 与起拍偏移…”里改。`, true, { kind: 'done' });
+  setGrid(grid, t('editor.beat.tapped', { bpm: bpmText(grid) }));
+  status(t(first ? 'editor.status.beat.tappedFirstLine' : 'editor.status.beat.tappedZero', { bpm: bpmText(grid) }), true, { kind: 'done' });
 }
 
 async function calibrate() {
@@ -4309,8 +4439,8 @@ async function calibrate() {
   const note = $('calibrate-result');
   state.calibrating = true;
   const label = button.textContent;
-  button.textContent = '嘀！按这里';
-  note.textContent = root.dataset.phone ? '听到“嘀”就点一下这个按钮，共 8 下。' : '听到“嘀”就按一下空格或这个按钮（共 8 下）…';
+  button.textContent = t('editor.calibrate.press');
+  note.textContent = t(root.dataset.phone ? 'editor.calibrate.phoneHint' : 'editor.calibrate.desktopHint', { count });
   const onTap = event => { if (event.type === 'keydown' && event.key !== ' ') return; event.preventDefault(); taps.push(context.currentTime); };
   window.addEventListener('keydown', onTap, true);
   button.addEventListener('pointerdown', onTap);
@@ -4321,10 +4451,10 @@ async function calibrate() {
   state.calibrating = false;
   button.textContent = label;
   const reaction = E.calibrationReaction(taps, pulses);
-  if (reaction === null || reaction === undefined) { note.textContent = '没测出来：按得太少或差得太多，再试一次。'; return; }
+  if (reaction === null || reaction === undefined) { note.textContent = t('editor.calibrate.retry'); return; }
   state.ed.compensation = E.clampedCompensation(reaction);
   $('compensation').value = String(Math.round(state.ed.compensation * 1000) / 1000);
-  note.textContent = `你的反应大约慢 ${Math.round(reaction * 1000)} 毫秒，已设为补偿。`;
+  note.textContent = t('editor.calibrate.result', { count: Math.round(reaction * 1000) });
   saveDraft();
 }
 
@@ -4359,12 +4489,12 @@ window.addEventListener('keydown', event => {
   if (code === 'Space') { if (editorSurface(event.target)) { event.preventDefault(); togglePlay(); } return; }
   if (key === 'ArrowLeft' || key === 'ArrowRight') { if (event.target.closest('input, select')) return; event.preventDefault(); seek(position() + (key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 5)); return; }
   if (key === 'Escape') {
-    if (state.held.size) { dropHeld('已取消正在记录的这一下。', 'done'); return; }
+    if (state.held.size) { dropHeld(t('editor.status.recording.cancelled'), 'done'); return; }
     state.selected = null; renderTimeline(); renderSelected(); return;
   }
   if (watching) return;
   if ((key === 'Delete' || key === 'Backspace') && state.selected !== null && editorSurface(event.target)) {
-    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status('已删除这一条（可以撤销）。', true, { brief: true }); changed(); return;
+    event.preventDefault(); cancelWordTap(null); state.ed.removeEvent(state.selected); state.selected = null; status(t('editor.status.event.deleted'), true, { brief: true }); changed(); return;
   }
   if (code === 'KeyT' && !event.repeat) {
     event.preventDefault();
@@ -4381,8 +4511,8 @@ window.addEventListener('keydown', event => {
     if (event.repeat) return;
     const current = currentStick();
     if (current) press(current, { code });
-    else if (chart().members.length) status(root.dataset.phone ? '先点成员名字，设为当前成员。' : '先选当前成员：点成员名字，或按 [ 和 ] 切换。', true);
-    else status('先在“成员”里添加成员。', true);
+    else if (chart().members.length) status(t(root.dataset.phone ? 'editor.status.member.selectPhone' : 'editor.status.member.selectDesktop'), true);
+    else status(t('editor.status.member.addFirst'), true);
     return;
   }
   const stick = stickForCode(code);
@@ -4396,8 +4526,8 @@ window.addEventListener('keyup', event => {
     if (held.code === event.code) { event.preventDefault(); release(held.stick); }
   }
 });
-window.addEventListener('blur', () => dropHeld('窗口失去焦点，已取消正在记录的这一下。'));
-document.addEventListener('visibilitychange', () => { if (document.hidden) dropHeld('页面被切到后台，已取消正在记录的这一下。'); });
+window.addEventListener('blur', () => dropHeld(t('editor.status.recording.windowBlurred')));
+document.addEventListener('visibilitychange', () => { if (document.hidden) dropHeld(t('editor.status.recording.pageHidden')); });
 
 function stickForCode(code) {
   return stickKeys().find(stick => stick.codes.includes(code)) || null;
@@ -4410,7 +4540,7 @@ function currentStick() {
 
 /** Makes the next or previous member current and says who, with the key that records for them. */
 function cycleMember(step) {
-  if (!chart().members.length) { status('先在“成员”里添加成员。', true); return; }
+  if (!chart().members.length) { status(t('editor.status.member.addFirst'), true); return; }
   memberSelectionId = null;
   if (state.member) state.ed.selectMember(state.member);
   state.member = state.ed.cycleMember(step);
@@ -4418,11 +4548,13 @@ function cycleMember(step) {
   renderMembers();
   const index = chart().members.findIndex(member => member.id === state.member);
   const hint = E.memberHint(index);
-  status(root.dataset.phone ? `当前成员：${chart().members[index].name}。` : `当前成员：${chart().members[index].name}（按住 P${hint ? ` 或 ${hint}` : ''} 记录）。`, true, { brief: true });
+  const key = root.dataset.phone ? 'editor.status.member.currentPhone'
+    : hint ? 'editor.status.member.currentShortcut' : 'editor.status.member.currentDesktop';
+  status(t(key, { name: chart().members[index].name, hint }), true, { brief: true });
 }
 
-function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status('已撤销。', true, { brief: true }); changed(); } }
-function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status('已重做。', true, { brief: true }); changed(); } }
+function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status(t('editor.status.history.undone'), true, { brief: true }); changed(); } }
+function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status(t('editor.status.history.redone'), true, { brief: true }); changed(); } }
 
 // ---------------------------------------------------------------------------------------------
 // Rendering everything that depends on the chart.
@@ -4526,7 +4658,7 @@ function wire() {
   });
   $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
   $('video-close').addEventListener('click', () => closeVideo());
-  $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, '已切回手动对时。', 'done'); });
+  $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, 'editor.status.video.bilibiliManual', 'done'); });
   setupBilibiliEgg($);
   $('video-change').addEventListener('click', openVideoDialog);
   $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
@@ -4537,12 +4669,12 @@ function wire() {
   $('video-align-lyrics').addEventListener('click', openLyrics);
   $('video-mark-earlier').addEventListener('click', () => nudgeStart(-0.1));
   $('video-mark-later').addEventListener('click', () => nudgeStart(0.1));
-  $('video-zero').addEventListener('click', () => { setStart(0); status('歌曲起点已归零：视频 0:00 就是歌曲 0:00。', true, { brief: true }); });
+  $('video-zero').addEventListener('click', () => { setStart(0); status(t('editor.status.video.zeroed'), true, { brief: true }); });
   $('video-file-start').addEventListener('click', () => {
     const start = fileStartFor(state.video);
     if (start === null) return;
     setStart(start);
-    status(`已恢复文件里的起点：${startWords(start).trim()}。`, true, { brief: true });
+    status(t('editor.status.video.fileStartRestored', { start: startWords(start).trim() }), true, { brief: true });
   });
   $('video-preview').addEventListener('click', previewStart);
   wireStartEdit();
@@ -4568,11 +4700,11 @@ function wire() {
     if (text === shown) return;
     const seconds = E.parseDuration(text);
     // "3.45" reads as 3.45 seconds; no song is that short, so it is taken as a slip for 3:45.
-    if (seconds === null || seconds < 10) { status('请按 分:秒 填写，例如 3:45。', true); e.target.value = shown; return; }
+    if (seconds === null || seconds < 10) { status(t('editor.status.song.durationFormat'), true); e.target.value = shown; return; }
     const conflict = pastEnd(seconds);
-    if (conflict) { status(`没有改时长：${conflict}`, true); e.target.value = shown; return; }
+    if (conflict) { status(t('editor.status.song.durationConflict', { conflict }), true); e.target.value = shown; return; }
     updateSong({ duration: seconds }, 'song:duration');
-    status(`歌曲时长设为 ${formatClock(seconds)}。可以点“播放”无声计时，或在“更多 → 加载歌词…”里加载歌词。`, true);
+    status(t('editor.status.song.durationSet', { duration: formatClock(seconds) }), true);
   });
   for (const [id, key] of [['song-title', 'title'], ['song-artist', 'artist'], ['song-album', 'album'], ['song-isrc', 'isrc'], ['song-amid', 'appleMusicID']]) {
     const apply = e => updateSong({ [key]: e.target.value.trim() ? e.target.value : '' }, 'song:' + key);
@@ -4594,7 +4726,7 @@ function wire() {
     // A colour code typed in wins over the picker; one that cannot be read stops the add.
     const typed = $('member-hex').value.trim();
     const color = typed ? E.normalizedColor(typed) : $('member-color').value.toUpperCase();
-    if (!color) { status('应援色的色号要写成 #RRGGBB（如 #E4007F），也可以写 3 位的 #F0A。', true); $('member-hex').focus(); return; }
+    if (!color) { status(t('editor.status.member.colorFormat'), true); $('member-hex').focus(); return; }
     state.ed.addMember(name, color);
     $('member-name').value = '';
     $('member-hex').value = '';
@@ -4649,7 +4781,7 @@ function wire() {
     $(id).checked = state.cues[key];
     $(id).addEventListener('change', e => {
       const next = { ...state.cues, [key]: e.target.checked };
-      if (!next.band && !next.below) { e.target.checked = true; status('应援显示至少保留一种。', true); return; }
+      if (!next.band && !next.below) { e.target.checked = true; status(t('editor.status.display.cheerRequired'), true); return; }
       state.cues = next;
       storage.set(CUES_KEY, next);
       applyCues();
@@ -4662,7 +4794,7 @@ function wire() {
     $(id).checked = state.display[key];
     $(id).addEventListener('change', e => {
       const next = { ...state.display, [key]: e.target.checked };
-      if (!next.original && !next.kana && !next.romaji) { e.target.checked = true; status('MIX 显示至少保留一种。', true); return; }
+      if (!next.original && !next.kana && !next.romaji) { e.target.checked = true; status(t('editor.status.display.mixRequired'), true); return; }
       state.display = next;
       storage.set(DISPLAY_KEY, next);
       frame(true);
@@ -4746,7 +4878,7 @@ function wire() {
   $('word-tap-finish').addEventListener('click', finishWordTap);
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   $('new-chart').addEventListener('click', () => {
-    if (!confirmReplace('新建空白应援')) return;
+    if (!confirmReplace(t('editor.draft.newAction'))) return;
     state.dirty = false;
     state.sourcePath = null;
     state.sourceSha256 = null;
@@ -4759,7 +4891,7 @@ function wire() {
     renderVideoOffer();
     useChart(newChart({ title: chart().song.title, artist: chart().song.artist, duration: duration() }));
     $('more-dialog').close();
-    status('已新建空白应援。', true, { brief: true });
+    status(t('editor.status.draft.created'), true, { brief: true });
   });
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
@@ -4799,8 +4931,8 @@ function wire() {
   // Share.
   const submission = setupSubmission($, () => {
     const { mode, outcome, editing } = renderShare();
-    if (mode !== 'file') throw new Error('请先完成上方的文件与来源检查。');
-    if (editing && !state.sourceSha256) throw new Error('这份旧草稿缺少原文件版本。请先保存草稿，用 GitHub 对照原文提交修改，或从社区重新打开原文件。');
+    if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));
+    if (editing && !state.sourceSha256) throw new Error(t('editor.share.missingRevision'));
     return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}) };
   });
   $('open-share').addEventListener('click', () => {
@@ -4811,7 +4943,7 @@ function wire() {
     shareEditsPending = false;
     const source = E.shareOrigin(credits);
     const author = $('share-author');
-    author.value = credits.authors.map(entry => entry.name).join('、');
+    author.value = credits.authors.map(entry => entry.name).join(t('editor.share.note.nameJoin'));
     author.readOnly = publishedShare() || credits.authors.length > 0;
     const published = publishedShare();
     for (const field of document.querySelectorAll('#share-repost, #share-citations, #share-dialog input[name="consent"], #share-link')) {
@@ -4855,8 +4987,8 @@ function wire() {
   });
   $('share-download').addEventListener('click', () => {
     const { prepared, outcome, mode } = renderShare();
-    if (mode === 'file') { download(fileName(prepared.song, ' (分享)'), outcome.text); markExported(); status('已下载分享文件。', true, { brief: true }); }
-    else if (mode === 'note') { download(fileName(prepared.song, ' (来源说明)').replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status('已下载来源说明。', true, { brief: true }); }
+    if (mode === 'file') { download(fileName(prepared.song, t('editor.share.fileSuffix')), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
+    else if (mode === 'note') { download(fileName(prepared.song, t('editor.share.noteSuffix')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
@@ -4864,7 +4996,7 @@ function wire() {
     if (mode === 'file') submission.open(shareInitialCredits?.authors.length ? '' : author);
   });
   $('share-dialog').addEventListener('close', () => {
-    if (!storeShareEdits()) status('参考链接尚未保存。请填写完整网址或 BV 号后再关闭，之前保存的资料仍在草稿中。', true);
+    if (!storeShareEdits()) status(t('editor.status.share.referenceUnsaved'), true);
     shareInitialCredits = null;
     shareEditsPending = false;
     submission.close();
@@ -5134,7 +5266,7 @@ const phoneHomes = new Map();
 function syncPhoneMaking({ layoutChanged = false } = {}) {
   const making = !!root.dataset.phone && root.dataset.mode === 'edit' && !root.dataset.empty;
   const moveControls = making !== !!root.dataset.phSeg;
-  if ((layoutChanged || moveControls) && state.held.size) dropHeld('已取消正在记录的这一下。', 'done');
+  if ((layoutChanged || moveControls) && state.held.size) dropHeld(t('editor.status.recording.cancelled'), 'done');
   if (layoutChanged || moveControls) finishPhoneFold();
   if (!moveControls) {
     if (making && layoutChanged) syncPhoneFold();
@@ -5187,7 +5319,7 @@ function syncPhoneFold() {
     requestAnimationFrame(() => delete seg.dataset.segFlip);
   }
   $('ph-fold').setAttribute('aria-expanded', String(expanded));
-  $('ph-fold').setAttribute('aria-label', expanded ? '收起制作工具' : '展开制作工具');
+  $('ph-fold').setAttribute('aria-label', t(expanded ? 'editor.phone.foldClose' : 'editor.phone.foldOpen'));
 }
 
 /** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */
@@ -5275,11 +5407,14 @@ function syncTiming() {
   toggle.setAttribute('aria-expanded', String(open));
   const start = songStartOf(video);
   const value = start === null ? '' : formatSignedStart(start);
-  $('timing-caption').textContent = open && !watching ? '收起' : value ? '对时 ' + value : '对时';
-  toggle.title = open ? '收起对时' : '展开对时';
-  toggle.setAttribute('aria-label', '对时' + (value ? '，起点 ' + value : '') + (open ? '，已展开' : '，已收起'));
+  const caption = value ? t('editor.timing.captionWithStart', { start: value }) : t('editor.timing.label');
+  $('timing-caption').textContent = open && !watching ? t('editor.timing.fold') : caption;
+  toggle.title = t(open ? 'editor.timing.collapse' : 'editor.timing.expand');
+  toggle.setAttribute('aria-label', value
+    ? t(open ? 'editor.timing.expandedFrom' : 'editor.timing.collapsedFrom', { start: value })
+    : t(open ? 'editor.timing.expanded' : 'editor.timing.collapsed'));
   $('phone-menu-timing').hidden = !hasFrame;
-  $('phone-timing').textContent = open ? '收起对时' : value ? '对时 ' + value : '对时';
+  $('phone-timing').textContent = open ? t('editor.timing.collapse') : caption;
   $('phone-timing').setAttribute('aria-expanded', String(open));
 }
 
@@ -5503,7 +5638,7 @@ function wireSticksRow() {
         move.onfinish = () => { if (move === foldMove) finishPhoneFold(); };
       }
     }
-    toggle.textContent = open ? '收起打点' : '展开打点';
+    toggle.textContent = t(open ? 'editor.sticks.collapse' : 'editor.sticks.expand');
     if (save) storage.set(STICKS_KEY, open ? 'open' : 'collapsed');
     requestAnimationFrame(sync);
   };
@@ -5588,7 +5723,7 @@ async function start() {
     useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : newChart(), { compensation: draft ? E.clampedCompensation(draft.compensation) : undefined, quiet: true });
   } catch {
     useChart(newChart(), { quiet: true });
-    status('上次的草稿读不出来，已新建空白应援。', true);
+    status(t('editor.status.draft.unreadable'), true);
   }
   state.dirty = !!(draft && draft.dirty);
   // A draft from before this was recorded is not asked about how it was made.
@@ -5607,8 +5742,10 @@ async function start() {
     applyLyrics(draft.lyricsText, { restoring: true, owned: L.restoredLyricsOwned(draft, meta, chart().song) });
     state.dirty = !!draft.dirty;
   }
-  if (draft && chart().events.length) status(`已恢复上次的草稿（${chart().events.length} 条应援）。${draft.audioName ? `重新选择音频“${draft.audioName}”即可继续。` : '可以点“播放”无声计时，或选择本地音频。'}`, false, { brief: !draft.audioName });
-  else status('选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。');
+  if (draft && chart().events.length) status(t(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored', {
+    count: chart().events.length, name: draft.audioName,
+  }), false, { brief: !draft.audioName });
+  else status(t('editor.status.draft.start'));
   // A draft from Liveglow (taken out of the address when the page started).
   const handed = incomingHash ? await receiveHash(incomingHash) : false;
   if (leaving()) await stayedOn();
@@ -5635,7 +5772,7 @@ async function start() {
         const sha256 = digest ? [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('') : null;
         if (leaving()) await stayedOn();
         // "在网页中播放": it opens ready to watch, on the silent clock until audio is chosen.
-        const opened = importCheer(bytes, '社区库里的这份应援', { path: plainPath ? path : null, sha256 });
+        const opened = importCheer(bytes, t('editor.draft.fromLibrary'), { path: plainPath ? path : null, sha256 });
         if (opened && !hasAudio()) {
           state.notice = 'community';
           setMode(true);
@@ -5649,8 +5786,8 @@ async function start() {
         // A cover click never replaces the listener's own video for this cheer (it may have changed since the home
         // page read it); naming one of the file's videos does, as its "加载视频" here would.
         if (chosenVideo && !chosenVideo.own && !chosenVideo.explicit && VD.isCustomRecord(videoHistory()[chartKey()], fileVideos())) chosenVideo = null;
-      } else status('没能读取社区库里的这份应援。', true);
-    } catch { status('没能读取社区库里的这份应援。', true); }
+      } else status(t('editor.status.file.communityReadFailed'), true);
+    } catch { status(t('editor.status.file.communityReadFailed'), true); }
   }
   if (leaving()) await stayedOn();
   arrivalTaken();

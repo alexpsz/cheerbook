@@ -2,15 +2,12 @@
   "counts": {
     "lib/browse.js": 4,
     "lib/contributors.js": 23,
-    "lib/editor.js": 35,
+    "lib/editor.js": 33,
     "lib/karaoke.js": 5,
     "lib/library.js": 50,
     "lib/lyricsview.js": 4,
     "lib/mixes.js": 59,
-    "site/editor/app.js": 584,
     "site/editor/bilibili-egg.js": 4,
-    "site/editor/dom.js": 2,
-    "site/editor/page.html": 373,
     "site/editor/submission.js": 14,
     "site/submit/embed.js": 14,
     "tools/build-site.js": 15

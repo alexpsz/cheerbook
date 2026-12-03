@@ -28,6 +28,8 @@ function challengeAPI() {
   return scriptReady;
 }
 
+const PAGE_LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
+
 export function setupSubmission($, prepare) {
   const panel = $('submission-panel'), name = $('submission-name'), contact = $('submission-contact');
   const rights = $('submission-rights'), message = $('submission-status'), send = $('submission-send');
@@ -121,7 +123,10 @@ export function setupSubmission($, prepare) {
     sending = true;
     receipt.hidden = true;
     receipt.removeAttribute('href');
-    const body = JSON.stringify({ ...payload, nickname, contact: address, token, rightsConfirmed: true });
+    // The language the page is in, for the maintainer; the Worker keeps only one of the four.
+    const lang = document.documentElement?.lang;
+    const locale = PAGE_LOCALES.includes(lang) ? { locale: lang } : {};
+    const body = JSON.stringify({ ...payload, nickname, contact: address, token, rightsConfirmed: true, ...locale });
     clearWidget();
     const attempt = generation;
     const song = JSON.parse(payload.chart).song;

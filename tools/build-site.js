@@ -14,8 +14,12 @@ const path = require('node:path');
 const { checkLibrary, buildIndex, regularFile } = require('../lib/library');
 const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const B = require('../lib/browse');
+const T = require('./i18n');
+const I = require('../lib/i18n');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
+// The site's own address, for canonical links, hreflang and the sitemap (lib/handoff.js and worker/index.js name the same).
+const SITE_ORIGIN = 'https://cheerbook.kozueginko.com';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
 const PERMISSIONS = { original: '个人版本', 'open-license': '开放许可', consented: '作者同意转载' };
@@ -35,38 +39,64 @@ const clock = seconds => { const total = Math.round(seconds); return `${Math.flo
 
 // `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
 // the editor, whose phone watching layout fills the screen.
-function layout({ title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '' }) {
-  const nav = [['/', '浏览应援', 'home'], ['/editor/', '制作应援', 'editor'], ['/mix/', 'MIX', 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', '投稿', ''], [REPO, 'GitHub', '']];
+// The language menu, in MyPick's order: Auto, 简体中文, English, 日本語, 한국어. Each
+// language is a plain link to this page in it, named in its own language; /locale.js remembers the
+// choice and shows Auto, which needs the script. Not drawn while the page exists in one language only.
+const MENU_ORDER = ['zh-Hans', 'en', 'ja', 'ko'];
+const LANGUAGE_NAMES = { 'zh-Hans': '简体中文', ja: '日本語', en: 'English', ko: '한국어' };
+function localeMenu({ t, locale, locales, pathname }) {
+  if (locales.length < 2 || pathname === null) return '';
+  const items = MENU_ORDER.filter(other => locales.includes(other)).map(other =>
+    `<li><a href="${escapeHTML(I.localePath(other, pathname))}" hreflang="${escapeHTML(other)}" lang="${escapeHTML(other)}" data-locale-choice="${escapeHTML(other)}"${other === locale ? ' aria-current="true"' : ''}>${escapeHTML(LANGUAGE_NAMES[other])}</a></li>`);
+  const auto = `<li data-locale-auto hidden><a href="${escapeHTML(I.localePath(locale, pathname))}" data-locale-choice="auto">${escapeHTML(t('common.locale.auto'))}<span class="meta" data-locale-auto-note data-template="${escapeHTML(t('common.locale.autoNote', { language: '{language}' }))}"></span></a></li>`;
+  return `<details class="locale-menu" data-locale-menu><summary>${escapeHTML(t('common.locale.label'))}</summary><ul>${auto}${items.join('')}</ul></details>`;
+}
+
+// The site a page belongs to: `t` its words, `locale` its language, `locales` every language
+// the site is built in. Every page function takes it first and passes it on here.
+// - `locale` sets <html lang> and the language of every link to another page (lib/i18n.js localePath).
+// - `pathname` (the page's Chinese address) gives its canonical link, and hreflang when the site has
+//   several languages; `indexable: false` (404) gives neither, and /locale.js never moves it.
+// - `bundle`: the page's words for its scripts, /i18n/<bundle>.<locale>.js, run before them.
+// - `head`: more links before the stylesheets. `blocking`: classic scripts that must run before anything
+//   is drawn, first in <head>, ahead of the stylesheets; /locale.js is always the first.
+function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footerNote = '', head = '', blocking = [] }) {
+  const to = target => I.localePath(locale, target);
+  const listed = indexable && pathname !== null;
+  blocking = [{ src: '/locale.js', data: { locale, locales: (listed ? locales : [locale]).join(' ') } }, ...blocking];
+  head = (listed ? alternateLinks(pathname, locale, locales) : '') + head;
+  if (bundle && scripts.length) scripts = [{ src: `/i18n/${bundle}.${locale}.js` }, ...scripts];
+  const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [REPO + '/blob/main/CONTRIBUTING.md', t('common.nav.contribute'), ''], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [['/privacy/', '隐私说明'], [REPO + '/blob/main/docs/takedown.md', '下架请求'], [REPO, '源代码'], [LIVEGLOW, '映场 Liveglow']]
-    .map(([url, label]) => `<a href="${escapeHTML(url)}">${label}</a>`).join('<span aria-hidden="true"> · </span>');
+  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [REPO + '/blob/main/docs/takedown.md', t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+    .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
-<html lang="zh-Hans">
+<html lang="${escapeHTML(locale)}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1${viewportFit ? ', viewport-fit=cover' : ''}">
+${blocking.map(script => `<script src="${escapeHTML(script.src)}"${Object.entries(script.data || {}).map(([key, value]) => ` data-${key}="${escapeHTML(value)}"`).join('')}></script>\n`).join('')}<meta name="viewport" content="width=device-width, initial-scale=1${viewportFit ? ', viewport-fit=cover' : ''}">
 <meta name="color-scheme" content="light dark">
 <title>${escapeHTML(title)}</title>
 <meta name="description" content="${escapeHTML(description)}">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+${head}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css">
 ${sheets.map(sheet => `<link rel="stylesheet" href="${escapeHTML(sheet)}">`).join('\n')}
 ${scripts.map(script => script.module ? `<script type="module" src="${escapeHTML(script.src)}"></script>` : `<script src="${escapeHTML(script.src)}" defer></script>`).join('\n')}
 </head>
 <body${page ? ` class="${escapeHTML(page)}"` : ''}>
-<a class="skip" href="#main">跳到正文</a>
+<a class="skip" href="#main">${escapeHTML(t('common.skip'))}</a>
 <header class="site"><div class="wrap">
-<a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28">CheerBook 应援本</a>
-<nav class="site" aria-label="主导航">${nav.map(([link, label, key]) => `<a href="${escapeHTML(link)}"${key && key === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+<a class="brand" href="${escapeHTML(to('/'))}"><img src="/favicon.svg" alt="" width="28" height="28">${escapeHTML(t('common.brand'))}</a>
+<nav class="site" aria-label="${escapeHTML(t('common.nav.label'))}">${nav.map(([link, label, key]) => `<a href="${escapeHTML(link)}"${key && key === current ? ' aria-current="page"' : ''}>${escapeHTML(label)}</a>`).join('')}</nav>${localeMenu({ t, locale, locales: listed ? locales : [locale], pathname })}
 </div></header>
 <main id="main"><div class="wrap${wide ? ' wide' : ''}">
 ${body}
 </div></main>
 <footer class="site"><div class="wrap">
 ${footerNote}
-<p>CheerBook 是社区维护的应援时间轴库，不隶属于任何偶像组合、事务所或音乐平台；文件不含歌词。</p>
-<p>代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。</p>
-<nav class="actions" aria-label="站点信息">${footerLinks}</nav>
+<p>${escapeHTML(t('common.footer.about'))}</p>
+<p>${escapeHTML(t('common.footer.licenses'))}</p>
+<nav class="actions" aria-label="${escapeHTML(t('common.footer.label'))}">${footerLinks}</nav>
 </div></footer>
 </body>
 </html>
@@ -147,7 +177,8 @@ ${entry.note ? `<p class="meta">说明：${userText(entry.note)}</p>` : ''}${vid
 </li>`;
 }
 
-function homePage(entries, library, mixRecords) {
+function homePage(site, entries, library, mixRecords) {
+  const { t } = site;
   const songCount = new Set(entries.map(entry => entry.path.split('/').slice(1, 3).join('/').toLowerCase())).size;
   const listed = [...entries].sort((a, b) => byCodePoint(a.path, b.path));
   const withVideos = listed.some(entry => entry.videos && entry.videos.length);
@@ -187,7 +218,7 @@ ${browse}
 <div class="group-row"><h3>给开发者</h3><p>格式说明见 <a href="${REPO}/blob/main/spec/README.md">spec/README.md</a>；机器可读的 <a href="/index.json">index.json</a>、<a href="/spec/cheer.schema.json">JSON Schema</a>、<a href="/spec/mix-library.json">MIX 库</a>与<a href="/mix/artists.json">艺人专属 MIX</a>都可以直接获取。</p></div>
 </div>
 </section>`;
-  return layout({ title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body, page: 'home-page',
+  return layout({ ...site, pathname: '/', bundle: 'site', title: 'CheerBook 应援本 · 偶像歌曲应援时间轴', description: '偶像歌曲应援 / MIX 时间轴的社区库：支持免账号投稿、按许可下载，文件不含歌词。', current: 'home', body, page: 'home-page',
     footerNote: withVideos ? `<p class="meta browse-note">视频由投稿者提供，点封面直接加载。YouTube 视频适用${VIDEO_TERMS}，详见<a href="/privacy/">隐私说明</a>。</p>` : '',
     scripts: [{ src: '/app.js' }, { src: '/browse.js', module: true }] });
 }
@@ -218,7 +249,8 @@ ${referenceLinks(record.references, true)}
 </ul></div>`).join('\n')}`;
 }
 
-function mixPage(library, mixRecords) {
+function mixPage(site, library, mixRecords) {
+  const { t } = site;
   const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
   // Entry ids get a prefix so they can never clash with the page's own ids.
   // Name, kind and length on one line; the chant and its romaji; then the quieter facts.
@@ -251,18 +283,19 @@ ${items}
 <a class="button" href="/editor/mix/?type=artist">投稿艺人专属 MIX</a></div>
 ${artistMixSection(mixRecords)}
 </section>`;
-  return layout({ title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
+  return layout({ ...site, pathname: '/mix/', bundle: 'site', title: 'MIX · CheerBook 应援本', description: '偶像现场通用的 MIX 与 call（CC0），以及社区投稿的艺人专属 MIX：日文原文、罗马音、常见位置与来源。', current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
 }
 
-function notFoundPage() {
-  const body = `<div class="hero"><h1>没有这个页面</h1><p>链接可能已经失效，或者文件已被下架。</p><p class="actions"><a class="button primary" href="/">回到首页</a><a class="button" href="/mix/">看看 MIX</a></p></div>`;
-  return layout({ title: '没有这个页面 · CheerBook 应援本', description: '没有这个页面。', current: '', body, page: 'p-404', styles: ['/information.css'] });
+function notFoundPage(site) {
+  const { t } = site;
+  const body = `<div class="hero"><h1>${escapeHTML(t('site.notFound.title'))}</h1><p>${escapeHTML(t('site.notFound.text'))}</p><p class="actions"><a class="button primary" href="/">${escapeHTML(t('site.notFound.home'))}</a><a class="button" href="/mix/">${escapeHTML(t('site.notFound.mix'))}</a></p></div>`;
+  return layout({ ...site, pathname: '/404.html', indexable: false, bundle: 'site', title: `${t('site.notFound.title')} · ${t('common.brand')}`, description: t('site.notFound.description'), current: '', body, page: 'p-404', styles: ['/information.css'] });
 }
 
 // What the site keeps, and which other services it reaches and when. Loading a YouTube video
 // uses YouTube API Services, whose terms ask for this page: that the site says so, links YouTube's
 // terms and Google's privacy policy, and tells what it does with user information (nothing).
-function privacyPage() {
+function privacyPage(site) {
   const body = `<div class="hero"><h1>隐私说明</h1><p>CheerBook 不设访问统计，不放广告，没有账号系统。下面写明网站保存什么，以及什么时候会连接别的服务。</p></div>
 <section aria-labelledby="privacy-local"><h2 id="privacy-local">留在你浏览器里的</h2>
 <ul>
@@ -287,12 +320,12 @@ function privacyPage() {
 <p>投稿的应援文件、你填的昵称和自愿填写的公开联系方式，会出现在公开的文件和 GitHub 投稿记录里，可长期查看。你写进应援文件的视频（平台、视频编号与歌曲在视频里的起点）也是文件的一部分，同样公开。需要撤下时见<a href="${REPO}/blob/main/docs/takedown.md">下架请求</a>。</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">有问题</h2>
 <p>可以在 <a href="${REPO}/issues">GitHub</a> 上提出。</p></section>`;
-  return layout({ page: 'p-doc', styles: ['/information.css'], title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
+  return layout({ ...site, pathname: '/privacy/', page: 'p-doc', styles: ['/information.css'], title: '隐私说明 · CheerBook 应援本', description: 'CheerBook 保存什么，什么时候会连接 LRCLIB、Cloudflare Turnstile、YouTube 与哔哩哔哩，以及首页的视频封面开关。', current: '', body, scripts: [] });
 }
 
-function editorPage(markup) {
-  return layout({
-    title: '制作应援 · CheerBook 应援本', current: 'editor', body: markup, wide: true, viewportFit: true,
+function editorPage(site, markup) {
+  return layout({ ...site, pathname: '/editor/', bundle: 'editor',
+    title: '制作应援 · CheerBook 应援本', current: 'editor', body: T.renderTemplate(markup, site.t), wide: true, viewportFit: true,
     description: '在浏览器里边听本地歌曲边打应援：歌词卷轴、应援棒打点、通用 MIX、节拍分析与智能推荐，即时检查格式；音频不会上传。',
     scripts: [{ src: '/editor/app.js', module: true }], styles: ['/editor/editor.css'],
   });
@@ -300,16 +333,17 @@ function editorPage(markup) {
 
 // The MIX form lives under /editor/ for the editor's policy: it reads this site's MIX library and
 // the artist MIX being edited.
-function mixFormPage(markup) {
-  return layout({
-    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: markup, page: 'p-mixform',
+function mixFormPage(site, markup) {
+  return layout({ ...site, pathname: '/editor/mix/', bundle: 'mix-form',
+    title: '制作 MIX · CheerBook 应援本', current: 'mix', body: T.renderTemplate(markup, site.t), page: 'p-mixform',
     description: '提议一条通用 MIX，或投稿某位艺人的专属 MIX：填写口号、读音与小节数，即时检查，一键打开 GitHub 投稿。',
     scripts: [{ src: '/editor/mix.js', module: true }], styles: ['/editor/mix.css'],
   });
 }
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET = /(["'])(\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|components|home|information|mix-library|app|browse|browse-lib)\.(?:js|css))\1/g;
+const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|locale)\.(?:js|css)/.source;
+const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
@@ -321,6 +355,8 @@ function bundleLib(read, files) {
   const parts = names.map(name => {
     const source = read('lib/' + name + '.js').toString('utf8');
     if (/require\(\s*['"](?!\.\/)/.test(source)) throw new Error(`lib/${name}.js 引用了包外的模块，不能放进浏览器包。`);
+    // The bundle holds lib/'s top level only: './i18n/ja.json' would pass the check above and fail in the browser.
+    if (/require\(\s*['"]\.\/[^'"]*[/\\]/.test(source)) throw new Error(`lib/${name}.js 引用了子目录里的文件，浏览器包只收 lib/ 顶层的模块。`);
     return `${JSON.stringify(name)}: function (module, exports, require) {\n${source}\n}`;
   });
   return `// Generated by tools/build-site.js from lib/ (GPL-3.0-only); do not edit.
@@ -387,7 +423,8 @@ const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.clou
 // (lib/browse.js COVER_ORIGINS), which its script asks for only after the visitor turns covers on.
 const SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const HOME_CSP = SITE_CSP.replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
-const HEADERS = `/*
+// The headers every file gets, and those of the data files other players and tools read.
+const COMMON_HEADERS = `/*
   Content-Security-Policy: ${SITE_CSP}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -413,39 +450,69 @@ const HEADERS = `/*
 
 /spec/*
   Access-Control-Allow-Origin: *
-
-/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${HOME_CSP}
-
-/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${HOME_CSP}
-
-/editor/mix/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EDITOR_CSP}
-
-/editor/mix/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EDITOR_CSP}
-
-/editor/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${SUBMISSION_CSP}
-
-/editor/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${SUBMISSION_CSP}
-
-/submit/
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EMBED_CSP}
-
-/submit/index.html
-  ! Content-Security-Policy
-  Content-Security-Policy: ${EMBED_CSP}
 `;
+// The pages whose policy is not SITE_CSP, each in every language the site is built in, named
+// one by one: no `/ja/*` pattern, whose overlap with `!` removals is easy to get wrong. `/submit/` is
+// Liveglow's and exists in Chinese only.
+const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP]];
+const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
+// Cloudflare Pages reads at most 100 rules from _headers, and ignores a line over 2,000 characters
+// (developers.cloudflare.com/pages/configuration/headers/). A rule is one URL block with all its header
+// lines: Wrangler's parser (workers-sdk, packages/workers-shared/utils/configuration/parseHeaders.ts,
+// MAX_HEADER_RULES) counts a rule per URL line and drops every block past the hundredth. Past 90 blocks
+// the build stops, with room to spare; a line too long to be read stops it too.
+const MAX_HEADER_RULES = 90;
+const MAX_HEADER_LINE = 2000;
+
+/** `_headers` for a site built in `locales` (Chinese first). */
+function headersFor(locales = [I.SOURCE_LOCALE], pages = PAGE_POLICIES) {
+  const rules = [];
+  const page = (pathname, csp) => {
+    for (const address of [pathname, pathname + 'index.html']) rules.push(`${address}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${csp}\n`);
+  };
+  for (const locale of locales) {
+    for (const [pathname, csp] of pages) page(I.localePath(locale, pathname), csp);
+    if (locale === I.SOURCE_LOCALE) for (const [pathname, csp] of SINGLE_LANGUAGE_POLICIES) page(pathname, csp);
+  }
+  const text = [COMMON_HEADERS, ...rules].join('\n');
+  const count = (text.match(/^\/\S*$/gm) || []).length;
+  const longest = Math.max(...text.split('\n').map(line => line.trim().length));
+  if (count > MAX_HEADER_RULES || longest > MAX_HEADER_LINE) {
+    throw new Error(`_headers 有 ${count} 条规则（上限 ${MAX_HEADER_RULES}），最长一行 ${longest} 个字符（上限 ${MAX_HEADER_LINE}）；Cloudflare Pages 最多读 100 条规则，超过 2000 个字符的行会被忽略。`);
+  }
+  return text;
+}
+const HEADERS = headersFor();
+
+// Search engines. Every page that may be listed names itself as canonical; where the
+// page exists in more than one language, each copy names all of them and x-default points to English.
+// /submit/ and the 404 page are never listed.
+const HREFLANG = { 'zh-Hans': 'zh-Hans', ja: 'ja', en: 'en', ko: 'ko' };
+const X_DEFAULT = 'en';
+const absolute = pathname => SITE_ORIGIN + pathname;
+/** The <link> lines for `pathname` (Chinese address) in `locale`, given the locales it exists in. */
+function alternateLinks(pathname, locale, locales) {
+  const lines = [`<link rel="canonical" href="${escapeHTML(absolute(I.localePath(locale, pathname)))}">`];
+  if (locales.length > 1) {
+    for (const other of locales) lines.push(`<link rel="alternate" hreflang="${HREFLANG[other]}" href="${escapeHTML(absolute(I.localePath(other, pathname)))}">`);
+    if (locales.includes(X_DEFAULT)) lines.push(`<link rel="alternate" hreflang="x-default" href="${escapeHTML(absolute(I.localePath(X_DEFAULT, pathname)))}">`);
+  }
+  return lines.map(line => line + '\n').join('');
+}
+/** sitemap.xml: every listed page in every language, each with its other languages (xhtml:link) when there are any. */
+function sitemap(pathnames, locales) {
+  const urls = [];
+  for (const pathname of pathnames) {
+    for (const locale of locales) {
+      const links = locales.length > 1
+        ? [...locales.map(other => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[other]}" href="${escapeHTML(absolute(I.localePath(other, pathname)))}"/>`),
+          ...(locales.includes(X_DEFAULT) ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeHTML(absolute(I.localePath(X_DEFAULT, pathname)))}"/>`] : [])]
+        : [];
+      urls.push(`  <url>\n    <loc>${escapeHTML(absolute(I.localePath(locale, pathname)))}</loc>\n${links.map(link => link + '\n').join('')}  </url>`);
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
+}
 
 /** Writes the site into `output`, which must be missing, empty or an earlier build of this tool. */
 const USER_SCRIPT = 'extras/bilibili-sync.user.js';
@@ -470,6 +537,19 @@ function buildSite(root, output) {
   // Every file the site copies must be a real file inside the repository, never a symbolic link.
   const read = relative => { regularFile(root, relative); return fs.readFileSync(path.join(root, relative)); };
   const library = JSON.parse(read('spec/mix-library.json').toString('utf8'));
+  // The words of the pages. Chinese only for now; a missing word stops the build.
+  const catalogs = T.loadCatalogs(root);
+  for (const file of T.catalogFiles(root)) regularFile(root, file);
+  const catalogLocales = I.LOCALES.filter(locale => Object.hasOwn(catalogs, locale));
+  if (catalogLocales[0] !== I.SOURCE_LOCALE) throw new Error('缺少 i18n/zh-Hans，网站没有生成。');
+  // The languages this build writes pages in, and the only ones it names: /locale.js, hreflang, the menu,
+  // _headers and the sitemap. A catalog alone never adds a language: naming one without its pages would
+  // send a visitor who chose it to a missing page from every page. For now this build writes Chinese only;
+  // later it writes each page in every language listed here.
+  const locales = [I.SOURCE_LOCALE];
+  const site = { t: T.buildTranslator(catalogs, I.SOURCE_LOCALE), locale: I.SOURCE_LOCALE, locales };
+  // The words each page's scripts read, one classic script per bundle and language.
+  const wordFiles = Object.keys(T.BUNDLES).flatMap(name => catalogLocales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(catalogs, name, locale)]));
   // Browsers keep this site's scripts and styles for hours (the host adds that to static files) but
   // fetch a page afresh every time. Right after an update a returning visitor would get the new page
   // with the old scripts, and buttons that do nothing. So every address a page or a script uses for
@@ -481,7 +561,8 @@ function buildSite(root, output) {
   // The home page's script gets only the two modules it uses, not the editor's whole bundle.
   const browseBundle = bundleLib(read, ['browse.js', 'video.js']);
   hash.update('\0browse-lib.js\0').update(browseBundle);
-  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js'];
+  for (const [file, text] of wordFiles) hash.update('\0' + file + '\0').update(text);
+  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js'];
   for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
   const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
@@ -490,10 +571,11 @@ function buildSite(root, output) {
     fs.writeFileSync(path.join(output, file), stamped(file) ? stampAssets(content.toString('utf8'), version) : content);
   };
   write(MARKER, 'Generated by tools/build-site.js; the whole folder is replaced on every build.\n');
-  write('404.html', notFoundPage());
-  write('privacy/index.html', privacyPage());
-  write('editor/index.html', editorPage(read('site/editor/page.html').toString('utf8')));
-  if (fs.existsSync(path.join(root, 'site', 'editor', 'mix.html'))) write('editor/mix/index.html', mixFormPage(read('site/editor/mix.html').toString('utf8')));
+  write('404.html', notFoundPage(site));
+  write('privacy/index.html', privacyPage(site));
+  write('editor/index.html', editorPage(site, read('site/editor/page.html').toString('utf8')));
+  if (fs.existsSync(path.join(root, 'site', 'editor', 'mix.html'))) write('editor/mix/index.html', mixFormPage(site, read('site/editor/mix.html').toString('utf8')));
+  for (const [file, text] of wordFiles) write(file, text);
   write('editor/lib.js', bundle);
   write('browse-lib.js', browseBundle);
   const pages = new Set(['page.html', 'mix.html']);
@@ -505,7 +587,8 @@ function buildSite(root, output) {
   write(USER_SCRIPT, read('site/' + USER_SCRIPT));
   write('submit/index.html', submitPage());
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
-  write('_headers', HEADERS);
+  write('_headers', headersFor(locales));
+  write('sitemap.xml', sitemap(['/', '/mix/', '/editor/', '/editor/mix/', '/privacy/'], locales));
   write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
   const publishFile = record => {
     const bytes = read(record.path);
@@ -518,8 +601,8 @@ function buildSite(root, output) {
   });
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
   const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references }));
-  write('index.html', homePage(listedEntries, library, mixRecords));
-  write('mix/index.html', mixPage(library, listedMixes));
+  write('index.html', homePage(site, listedEntries, library, mixRecords));
+  write('mix/index.html', mixPage(site, library, listedMixes));
   write('mix/artists.json', JSON.stringify({
     format: 'cheerbook-artist-mixes', version: 1,
     description: 'Every artist MIX in CheerBook (mix/artists/), each file\'s content plus its path, for the web editor. Generated by tools/build-site.js.',
@@ -545,4 +628,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, HEADERS, USER_SCRIPT };
+module.exports = { buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

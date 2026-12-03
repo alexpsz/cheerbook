@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "locale": "zh-Hans",
+    "status": "reviewed"
+  },
+  "messages": {
+    "common.skip": "跳到正文",
+    "common.brand": "CheerBook 应援本",
+    "common.nav.label": "主导航",
+    "common.nav.browse": "浏览应援",
+    "common.nav.make": "制作应援",
+    "common.nav.mix": "MIX",
+    "common.nav.contribute": "投稿",
+    "common.nav.github": "GitHub",
+    "common.footer.about": "CheerBook 是社区维护的应援时间轴库，不隶属于任何偶像组合、事务所或音乐平台；文件不含歌词。",
+    "common.footer.licenses": "代码 GPL-3.0-only；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。",
+    "common.footer.label": "站点信息",
+    "common.footer.privacy": "隐私说明",
+    "common.footer.takedown": "下架请求",
+    "common.footer.source": "源代码",
+    "common.footer.liveglow": "映场 Liveglow",
+    "common.locale.label": "语言",
+    "common.locale.auto": "自动",
+    "common.locale.autoNote": "跟随浏览器：{language}"
+  }
+}

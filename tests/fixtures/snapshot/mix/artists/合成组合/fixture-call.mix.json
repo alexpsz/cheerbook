@@ -1,0 +1,12 @@
+{
+  "format": "cheerbook-artist-mix",
+  "version": 1,
+  "artist": "合成组合",
+  "id": "fixture-call",
+  "name": "合成口号",
+  "kind": "call",
+  "text": "合成！最高！",
+  "bars": [1, 2],
+  "positions": ["chorusLead"],
+  "credits": { "authors": [{ "name": "合成作者" }], "permission": "original" }
+}

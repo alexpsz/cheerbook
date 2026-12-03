@@ -1,0 +1,79 @@
+# Brings contributions that wait for automatic merge up to date with main, one at a time.
+# Review and branch protection require a pull request to be based on the current main; after one
+# contribution merges, the next would wait until someone pressed "Update branch". This workflow
+# presses it for contributions that "自动合并" would accept (tools/update-branches.js), and changes
+# no review rule: the updated commit goes through "检查", "投稿审核" and "自动合并" like any other.
+#
+# The update is made with a token of the CheerBook submission GitHub App, not with GITHUB_TOKEN:
+# an update made with GITHUB_TOKEN would start no workflow, so the contribution would never be
+# checked again. The App's ID and a private key are kept as the repository variable
+# CHEERBOOK_APP_ID and the secret CHEERBOOK_APP_PRIVATE_KEY (docs/submission-service.md §5).
+# Without them the run only reports what it would update.
+#
+# Only main's code runs here: the checkout is main, nothing from a pull request is checked out or
+# executed, and pull request data reaches the program only through the GitHub API. The App token is
+# created inside that program, limited to this repository's contents and pull requests, masked in
+# the log as soon as it exists, and never printed or passed to another step. Only pull requests the
+# App itself opened are updated. Comments use GITHUB_TOKEN, so they start nothing.
+#
+# No loop: an update goes to the contribution's own branch, never to main, and a contribution that
+# is already up to date is never updated again. Each merge starts one run, which updates at most
+# one contribution, so the queue moves on one merge at a time.
+name: 更新投稿分支
+
+on:
+  # A contribution was merged automatically (that merge, made with GITHUB_TOKEN, starts no push
+  # run), or an automatic merge gave up because main moved.
+  workflow_run:
+    workflows: [自动合并]
+    types: [completed]
+  # The maintainer pushed or merged into main.
+  push:
+    branches: [main]
+  # Moves the queue on when a contribution that was brought up to date did not merge.
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  update:
+    # "自动合并" completes after every "检查", usually with its job skipped (a push to main, or a
+    # check that failed); such a run changed nothing, so it starts no update either. Like
+    # "自动合并" itself, only the real workflow counts: workflow_run matches by name, and a workflow
+    # in a pull request could take the same name.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.path == '.github/workflows/auto-merge.yml' &&
+        github.event.workflow_run.event == 'workflow_run' &&
+        (github.event.workflow_run.conclusion == 'success' ||
+         github.event.workflow_run.conclusion == 'failure')))
+    # One run at a time, on the job rather than the workflow: a run whose job is skipped then never
+    # takes a place in the group, and queue: max keeps every waiting run instead of only the latest
+    # (each run looks at the whole queue afresh, so an extra one only finds nothing to do).
+    concurrency:
+      group: cheerbook-update-branches
+      queue: max
+    runs-on: ubuntu-latest
+    # Reading stops after at most six minutes (SCAN_HARD_MS in the program) so the update still fits.
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: 更新等待自动合并的投稿
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          APP_ID: ${{ vars.CHEERBOOK_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.CHEERBOOK_APP_PRIVATE_KEY }}
+        run: node tools/update-branches.js

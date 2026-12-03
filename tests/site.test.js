@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..');
 
 function makeRepo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-site-'));
-  for (const dir of ['spec', 'site', 'lib']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   for (const [file, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -183,12 +183,16 @@ test('pages load only this site’s own script and style, with no inline code', 
   buildSite(root, out);
   for (const page of ['index.html', 'mix/index.html', '404.html']) {
     const html = fs.readFileSync(path.join(out, page), 'utf8');
-    const scripts = html.match(/<script[^>]*>/g) || [];
+    // /locale.js first, blocking; then the page's words, then its own scripts.
+    const [locale, words, ...scripts] = html.match(/<script[^>]*>/g) || [];
+    assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-locale="zh-Hans" data-locales="zh-Hans">$/, page);
+    assert.match(words, /^<script src="\/i18n\/site\.zh-Hans\.js\?v=[0-9a-f]{10}" defer>$/, page);
     assert.equal(scripts.length, page === 'index.html' ? 2 : 1, page);
     assert.match(scripts[0], /^<script src="\/app\.js\?v=[0-9a-f]{10}" defer>$/, page);
     if (page === 'index.html') assert.match(scripts[1], /^<script type="module" src="\/browse\.js\?v=[0-9a-f]{10}">$/);
     assert.doesNotMatch(html, /<style|\sstyle=|\son[a-z]+=/i, page);
-    assert.doesNotMatch(html, /(src|href)="\/\/|<link[^>]+href="https?:/, page);
+    // Canonical and hreflang links name pages, they load nothing.
+    assert.doesNotMatch(html, /(src|href)="\/\/|<link(?![^>]*\brel="(?:canonical|alternate)")[^>]+href="https?:/, page);
   }
   const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
   assert.match(headers, /script-src 'self'; style-src 'self'/);
@@ -285,7 +289,10 @@ test('the editor page loads only its own module script and stylesheet, under its
   const out = path.join(root, '_site');
   buildSite(root, out);
   const page = fs.readFileSync(path.join(out, 'editor', 'index.html'), 'utf8');
-  const scripts = page.match(/<script[^>]*>/g);
+  // /locale.js first, blocking; then the page's words, then its own module.
+  const [locale, words, ...scripts] = page.match(/<script[^>]*>/g);
+  assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-locale="zh-Hans" data-locales="zh-Hans">$/);
+  assert.match(words, /^<script src="\/i18n\/editor\.zh-Hans\.js\?v=[0-9a-f]{10}" defer>$/);
   assert.equal(scripts.length, 1);
   assert.match(scripts[0], /^<script type="module" src="\/editor\/app\.js\?v=[0-9a-f]{10}">$/);
   assert.match(page, /<link rel="stylesheet" href="\/editor\/editor\.css\?v=[0-9a-f]{10}">/);
@@ -314,6 +321,14 @@ test('a lib module that requires something outside the bundle stops the build', 
   const root = makeRepo({});
   fs.writeFileSync(path.join(root, 'lib', 'leaky.js'), "'use strict';\nmodule.exports = require('node:fs');\n");
   assert.throws(() => buildSite(root, path.join(root, '_site')), /lib\/leaky\.js 引用了包外的模块/);
+});
+
+test('a lib module that requires a file in a subfolder stops the build (catalogs stay outside the bundle)', () => {
+  for (const request of ['./i18n/ja.json', './i18n/ja', './sub\\file']) {
+    const root = makeRepo({});
+    fs.writeFileSync(path.join(root, 'lib', 'nested.js'), `'use strict';\nmodule.exports = require(${JSON.stringify(request)});\n`);
+    assert.throws(() => buildSite(root, path.join(root, '_site')), /lib\/nested\.js 引用了子目录里的文件/, request);
+  }
 });
 
 test('only the chart editor may load a video player, from exactly the hosts the link reader names', () => {
@@ -369,7 +384,7 @@ test('a click on a card reaches the editor only through this tab’s session sto
   // The home page writes the intent to session storage only, and builds no address of its own.
   assert.match(browse, /sessionStorage\.setItem\(B\.PLAY_KEY, /);
   // Every other click first drops a choice an earlier click left behind.
-  assert.match(browse, /document\.addEventListener\('click', event => \{\n  dropIntent\(\);/);
+  assert.match(browse, /document\.addEventListener\('click', event => \{\n\s*dropIntent\(\);/);
   assert.doesNotMatch(browse, /localStorage\.setItem\(B\.PLAY_KEY|location\.(?:href|assign|replace)|searchParams\.set|history\.(?:push|replace)State/);
   // The editor takes it out before anything else and checks it against the file it opened.
   const read = app.indexOf('sessionStorage.getItem(lib.browse.PLAY_KEY)');
@@ -388,7 +403,8 @@ test('the privacy page says which services are reached and links the terms YouTu
   assert.match(page, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
   assert.match(page, /href="http:\/\/www\.google\.com\/policies\/privacy"/);
   for (const name of ['LRCLIB', 'Cloudflare Turnstile', '哔哩哔哩']) assert.ok(page.includes(name), name);
-  assert.doesNotMatch(page, /<script/);
+  // Only the language script, which runs before anything is drawn; no script of the page's own.
+  assert.deepEqual(page.match(/<script[^>]*>/g).map(tag => tag.replace(/\?v=[0-9a-f]{10}/, '')), ['<script src="/locale.js" data-locale="zh-Hans" data-locales="zh-Hans">']);
   // Reachable from every page, and from where the video is loaded.
   assert.match(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), /<a href="\/privacy\/">隐私说明<\/a>/);
   const editor = fs.readFileSync(path.join(out, 'editor', 'index.html'), 'utf8');

@@ -15,7 +15,12 @@ const local = {
   remove: key => safely(() => localStorage.removeItem(key)),
 };
 
-const tiles = [...document.querySelectorAll('.tile[data-videos]')].map(element => {
+// Leaving for another language (/locale.js): the page the visitor lands on does everything, and this one
+// nothing. No card is touched, no listener is added (Back, another tab's storage, a click would otherwise drop
+// the video choice in session storage or fetch covers), and no image of another site is asked for.
+const leaving = globalThis.__cbRedirecting === true;
+
+const tiles = leaving ? [] : [...document.querySelectorAll('.tile[data-videos]')].map(element => {
   const videos = B.cardVideos(safely(() => JSON.parse(element.dataset.videos), []));
   return { element, videos, key: element.dataset.key || '', choice: { index: 0 } };
 }).filter(tile => tile.videos.length);
@@ -51,32 +56,34 @@ let refreshCovers = () => {};
 const rechoose = () => { tiles.forEach(applyChoice); refreshCovers(); };
 
 const dropIntent = () => safely(() => sessionStorage.removeItem(B.PLAY_KEY));
-// A plain click (or Enter) on a card opens the editor with that video loaded. Any other click first drops a
-// choice an earlier click left behind (a navigation that was stopped), so only this click's link can use one;
-// a click that opens a new tab or window is left a plain link, which asks first.
-document.addEventListener('click', event => {
-  dropIntent();
-  const link = event.target instanceof Element ? event.target.closest('a[data-video]') : null;
-  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const tile = tiles.find(item => item.element.contains(link));
-  if (!tile) return;
-  const onCover = link.classList.contains('cover');
-  // The cover plays what is remembered now, not when this page was opened.
-  if (onCover) applyChoice(tile);
-  const target = link.dataset.video === 'own' ? 'own' : tile.videos[Number(link.dataset.video)];
-  const path = safely(() => new URL(link.href).searchParams.get('cheer'));
-  const intent = target && path ? B.playIntent(path, target, Date.now(), !onCover) : null;
-  if (intent) safely(() => sessionStorage.setItem(B.PLAY_KEY, JSON.stringify(intent)));
-}, true);
-// Middle clicks open new tabs, which may copy this tab's session storage.
-document.addEventListener('auxclick', dropIntent, true);
-// Coming back to this page (Back, or a stopped navigation) drops a choice the editor did not take,
-// and shows what is remembered now.
-window.addEventListener('pageshow', event => {
-  dropIntent();
-  if (event.persisted) rechoose();
-});
-window.addEventListener('storage', event => { if (event.key === null || event.key === EDITOR_VIDEOS_KEY) rechoose(); });
+if (!leaving) {
+  // A plain click (or Enter) on a card opens the editor with that video loaded. Any other click first drops a
+  // choice an earlier click left behind (a navigation that was stopped), so only this click's link can use one;
+  // a click that opens a new tab or window is left a plain link, which asks first.
+  document.addEventListener('click', event => {
+    dropIntent();
+    const link = event.target instanceof Element ? event.target.closest('a[data-video]') : null;
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const tile = tiles.find(item => item.element.contains(link));
+    if (!tile) return;
+    const onCover = link.classList.contains('cover');
+    // The cover plays what is remembered now, not when this page was opened.
+    if (onCover) applyChoice(tile);
+    const target = link.dataset.video === 'own' ? 'own' : tile.videos[Number(link.dataset.video)];
+    const path = safely(() => new URL(link.href).searchParams.get('cheer'));
+    const intent = target && path ? B.playIntent(path, target, Date.now(), !onCover) : null;
+    if (intent) safely(() => sessionStorage.setItem(B.PLAY_KEY, JSON.stringify(intent)));
+  }, true);
+  // Middle clicks open new tabs, which may copy this tab's session storage.
+  document.addEventListener('auxclick', dropIntent, true);
+  // Coming back to this page (Back, or a stopped navigation) drops a choice the editor did not take,
+  // and shows what is remembered now.
+  window.addEventListener('pageshow', event => {
+    dropIntent();
+    if (event.persisted) rechoose();
+  });
+  window.addEventListener('storage', event => { if (event.key === null || event.key === EDITOR_VIDEOS_KEY) rechoose(); });
+}
 
 // Covers.
 const toggle = document.getElementById('covers');
@@ -161,7 +168,7 @@ function showCovers(on) {
   }
 }
 
-if (toggle && dialog && tiles.length) {
+if (!leaving && toggle && dialog && tiles.length) {
   showCovers(B.coversOn(local.get(B.COVERS_KEY)));
   toggle.hidden = false;
   const chooseCovers = on => {

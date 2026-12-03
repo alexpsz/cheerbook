@@ -105,6 +105,8 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   .editor .song-summary { max-width: min(40%, 26rem); }
 }
 #editor:not([data-phone]) #video-offer-shortcut, #editor[data-phone] #toolbar-video-options { display: none; }
+/* A toolbar button with a shorter name for a narrow toolbar holds both names; the queries below choose. */
+.ed-actions .label-short { display: none; }
 @container toolbar (max-width: 64rem) {
   .ed-topline, .ed-actions { gap: .375rem; }
   .ed-topline .ed-status { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; }
@@ -124,13 +126,16 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 
 }
 @container toolbar (max-width: 38rem) {
-  #toolbar-video-options span { display: none; }
+  #toolbar-video-options .label-full { display: none; }
+  #toolbar-video-options .label-short { display: inline; }
 }
 @container toolbar (max-width: 31rem) {
   .ed-actions { gap: .25rem; }
   #editor .ed-actions button { padding-inline: .375rem; }
   #editor .ed-actions .icon { width: 1.75rem; }
-  #more-button span, #open-share span { display: none; }
+  #more-button > span, #open-share .label-full { display: none; }
+  #open-share .label-short { display: inline; }
+  /* The short name is a mark, the same in every language. */
   #more-button::after { content: "⋯"; }
 }
 @container toolbar (max-width: 22rem) {
@@ -881,7 +886,7 @@ body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
 #editor[data-phone] .ph-fill { fill: currentColor; stroke: none; }
 #editor[data-phone] .ph-stroke { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #editor[data-phone] #play-icon { display: none; }
-#editor[data-phone] #play:not([aria-label="暂停"]) .ph-pause, #editor[data-phone] #play[aria-label="暂停"] .ph-play { display: none; }
+#editor[data-phone] #play:not([data-playing="true"]) .ph-pause, #editor[data-phone] #play[data-playing="true"] .ph-play { display: none; }
 #editor[data-phone] .phone-back {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; margin-left: -0.375rem;
   color: var(--cb-text); text-decoration: none; border-radius: var(--cb-radius-control); -webkit-tap-highlight-color: transparent;

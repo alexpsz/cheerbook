@@ -9,7 +9,7 @@ const source = name => fs.readFileSync(path.join(__dirname, '../site/editor', na
 const html = source('page.html');
 
 // Run the page's handlers against the controls declared in its HTML. No player, network or timer.
-function editor({ width = 1280, height = 720, rem = 16 } = {}) {
+function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '' } = {}) {
   const nodes = new Map();
   const document = new EventTarget();
   for (const tag of html.matchAll(/<[\w-]+\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -59,9 +59,11 @@ function editor({ width = 1280, height = 720, rem = 16 } = {}) {
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff') },
+    lib: { editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n') },
     document, window: viewport,
-    Audio: class {}, createTransport: () => transport, location: { hash: '' },
+    Audio: class {}, createTransport: () => transport, location: { hash, search, pathname: '/editor/' },
+    history: { replaceState(state, title, url) { const [, query = '', fragment = ''] = /^[^?#]*(\?[^#]*)?(#.*)?$/.exec(url); Object.assign(context.location, { search: query, hash: fragment }); } },
+    URLSearchParams, DecompressionStream, confirm: () => true,
     matchMedia: () => ({ matches: false }),
     getComputedStyle(node) {
       if (node === document.documentElement) return { fontSize: rem + 'px' };
@@ -587,7 +589,7 @@ test('MIX on a blank draft shows the timed toast only when the toolbar is clippe
       run('expire()');
       assert.equal(toast.hidden, true);
     }
-    run("status('已完成。', true); status('稍后处理。', true, { brief: true });");
+    run("status('已完成。', true, { kind: 'done' }); status('稍后处理。', true, { brief: true });");
     assert.equal(toast.hidden, true);
     run("status('已完成，注意核对。', true)");
     assert.equal(toast.hidden, !expected);
@@ -1111,4 +1113,56 @@ test('phone blur commits the signed start once, desktop blur and Escape abandon 
   key('video-start-edit', 'Enter');
   blur();
   assert.deepEqual([...run('written')], [-1.25, 62.4, -0.5]);
+});
+
+test('a draft from Liveglow goes along with a language switch until it is in; a switch while it is read stops this page', async () => {
+  const H = require('../lib/handoff');
+  const { newChart, serialize } = require('../lib/editor');
+  const chart = JSON.parse(serialize(newChart({ title: '合成曲', artist: '合成组合', duration: 120 }, '')));
+  const made = await H.encode({ chart });
+  const hash = '#draft=' + made.payload;
+  const page = editor({ hash, search: '?cheer=%2Fcheers%2Fa.cheer.json' });
+  // The address is cleaned at once, but /locale.js is told what it came with.
+  assert.equal(page.run('location.hash'), '');
+  assert.deepEqual(JSON.parse(page.run('JSON.stringify(globalThis.__cbArrival)')), { search: '?cheer=%2Fcheers%2Fa.cheer.json', hash });
+  // A switch while the draft is being read: this page waits, and leaves it to the page in the other language.
+  page.run('globalThis.opened = 0; openParsed = () => { opened++; }; handedOver = () => {}; confirmReplace = () => true;');
+  const reading = page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`);
+  page.run('globalThis.__cbRedirecting = true;');
+  const later = new Promise(resolve => setTimeout(() => resolve('still waiting'), 50));
+  assert.equal(await Promise.race([reading, later]), 'still waiting');
+  assert.equal(page.run('opened'), 0);
+  // The visitor stayed when asked before leaving: the switch is off and the draft opens after all.
+  page.run('calledOff()');
+  assert.equal(page.run('globalThis.__cbRedirecting'), false);
+  assert.equal(await reading, true);
+  assert.equal(page.run('opened'), 1);
+  // Not leaving: the draft opens at once, and the address it came with is let go only by start() once it is in.
+  assert.equal(await page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`), true);
+  assert.equal(page.run('opened'), 2);
+  page.run('arrivalTaken()');
+  assert.equal(page.run('globalThis.__cbArrival'), undefined);
+  // start() stops after each wait once a switch began, before the draft is taken or the arrival let go.
+  const start = source('app.js').slice(source('app.js').indexOf('async function start()'));
+  const body = start.slice(0, start.indexOf('\n}\n'));
+  const order = ['await Promise.all(', 'if (leaving()) await stayedOn();', 'await receiveHash(incomingHash)', 'if (leaving()) await stayedOn();\n  arrivalTaken();'];
+  let at = 0;
+  for (const step of order) { at = body.indexOf(step, at); assert.ok(at >= 0, step); }
+});
+
+test('without a draft in the address, nothing is kept for a language switch', () => {
+  const page = editor({ hash: '#other' });
+  assert.equal(page.run('globalThis.__cbArrival'), undefined);
+  assert.equal(page.run('location.hash'), '#other');
+});
+
+test('the editor asking before leaving calls a language switch off only once the visitor stays', () => {
+  const page = editor();
+  // Without a switch under way, nothing is called off.
+  page.run('globalThis.__cbRedirecting = undefined; calledOff();');
+  assert.equal(page.run('globalThis.__cbRedirecting'), undefined);
+  // The ask is wired with the rest of the page (wire()): it sets a timer that runs once the browser's question is answered.
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../site/editor/app.js'), 'utf8');
+  const ask = source.slice(source.indexOf("window.addEventListener('beforeunload'"));
+  assert.match(ask.slice(0, ask.indexOf('\n  });')), /event\.preventDefault\(\);[\s\S]*if \(leaving\(\)\) setTimeout\(calledOff, 0\);/);
 });

@@ -1,0 +1,7 @@
+{
+  "format": "liveglow-cheer",
+  "version": 1,
+  "song": { "title": "无声之歌", "artist": "合成组合", "duration": 180 },
+  "events": [{ "start": 1, "end": 2, "kind": "note", "text": "举灯" }],
+  "credits": { "authors": [{ "name": "合成作者" }], "permission": "original" }
+}

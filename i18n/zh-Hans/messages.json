@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "locale": "zh-Hans",
+    "status": "reviewed"
+  },
+  "messages": {
+    "messages.place.join": "{place}：{sentence}"
+  }
+}

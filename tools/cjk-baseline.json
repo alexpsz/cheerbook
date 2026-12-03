@@ -1,0 +1,34 @@
+{
+  "counts": {
+    "lib/browse.js": 4,
+    "lib/contributors.js": 23,
+    "lib/editor.js": 35,
+    "lib/karaoke.js": 5,
+    "lib/library.js": 50,
+    "lib/lyricsview.js": 4,
+    "lib/mixes.js": 61,
+    "site/app.js": 3,
+    "site/browse.js": 3,
+    "site/editor/app.js": 584,
+    "site/editor/bilibili-egg.js": 4,
+    "site/editor/dom.js": 2,
+    "site/editor/mix.html": 83,
+    "site/editor/mix.js": 115,
+    "site/editor/page.html": 373,
+    "site/editor/submission.js": 15,
+    "site/submit/embed.js": 14,
+    "tools/build-site.js": 58
+  },
+  "exempt": {
+    "lib/groups.js": "组合与成员的名字、读音是数据，不是界面文字。",
+    "lib/namecall.js": "名前、名前4連 是格式的 MIX 词汇（与映场共用），文件内容与映场保持一致。",
+    "lib/suggest.js": "推荐规则按中日文歌词文字匹配，与映场 Swift 一致。",
+    "lib/messages.js": "问题句子的中文源，与映场 CheerIssue 共用；其他语言从 messages.issue.* 词条取，缺词时说中文。",
+    "lib/i18n.js": "只有抛给开发者的错误（缺词条、缺参数、地址不对），访客看不到。",
+    "site/locale.js": "切换提示要在词条加载前、用它提议的那种语言显示，四种语言写在脚本里。",
+    "worker/chart.js": "Worker 回复的 error 字段按约定保持中文；网页按 code 显示页面语言。",
+    "worker/common.js": "同 worker/chart.js。",
+    "worker/github.js": "同 worker/chart.js；PR 标题与正文给维护者看，用中文。",
+    "worker/index.js": "同 worker/chart.js。"
+  }
+}

@@ -141,4 +141,7 @@ test('an intent counts only on the navigation from the home page', () => {
   assert.equal(B.fromHome(origin + '/', origin), true);
   assert.equal(B.fromHome(origin + '/index.html', origin), true);
   for (const referrer of ['', origin + '/mix/', origin + '/editor/', 'https://example.com/', 'not a url', undefined]) assert.equal(B.fromHome(referrer, origin), false, String(referrer));
+  // The home page in every language counts; other pages under a language prefix do not.
+  for (const home of ['/ja/', '/en/', '/ko/', '/ja/index.html', '/en/index.html', '/ko/index.html']) assert.equal(B.fromHome(origin + home, origin), true, home);
+  for (const other of ['/ja', '/fr/', '/ja/editor/', '/ja/mix/', '/ja/ja/', '/zh-Hans/', '/index.htm', 'https://example.com/ja/']) assert.equal(B.fromHome(other.startsWith('http') ? other : origin + other, origin), false, other);
 });

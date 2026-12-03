@@ -658,7 +658,7 @@ test('the records workflow runs only by hand and pushes its result to a records/
 test('no workflow writes to main except by merging a checked pull request, and index.json is not kept in the repository', () => {
   const folder = path.join(__dirname, '..', '.github', 'workflows');
   const names = fs.readdirSync(folder).filter(name => name.endsWith('.yml')).sort();
-  assert.deepEqual(names, ['auto-merge.yml', 'check.yml', 'records.yml', 'review-policy.yml']);
+  assert.deepEqual(names, ['auto-merge.yml', 'check.yml', 'records.yml', 'review-policy.yml', 'update-branches.yml']);
   for (const name of names) {
     const text = workflow(name);
     assert.doesNotMatch(text, /HEAD:main|HEAD:refs\/heads\/main|:main\b|actions\/workflows\/.*dispatches/, name);

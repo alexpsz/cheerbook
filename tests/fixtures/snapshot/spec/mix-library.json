@@ -1,0 +1,69 @@
+{
+  "format": "liveglow-cheer-mix-library",
+  "version": 1,
+  "license": "CC0-1.0",
+  "description": "Synthetic MIX library for the Chinese site snapshot (tools/site-snapshot.js).",
+  "credit": "合成署名",
+  "retrieved": "2026-01-02",
+  "sources": {
+    "A": "https://example.com/a",
+    "B": "https://example.com/b"
+  },
+  "entries": [
+    {
+      "id": "synthetic-one",
+      "name": "ゴウセイMIX",
+      "kind": "mix",
+      "text": "ゴウセイ！ミックス！",
+      "romaji": "Gōsei! Mikkusu!",
+      "bars": [
+        4,
+        4
+      ],
+      "positions": [
+        "intro",
+        "chorusLead"
+      ],
+      "sources": [
+        "A",
+        "B"
+      ],
+      "note": "合成的说明。",
+      "readingNote": "合成的读音说明。",
+      "readings": {
+        "kana": [
+          "ごうせい！",
+          "みっくす！"
+        ],
+        "romaji": [
+          "Gōsei!",
+          "Mikkusu!"
+        ]
+      }
+    },
+    {
+      "id": "synthetic-two",
+      "name": "ゴウセイコール",
+      "kind": "call",
+      "text": "ゴウセイ！",
+      "romaji": "Gōsei!",
+      "bars": [
+        1,
+        2
+      ],
+      "positions": [],
+      "sources": [
+        "A",
+        "B"
+      ],
+      "readings": {
+        "kana": [
+          "ごうせい！"
+        ],
+        "romaji": [
+          "Gōsei!"
+        ]
+      }
+    }
+  ]
+}

@@ -260,3 +260,16 @@ test('a new submission with videos goes through like any other; their content is
     assert.ok(!v.state.calls.some(call => call.startsWith('api.github.com')));
   }
 });
+
+test('the page language the submitter used is one line in the pull request, and only a known one', async () => {
+  const { handle } = await worker;
+  for (const [locale, line] of [['ja', '投稿者语言：ja'], ['fr', null], [undefined, null]]) {
+    const u = upstream();
+    const r = await handle(request({ ...input(), ...(locale === undefined ? {} : { locale }) }), env(), u.fetcher);
+    assert.deepEqual(u.state.errors, []);
+    assert.equal(r.status, 201);
+    if (line) assert.ok(u.state.pr.body.split('\n').includes(line), locale);
+    else assert.doesNotMatch(u.state.pr.body, /投稿者语言/, String(locale));
+    assert.equal(u.state.pr.title, '新增应援时间轴（免账号投稿）');
+  }
+});

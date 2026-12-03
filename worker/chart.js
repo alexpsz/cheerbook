@@ -17,9 +17,9 @@ export const validateSchema = chart => validator.validate(chart).valid;
 
 function publicSubmitter(nickname, contact = '') {
   if (typeof nickname !== 'string' || !nickname.trim() || [...nickname].length > 64 ||
-      /[\p{C}\p{Zl}\p{Zp}]/u.test(nickname)) reject(422, '请填写单行公开昵称，最多 64 个字。');
+      /[\p{C}\p{Zl}\p{Zp}]/u.test(nickname)) reject(422, 'nickname', '请填写单行公开昵称，最多 64 个字。');
   if (typeof contact !== 'string' || contact.length > 300 || /[\p{C}\s]/u.test(contact)) {
-    reject(422, '联系方式请填公开 HTTPS 主页或 X 的 @用户名。');
+    reject(422, 'contact', '联系方式请填公开 HTTPS 主页或 X 的 @用户名。');
   }
   const name = nickname.trim();
   if (!contact) return { name };
@@ -27,7 +27,7 @@ function publicSubmitter(nickname, contact = '') {
   let url;
   try { url = new URL(contact); } catch { /* handled below */ }
   if (!url || url.protocol !== 'https:' || url.username || url.password || !url.hostname.includes('.')) {
-    reject(422, '联系方式请填公开 HTTPS 主页或 X 的 @用户名。');
+    reject(422, 'contact', '联系方式请填公开 HTTPS 主页或 X 的 @用户名。');
   }
   return { name, url: url.href };
 }
@@ -43,22 +43,39 @@ function knownFields(value, rule) {
     rule.properties && Object.hasOwn(rule.properties, key) && knownFields(child, rule.properties[key]));
 }
 
+/** A format problem as the page can name it in its own language (lib/messages.js keys). */
+const issueOf = ({ code, path, detail }) => ({ code, path: path ?? '', ...(detail === undefined ? {} : { detail }) });
+// A community-rule refusal keeps the library's sentence. Its code is a catalog key, except a format
+// error or warning ('format:<code>', 'warning:<code>'): that goes out as 'issue' with the issue itself, as
+// cheer.parse gave it, so a page can say it in its own language.
+function refuse(problem, bytes) {
+  const found = /^(format|warning):(.+)$/.exec(problem.code);
+  if (found) {
+    const parsed = cheer.parse(bytes);
+    const issue = (found[1] === 'format' ? parsed.errors : parsed.warnings)?.find(item => item.code === found[2]);
+    if (issue) reject(422, 'issue', problem.message, { issue: issueOf(issue) });
+  }
+  reject(422, problem.code, problem.message);
+}
+// The language the submitter used the page in, written into the pull request for the maintainer.
+const LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
+
 export function submission(input) {
-  if (typeof input.chart !== 'string') reject(400, '缺少应援文件。');
+  if (typeof input.chart !== 'string') reject(400, 'chartMissing', '缺少应援文件。');
   const bytes = encoder.encode(input.chart);
-  if (bytes.length > cheer.MAX_BYTES) reject(413, '应援文件不能超过 512 KiB。');
-  if (input.rightsConfirmed !== true) reject(422, '请先确认投稿授权、公开署名与文件不含歌词。');
+  if (bytes.length > cheer.MAX_BYTES) reject(413, 'chartTooLarge', '应援文件不能超过 512 KiB。');
+  if (input.rightsConfirmed !== true) reject(422, 'rightsNotConfirmed', '请先确认投稿授权、公开署名与文件不含歌词。');
   const submittedBy = publicSubmitter(input.nickname, input.contact);
   // Parse the raw bytes before JSON.parse or adding metadata: duplicate keys and reserved lyric
   // fields must be diagnosed against the original document.
   const parsed = cheer.parse(bytes);
-  if (!parsed.valid) reject(422, messages.issueMessage(parsed.errors[0]));
+  if (!parsed.valid) reject(422, 'issue', messages.issueMessage(parsed.errors[0]), { issue: issueOf(parsed.errors[0]) });
   const chart = JSON.parse(input.chart);
-  if (!validateSchema(chart)) reject(422, '应援文件不符合公开 JSON Schema，请用制作页检查后重试。');
-  if (!knownFields(chart, schema)) reject(422, '文件含当前投稿格式以外的字段，请从编辑器导出分享文件后重试。');
+  if (!validateSchema(chart)) reject(422, 'schema', '应援文件不符合公开 JSON Schema，请用制作页检查后重试。');
+  if (!knownFields(chart, schema)) reject(422, 'unknownFields', '文件含当前投稿格式以外的字段，请从编辑器导出分享文件后重试。');
   const target = input.target;
   if (target != null && (!target || typeof target.path !== 'string' || typeof target.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(target.sha256))) {
-    reject(422, '修改已有文件时须提供社区文件路径和原始 SHA-256。');
+    reject(422, 'targetInvalid', '修改已有文件时须提供社区文件路径和原始 SHA-256。');
   }
   const folder = paths.expectedFolder(parsed.chart.song);
   const path = target?.path ?? (folder + '/' + paths.folderName(submittedBy.name) + '.cheer.json');
@@ -67,17 +84,18 @@ export function submission(input) {
   const parts = path.split('/');
   const unsafe = parts.length !== 4 || parts[0] !== 'cheers' || parts.some(part =>
     !part || part === '.' || part === '..' || /[\\\p{C}]/u.test(part));
-  if (unsafe) reject(422, '只能投稿到这首歌的 cheers 路径。');
+  if (unsafe) reject(422, 'pathUnsafe', '只能投稿到这首歌的 cheers 路径。');
   const original = library.checkFile(path, bytes);
-  if (original.problems.length) reject(422, original.problems[0].message);
+  if (original.problems.length) refuse(original.problems[0], bytes);
   chart.submittedBy = submittedBy;
   const content = JSON.stringify(chart, null, 2) + '\n';
   const enriched = encoder.encode(content);
-  if (enriched.length > cheer.MAX_BYTES) reject(413, '附上公开署名后的应援文件超过 512 KiB，请缩小文件。');
-  if (!validateSchema(chart)) reject(422, '公开署名不符合应援文件格式。');
+  if (enriched.length > cheer.MAX_BYTES) reject(413, 'signedTooLarge', '附上公开署名后的应援文件超过 512 KiB，请缩小文件。');
+  if (!validateSchema(chart)) reject(422, 'submitterSchema', '公开署名不符合应援文件格式。');
   const validated = library.checkFile(path, enriched);
-  if (validated.problems.length) reject(422, validated.problems[0].message);
-  return { path, content, chart: parsed.chart, submittedBy, expected: target?.sha256 ?? null };
+  if (validated.problems.length) refuse(validated.problems[0], enriched);
+  const locale = LOCALES.includes(input.locale) ? input.locale : null;
+  return { path, content, chart: parsed.chart, submittedBy, expected: target?.sha256 ?? null, locale };
 }
 
 export async function compareLyrics(chart, fetcher) {
@@ -101,6 +119,6 @@ export async function compareLyrics(chart, fetcher) {
     } catch { /* An unavailable reference goes to a maintainer as a draft PR. */ }
   }
   const issues = lyrics.lyricIssues(chart, lines);
-  if (issues.some(issue => issue.code === 'lyricOverlap')) reject(422, '应援文字与该录音的参考歌词重合，请移除歌词原文后再投稿。');
+  if (issues.some(issue => issue.code === 'lyricOverlap')) reject(422, 'lyricsMatch', '应援文字与该录音的参考歌词重合，请移除歌词原文后再投稿。');
   return issues.length ? 'unchecked' : 'clear';
 }

@@ -165,7 +165,7 @@ test('every way out is reported: a check that cannot be shown, and one that cann
 
 test('the site serves the embedded page bare, with its own policy and no inline code', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-embed-'));
-  for (const folder of ['lib', 'site', 'spec']) fs.cpSync(path.join(ROOT, folder), path.join(root, folder), { recursive: true });
+  for (const folder of ['lib', 'site', 'spec', 'i18n']) fs.cpSync(path.join(ROOT, folder), path.join(root, folder), { recursive: true });
   const out = path.join(root, '_site');
   buildSite(root, out);
   const html = fs.readFileSync(path.join(out, 'submit', 'index.html'), 'utf8');

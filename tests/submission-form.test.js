@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function form({ configured = true, replies = [] } = {}) {
+function form({ configured = true, replies = [], lang = 'zh-Hans' } = {}) {
   const elements = new Map(), requests = [], widgets = [], removed = [];
   function $(id) {
     if (!elements.has(id)) elements.set(id, {
@@ -18,7 +18,7 @@ function form({ configured = true, replies = [] } = {}) {
     return elements.get(id);
   }
   const context = {
-    document: { createElement: () => ({ replaceChildren(...items) { this.items = items; } }) },
+    document: { documentElement: { lang }, createElement: () => ({ replaceChildren(...items) { this.items = items; } }) },
     window: { turnstile: {
       render(_element, options) { widgets.push(options); return widgets.length - 1; },
       remove(id) { removed.push(id); },
@@ -65,7 +65,7 @@ test('sends only the prepared chart, revision and confirmed public form fields o
   await f.$('submission-send').click();
   await first;
   const payload = JSON.parse(f.requests[1].options.body);
-  assert.deepEqual(payload, { ...f.prepared, nickname: '合成昵称', contact: 'https://example.com/test', token: 'fixture-token', rightsConfirmed: true });
+  assert.deepEqual(payload, { ...f.prepared, nickname: '合成昵称', contact: 'https://example.com/test', token: 'fixture-token', rightsConfirmed: true, locale: 'zh-Hans' });
   assert.equal(f.$('submission-receipt').href, 'https://github.com/alexpsz/cheerbook/pull/17');
   // Nothing is left to send: the button that closes the dialog takes the send button's place.
   assert.equal(f.$('submission-send').hidden, true);
@@ -131,4 +131,19 @@ test('a late receipt stays with its original song after closing and reopening th
   assert.equal(f.$('submission-receipt').hidden, true);
   assert.equal(f.$('submission-receipt').href, undefined);
   assert.equal(f.$('submission-history').items.length, 2);
+});
+
+test('the request names the page’s language when it is one of the four, and nothing else', async () => {
+  for (const [lang, expected] of [['ja', 'ja'], ['ko', 'ko'], ['fr', undefined], ['', undefined]]) {
+    const f = form({ replies: [success], lang });
+    f.open('合成昵称');
+    await settled();
+    f.widgets[0].callback('fixture-token');
+    f.$('submission-rights').checked = true;
+    f.$('submission-rights').input();
+    await f.$('submission-send').click();
+    const payload = JSON.parse(f.requests[1].options.body);
+    assert.equal(payload.locale, expected, lang);
+    assert.equal(Object.hasOwn(payload, 'locale'), expected !== undefined, lang);
+  }
 });

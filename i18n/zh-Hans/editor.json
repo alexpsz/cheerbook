@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "locale": "zh-Hans",
+    "status": "reviewed"
+  },
+  "messages": {
+    "editor.toolbar.videoOptions": "查看可用视频",
+    "editor.toolbar.videoOptionsShort": "视频",
+    "editor.toolbar.share": "分享 / 投稿",
+    "editor.toolbar.shareFull": "分享 / 投稿…",
+    "editor.toolbar.shareShort": "分享",
+    "editor.content.quickNotes": [
+      "ケチャ",
+      "クラップ",
+      "ジャンプ",
+      "振りコピ",
+      "举灯"
+    ],
+    "editor.content.defaultNote": "举灯"
+  }
+}

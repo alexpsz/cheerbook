@@ -66,9 +66,8 @@ const validNumber = n => Number.isSafeInteger(n) && n > 0;
 
 // A submission has a stable branch. Create the commit before the ref, so interruption cannot
 // leave a live empty branch. A retry can recover the ref and PR without rewriting either.
-// `note(call, parent)` (worker/editkey.js), when given, may add lines to the body and replace the title. It runs
-// only when no pull request exists yet, after the base is fixed: it reads main's history at that same commit,
-// so what it says is about the file this branch is built on.
+// After creating or recovering the branch, pass its parent and the checked main revision to editkey.js
+// so it can supply the pull request title and author note.
 export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   const token = await installationToken(env, fetcher);
   const call = github(fetcher, token);
@@ -104,7 +103,6 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   } else if (file.status !== 404) {
     reject(409, 'fileExists', '同名文件已经存在。如需修改，请从社区打开该文件并选择「修改原文件」。');
   }
-  const extra = note ? await note(call, parent) : null;
   // A changed file keeps the credit the original carries, or none; the original is the one just verified.
   const original = sub.expected ? originalOf(Buffer.from(file.data.content, 'base64')) : null;
   const credit = original ? original.credit : null;
@@ -118,6 +116,7 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   });
   if (!hex.test(commit?.sha)) reject(502, 'commitFailed', '未能准备投稿提交。');
   const reference = await call(REPO + '/git/refs', { ref: 'refs/heads/' + branch, sha: commit.sha }, [409, 422]);
+  let branchParent = parent;
   if (reference.status !== 201) {
     const retry = await existingPR();
     if (retry) return retry;
@@ -127,19 +126,20 @@ export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
     if (!hex.test(ref?.object?.sha)) reject(409, 'branchUnreadable', '已有投稿分支无法核对，请联系维护者。');
     const { data: existing } = await call(REPO + '/git/commits/' + ref.object.sha);
     if (existing?.parents?.length !== 1 || !hex.test(existing.parents[0].sha)) reject(409, 'branchUnverifiable', '无法核对已有投稿分支。');
+    branchParent = existing.parents[0].sha;
     let expectedTree = tree.sha;
-    if (existing.parents[0].sha !== parent) {
+    if (branchParent !== parent) {
       // main may have advanced while an earlier request was interrupted. Its branch is reusable
       // only if the original commit added exactly our change on top of its own parent.
-      const originalParent = existing.parents[0].sha;
-      const { data: ancestry } = await call(REPO + '/compare/' + originalParent + '...' + parent + '?per_page=1');
-      if (ancestry.merge_base_commit?.sha !== originalParent) reject(409, 'branchBaseMissing', '已有投稿分支的基准不在主分支历史中。');
-      const { data: original } = await call(REPO + '/git/commits/' + originalParent);
+      const { data: ancestry } = await call(REPO + '/compare/' + branchParent + '...' + parent + '?per_page=1');
+      if (ancestry.merge_base_commit?.sha !== branchParent) reject(409, 'branchBaseMissing', '已有投稿分支的基准不在主分支历史中。');
+      const { data: original } = await call(REPO + '/git/commits/' + branchParent);
       if (!hex.test(original?.tree?.sha)) reject(409, 'branchBaseUnverifiable', '无法核对投稿基准。');
       expectedTree = (await treeOn(original.tree.sha)).sha;
     }
     if (!hex.test(expectedTree) || existing?.tree?.sha !== expectedTree) reject(409, 'branchDiffers', '已有投稿分支内容不同，请联系维护者。');
   }
+  const extra = note ? await note(call, branchParent, parent) : null;
   const draft = lyricStatus === 'unchecked';
   const title = extra?.title ?? (sub.expected ? '修改应援时间轴（免账号投稿）' : '新增应援时间轴（免账号投稿）');
   let body = [

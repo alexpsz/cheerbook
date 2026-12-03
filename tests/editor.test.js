@@ -419,6 +419,20 @@ test('a niconico entry the reader would skip opens, but blocks sharing, named by
   assert.equal(shareOutcome(named, ['合成的歌词第一行'], false, { lyricIssues }).kind, 'file');
 });
 
+test('a public-only draft with an unusable video can still download its source note', () => {
+  const chart = prepareForSharing(tappedChart(), '合成作者', {
+    kind: 'referenced', link: 'https://example.com/source', consented: false,
+  });
+  const expected = shareOutcome(chart);
+  assert.equal(expected.kind, 'noteOnly');
+  chart.videos = [{ platform: 'niconico', id: 'sm9', page: 2 }];
+  assert.deepEqual(shareOutcome(chart), expected);
+  chart.credits.note = '这是一段用来回归测试的合成歌词';
+  assert.equal(shareOutcome(chart, [chart.credits.note]).issues[0].code, 'lyricOverlap');
+  chart.credits.authors = [];
+  assert.equal(shareOutcome(chart).issues[0].code, 'authorMissing');
+});
+
 // MARK: CheerWordTapsTests.swift
 
 const tapGrid = suggest.makeGrid(0.5, 0, 'taps');                       // 120 BPM.

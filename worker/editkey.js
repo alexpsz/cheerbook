@@ -12,9 +12,10 @@ import text from './zh.json' with { type: 'json' };
 //
 // Whose key counts: the file on main is matched to the pull request that added it, from main's own history
 // (the latest commit that added the path, and the pull request merged into main that holds it), read at the
-// very commit the change's branch is built on (github.js passes it), so the check and the change see one main. Only the
-// key recorded for that pull request is the author's. A file added by hand, added again after a takedown by
-// someone without a key, moved in by a rename, or whose history cannot be read, gets no mark.
+// parent of the submission commit. If a retry recovers an older branch, the main revision used to check
+// the original file must still identify the same adding pull request. Only its recorded key counts.
+// A file added by hand, added again after a takedown by someone without a key, moved in by a rename,
+// or whose history cannot be read, gets no mark.
 export const KEY_FORMAT = /^cbk1_[A-Za-z0-9_-]{43}$/;
 const REPO = '/repos/alexpsz/cheerbook';
 // How many of the path's newest commits are read to find the one that added it; past that, no mark.
@@ -61,11 +62,12 @@ export async function originPull(call, path, head) {
   return null;
 }
 
-async function isAuthor(call, store, path, hash, head) {
-  const pr = await originPull(call, path, head);
+async function isAuthor(call, store, path, hash, branchParent, mainHead) {
+  const pr = await originPull(call, path, branchParent);
   if (pr === null) return false;
   const record = await store.get(recordName(path, pr), 'json');
-  return record?.h === hash;
+  if (record?.h !== hash) return false;
+  return branchParent === mainHead || await originPull(call, path, mainHead) === pr;
 }
 
 /**
@@ -83,10 +85,10 @@ export async function submitWithKey(sub, key, env, open) {
   sub = { ...sub, keyHash: hash };
   if (sub.expected) {
     let verdict = 'unavailable', created = false;
-    const note = async (call, head) => {
+    const note = async (call, branchParent, mainHead) => {
       if (!store) return null;
       // A key that cannot be checked (GitHub busy, store down) is no reason to lose the change.
-      try { verdict = await isAuthor(call, store, sub.path, hash, head) ? 'verified' : 'unverified'; }
+      try { verdict = await isAuthor(call, store, sub.path, hash, branchParent, mainHead) ? 'verified' : 'unverified'; }
       catch { verdict = 'unavailable'; return null; }
       return verdict === 'verified' ? { title: text.editTitle, lines: [text.editAuthor] } : { lines: [text.editUnverified] };
     };

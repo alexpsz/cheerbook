@@ -174,3 +174,12 @@ test('一个署名词加空格开头的短句照常算演唱；明确的署名�
   const lyrics = { lines: [{ start: 3, text: '작곡 수업은 끝났어' }, { start: 8, text: '다음 줄' }], meta: {} };
   assert.equal(VD.firstSungLine(lyrics).start, 3);
 });
+
+for (const credit of ['[作曲 合成]', '［작곡 합성］']) {
+  test(`对齐首句跳过第 3 秒的方括号署名 ${credit}`, () => {
+    const lyrics = lrc([`[00:03.00]${credit}`, '[00:08.00]合成首句']);
+    const first = VD.firstSungLine(lyrics);
+    assert.equal(first.start, 8);
+    assert.equal(VD.startFromPress({ videoPosition: 13, lineStart: first.start }), 5);
+  });
+}

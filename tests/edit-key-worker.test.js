@@ -43,10 +43,11 @@ const sha = n => String(n).repeat(40).slice(0, 40);
  * history after main has moved on (to commit sha(5)): the branch is then built on sha(5), and only a history read
  * at that commit sees `moved`; a read of the moving name `main` still sees the old `history`.
  */
-function github({ original = null, history = [], first = 42, fail = false, moved = null } = {}) {
-  const state = { prs: new Map(), next: first, historyAt: [] };
-  const head = moved ? sha(5) : sha(1);
+function github({ original = null, history = [], first = 42, fail = false, moved = null, interrupt = false } = {}) {
+  const state = { prs: new Map(), next: first, historyAt: [], moved };
+  const refs = new Map(), commits = new Map();
   async function fetcher(address, init = {}) {
+    const head = state.moved ? sha(5) : sha(1);
     const url = new URL(address), api = url.pathname;
     if (url.hostname === 'challenges.cloudflare.com') return resp({ success: true, hostname: 'cheerbook.kozueginko.com', action: 'submit_chart' });
     if (url.hostname === 'lrclib.net') return resp({}, 404);
@@ -57,12 +58,12 @@ function github({ original = null, history = [], first = 42, fail = false, moved
       if (fail) return resp({}, 503);
       assert.equal(url.searchParams.get('path'), PATH);
       state.historyAt.push(url.searchParams.get('sha'));
-      const seen = moved && url.searchParams.get('sha') === head ? moved : history;
+      const seen = state.moved && url.searchParams.get('sha') === head ? state.moved : history;
       return resp(seen.map(entry => ({ sha: entry.sha })));
     }
     const commit = /^\/commits\/([a-f\d]{40})(\/pulls)?$/.exec(route);
     if (commit) {
-      const entry = [...(moved || []), ...history].find(item => item.sha === commit[1]);
+      const entry = [...(state.moved || []), ...history].find(item => item.sha === commit[1]);
       if (commit[2]) return resp((entry.pulls || []).map(pr => ({ base: { ref: 'main' }, ...pr })));
       return resp({ files: [{ filename: PATH, status: entry.status }] });
     }
@@ -73,9 +74,25 @@ function github({ original = null, history = [], first = 42, fail = false, moved
     if (route === '/branches/main') return resp({ commit: { sha: head, commit: { tree: { sha: sha(2) } } } });
     if (route.startsWith('/contents/')) return original ? resp({ type: 'file', encoding: 'base64', content: Buffer.from(original).toString('base64') }) : resp({}, 404);
     if (route === '/git/trees') return resp({ sha: sha(3) }, 201);
-    if (route === '/git/commits' && body) return resp({ sha: sha(4) }, 201);
-    if (route === '/git/refs') return resp({}, 201);
+    if (route === '/git/commits' && body) {
+      const id = createHash('sha1').update(init.body).digest('hex');
+      commits.set(id, { tree: { sha: body.tree }, parents: body.parents.map(sha => ({ sha })) });
+      return resp({ sha: id }, 201);
+    }
+    if (route === '/git/refs') {
+      if (refs.has(body.ref)) return resp({}, 422);
+      refs.set(body.ref, body.sha);
+      return resp({}, 201);
+    }
+    if (route.startsWith('/git/ref/')) return resp({ object: { sha: refs.get('refs/' + route.slice('/git/ref/'.length)) } });
+    if (route === '/compare/' + sha(1) + '...' + sha(5)) return resp({ merge_base_commit: { sha: sha(1) } });
+    if (route === '/git/commits/' + sha(1)) return resp({ tree: { sha: sha(2) } });
+    if (route.startsWith('/git/commits/')) return resp(commits.get(route.split('/').pop()));
     if (route === '/pulls' && body) {
+      if (interrupt) {
+        interrupt = false;
+        return resp({}, 502);
+      }
       const pr = { ...body, head: { ref: body.head, repo: { full_name: 'alexpsz/cheerbook' } }, base: { ref: 'main' }, number: state.next++ };
       state.prs.set(body.head, pr);
       return resp(pr, 201);
@@ -241,6 +258,37 @@ test('the author check reads main at the very commit the change is built on', as
   assert.equal((await send(still, kv, change(KEY))).json.editKey, 'verified');
   assert.deepEqual([...new Set(still.state.historyAt)], [sha(1)]);
 });
+
+for (const [scenario, key, readded, verdict] of [
+  ['key belongs only to the later addition', OTHER, true, 'unverified'],
+  ['key belongs only to the original addition', KEY, true, 'unverified'],
+  ['same addition after main advances', KEY, false, 'verified'],
+]) {
+  test('retry on an interrupted branch: ' + scenario, async () => {
+    const kv = memoryKV(), additions = github();
+    await send(additions, kv, newFile(KEY));   // PR #42
+    await send(additions, kv, newFile(OTHER)); // PR #43
+    const history = addedBy(42);
+    const g = github({ original, history, first: 77, interrupt: true });
+    const payload = change(key);
+    assert.equal((await send(g, kv, payload)).status, 502);
+    assert.equal(g.state.prs.size, 0);
+    assert.deepEqual(g.state.historyAt, [sha(1)]);
+
+    // The existing branch still has parent 111…; the file at 555… has identical bytes.
+    g.state.moved = readded ? [
+      { sha: sha('c'), status: 'added', pulls: [{ number: 43, merged_at: '2026-12-02T00:00:00Z' }] },
+      { sha: sha('b'), status: 'removed' }, ...history,
+    ] : history;
+    g.state.historyAt.length = 0;
+    const { status, json } = await send(g, kv, payload);
+    assert.equal(status, 201);
+    assert.equal(json.editKey, verdict);
+    assert.equal(g.state.historyAt[0], sha(1), 'verify the key against the recovered branch parent');
+    assert.equal(g.last().title.includes('原作者本人'), verdict === 'verified');
+    assert.match(g.last().body, verdict === 'verified' ? /编辑钥匙已核对/ : /未能核对/);
+  });
+}
 
 test('a verdict that could not be stored is not misreported on retry', async () => {
   const kv = memoryKV();

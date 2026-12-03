@@ -328,6 +328,8 @@ function editorPage(site, markup) {
     title: '制作应援 · CheerBook 应援本', current: 'editor', body: T.renderTemplate(markup, site.t), wide: true, viewportFit: true,
     description: '在浏览器里边听本地歌曲边打应援：歌词卷轴、应援棒打点、通用 MIX、节拍分析与智能推荐，即时检查格式；音频不会上传。',
     scripts: [{ src: '/editor/app.js', module: true }], styles: ['/editor/editor.css'],
+    // The home page's cover, drawn where the video goes before the first frame (site/editor/cover-sync.js).
+    blocking: [{ src: '/editor/cover-sync.js' }],
   });
 }
 
@@ -416,7 +418,10 @@ const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 // the second). Nothing from them is in the page until the visitor chooses to load a video.
 const VIDEO_SCRIPTS = ['https://www.youtube.com'];
 const VIDEO_FRAMES = ['https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com'];
-const SUBMISSION_CSP = EDITOR_CSP.replace("script-src 'self';", `script-src 'self' https://challenges.cloudflare.com ${VIDEO_SCRIPTS.join(' ')}; frame-src https://challenges.cloudflare.com ${VIDEO_FRAMES.join(' ')};`);
+// A cover clicked on the home page is drawn again where its video loads, from the image the card already showed
+// (site/editor/cover-sync.js): YouTube's image host, the only one, and only after the visitor chose that video.
+const SUBMISSION_CSP = EDITOR_CSP.replace("script-src 'self';", `script-src 'self' https://challenges.cloudflare.com ${VIDEO_SCRIPTS.join(' ')}; frame-src https://challenges.cloudflare.com ${VIDEO_FRAMES.join(' ')};`)
+  .replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
 // The embedded submission page runs the challenge and posts to this site, and nothing else.
 const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 // Every page's policy. The home page alone may also show cover images from YouTube's image host

@@ -8,6 +8,7 @@ import { setupSubmission } from '/editor/submission.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
+import { cover } from '/editor/cover.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
@@ -67,6 +68,9 @@ const t = lib.i18n.translator({
   locale: globalThis.CB_MESSAGES?.locale, messages: globalThis.CB_MESSAGES?.messages,
   strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
 });
+
+// The home page's cover, drawn where the video goes before the first frame (/editor/cover-sync.js), hands over to the player.
+cover.bind({ words: key => t(key), retry: () => { const video = state.video; if (video && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
 
 const DRAFT_KEY = 'cheerbook.editor.draft.v1';
 const REPO = 'https://github.com/alexpsz/cheerbook';
@@ -1097,9 +1101,11 @@ const VIDEO_FAILURES = {
 
 function renderVideo() {
   const video = state.video;
-  $('video-panel').hidden = !video;
+  // The home page's cover keeps the video area open until the player takes over (/editor/cover.js).
+  const covered = cover.track(video);
+  $('video-panel').hidden = !video && !covered;
   renderFileVideoRow();
-  root.dataset.video = video && (video.mode === 'youtube' || video.mode === 'bilibili') ? 'frame' : 'none';
+  root.dataset.video = covered || (video && (video.mode === 'youtube' || video.mode === 'bilibili')) ? 'frame' : 'none';
   if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
   // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
   const youtube = follows(video), failed = video.mode === 'failed', hand = manual();
@@ -5671,4 +5677,4 @@ async function start() {
 }
 
 // Settles once start() has restored the draft; null afterwards.
-let startup = start().finally(() => { startup = null; });
+let startup = start().finally(() => { startup = null; cover.settle(state.video); });

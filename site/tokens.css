@@ -80,6 +80,8 @@
   --cb-motion-press: 100ms;
   --cb-motion-fast: 140ms;
   --cb-motion-enter: 220ms;
+  /* 跨页变形（首页封面变成编辑器视频区）：比进入稍长，仍在 300ms 左右。 */
+  --cb-motion-morph: 300ms;
   --cb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --cb-layer-base: 0;
   --cb-layer-row: 1;
@@ -142,7 +144,7 @@
   :root { --cb-material: var(--cb-paper); --cb-blur: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --cb-motion-press: 0ms; --cb-motion-fast: 0ms; --cb-motion-enter: 0ms; }
+  :root { --cb-motion-press: 0ms; --cb-motion-fast: 0ms; --cb-motion-enter: 0ms; --cb-motion-morph: 0ms; }
 }
 
 @media (forced-colors: active) {

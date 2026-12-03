@@ -1925,3 +1925,75 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   #editor[data-phone] .member-picks .swatch { forced-color-adjust: none; }
   #editor[data-phone] .mix-insert::after { content: "+"; display: grid; place-items: center; color: ButtonText; background: Canvas; }
 }
+
+/* 首页封面进入编辑器（连续性第 5 条）：/editor/cover-sync.js 在首帧前把被点的封面画进视频区（html[data-cover]），
+   /editor/cover.js 在播放器就绪后淡出交接，失败时在封面上提示。封套与首页 .poster 同一画法，首字按宽度等比缩放。 */
+html[data-cover] #editor .ed-welcome, html[data-cover] #notice { display: none; }
+html[data-cover] #video-panel:not([data-platform]) #timing-bar { visibility: hidden; }
+.ed-video .video-frame > .video-cover {
+  --video-cover-base: var(--cb-cover-rose);
+  --video-cover-ink: var(--cb-cover-rose-ink);
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  container-type: inline-size;
+  color: var(--video-cover-ink);
+  background-color: var(--video-cover-base);
+  transition: opacity var(--cb-motion-enter) var(--cb-ease);
+}
+.video-cover[data-palette="blue"] {
+  --video-cover-base: var(--cb-cover-blue);
+  --video-cover-ink: var(--cb-cover-blue-ink);
+}
+.video-cover[data-state="leaving"] { opacity: 0; pointer-events: none; }
+.video-cover-sleeve {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-inline-start: 12%;
+  overflow: hidden;
+}
+.video-cover-sleeve::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -27%;
+  inset-block-start: -22%;
+  inline-size: 83%;
+  aspect-ratio: 1;
+  border-radius: var(--cb-radius-circle);
+  background:
+    radial-gradient(circle closest-side, var(--video-cover-ink) 1.5%, var(--video-cover-base) 2.4% 23%, transparent 24%),
+    repeating-radial-gradient(circle closest-side, transparent 0 8%, var(--video-cover-base) 8.8%, transparent 9.6% 10%),
+    conic-gradient(from -35deg, var(--video-cover-ink) 18deg, var(--video-cover-base) 65deg, var(--video-cover-ink) 104deg 200deg, var(--video-cover-base) 235deg, var(--video-cover-ink) 270deg);
+  opacity: .57;
+}
+.video-cover .initial {
+  font-size: var(--cb-type-display);
+  font-weight: var(--cb-weight-emphasis);
+  line-height: 1;
+  transform: scale(2.6);
+  transform-origin: left center;
+}
+.video-cover-img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.video-cover-problem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cb-space-3);
+  padding: var(--cb-space-4);
+  text-align: center;
+  color: var(--cb-ink-white);
+  background: var(--cb-scrim);
+}
+.video-cover-problem p { margin: 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); }
+.video-cover-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cb-space-2); }
+html[data-cover-morph] .video-cover { view-transition-name: cb-cover; }
+::view-transition-group(cb-cover) { animation-duration: var(--cb-motion-morph); animation-timing-function: var(--cb-ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--cb-motion-morph); }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}

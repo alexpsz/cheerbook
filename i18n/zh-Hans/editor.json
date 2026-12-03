@@ -105,6 +105,281 @@
       "other": "✦ 推荐 {count}"
     },
     "editor.toolbar.songPause": "，",
-    "editor.toolbar.songNoDuration": "未填时长"
+    "editor.toolbar.songNoDuration": "未填时长",
+    "editor.status.audio.beatReady": "已载入音频，节拍 {bpm} BPM。可以边听边点了。",
+    "editor.status.audio.beatReadyNoLyrics": "已载入音频，节拍 {bpm} BPM。可以加载歌词，然后边听边点。",
+    "editor.status.audio.durationMismatch": "注意：这份应援按 {chartDuration} 长的录音打轴，这个音频是 {audioDuration}，可能不是同一个版本。",
+    "editor.status.audio.loading": "已载入“{file}”，正在读取时长与节拍…",
+    "editor.status.audio.manualTempo": "已载入音频，按手动设置的 {bpm} BPM 对齐。",
+    "editor.status.audio.silent": "已切回无声计时：页面自己计时，没有声音。",
+    "editor.status.audio.tappedTempo": "已载入音频，按跟拍的 {bpm} BPM 对齐。",
+    "editor.status.audio.unsupported": "这个文件无法在浏览器里播放。请换成 MP3、AAC / M4A、FLAC、WAV 或 Ogg 文件。",
+    "editor.status.beat.barShifted": "小节线已移后一拍。",
+    "editor.status.beat.invalid": "没能设置节拍：节拍速度要在 {min}–{max} BPM 之间，起拍偏移在 0 到歌曲长度之间。",
+    "editor.status.beat.needDuration": "先填写歌曲时长或选择本地音频，再设置 BPM 与起拍偏移。",
+    "editor.status.beat.needDurationToTap": "先填写歌曲时长或选择本地音频，再跟拍。",
+    "editor.status.beat.noTempo": "已载入音频。没找到稳定的节拍：MIX 会插到当前位置，推荐只标出空位。",
+    "editor.status.beat.playAndTapDesktop": "边播放边跟着鼓点连点“跟拍 8 下估 BPM”8 下（没选中 MIX 或 Call 时也可以按 T）。",
+    "editor.status.beat.playAndTapPhone": "先播放，再跟着鼓点连点“跟拍 8 下估 BPM”。",
+    "editor.status.beat.restored": "已恢复自动分析的节拍。",
+    "editor.status.beat.set": "节拍已设为 {bpm} BPM，{anchor} 秒处是一个小节的第一拍。播放时看节拍点是否跟上鼓点。",
+    "editor.status.beat.silentTapsDesktop": {
+      "other": "跟着心里的节奏，连点按钮或按 T 键 8 下（{count} / 8）。"
+    },
+    "editor.status.beat.silentTapsPhone": {
+      "other": "跟着节奏连点 8 下（{count} / 8）。"
+    },
+    "editor.status.beat.tapProgress": {
+      "other": "跟拍 {count} / 8"
+    },
+    "editor.status.beat.tappedFirstLine": "已按跟拍设为 {bpm} BPM。小节线暂时对在第一句歌词，可以在“BPM 与起拍偏移…”里改。",
+    "editor.status.beat.tappedZero": "已按跟拍设为 {bpm} BPM。小节线暂时对在 0:00，可以在“BPM 与起拍偏移…”里改。",
+    "editor.status.beat.tapsAligned": "已按跟拍对齐：{bpm} BPM。",
+    "editor.status.beat.tempoChanged": "已改为 {bpm} BPM。",
+    "editor.status.beat.uncertain": "自动分析的节拍把握不大：播放时看节拍点是否跟上鼓点，不对可以用 ×2、÷2、移一拍调整，跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。",
+    "editor.status.beat.unsteady": "跟拍不太稳，没能估出速度，再试一次。",
+    "editor.status.beat.useWordTempo": "已载入音频。自动分析没找到稳定的节拍，先按逐词跟拍估出的速度对齐。",
+    "editor.status.display.cheerRequired": "应援显示至少保留一种。",
+    "editor.status.display.mixRequired": "MIX 显示至少保留一种。",
+    "editor.status.draft.created": "已新建空白应援。",
+    "editor.status.draft.declined": "没有载入来自映场的草稿，当前草稿没有改动。",
+    "editor.status.draft.decodeFailed": "未能载入来自映场的草稿。{reason}当前草稿没有改动。",
+    "editor.status.draft.restored": {
+      "other": "已恢复上次的草稿（{count} 条应援）。可以点“播放”无声计时，或选择本地音频。"
+    },
+    "editor.status.draft.restoredAudio": {
+      "other": "已恢复上次的草稿（{count} 条应援）。重新选择音频“{name}”即可继续。"
+    },
+    "editor.status.draft.start": "选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。",
+    "editor.status.draft.storageFull": "草稿没能保存在这个浏览器里（存储已满或被禁用）。请记得“保存到本机”。",
+    "editor.status.draft.unreadable": "上次的草稿读不出来，已新建空白应援。",
+    "editor.status.draft.unsupported": "当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。",
+    "editor.status.event.added": "已添加 {event} · {start}。",
+    "editor.status.event.addedFillText": "已添加 {event} · {start}。在“这一条”里填写内容。",
+    "editor.status.event.cannotMove": "没法再移了：再移会让这一条短于 0.05 秒，或超出歌曲范围。",
+    "editor.status.event.deleted": "已删除这一条（可以撤销）。",
+    "editor.status.event.limit": "这份应援已经有 2000 条，不能再加了。",
+    "editor.status.event.outsideSong": "这里放不下：不在歌曲范围内。",
+    "editor.status.event.textRestored": "已恢复库里的原文（可以撤销）。",
+    "editor.status.event.wordDeleted": "已删去“{word}”（可以撤销）。",
+    "editor.status.file.communityReadFailed": "没能读取社区库里的这份应援。",
+    "editor.status.file.invalid": "无法打开{source}：{issues}",
+    "editor.status.file.opened": {
+      "other": "已打开{source}（{count} 条应援）。{lyricsNote}{tempo}{notes}"
+    },
+    "editor.status.file.openedMismatch": {
+      "other": "已打开{source}（{count} 条应援）。{lyricsNote}{tempo}注意：时长和当前音频对不上，可能不是同一个录音版本。{notes}"
+    },
+    "editor.status.file.saveFailed": "没有保存：{issues}草稿仍保存在这个浏览器里，删掉一些应援后再保存。",
+    "editor.status.file.saved": "本地已保存",
+    "editor.status.file.savedWithIssues": "已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：{issues}",
+    "editor.status.history.redone": "已重做。",
+    "editor.status.history.undone": "已撤销。",
+    "editor.status.lyrics.cleared": "已清除歌词。",
+    "editor.status.lyrics.durationEstimated": "歌曲时长按最后一句估为 {duration}，请在上方“时长”里核对。",
+    "editor.status.lyrics.durationSet": "歌曲时长设为 {duration}。",
+    "editor.status.lyrics.lastLine": "已是最后一句。",
+    "editor.status.lyrics.plain": {
+      "other": "已加载 {count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。"
+    },
+    "editor.status.lyrics.silentPlayback": "点“播放”，歌词和应援就跟着页面计时走（没有声音）。",
+    "editor.status.lyrics.timed": {
+      "other": "已加载 {count} 行歌词。{lengthNote}{silentNote}"
+    },
+    "editor.status.member.addFirst": "先在“成员”里添加成员。",
+    "editor.status.member.added": {
+      "other": "已添加 {group} 的 {count} 位成员，名字用现场喊法，两种写法的请“改名”留一种。"
+    },
+    "editor.status.member.addedWithSkipped": {
+      "other": "已添加 {group} 的 {count} 位成员，名字用现场喊法，两种写法的请“改名”留一种（{skipped} 位已在列表里）。"
+    },
+    "editor.status.member.allListed": "{group} 的成员都已在列表里。",
+    "editor.status.member.callAtLineEnd": "后面没有空档，放在了这一句的结尾，请按实际调整时间。",
+    "editor.status.member.callCurrent": "已添加{pattern}“{text}” · {start}：这一句没有标演唱，用了当前成员（{name}）。{lengthNote}写法和成员可以在“这一条”里改。",
+    "editor.status.member.callFirst": "已添加{pattern}“{text}” · {start}：这一句没有标演唱，用了第一位成员（{name}）。{lengthNote}写法和成员可以在“这一条”里改。",
+    "editor.status.member.callNamesApplied": {
+      "other": "已将 {count} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。"
+    },
+    "editor.status.member.callSinger": "已添加{pattern}“{text}” · {start}：按这一句标的演唱成员（{name}）。{lengthNote}写法和成员可以在“这一条”里改。",
+    "editor.status.member.callTooLong": "这位成员的名字太长，放不进一条 Call（上限 60 字）。可以加一条 Call 自己写。",
+    "editor.status.member.callWithoutBeat": "没有拍子，暂放到 {end}，可逐词跟拍。",
+    "editor.status.member.colorFormat": "应援色的色号要写成 #RRGGBB（如 #E4007F），也可以写 3 位的 #F0A。",
+    "editor.status.member.currentDesktop": "当前成员：{name}（按住 P 记录）。",
+    "editor.status.member.currentPhone": "当前成员：{name}。",
+    "editor.status.member.currentShortcut": "当前成员：{name}（按住 P 或 {hint} 记录）。",
+    "editor.status.member.limit": {
+      "other": "加上 {group} 的 {count} 位会超过 64 位成员的上限，没有添加。"
+    },
+    "editor.status.member.needCallName": "请先在“成员”页添加成员，名字用现场喊的叫法（如“レノン”）。",
+    "editor.status.member.needSinger": "请先在“成员”页添加成员，再标记演唱段落。",
+    "editor.status.member.noRenames": "没有换名字。",
+    "editor.status.member.position": "{position}。",
+    "editor.status.member.releaseFirst": "请先松开正在记录的键，再移动成员。",
+    "editor.status.member.renamed": "已改名为“{name}”；已生成的喊名字 call 不会跟着改。",
+    "editor.status.member.selectDesktop": "先选当前成员：点成员名字，或按 [ 和 ] 切换。",
+    "editor.status.member.selectPhone": "先点成员名字，设为当前成员。",
+    "editor.status.mix.adopted": "已采纳：{names}（可以撤销）",
+    "editor.status.mix.allAligned": "已把全部 MIX 对齐到歌词空档（逐词跟拍过的只调结尾）。可以撤销。",
+    "editor.status.mix.allUnchanged": "没有改动：全部 MIX 都已经在歌词空档里，或放不下。",
+    "editor.status.mix.endTrimmed": "已收回结尾，起点和每个词没动。",
+    "editor.status.mix.gapAligned": "已对齐到歌词空档。",
+    "editor.status.mix.gapLocated": "已定位到这段空位：在“MIX”栏点一条插入。",
+    "editor.status.mix.gapUnchanged": "没有改动：已经在歌词空档里，或这里放不下。",
+    "editor.status.mix.gaps": {
+      "other": "找到 {count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。"
+    },
+    "editor.status.mix.gapsWithoutBeat": {
+      "other": "找到 {count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。没有节拍信息，只标出空位和秒数。"
+    },
+    "editor.status.mix.inserted": "已插入 {name} · {start}",
+    "editor.status.mix.insertedOnBeat": "已插入 {name} · {start}（对齐到拍子）",
+    "editor.status.mix.needDuration": "先填写歌曲时长或选择本地音频，MIX 会插入到当前位置。",
+    "editor.status.mix.needLyricGap": "请先在“更多 → 加载歌词…”里加载带时间的歌词，再对齐到歌词空档。",
+    "editor.status.mix.needTimedLyrics": "智能推荐要用到带时间的歌词：先在“更多 → 加载歌词…”里加载 LRC。",
+    "editor.status.mix.noGaps": "没找到合适的空位。",
+    "editor.status.mix.noRoom": "没法移动：这里留给这一条的时间不够。",
+    "editor.status.mix.noRoomAtPosition": "这里放不下这条 MIX（会超出歌曲或与别的 MIX 重叠），换个位置再试。",
+    "editor.status.mix.none": "还没有 MIX。",
+    "editor.status.mix.startMoved": "已移动起点并重新分配每个词（可以撤销）。",
+    "editor.status.playback.blocked": "浏览器没有允许播放，请再点一次播放。",
+    "editor.status.playback.needDuration": "还不知道这首歌多长：点上方的歌名填“时长”，在“更多 → 加载歌词…”里在线查找，或选择本地音频。",
+    "editor.status.recording.cancelled": "已取消正在记录的这一下。",
+    "editor.status.recording.needDuration": "先填写歌曲时长或选择本地音频，再打点。",
+    "editor.status.recording.pageHidden": "页面被切到后台，已取消正在记录的这一下。",
+    "editor.status.recording.saved": "已记录 {event} · {start}–{end}",
+    "editor.status.recording.started": "正在记录 · {label}",
+    "editor.status.recording.tapCancelled": "已取消这一下",
+    "editor.status.recording.tooShort": "这一下太短或不在歌曲范围内，没有记录。",
+    "editor.status.recording.windowBlurred": "窗口失去焦点，已取消正在记录的这一下。",
+    "editor.status.share.downloadedFile": "已下载分享文件。",
+    "editor.status.share.downloadedNote": "已下载来源说明。",
+    "editor.status.share.editCopied": "修改后的内容已复制到剪贴板，并打开了 GitHub 上原文件的编辑页面：全选、粘贴后按页面提示提交。修改已有文件需要原作者或维护者批准，由维护者合并。",
+    "editor.status.share.editDownloaded": "已下载修改后的文件，并打开了 GitHub 上原文件的编辑页面：全选、粘贴后按页面提示提交。修改已有文件需要原作者或维护者批准，由维护者合并。",
+    "editor.status.share.largeCopied": "文件较大，内容已复制到剪贴板：在打开的 GitHub 页面里粘贴，然后提交 Pull Request。",
+    "editor.status.share.largeDownloaded": "文件较大，已下载分享文件：在打开的 GitHub 页面里粘贴文件内容，然后提交 Pull Request。",
+    "editor.status.share.newFile": "已打开 GitHub 的新建文件页面（内容已填好）。登录后按页面提示提交 Pull Request。",
+    "editor.status.share.referenceUnsaved": "参考链接尚未保存。请填写完整网址或 BV 号后再关闭，之前保存的资料仍在草稿中。",
+    "editor.status.song.durationConflict": "没有改时长：{conflict}",
+    "editor.status.song.durationFormat": "请按 分:秒 填写，例如 3:45。",
+    "editor.status.song.durationSet": "歌曲时长设为 {duration}。可以点“播放”无声计时，或在“更多 → 加载歌词…”里加载歌词。",
+    "editor.status.song.needDuration": "先填写歌曲时长或选择本地音频。",
+    "editor.status.song.tooLong": "歌曲最长 2 小时。",
+    "editor.status.video.attachmentLimit": {
+      "other": "一份应援最多附带 {count} 个视频，请先到“分享 / 投稿”里移除一个。"
+    },
+    "editor.status.video.attachmentRemoved": "已取消随这份应援附带，可撤销。",
+    "editor.status.video.bilibiliDisconnected": "与 Bilibili 播放器断开，已切回手动对时。{dropped}",
+    "editor.status.video.bilibiliFollowing": "应援已跟上视频。{dropped}",
+    "editor.status.video.bilibiliManual": "已切回手动对时。{dropped}",
+    "editor.status.video.bilibiliMarkFirstLine": "应援已跟上视频。首句开唱时点“{mark}”。{dropped}",
+    "editor.status.video.bilibiliMarkSongStart": "应援已跟上视频。歌响起时点“{mark}”。{dropped}",
+    "editor.status.video.bilibiliMidSong": "已加载 Bilibili 视频。视频从歌曲 {lead} 开始：开播时直接点底部播放键，时间轴会从 {lead} 起算。",
+    "editor.status.video.bilibiliNeedDuration": "已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。",
+    "editor.status.video.bilibiliReady": "已加载 Bilibili 视频。在视频里播放，歌一响就点底部播放键。",
+    "editor.status.video.bilibiliUnlocked": "已解锁 Bilibili 自动跟随。{dropped}",
+    "editor.status.video.blocked": "浏览器拦截了播放：先在视频画面里点一下播放，之后底部播放键就能用。",
+    "editor.status.video.closed": "已关闭视频，当前使用无声计时。",
+    "editor.status.video.durationSet": "已将歌曲时长设为 {duration}（视频 {start}–{end}）。",
+    "editor.status.video.endTooEarly": "离歌曲起点太近了：先标记歌曲起点，再把视频播到歌结束的地方。",
+    "editor.status.video.externalNeedDuration": "先在上方填写歌曲时长，才能对时。",
+    "editor.status.video.externalReady": "在别处播放这首歌，歌一响就点底部播放键。",
+    "editor.status.video.fileStartRestored": "已恢复文件里的起点：{start}。",
+    "editor.status.video.firstLineAligned": "已对齐首句，起点 {start}。",
+    "editor.status.video.invalidStart": "起点超出范围，未改动。",
+    "editor.status.video.manualEnded": "已结束手动对时。",
+    "editor.status.video.narrowClosed": "窗口太窄，已收起播放器。加宽窗口后可重新加载视频。",
+    "editor.status.video.narrowKeepTaps": "窗口太窄，视频已收起。跟拍记录已保留，可用无声计时继续。",
+    "editor.status.video.needDuration": "还不知道这首歌多长：先点上方的歌名填“时长”，或在“更多 → 加载歌词…”里在线查找。",
+    "editor.status.video.noFirstLine": "歌词里没有可对齐的首句。",
+    "editor.status.video.noSegment": "视频里没有这一段。",
+    "editor.status.video.resumeTapping": "跟拍记录已保留，点播放可继续无声计时。",
+    "editor.status.video.songStartSet": "歌曲起点已设为{start}。",
+    "editor.status.video.staleStart": "记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“{mark}”。",
+    "editor.status.video.staleStartWithRecording": "记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“{mark}”。{dropped}",
+    "editor.status.video.stalled": "视频没有回应，{dropped}",
+    "editor.status.video.startBeyondVideo": "起点要在视频之内（这个视频长 {duration}）。",
+    "editor.status.video.startFormat": "请按“分:秒”或秒数填写，如 1:23.4 或 -0.5（负数表示视频从歌曲中途开始）。",
+    "editor.status.video.startSet": "起点已设为{start}。",
+    "editor.status.video.startsAfterSong": "这个视频从这首歌结束之后才开始，对不上这份应援。",
+    "editor.status.video.tooNarrow": "窗口太窄，无法显示播放器。请加宽窗口后再加载。",
+    "editor.status.video.youtubeFirstLine": "已加载 YouTube 视频。首句开唱时点“{mark}”。",
+    "editor.status.video.youtubeFirstLineCollapsed": "已加载 YouTube 视频。首句开唱时点视频下方起点开关里的“{mark}”。",
+    "editor.status.video.youtubeLongFirstLine": {
+      "other": "已加载 YouTube 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：首句开唱时点“{mark}”。"
+    },
+    "editor.status.video.youtubeLongFirstLineCollapsed": {
+      "other": "已加载 YouTube 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：首句开唱时点视频下方起点开关里的“{mark}”。"
+    },
+    "editor.status.video.youtubeLongSongStart": {
+      "other": "已加载 YouTube 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：播到歌响起的地方，点“{mark}”。"
+    },
+    "editor.status.video.youtubeLongSongStartCollapsed": {
+      "other": "已加载 YouTube 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：播到歌响起的地方，点视频下方起点开关里的“{mark}”。"
+    },
+    "editor.status.video.youtubeMarked": "已加载 YouTube 视频（{start}）。",
+    "editor.status.video.youtubeSongStart": "已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点“{mark}”。",
+    "editor.status.video.youtubeSongStartCollapsed": "已加载 YouTube 视频。开头不是歌时，播到歌响起的地方点视频下方起点开关里的“{mark}”。",
+    "editor.status.video.zeroed": "歌曲起点已归零：视频 0:00 就是歌曲 0:00。",
+    "editor.status.words.cancelled": "已取消逐词跟拍，这一条没有改动。",
+    "editor.status.words.emptyDesktop": "没有按键，已结束逐词跟拍，这一条没有改动。",
+    "editor.status.words.emptyPhone": "没记下词，已结束逐词跟拍，这一条没有改动。",
+    "editor.status.words.eventChanged": "这一条在跟拍时改过，跟拍结果没有写入。",
+    "editor.status.words.failed": "没能记下逐词跟拍，这一条没有改动。",
+    "editor.status.words.needDuration": "先加载带时间的歌词、填写时长或选择本地音频，才能逐词跟拍。",
+    "editor.status.words.needPlayback": "先开始播放、点底部播放键对上时间，再逐词跟拍。",
+    "editor.status.words.saved": "{summary}。可以撤销。",
+    "editor.status.words.selectDesktop": "先点选一条有文字的 MIX 或 Call（跟唱不能逐词跟拍），再点“逐词跟拍”或按 T。",
+    "editor.status.words.selectPhone": "先选一条有文字的 MIX 或 Call，再点“逐词跟拍”。",
+    "editor.status.words.sourceChanged": "换了时间来源，已取消逐词跟拍，这一条没有改动。",
+    "editor.status.words.startChanged": "歌曲起点变了，已取消逐词跟拍，这一条没有改动。",
+    "editor.status.words.tapDesktop": "每喊一个词按一下空格，按满自动结束；T 提前结束，Esc 取消。",
+    "editor.status.words.tapPhone": "每喊一个词点一下“记下这个词”，记完自动结束，也可以点“提前结束”。",
+    "editor.kind.mix": "MIX",
+    "editor.kind.call": "Call",
+    "editor.kind.part": "演唱",
+    "editor.kind.note": "提示",
+    "editor.kind.echo": "跟唱",
+    "editor.kind.titled": "{kind}：{text}",
+    "editor.members.position": "{name}，第 {n} 位，共 {count} 位",
+    "editor.wordTap.snapped": {
+      "other": "已对齐 {count} 个词到节拍（BPM {bpm}）"
+    },
+    "editor.wordTap.recorded": {
+      "other": "已记录 {count} 个词"
+    },
+    "editor.wordTap.unsnapped": {
+      "other": "{count} 个词偏离较大，未吸附"
+    },
+    "editor.wordTap.filled": {
+      "other": "少按了 {count} 下，后面的词按平均间隔补齐"
+    },
+    "editor.wordTap.dropped": {
+      "other": "多按的 {count} 下已忽略"
+    },
+    "editor.wordTap.join": "；",
+    "editor.band.singers": "演唱：{names}",
+    "editor.band.imminent": "{title} 即将开始",
+    "editor.band.next": "下一条，{title}",
+    "editor.band.join": "。",
+    "editor.band.empty": "应援：暂无",
+    "editor.share.source.self": "自己听写",
+    "editor.share.source.callSheet": "粉丝 call 表",
+    "editor.share.source.video": "视频",
+    "editor.share.source.official": "官方应援法",
+    "editor.share.source.other": "其他",
+    "editor.share.permission.original": "原创",
+    "editor.share.permission.openLicense": "开放许可",
+    "editor.share.permission.consented": "作者同意转载",
+    "editor.share.permission.publicOnly": "仅公开可见",
+    "editor.share.permission.official": "官方应援法",
+    "editor.share.permission.unknown": "未标明",
+    "editor.share.note.heading": "映场应援 · 来源说明",
+    "editor.share.note.song": "歌曲：{title} — {artist}",
+    "editor.share.note.authors": "作者：{names}",
+    "editor.share.note.nameJoin": "、",
+    "editor.share.note.permission": "授权：{permission}（应援数据只在制作者本机使用，此处只附来源）",
+    "editor.share.note.sources": "来源：",
+    "editor.share.note.retrieved": "获取于 {date}",
+    "editor.share.note.note": "说明：{note}"
   }
 }

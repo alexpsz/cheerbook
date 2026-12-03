@@ -313,6 +313,9 @@ test('odd input does not crash and member names keep their own endings', () => {
   assert.equal(parse('Remix').rows[0].lyric, 'Remix');
   const bad = parse('[00:75] あかい（ハイ）');
   assert.deepEqual([bad.rows[0].time, bad.rows[0].lyric, codes(bad)], [undefined, 'あかい', ['badTime']]);
+  // A cut-off fraction is still a timestamp, just a wrong one: not a cue.
+  const cut = parse('[00:12.]（嗨）');
+  assert.deepEqual([cut.rows[0].time, cut.rows[0].cues.map(cue => cue.text), codes(cut)], [undefined, ['嗨'], ['badTime']]);
 });
 
 test('arrange gives unplaced events provisional times in table order', () => {
@@ -340,8 +343,7 @@ test('arrange gives unplaced events provisional times in table order', () => {
     { placed: true, event: { kind: 'call', text: 'エ', start: 3, end: 4 } },
   ]);
   assert.deepEqual(squeezed.map(item => [item.event.start, item.event.end]), [[1, 2], [2, 2.5], [2.5, 3], [3, 4]]);
-  // At the song's end an arranged event is shortened to fit; one with no room is left out
-  // ('noRoom'); items left out for a reason stay out.
+  // At the song's end the arranged events share what is left; items left out for a reason stay out.
   const end = calltable.arrange([
     { placed: true, event: { kind: 'call', text: 'ア', start: 58, end: 59.5 } },
     { placed: false, event: { kind: 'mix', text: 'イ', start: null, end: null } },
@@ -349,12 +351,23 @@ test('arrange gives unplaced events provisional times in table order', () => {
     { placed: false, reason: 'tooLong', event: { kind: 'call', text: 'ウ', start: null, end: null } },
   ], { duration: 60 });
   assert.deepEqual(end.map(item => [item.event.start, item.event.end, item.placed, item.reason]),
-    [[58, 59.5, true, undefined], [59.5, 60, true, undefined], [null, null, false, 'noRoom'], [null, null, false, 'tooLong']]);
-  assert.equal(calltable.events(calltable.finalize(end)).length, 2);
-  // A tiny song: three lone calls, only what fits is kept.
-  const tiny = calltable.arrange(calltable.draft(parse('（ハイ）\n（オイ）\n（ソレ）')).items, { duration: 1.02 });
+    [[58, 59.5, true, undefined], [59.5, 59.75, true, undefined], [59.75, 60, true, undefined], [null, null, false, 'tooLong']]);
+  assert.equal(calltable.events(calltable.finalize(end)).length, 3);
+  // A 1 s song: three lone calls share it; with no room even for 0.05 s an event is left out ('noRoom').
+  const tiny = calltable.arrange(calltable.draft(parse('（ハイ）\n（オイ）\n（ソレ）')).items, { duration: 1 });
   assert.deepEqual(tiny.map(item => [item.event.start, item.event.end, item.reason]),
-    [[0, 1, undefined], [null, null, 'noRoom'], [null, null, 'noRoom']]);
+    [[0, 0.333, undefined], [0.333, 0.667, undefined], [0.667, 1, undefined]]);
+  const full = calltable.arrange([
+    { placed: true, event: { kind: 'call', text: 'ア', start: 0, end: 1 } },
+    { placed: false, event: { kind: 'call', text: 'イ', start: null, end: null } },
+  ], { duration: 1 });
+  assert.deepEqual([full[1].reason, full[1].placed], ['noRoom', false]);
+  // The next row's known start ends the one before it.
+  const next = calltable.arrange(calltable.draft(parse('[00:12]晴空（哈）\n[00:12.50]（嗨）')).items);
+  assert.deepEqual(next.map(item => [item.event.start, item.event.end]), [[12, 12.5], [12.5, 13.5]]);
+  // A singer's part with no lyrics to time it still starts at its row's time.
+  const part = calltable.arrange(calltable.draft(parse('[00:12]ソラ：晴空')).items);
+  assert.deepEqual(part.map(item => [item.event.kind, item.event.start, item.event.end]), [['part', 12, 14]]);
   // A row's own start is a lower bound for the events after it, even with no lyrics.
   const bound = calltable.arrange(calltable.draft(parse('[00:12.50]晴空（嗨）\n[00:23.00]海边（哈）')).items);
   assert.deepEqual(bound.map(item => item.event.start), [12.5, 23]);
@@ -390,9 +403,14 @@ test('finalize works out the written times: offset, rounding, the song end, move
   assert.deepEqual(late.map(item => [item.reason, item.placed]), [['pastEnd', false], [undefined, true]]);
   const edge = calltable.finalize(calltable.arrange(calltable.draft(parse('[01:04]（嗨）')).items), { offset: 0.0006, songDuration: 60.0006 });
   assert.deepEqual([edge[0].reason, edge[0].placed], ['pastEnd', false]);
-  // A repeated MIX becomes one event per repeat.
+  // A repeated MIX becomes one event per repeat; before a lyric, the last one ends where it starts.
   const twice = calltable.finalize(calltable.arrange(calltable.draft(parse('（MIX）×2')).items));
   assert.deepEqual(calltable.events(twice).map(e => [e.kind, e.start, e.end]), [['mix', 0, 4], ['mix', 4, 8]]);
+  const lead = calltable.finalize(calltable.arrange(calltable.draft(parse('[00:12]（MIX）×2晴空')).items));
+  assert.deepEqual(calltable.events(lead).map(e => [e.kind, e.start, e.end]), [['mix', 4, 8], ['mix', 8, 12]]);
+  // Rounding alone is not a move.
+  const rounded = calltable.finalize(calltable.arrange(calltable.draft(parse('[00:01]（嗨）')).items), { offset: 0.0005 });
+  assert.deepEqual([rounded[0].file.start, rounded[0].shifted], [1.001, undefined]);
 });
 
 test('a large table against long lyrics stays quick (anchors, far search budget)', () => {

@@ -206,6 +206,22 @@ test('problems are listed once per line and kind, and a long list is cut short w
   assert.match(ui.details.textContent, /^需要留意的行（80）/);
 });
 
+test('far over the event limit, the count is still right and the file is not written out to measure', () => {
+  const ui = setup({ song: {} }); // no duration yet: nothing is cut at the song's end
+  let serialized = 0;
+  const serialize = lib.editor.serialize;
+  lib.editor.serialize = chart => { serialized += 1; return serialize(chart); };
+  try {
+    ui.opener.dispatch('click');
+    ui.type(new Array(500).fill('（MIX）×16').join('\n'));
+    assert.equal(ui.summary.textContent, '可导入 8000 条，但这份应援最多还能加 2000 条（上限 2000 条）。请删减后再导入。');
+    assert.equal(ui.apply.disabled, true);
+    assert.equal(serialized, 0);
+  } finally {
+    lib.editor.serialize = serialize;
+  }
+});
+
 test('a repeated MIX is imported once per repeat', () => {
   const ui = setup();
   ui.opener.dispatch('click');

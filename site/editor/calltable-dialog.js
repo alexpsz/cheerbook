@@ -92,9 +92,13 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     // The times shown and the times written are the same finalized ones (rounded file times).
     const items = CT.finalize(CT.arrange(drafted.items, { lengthOf, duration }), { offset, songDuration: duration });
     const events = CT.events(items);
+    const room = maxEvents - chart.events.length;
+    // `count` includes repeats the reader did not build once over the limit. Over the room, the
+    // whole file is not written out just to measure it: nothing can be imported anyway.
+    const count = events.length + (drafted.overflow || 0);
     return {
-      table, drafted, items, events, members: chart.members, existing: chart.events.length, room: maxEvents - chart.events.length, limit: maxEvents,
-      tooBig: events.length > 0 && overSize(chart, events),
+      table, drafted, items, events, count, members: chart.members, existing: chart.events.length, room, limit: maxEvents,
+      tooBig: events.length > 0 && count <= room && overSize(chart, events),
     };
   }
 
@@ -193,11 +197,11 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     result = read();
     const { table, drafted, items, events, members, existing, room, tooBig } = result;
     const tooLarge = table.issues.some(issue => issue.code === 'tooLarge');
-    const tooMany = events.length > room;
+    const tooMany = result.count > room;
     if (tooLarge) summary.textContent = t('editor.calltable.tooLarge');
     else if (!items.length) summary.textContent = t('editor.calltable.empty');
     else if (tooMany && room <= 0) summary.textContent = t('editor.calltable.full', { limit: result.limit });
-    else if (tooMany) summary.textContent = t('editor.calltable.tooMany', { count: events.length, room, limit: result.limit });
+    else if (tooMany) summary.textContent = t('editor.calltable.tooMany', { count: result.count, room, limit: result.limit });
     else if (tooBig) summary.textContent = t('editor.calltable.tooBig');
     else summary.textContent = counts(items, events);
     append.hidden = !(existing && events.length && !tooMany && !tooBig);

@@ -118,6 +118,8 @@ footer.site a { font-size: var(--cb-type-body); }
 @media (max-width: 540px) {
   header.site .wrap { padding-block-start: var(--cb-space-1); column-gap: var(--cb-space-2); }
   nav.site { inline-size: 100%; gap: 0 var(--cb-space-1); }
+  /* 窄屏时语言菜单换到行首，面板从左缘展开，不伸出屏幕。 */
+  .locale-menu > ul { inset-inline: 0 auto; }
 }
 @media (forced-colors: active) {
   nav.site a[aria-current="page"]::after { forced-color-adjust: none; background-color: LinkText; }

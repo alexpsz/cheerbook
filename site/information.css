@@ -29,7 +29,7 @@
 }
 .p-doc section + section h2 { padding-block-start: var(--cb-space-4); border-block-start: var(--cb-border-width) solid var(--cb-line); }
 .p-doc h2 { margin-block-end: var(--cb-space-3); }
-.p-doc section :is(p,li) + :is(p,li) { margin-block-start: var(--cb-space-2); }
+.p-doc section :is(p,li,ul) + :is(p,li,ul) { margin-block-start: var(--cb-space-2); }
 .p-doc ul { margin: 0; padding-inline-start: 1.25em; }
 @media (max-width: 540px) {
   .p-doc main { padding-block: var(--cb-space-4); }

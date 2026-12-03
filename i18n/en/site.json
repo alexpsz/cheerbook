@@ -1,0 +1,732 @@
+{
+  "meta": {
+    "locale": "en",
+    "status": "machine"
+  },
+  "messages": {
+    "site.notFound.title": {
+      "text": "Page not found",
+      "src": "ec7b89dc"
+    },
+    "site.notFound.description": {
+      "text": "This page doesn't exist.",
+      "src": "c3580551"
+    },
+    "site.notFound.text": {
+      "text": "The link may be broken, or the file may have been taken down.",
+      "src": "6670daac"
+    },
+    "site.notFound.home": {
+      "text": "Back to home",
+      "src": "6774a77d"
+    },
+    "site.notFound.mix": {
+      "text": "See MIXes",
+      "src": "35c52c81"
+    },
+    "site.home.title": {
+      "text": "CheerBook · Call timelines for idol songs",
+      "src": "00f707dd"
+    },
+    "site.home.description": {
+      "text": "A community library of call and MIX timelines for idol songs: submit without an account, download under each file's license. The files contain no lyrics.",
+      "src": "da4235dc"
+    },
+    "site.home.heroLine1": {
+      "text": "Idol call guides,",
+      "src": "c0c4dce0"
+    },
+    "site.home.heroLine2": {
+      "text": "written together.",
+      "src": "baecfadc"
+    },
+    "site.home.heroText": {
+      "text": "When to shout a MIX or a call, which member is singing, when to raise your penlight: CheerBook records it all to the second in <code>.cheer.json</code> files. The community adds them through Pull Requests, and anyone can download and use them under each file's license. The files are just timelines, with no lyrics.",
+      "src": "c2dc1b0e"
+    },
+    "site.home.cta": {
+      "text": "Make calls on the web",
+      "src": "6cb2e206"
+    },
+    "site.home.ctaNote": {
+      "text": "Pick a song on your device and tap along as you listen, or work from the lyrics if you don't have the audio. Your audio is never uploaded.",
+      "src": "60bb5144"
+    },
+    "site.home.browseHeading": {
+      "text": "Browse calls",
+      "src": "bb7cf9ba"
+    },
+    "site.home.statsLabel": {
+      "text": "Library stats",
+      "src": "39c65617"
+    },
+    "site.home.stat.cheers": {
+      "text": {
+        "one": "call guide",
+        "other": "call guides"
+      },
+      "src": "b07c9b13"
+    },
+    "site.home.stat.songs": {
+      "text": {
+        "one": "song",
+        "other": "songs"
+      },
+      "src": "7a3ab6ab"
+    },
+    "site.home.stat.mixes": {
+      "text": {
+        "one": "common MIX",
+        "other": "common MIXes"
+      },
+      "src": "e8d9eba1"
+    },
+    "site.home.stat.artistMixes": {
+      "text": {
+        "one": "artist-specific MIX",
+        "other": "artist-specific MIXes"
+      },
+      "src": "362886cb"
+    },
+    "site.home.empty": {
+      "text": "No submissions yet. The first call guide could be yours.",
+      "src": "e3f777f0"
+    },
+    "site.home.emptyGuide": {
+      "text": "Read the submission guide",
+      "src": "94e3cab4"
+    },
+    "site.home.filterPlaceholder": {
+      "text": "Artist, song, or creator",
+      "src": "0352048a"
+    },
+    "site.home.covers": {
+      "text": "Video thumbnails",
+      "src": "cd088db2"
+    },
+    "site.home.coversDialogTitle": {
+      "text": "Show video thumbnails?",
+      "src": "e6c682b9"
+    },
+    "site.home.coversDialogText": {
+      "text": "Thumbnails load from YouTube, and YouTube can see your IP address.",
+      "src": "c16f94be"
+    },
+    "site.home.coversCancel": {
+      "text": "Cancel",
+      "src": "2cd0f3be"
+    },
+    "site.home.coversConfirm": {
+      "text": "Show thumbnails",
+      "src": "34b1b023"
+    },
+    "site.home.useHeading": {
+      "text": "How to use it",
+      "src": "401c2527"
+    },
+    "site.home.webTitle": {
+      "text": "On the web",
+      "src": "233020c3"
+    },
+    "site.home.webStep1": {
+      "text": "Open <editor>Make calls</editor> and pick an audio file on your device. No audio? Enter the song length or look up the lyrics online.",
+      "src": "04a8e4d1"
+    },
+    "site.home.webStep2": {
+      "text": "Load the lyrics, then hold member buttons or number keys to tap along as you listen, or insert a common MIX with one click.",
+      "src": "f5090795"
+    },
+    "site.home.webStep3": {
+      "text": "Save it to your device, or submit it straight to CheerBook.",
+      "src": "1ddd3189"
+    },
+    "site.home.appTitle": {
+      "text": "In Liveglow",
+      "src": "2b8217e2"
+    },
+    "site.home.appStep1": {
+      "text": "Click \"Open in Liveglow\" next to a cheer file to preview it and confirm the import in a version that supports community calls.",
+      "src": "b278ca48"
+    },
+    "site.home.appStep2": {
+      "text": "On older versions, download the file, then in <liveglow>Liveglow</liveglow>'s Now Playing sidebar, open the Calls tab and click \"Import…\".",
+      "src": "8176740b"
+    },
+    "site.home.appStep3": {
+      "text": "When a matching recording plays, MIXes and calls show up along with the lyrics.",
+      "src": "7463a199"
+    },
+    "site.home.contributeTitle": {
+      "text": "Submit",
+      "src": "d627c377"
+    },
+    "site.home.contributeText": {
+      "text": "You can publish your own version of the calls; a reference video is optional. Files hold only the calls, never the song's lyrics. On the <editor>Make calls page</editor>, choose to submit without an account, then follow its progress with the link you get. Or, if you prefer, submit on GitHub yourself by following the <guide>submission guide</guide>.",
+      "src": "0e533088"
+    },
+    "site.home.mixTitle": {
+      "text": "MIX",
+      "src": "a45a4955"
+    },
+    "site.home.mixText": {
+      "text": "The <mix>MIX page</mix> lists common MIXes and each artist's own MIXes. You can <proposal>propose a common MIX</proposal> to be added to the built-in library after review, or <artist>submit an artist-specific MIX</artist> so it can be inserted with one click when making calls for that artist's songs.",
+      "src": "06c28277"
+    },
+    "site.home.devTitle": {
+      "text": "For developers",
+      "src": "f5e8a3b9"
+    },
+    "site.home.devText": {
+      "text": "See <spec>spec/README.md</spec> for the format spec. The machine-readable <index>index.json</index>, <schema>JSON Schema</schema>, <library>MIX library</library>, and <artists>artist-specific MIXes</artists> are all available directly.",
+      "src": "dcc3afed"
+    },
+    "site.home.videoNote": {
+      "text": "Videos are provided by submitters; click a thumbnail to load one. YouTube videos are subject to the <terms>YouTube Terms of Service</terms>. See <privacy>Privacy</privacy> for details.",
+      "src": "446de4ec"
+    },
+    "site.filter.label": {
+      "text": "Search",
+      "src": "44ce7ae9"
+    },
+    "site.filter.foundCheers": {
+      "text": {
+        "one": "Found {count} call guide",
+        "other": "Found {count} call guides"
+      },
+      "src": "a7d676b5"
+    },
+    "site.filter.foundMixes": {
+      "text": {
+        "one": "Found {count} MIX",
+        "other": "Found {count} MIXes"
+      },
+      "src": "7f1d45ed"
+    },
+    "site.filter.none": {
+      "text": "Nothing found. Try a different search.",
+      "src": "7fb30de3"
+    },
+    "site.tile.coverPlay": {
+      "text": "{title}, play {video}",
+      "src": "61a7b37c"
+    },
+    "site.tile.coverPlayLast": {
+      "text": "{title}, play {video} (last watched)",
+      "src": "165602b3"
+    },
+    "site.tile.chipLast": {
+      "text": "Last · {video}",
+      "src": "30f5f674"
+    },
+    "site.tile.coverNoVideo": {
+      "text": "{title}, open calls (no video)",
+      "src": "33a4810d"
+    },
+    "site.tile.noVideo": {
+      "text": "No video",
+      "src": "572f4638"
+    },
+    "site.tile.otherVideos": {
+      "text": "Other videos:",
+      "src": "9320e9f0"
+    },
+    "site.tile.marks": {
+      "text": {
+        "one": "{count} mark",
+        "other": "{count} marks"
+      },
+      "src": "01dee2e8"
+    },
+    "site.tile.more": {
+      "text": "{title}, more",
+      "src": "5e8a2eb5"
+    },
+    "site.tile.moreShort": {
+      "text": "More",
+      "src": "38844b13"
+    },
+    "site.tile.noteLabel": {
+      "text": "Notes:",
+      "src": "3e633a20"
+    },
+    "site.tile.videosUnchecked": {
+      "text": "Videos are provided by the submitter and haven't been checked.",
+      "src": "c93e81e3"
+    },
+    "site.tile.watchOnly": {
+      "text": "Watch calls only",
+      "src": "9180995d"
+    },
+    "site.tile.openInLiveglow": {
+      "text": "Open in Liveglow",
+      "src": "263d2aa2"
+    },
+    "site.tile.download": {
+      "text": "Download",
+      "src": "4673a230"
+    },
+    "site.permission.original": {
+      "text": "Personal version",
+      "src": "ac9d3bc7"
+    },
+    "site.permission.openLicense": {
+      "text": "Open license",
+      "src": "912e9c48"
+    },
+    "site.permission.consented": {
+      "text": "Reposted with permission",
+      "src": "7805e97d"
+    },
+    "site.license.consented": {
+      "text": "On the terms the original creator agreed to (see the submission notes)",
+      "src": "60c6267b"
+    },
+    "site.references.title": {
+      "text": "References",
+      "src": "8224c4e8"
+    },
+    "site.references.label": {
+      "text": "References:",
+      "src": "51171a9b"
+    },
+    "site.video.kind.mv": {
+      "text": "MV",
+      "src": "aba32a1d"
+    },
+    "site.video.kind.audio": {
+      "text": "Audio",
+      "src": "296c632e"
+    },
+    "site.video.kind.performance": {
+      "text": "Performance",
+      "src": "8345dbdb"
+    },
+    "site.video.kind.live": {
+      "text": "Live",
+      "src": "edadda6b"
+    },
+    "site.video.kind.other": {
+      "text": "Other video",
+      "src": "27121b07"
+    },
+    "site.mix.title": {
+      "text": "MIX · CheerBook",
+      "src": "ad59d9d8"
+    },
+    "site.mix.description": {
+      "text": "Common MIXes and calls used at idol shows (CC0), plus community-submitted artist-specific MIXes: original Japanese, romaji, typical positions, and sources.",
+      "src": "ea7e543d"
+    },
+    "site.mix.intro": {
+      "text": "MIXes and calls for idol shows. Put a member's name where <code>{{name}}</code> appears.",
+      "src": "da0478a5"
+    },
+    "site.mix.jumpLabel": {
+      "text": "Jump to",
+      "src": "54c34fd3"
+    },
+    "site.mix.builtin": {
+      "text": "Common MIXes",
+      "src": "f774e054"
+    },
+    "site.mix.builtinText": {
+      "text": "Chants confirmed as common across several independent public sources, credited as \"<credit>{credit}</credit>\" and released under CC0. Liveglow ships the same library. Every proposal is reviewed by hand. Machine-readable: <json>mix-library.json</json>",
+      "src": "4ff9f701"
+    },
+    "site.mix.propose": {
+      "text": "Propose a common MIX",
+      "src": "1a730fd1"
+    },
+    "site.mix.artists": {
+      "text": "Artist-specific MIXes",
+      "src": "043424fa"
+    },
+    "site.mix.artistsText": {
+      "text": "For a particular group or song; the editor offers and suggests them when you make calls for that artist's songs. You can submit your own version, and new ones are added automatically once they pass the checks. Machine-readable: <json>artists.json</json>",
+      "src": "0748fea1"
+    },
+    "site.mix.submitArtist": {
+      "text": "Submit an artist-specific MIX",
+      "src": "e387987a"
+    },
+    "site.mix.artistEmpty": {
+      "text": "No artist-specific MIXes yet. A group's own chants or a song's fixed calls can all be submitted.",
+      "src": "bc2fb55a"
+    },
+    "site.mix.filterPlaceholder": {
+      "text": "Artist, song, name, or creator",
+      "src": "37202eee"
+    },
+    "site.mix.onlyFor": {
+      "text": "Only for:",
+      "src": "41571ec0"
+    },
+    "site.mix.allSongs": {
+      "text": "For all of this artist's songs",
+      "src": "f8579651"
+    },
+    "site.mix.editInWeb": {
+      "text": "Edit on the web",
+      "src": "c9fec8c0"
+    },
+    "site.mix.bars": {
+      "text": {
+        "one": "About {bars} bar",
+        "other": "About {bars} bars"
+      },
+      "src": "74c4cad8"
+    },
+    "site.mix.positions": {
+      "text": "Typical positions",
+      "src": "4c2f011a"
+    },
+    "site.mix.note": {
+      "text": "Notes",
+      "src": "4262c45d"
+    },
+    "site.mix.readingNote": {
+      "text": "Reading",
+      "src": "ee457c93"
+    },
+    "site.mix.sources": {
+      "text": "Sources checked",
+      "src": "569dca03"
+    },
+    "site.mix.retrieved": {
+      "text": "(retrieved {date})",
+      "src": "b23384c3"
+    },
+    "site.mix.originalNote": {
+      "text": "Original (Chinese)",
+      "src": "1b20b90d"
+    },
+    "site.mix.position.intro": {
+      "text": "Intro",
+      "src": "e51b863f"
+    },
+    "site.mix.position.afterMix": {
+      "text": "After a MIX",
+      "src": "91795648"
+    },
+    "site.mix.position.interlude": {
+      "text": "Interlude",
+      "src": "f1de3712"
+    },
+    "site.mix.position.chorusLead": {
+      "text": "Before the chorus",
+      "src": "6e3e5383"
+    },
+    "site.mix.position.outro": {
+      "text": "Outro",
+      "src": "4e229c3e"
+    },
+    "site.mix.position.verse": {
+      "text": "While someone sings",
+      "src": "71441f02"
+    },
+    "site.privacy.title": {
+      "text": "Privacy · CheerBook",
+      "src": "64caafe0"
+    },
+    "site.privacy.description": {
+      "text": "What CheerBook stores, when it connects to LRCLIB, Cloudflare Turnstile, YouTube, and Bilibili, and the video thumbnail switch on the home page.",
+      "src": "93cc09c3"
+    },
+    "site.privacy.heading": {
+      "text": "Privacy",
+      "src": "9d06d61e"
+    },
+    "site.privacy.intro": {
+      "text": "CheerBook has no analytics, no ads, and no account system. Here's what the site stores and when it connects to other services.",
+      "src": "ea5ee15c"
+    },
+    "site.privacy.localHeading": {
+      "text": "What stays in your browser",
+      "src": "72fdd8e2"
+    },
+    "site.privacy.localAudio": {
+      "text": "Audio you pick is only played and beat-analyzed in your browser. It's never uploaded.",
+      "src": "5738833e"
+    },
+    "site.privacy.localLyrics": {
+      "text": "Lyrics you load are only used for timing and display. They're never uploaded and never written into the cheer file.",
+      "src": "8d82e627"
+    },
+    "site.privacy.localDrafts": {
+      "text": "Drafts, display settings, and the video links and sync positions you've entered are saved in this browser's local storage. To clear them, clear this site's data in your browser. A video's platform, ID, and song start are written into the cheer file only if you click \"Attach to this call guide\".",
+      "src": "64ba9798"
+    },
+    "site.privacy.localEditKey": {
+      "text": "The edit key used to submit without an account is saved in this browser's local storage and sent along with the file when you submit. The submission service keeps only its hash, which it uses to mark you as \"the original creator\" when you later edit the same file. Clearing this site's data deletes the key, and it can't be recovered.",
+      "src": "b3d053ca"
+    },
+    "site.privacy.localCovers": {
+      "text": "When the \"Video thumbnails\" switch on the home page is on, that choice is kept in local storage; turning it off deletes it. When you click a card with a video on the home page, which video to load is kept briefly in this tab's session storage and deleted as soon as the Make calls page reads it.",
+      "src": "cf6c6851"
+    },
+    "site.privacy.localHandoff": {
+      "text": "Drafts brought from Liveglow to the Make calls page go after the \"#\" in the URL, and browsers don't send that part to this site's server. The page clears it from the address bar right after reading it, but your browser history may still record the full URL (and sync it, if history sync is on). If a draft is too large, Liveglow copies it to the clipboard for you to paste in yourself; the page never reads the clipboard on its own.",
+      "src": "c213b4db"
+    },
+    "site.privacy.thirdHeading": {
+      "text": "Other services the site connects to",
+      "src": "24271c5b"
+    },
+    "site.privacy.thirdIntro": {
+      "text": "As with visiting any website, the service being connected to can see your IP address. Each item below connects only after you take the matching action.",
+      "src": "01367619"
+    },
+    "site.privacy.thirdLrclib": {
+      "text": "<strong>LRCLIB</strong> (lrclib.net, a public lyrics library): when you click \"Search online\", the song title, artist, and song length (if known) are sent. When you submit without an account, the server also looks up the song info there to make sure the file contains no lyrics.",
+      "src": "890139e5"
+    },
+    "site.privacy.thirdTurnstile": {
+      "text": "<strong>Cloudflare Turnstile</strong>: loads when you open \"Submit without an account\" or the takedown and correction page, to confirm you're not a bot. The submission endpoint rate-limits by source IP address.",
+      "src": "d5ec59a6"
+    },
+    "site.privacy.thirdYoutube": {
+      "text": "<strong>YouTube</strong>: the YouTube player loads only after you paste a YouTube link on the Make calls page and click \"Load video\". This feature uses YouTube API Services (the YouTube IFrame Player API): by using it, you agree to be bound by the <terms>YouTube Terms of Service</terms>. For how YouTube handles your information, see the <google>Google Privacy Policy</google>. CheerBook reads only the playback position, duration, and playback state from the player, so the calls can follow the video. It doesn't read, collect, or store your YouTube account information or watch history, and doesn't send your calls to YouTube. The YouTube player may store or access cookies or similar technologies on your device.",
+      "src": "ee56a931"
+    },
+    "site.privacy.thirdBilibili": {
+      "text": "<strong>Bilibili</strong>: Bilibili's embedded player loads only after you paste a Bilibili link on the Make calls page and click \"Load video\". Normally CheerBook can't read its playback info. If you install this site's Bilibili auto-follow script yourself, the page uses that script to read the player's progress, duration, and playback state in your browser so the calls can follow the video; this data never leaves your browser. CheerBook doesn't send your calls to Bilibili.",
+      "src": "4611be35"
+    },
+    "site.privacy.thirdCovers": {
+      "text": "<strong>Video thumbnails</strong> (\"Browse calls\" on the home page): off by default, so the home page connects to no video sites. Only after you turn on the \"Video thumbnails\" switch and confirm does the page load thumbnails for call guides with YouTube videos from YouTube's image server (i.ytimg.com). YouTube can see your IP address, browser info, and the thumbnails requested, but not anything else you do on this site. Bilibili videos don't show thumbnails. This choice is kept only in this browser; click the switch again to turn it off, and thumbnails stop loading.",
+      "src": "0d33020e"
+    },
+    "site.privacy.thirdVideos": {
+      "text": "The same goes for opening a call guide with videos: the page only shows which site and which video it is, and doesn't connect to the video site for a thumbnail, title, or duration. It connects only after you click \"Load video\"; clicking the original site link opens that site in a new page. Clicking a card with a video on the home page counts as clicking \"Load video\" for that video: the Make calls page connects to that video site right away. This applies only to that click on this site's home page and isn't written into the URL; links others send you, and copied or refreshed URLs, still ask you to click \"Load video\".",
+      "src": "59956147"
+    },
+    "site.privacy.thirdHost": {
+      "text": "The site is hosted by Cloudflare, which handles requests like any website's server.",
+      "src": "d4adc6a7"
+    },
+    "site.privacy.publicHeading": {
+      "text": "What becomes public after you submit",
+      "src": "fc601f7e"
+    },
+    "site.privacy.publicText": {
+      "text": "The cheer file you submit, the display name you enter, and any public contact info you choose to add appear in the public files and GitHub submission history, and stay viewable long term. Videos you write into the cheer file (platform, video ID, and where the song starts in the video) are part of the file and are public too. To have something removed, see <takedown>Takedown requests</takedown> (no GitHub account needed).",
+      "src": "10cc34d6"
+    },
+    "site.privacy.contactHeading": {
+      "text": "Questions",
+      "src": "ff520de6"
+    },
+    "site.privacy.contactText": {
+      "text": "You can ask on <github>GitHub</github>.",
+      "src": "b75d5dea"
+    },
+    "site.doc.referenceNote": {
+      "text": "The authoritative version of this page is the <source>Simplified Chinese version</source>; this is a reference translation. If they differ, the Chinese version prevails.",
+      "src": "5cae1f29"
+    },
+    "site.pages.editor.title": {
+      "text": "Make calls · CheerBook",
+      "src": "c6ddbfff"
+    },
+    "site.pages.editor.description": {
+      "text": "Make calls in your browser while listening to a song on your device: scrolling lyrics, penlight tap input, common MIXes, beat analysis, smart suggestions, and instant format checks. Your audio is never uploaded.",
+      "src": "e08886e7"
+    },
+    "site.pages.mixForm.title": {
+      "text": "Make a MIX · CheerBook",
+      "src": "a3eab775"
+    },
+    "site.pages.mixForm.description": {
+      "text": "Propose a common MIX or submit an artist-specific MIX: fill in the chant, reading, and bar count, get instant checks, and open a GitHub submission in one click.",
+      "src": "ae2b1cf1"
+    },
+    "site.guide.title": {
+      "text": "Submission guide · CheerBook",
+      "src": "26a34a18"
+    },
+    "site.guide.description": {
+      "text": "How to publish your own calls on CheerBook: what you can submit, how to submit without an account, licenses, review, editing and withdrawing, and MIX submissions.",
+      "src": "97f5e2fb"
+    },
+    "site.guide.heading": {
+      "text": "Submission guide",
+      "src": "f90e9e7c"
+    },
+    "site.guide.intro": {
+      "text": "Each cheer file covers one recording of one song. Submissions are checked automatically first, then added to the library automatically or by hand depending on the kind of change. Once added, the file shows up on the home page, and anyone can download it under its license.",
+      "src": "cc41edef"
+    },
+    "site.guide.whatHeading": {
+      "text": "What you can submit",
+      "src": "812ec192"
+    },
+    "site.guide.whatOriginal": {
+      "text": "<strong>Your own version</strong>: calls you've heard at shows, member name calls, or a timeline you arranged and timed yourself from videos can all be published, marked as a \"Personal version\". Reference videos and show links are optional. One song can have multiple versions.",
+      "src": "10bba5b7"
+    },
+    "site.guide.whatRepost": {
+      "text": "<strong>Reposting someone else's work</strong>: allowed only if the original has an open license or its creator agreed to the repost, and you must credit the source.",
+      "src": "c2c448c0"
+    },
+    "site.guide.whatOfficial": {
+      "text": "<strong>Official call guides</strong>: a timeline you made yourself by following an official call guide is submitted as a personal version, with the official link in the references. Directly reposted official material can only be used on your own device and can't be submitted.",
+      "src": "1b20dbed"
+    },
+    "site.guide.whatNoLyrics": {
+      "text": "<strong>No lyrics</strong>: don't copy sung lyrics into chants or cues. Mark lines fans sing along to as \"sing-along\", without writing out the words.",
+      "src": "61d3bdbd"
+    },
+    "site.guide.whatCredit": {
+      "text": "<strong>Credit</strong>: list at least one creator. A display name is fine, and you can add your public profile. Don't include email, phone numbers, or other personal info.",
+      "src": "6f13872c"
+    },
+    "site.guide.whatVideos": {
+      "text": "<strong>Synced videos (optional)</strong>: you can attach YouTube or Bilibili videos you used for timing, up to 4, only ones of the same version as the recording. Videos are published with the file, and the site notes \"Videos are provided by the submitter and haven't been checked\".",
+      "src": "d815f228"
+    },
+    "site.guide.howHeading": {
+      "text": "How to submit",
+      "src": "55cc764c"
+    },
+    "site.guide.howEditor": {
+      "text": "When you're done on the <editor>Make calls page</editor>, click \"Share / submit\" and choose to submit without an account: enter a public display name (a social profile is optional and will be published with the file), confirm the license and that there are no lyrics, complete the verification, and submit. Save the link you get back; you can use it to check the results and progress without signing in.",
+      "src": "6d82906b"
+    },
+    "site.guide.howLiveglow": {
+      "text": "If you made it in Liveglow, click \"Share…\" on the Calls tab to export the file, then open it on the Make calls page to submit.",
+      "src": "3cf231e9"
+    },
+    "site.guide.howGithub": {
+      "text": "If you know GitHub, you can also open a Pull Request yourself by following the <contributing>full submission guide</contributing> on GitHub.",
+      "src": "b5589502"
+    },
+    "site.guide.licenseHeading": {
+      "text": "Licenses",
+      "src": "310c6254"
+    },
+    "site.guide.licenseText": {
+      "text": "Personal versions are released under CC BY 4.0 by default: anyone can use, modify, and reshare them, as long as they keep your credit. You can choose CC BY-SA 4.0 or CC0 instead. By submitting, you confirm you have the right to share the file under the license you chose.",
+      "src": "c93df3a4"
+    },
+    "site.guide.reviewHeading": {
+      "text": "Review and adding to the library",
+      "src": "390d9c03"
+    },
+    "site.guide.reviewNew": {
+      "text": "Only adding new cheer files or artist-specific MIXes: added automatically once all checks pass, including ones with videos.",
+      "src": "7d152eb7"
+    },
+    "site.guide.reviewEdit": {
+      "text": "Editing, moving, or deleting existing files: merged by hand after the original creator or the maintainer approves.",
+      "src": "cb4c6ace"
+    },
+    "site.guide.reviewMix": {
+      "text": "Common MIXes (including proposals): always reviewed by hand.",
+      "src": "217a68af"
+    },
+    "site.guide.reviewAfter": {
+      "text": "Once added, the site rebuilds automatically and the file shows up on the home page.",
+      "src": "47e13bf6"
+    },
+    "site.guide.updateHeading": {
+      "text": "Editing or withdrawing",
+      "src": "fa034ab2"
+    },
+    "site.guide.updateText": {
+      "text": "Open an existing call guide from the home page, make your changes, then in \"Share / submit\" choose to update the original file; it will be submitted for review as an edit. To withdraw a file, see <takedown>Takedown requests</takedown>.",
+      "src": "7fe276ff"
+    },
+    "site.guide.mixHeading": {
+      "text": "MIX submissions",
+      "src": "66d906c2"
+    },
+    "site.guide.mixText": {
+      "text": "On the <mixform>Make a MIX</mixform> page, you can propose a common MIX or submit an artist-specific MIX. Common MIXes only cover chants widely used at idol shows, and need at least two public web pages where they can be seen. Artist-specific MIXes are a group's or a song's own chants, and can be limited to specific songs.",
+      "src": "9cfd7efb"
+    },
+    "site.takedown.title": {
+      "text": "Takedown requests · CheerBook",
+      "src": "c1e412f0"
+    },
+    "site.takedown.description": {
+      "text": "CheerBook's takedown rules: who can ask, how to ask, and how the maintainer handles it (within 7 days; taken down first, verified after).",
+      "src": "26dfdf38"
+    },
+    "site.takedown.heading": {
+      "text": "Takedown requests",
+      "src": "c499cb56"
+    },
+    "site.takedown.intro": {
+      "text": "CheerBook only accepts call timelines that submitters transcribed themselves, or that have an open license or the original creator's permission, and the files contain no lyrics. Even so, a file may still infringe your rights, or may have been taken from your work without permission. If that happens, please let us know.",
+      "src": "d8c09614"
+    },
+    "site.takedown.whoHeading": {
+      "text": "Who can ask",
+      "src": "984f2cda"
+    },
+    "site.takedown.whoRights": {
+      "text": "Rights holders of songs, choreography, official call guides, and similar content, or their agents;",
+      "src": "e6b4cff3"
+    },
+    "site.takedown.whoAuthor": {
+      "text": "The original creator of a call chart, video, or other material a file is based on;",
+      "src": "359a74de"
+    },
+    "site.takedown.whoVideo": {
+      "text": "The rights holder of a synced video attached to a file (for the video only);",
+      "src": "23f61904"
+    },
+    "site.takedown.whoSubmitter": {
+      "text": "The person who submitted the file (to withdraw your own file).",
+      "src": "c4149301"
+    },
+    "site.takedown.howHeading": {
+      "text": "How to ask",
+      "src": "3a107982"
+    },
+    "site.takedown.howText": {
+      "text": "On GitHub, <issue>open a new \"Takedown request\"</issue> and include:",
+      "src": "02b03885"
+    },
+    "site.takedown.howFiles": {
+      "text": "The path or link of each file to take down (one or more);",
+      "src": "608976f0"
+    },
+    "site.takedown.howRelation": {
+      "text": "Your relationship to the content (rights holder, original creator, submitter, etc.);",
+      "src": "433d4837"
+    },
+    "site.takedown.howReason": {
+      "text": "Your reason, for example which of your works it was taken from.",
+      "src": "13d98b4d"
+    },
+    "site.takedown.howLanguage": {
+      "text": "You can write in any language. You don't need to give ID documents, your address, or other personal information. If you'd like to talk privately, say so in the request and the maintainer will reply with contact details.",
+      "src": "4afd436a"
+    },
+    "site.takedown.handleHeading": {
+      "text": "How it's handled",
+      "src": "9e09420b"
+    },
+    "site.takedown.handleFirst": {
+      "text": "The maintainer handles requests <strong>within 7 days</strong> of receiving them, <strong>taking files down first and verifying after</strong>: the files are removed from the current version of the repository and the site is rebuilt, then the maintainer checks with the requester and the submitter.",
+      "src": "db21e9d8"
+    },
+    "site.takedown.handleRestore": {
+      "text": "If verification confirms the request, the file stays out of the library. If the request turns out to be mistaken (for example, the file really is the submitter's original work), the maintainer will explain why, and restores the file only after the requester agrees or adds further explanation.",
+      "src": "3d6cb0f3"
+    },
+    "site.takedown.handleVideo": {
+      "text": "If you only object to a video attached to a file (for example, the video itself infringes, is unrelated to the song, or is an ad), just that video is removed from the file first and the timeline stays. If you also object to the timeline itself, the whole file is taken down.",
+      "src": "8ccfdbf2"
+    },
+    "site.takedown.handleHistory": {
+      "text": "Deleted files may still remain in the Git history and in copies others have downloaded. If you need them purged from the repository history, say so in the request and the maintainer will handle it separately.",
+      "src": "441cfd03"
+    },
+    "site.takedown.handleResult": {
+      "text": "The outcome is posted as a reply on the original request. The authoritative version of these rules is the <rules>takedown policy</rules> on GitHub.",
+      "src": "51fa787b"
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "locale": "ja",
+    "status": "machine"
+  },
+  "messages": {
+    "pages.song.title": {
+      "text": "{title}（{artist}）のコール表 · CheerBook",
+      "src": "f52c89aa"
+    },
+    "pages.song.description": {
+      "text": {
+        "other": "{artist}『{title}』のコール表{count}件：作者、ライセンス、Webで見るためのリンク。ファイルはタイムラインだけで、歌詞は含みません。"
+      },
+      "src": "f9c43382"
+    },
+    "pages.song.versions": {
+      "text": {
+        "other": "コール表{count}件"
+      },
+      "src": "b3b87180"
+    },
+    "pages.song.album": {
+      "text": "アルバム",
+      "src": "9e070772"
+    },
+    "pages.song.note": {
+      "text": "備考",
+      "src": "4262c45d"
+    },
+    "pages.author.title": {
+      "text": "{name}のコール表 · CheerBook",
+      "src": "fb5e89a4"
+    },
+    "pages.author.description": {
+      "text": {
+        "other": "{name}が作ったアイドル楽曲のコール表{count}件。Webで見たり、ダウンロードしたりできます。"
+      },
+      "src": "b8ed3c0c"
+    },
+    "pages.author.works": {
+      "text": {
+        "other": "コール表{count}件"
+      },
+      "src": "18abfef1"
+    },
+    "pages.author.with": {
+      "text": "共作",
+      "src": "54af4ede"
+    },
+    "pages.author.fileLinks": {
+      "text": "ファイルに書かれたリンク",
+      "src": "68b82fe2"
+    },
+    "pages.author.identity": {
+      "text": "このページはクレジットごとにまとめたもので、同じクレジットのコール表をすべて並べています。CheerBookはクレジットの名前が実際に誰なのかを確認していません。",
+      "src": "aec62061"
+    },
+    "pages.crumbs.label": {
+      "text": "現在地",
+      "src": "1fb4d574"
+    },
+    "pages.crumbs.home": {
+      "text": "コール表を探す",
+      "src": "bb7cf9ba"
+    },
+    "pages.action.watch": {
+      "text": "Webで見る",
+      "src": "9b3e7bd7"
+    },
+    "pages.action.liveglow": {
+      "text": "Liveglowで開く",
+      "src": "263d2aa2"
+    },
+    "pages.action.download": {
+      "text": "ダウンロード",
+      "src": "4673a230"
+    },
+    "pages.action.github": {
+      "text": "GitHub",
+      "src": "f911e414"
+    },
+    "pages.fact.events": {
+      "text": {
+        "other": "マーク{count}個"
+      },
+      "src": "01dee2e8"
+    },
+    "pages.fact.videos": {
+      "text": {
+        "other": "同期用動画{count}本"
+      },
+      "src": "a2cdd6d9"
+    },
+    "pages.permission.original": {
+      "text": "個人版",
+      "src": "ac9d3bc7"
+    },
+    "pages.permission.openLicense": {
+      "text": "オープンライセンス",
+      "src": "912e9c48"
+    },
+    "pages.permission.consented": {
+      "text": "作者の許可を得て転載",
+      "src": "7805e97d"
+    },
+    "pages.license.byConsent": {
+      "text": "原作者が同意した条件による（投稿時の説明を参照）",
+      "src": "60c6267b"
+    },
+    "pages.listSeparator": {
+      "text": "、",
+      "src": "c4a40ea8"
+    },
+    "pages.og.alt": {
+      "text": "CheerBook：アイドル楽曲のコールのタイムラインを集めたコミュニティライブラリ",
+      "src": "72c6b869"
+    },
+    "pages.og.tagline": {
+      "text": "アイドル楽曲のコール表を、みんなでつくる。",
+      "src": "ae166d6a"
+    }
+  }
+}

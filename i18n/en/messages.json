@@ -1,0 +1,540 @@
+{
+  "meta": {
+    "locale": "en",
+    "status": "machine"
+  },
+  "messages": {
+    "messages.issue.appleMusicID": {
+      "text": "The song's Apple Music ID isn't in the right format.",
+      "src": "5d4a7e22"
+    },
+    "messages.issue.authorMissing": {
+      "text": "Enter a creator name. A nickname is fine.",
+      "src": "f7d2eed2"
+    },
+    "messages.issue.authorName": {
+      "text": "Creator names can be up to 64 characters.",
+      "src": "8f93f13a"
+    },
+    "messages.issue.derivedMarkedOriginal": {
+      "text": "This call guide lists a source it was reposted from. For a reposted version, fill in its permission status. If you timed it yourself, put the material you used under reference links.",
+      "src": "a94f3003"
+    },
+    "messages.issue.duplicateKey": {
+      "text": "The file has duplicate entries, so there's no way to tell which one to use, and it can't be read.",
+      "src": "b14d479b"
+    },
+    "messages.issue.duplicateMember": {
+      "text": "Two members share the same internal ID.",
+      "src": "65c7ec3c"
+    },
+    "messages.issue.duplicateVideo": {
+      "text": "The same video is listed twice.",
+      "src": "4b491f3d"
+    },
+    "messages.issue.echo": {
+      "text": "\"Sing-along\" only works for calls, and it can't have text too.",
+      "src": "96d2396b"
+    },
+    "messages.issue.eventName": {
+      "text": "Names are only for MIXes and calls: up to 32 characters, no line breaks.",
+      "src": "8bd911d9"
+    },
+    "messages.issue.eventPastSongEnd": {
+      "text": "The end time goes past the end of the song.",
+      "src": "26d20661"
+    },
+    "messages.issue.eventTime": {
+      "text": "The timing is off: it can't start before 0 seconds and has to be at least 0.05 seconds long.",
+      "src": "242dafca"
+    },
+    "messages.issue.generator": {
+      "text": "The app name is too long.",
+      "src": "da5e0716"
+    },
+    "messages.issue.isrc": {
+      "text": "The song's ISRC isn't in the right format.",
+      "src": "901c4573"
+    },
+    "messages.issue.language": {
+      "text": "The content language isn't a recognized language tag (like ja, ko, zh-Hans, or en), so it was ignored.",
+      "src": "45f4e693"
+    },
+    "messages.issue.licenseRequired": {
+      "text": "If you chose an open license, enter the license name.",
+      "src": "f965cc3a"
+    },
+    "messages.issue.lyricField": {
+      "text": "The file contains lyrics. Cheer files can't include lyrics, so it can't be used.",
+      "src": "c717ffcd"
+    },
+    "messages.issue.lyricOverlap.note": {
+      "text": "The author's note overlaps with the lyrics. Shared files can't include original lyrics, so delete or reword it.",
+      "src": "81088a82"
+    },
+    "messages.issue.lyricOverlap.readings": {
+      "text": "The reading overlaps with the lyrics. Shared files can't include original lyrics. If it's a call shouted along with the lyrics, check \"Sing along with this line\" in \"This item\" and the reading is removed too. If not, word it differently.",
+      "src": "d37af4d6"
+    },
+    "messages.issue.lyricOverlap.text": {
+      "text": "The text overlaps with the lyrics. Shared files can't include original lyrics. If it's a call shouted along with the lyrics, check \"Sing along with this line\" in \"This item\". If not, word it differently.",
+      "src": "29374721"
+    },
+    "messages.issue.lyricsUnchecked": {
+      "text": "Couldn't check the lyrics. Make sure the file has no original lyrics before you share it.",
+      "src": "09ab15b9"
+    },
+    "messages.issue.malformed": {
+      "text": "Part of the file is missing or in the wrong format, so it can't be read.",
+      "src": "4f5517ec"
+    },
+    "messages.issue.memberColor": {
+      "text": "The member color isn't valid. Choose it again.",
+      "src": "2a8c3655"
+    },
+    "messages.issue.memberID": {
+      "text": "A member's internal ID isn't in the right format.",
+      "src": "5a05c99e"
+    },
+    "messages.issue.memberName": {
+      "text": "Enter a member name (up to 32 characters).",
+      "src": "846902d7"
+    },
+    "messages.issue.mixRef": {
+      "text": "The referenced MIX isn't valid. Choose it again.",
+      "src": "3325eabb"
+    },
+    "messages.issue.notJSON": {
+      "text": "This isn't a valid cheer file, and its contents can't be read.",
+      "src": "ae3c1ae3"
+    },
+    "messages.issue.note": {
+      "text": "The note is too long. Keep it to 200 characters.",
+      "src": "be749762"
+    },
+    "messages.issue.offset": {
+      "text": "The global offset can't be more than 10 seconds either way.",
+      "src": "a9b9d6ba"
+    },
+    "messages.issue.partWithoutMember": {
+      "text": "A vocal part needs a member.",
+      "src": "73b14808"
+    },
+    "messages.issue.readings": {
+      "text": "The reading doesn't match the text, so it was ignored for this item and will be regenerated from the text.",
+      "src": "875a8146"
+    },
+    "messages.issue.retrievedDate": {
+      "text": "Write the date like 2026-10-18.",
+      "src": "e4ce8a4e"
+    },
+    "messages.issue.slot": {
+      "text": "The name placeholder is written wrong: use {{name}} for the member's name.",
+      "src": "2e6e7335"
+    },
+    "messages.issue.slotWithoutMember": {
+      "text": "The text has {{name}}, so choose a member for this item.",
+      "src": "28dac149"
+    },
+    "messages.issue.songArtist": {
+      "text": "The artist is missing.",
+      "src": "d0c6b98c"
+    },
+    "messages.issue.songDuration": {
+      "text": "The song length isn't valid.",
+      "src": "fa9d11ca"
+    },
+    "messages.issue.songTitle": {
+      "text": "The song title is missing.",
+      "src": "4868573c"
+    },
+    "messages.issue.sourceTitle": {
+      "text": "The source description is too long. Keep it to 120 characters.",
+      "src": "ceb9d9bb"
+    },
+    "messages.issue.steps": {
+      "text": "The word timings don't match the text. Reassign the beats.",
+      "src": "f162c7a2"
+    },
+    "messages.issue.textForbidden": {
+      "text": "Vocal parts can't have text. The sung words come from the lyrics shown during playback.",
+      "src": "0806a51e"
+    },
+    "messages.issue.textRequired": {
+      "text": "Enter the text.",
+      "src": "34015d90"
+    },
+    "messages.issue.textTooLong": {
+      "text": "The text is too long. Keep it to {detail} characters.",
+      "src": "4a114a90"
+    },
+    "messages.issue.tooDeep": {
+      "text": "The file's structure is too complex to read.",
+      "src": "baae8dc9"
+    },
+    "messages.issue.tooLarge": {
+      "text": "The file is too big. Cheer files can't exceed 512 KB.",
+      "src": "ce8a1c4f"
+    },
+    "messages.issue.tooManyEvents": {
+      "text": "Too many calls. The limit is 2,000.",
+      "src": "ff04dc1a"
+    },
+    "messages.issue.tooManyMembers": {
+      "text": "Too many members. The limit is 64.",
+      "src": "3282c6c2"
+    },
+    "messages.issue.tooManyVideos": {
+      "text": "Too many sync videos. The limit is 4.",
+      "src": "5d7e35a9"
+    },
+    "messages.issue.unknownKind": {
+      "text": "There's a kind of call this version doesn't recognize ({detail}), so it was skipped.",
+      "src": "936d61ac"
+    },
+    "messages.issue.unknownMember": {
+      "text": "The chosen member is no longer in the member list. Choose again.",
+      "src": "e7c70cf0"
+    },
+    "messages.issue.unknownPlatform": {
+      "text": "There's a video platform this version doesn't recognize ({detail}), so that video was skipped.",
+      "src": "83e75f3f"
+    },
+    "messages.issue.unsupportedVersion": {
+      "text": "This file was made with a newer version of Liveglow (format version {detail}). Update, then open it again.",
+      "src": "7e465445"
+    },
+    "messages.issue.url": {
+      "text": "Links need to start with http:// or https:// and be a valid URL.",
+      "src": "fbbdac96"
+    },
+    "messages.issue.videoID": {
+      "text": "The video ID isn't valid: YouTube IDs are 11 characters, and Bilibili IDs start with BV.",
+      "src": "2dfcd843"
+    },
+    "messages.issue.videoKind": {
+      "text": "The video type isn't valid. Choose it again.",
+      "src": "1ffd040d"
+    },
+    "messages.issue.videoPage": {
+      "text": "Part numbers are only for Bilibili and must be a whole number from 1 to 1000.",
+      "src": "7f1ec753"
+    },
+    "messages.issue.videoStart": {
+      "text": "The song start is out of range (it must be between −2 hours and 24 hours into the video).",
+      "src": "19a2a041"
+    },
+    "messages.issue.wrongFormat": {
+      "text": "This isn't a Liveglow cheer file.",
+      "src": "a8a0ad80"
+    },
+    "messages.place.authorURL": {
+      "text": "Creator {n}'s link",
+      "src": "b9de73a2"
+    },
+    "messages.place.event": {
+      "text": "Call {n}",
+      "src": "cc133f96"
+    },
+    "messages.place.join": {
+      "text": "{place}: {sentence}",
+      "src": "dfbba5e4"
+    },
+    "messages.place.member": {
+      "text": "Member {n}",
+      "src": "098320d8"
+    },
+    "messages.place.reference": {
+      "text": "Reference {n}",
+      "src": "f38cb485"
+    },
+    "messages.place.source": {
+      "text": "Source {n}",
+      "src": "02235e5a"
+    },
+    "messages.place.video": {
+      "text": "Sync video {n}",
+      "src": "60e89d17"
+    },
+    "messages.submit.challenge": {
+      "text": "Complete the verification.",
+      "src": "da28dec1"
+    },
+    "messages.submit.challengeFailed": {
+      "text": "Verification failed. Verify again.",
+      "src": "02681044"
+    },
+    "messages.submit.done": {
+      "text": "Submission created. Save the link to check on the checks and review anytime.",
+      "src": "e91957a2"
+    },
+    "messages.submit.entryResult": {
+      "text": "{label}: {reason}",
+      "src": "c0b68272"
+    },
+    "messages.submit.entrySending": {
+      "text": "{label}: Submitting…",
+      "src": "3a37d30f"
+    },
+    "messages.submit.expired": {
+      "text": "Verification expired. Verify again.",
+      "src": "c2ca776e"
+    },
+    "messages.submit.failed": {
+      "text": "Submission failed. Try again later.",
+      "src": "1c2fd367"
+    },
+    "messages.submit.loading": {
+      "text": "Loading verification…",
+      "src": "1d5756f3"
+    },
+    "messages.submit.noReceipt": {
+      "text": "No submission record link came back to confirm it. Try again later.",
+      "src": "baadaf9c"
+    },
+    "messages.submit.receiptLink": {
+      "text": "View submission #{number}",
+      "src": "dfcbac57"
+    },
+    "messages.submit.sending": {
+      "text": "Creating submission record…",
+      "src": "ac106a25"
+    },
+    "messages.submit.timedOut": {
+      "text": "Verification timed out. Verify again.",
+      "src": "3e390dfd"
+    },
+    "messages.submit.unavailable": {
+      "text": "Submitting without an account isn't available right now. You can retry, download the file, or submit it on GitHub yourself.",
+      "src": "70ced1d6"
+    },
+    "messages.submit.unknown": {
+      "text": "Can't confirm the submission result yet. Your draft is still editable. Verify again and retry.",
+      "src": "7554005e"
+    },
+    "messages.submit.verified": {
+      "text": "Verification complete.",
+      "src": "c0035b70"
+    },
+    "messages.worker.album": {
+      "text": "Album names can be up to {limit} characters.",
+      "src": "5109e8c1"
+    },
+    "messages.worker.appNotReady": {
+      "text": "The GitHub App installation isn't ready yet.",
+      "src": "2b889f93"
+    },
+    "messages.worker.authors": {
+      "text": "Up to {limit} creators.",
+      "src": "bfebdd06"
+    },
+    "messages.worker.baseUnknown": {
+      "text": "Couldn't determine the base version for the submission.",
+      "src": "553d6108"
+    },
+    "messages.worker.bodyMissing": {
+      "text": "The content is missing.",
+      "src": "17eccb2a"
+    },
+    "messages.worker.bodyTooLarge": {
+      "text": "The content is too big to read.",
+      "src": "1a0ba715"
+    },
+    "messages.worker.bom": {
+      "text": "The file can't start with a BOM (save it as UTF-8 without BOM).",
+      "src": "1b67d03a"
+    },
+    "messages.worker.branchBaseMissing": {
+      "text": "The existing submission branch's base isn't in the main branch history.",
+      "src": "293b3892"
+    },
+    "messages.worker.branchBaseUnverifiable": {
+      "text": "Couldn't verify the submission base.",
+      "src": "37df4aef"
+    },
+    "messages.worker.branchDiffers": {
+      "text": "The existing submission branch has different content. Contact the maintainer.",
+      "src": "974cfe36"
+    },
+    "messages.worker.branchUnreadable": {
+      "text": "The existing submission branch couldn't be verified. Contact the maintainer.",
+      "src": "f52a9347"
+    },
+    "messages.worker.branchUnverifiable": {
+      "text": "Couldn't verify the existing submission branch.",
+      "src": "cf105f78"
+    },
+    "messages.worker.challengeFailed": {
+      "text": "Verification didn't pass or has expired. Verify again.",
+      "src": "045ee348"
+    },
+    "messages.worker.challengeMissing": {
+      "text": "Complete the verification before submitting.",
+      "src": "19b2fe15"
+    },
+    "messages.worker.challengeUnavailable": {
+      "text": "The verification service is unavailable right now. Try again later.",
+      "src": "b942be8d"
+    },
+    "messages.worker.chartMissing": {
+      "text": "The cheer file is missing.",
+      "src": "3fbc9ca8"
+    },
+    "messages.worker.chartTooLarge": {
+      "text": "Cheer files can't exceed 512 KiB.",
+      "src": "cddf210e"
+    },
+    "messages.worker.clientAddress": {
+      "text": "Couldn't verify where the request came from. Try again from the official site.",
+      "src": "f5d34f0e"
+    },
+    "messages.worker.commitFailed": {
+      "text": "Couldn't prepare the submission commit.",
+      "src": "782b66fd"
+    },
+    "messages.worker.contact": {
+      "text": "For contact, enter a public HTTPS profile page or an X @username.",
+      "src": "a2503637"
+    },
+    "messages.worker.contentType": {
+      "text": "Submit in JSON format.",
+      "src": "f32e561e"
+    },
+    "messages.worker.fileExists": {
+      "text": "A file with this name already exists. To change it, open that file from the library and choose \"Edit the original file in the library\".",
+      "src": "819eb976"
+    },
+    "messages.worker.fileName": {
+      "text": "File names must be 1–{limit} characters, with no / \\ : * ? \" < > |, control characters, or invisible characters. They can't end with a space or period, or be a reserved Windows name like CON or NUL.",
+      "src": "842de022"
+    },
+    "messages.worker.folder": {
+      "text": "Based on the song title and artist in the file, it belongs under {folder}.",
+      "src": "13510b20"
+    },
+    "messages.worker.githubFailed": {
+      "text": "GitHub can't process the submission right now. Try again later.",
+      "src": "4e100bdc"
+    },
+    "messages.worker.invalidBody": {
+      "text": "The submission is missing required fields.",
+      "src": "a044652e"
+    },
+    "messages.worker.invalidJSON": {
+      "text": "The submission isn't valid UTF-8 JSON.",
+      "src": "0a482dbf"
+    },
+    "messages.worker.license": {
+      "text": "The license {license} isn't one the library accepts (CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0). If license is left out, a file you transcribed yourself is released under CC-BY-4.0.",
+      "src": "2ad71c7a"
+    },
+    "messages.worker.lyricsMatch": {
+      "text": "The call text overlaps with the reference lyrics for this recording. Remove the original lyrics, then submit again.",
+      "src": "69f48f70"
+    },
+    "messages.worker.method": {
+      "text": "Invalid request method.",
+      "src": "13f5f241"
+    },
+    "messages.worker.nickname": {
+      "text": "Enter a public display name on one line, up to 64 characters.",
+      "src": "a9a54453"
+    },
+    "messages.worker.notConfigured": {
+      "text": "Submitting without an account isn't set up yet. You can save the file or open a PR yourself.",
+      "src": "f3f238f1"
+    },
+    "messages.worker.notFound": {
+      "text": "This endpoint doesn't exist.",
+      "src": "5466a060"
+    },
+    "messages.worker.notShareable": {
+      "text": "The permission status is {permission}. Files like this can only be used on your own device; the library doesn't accept them. Use original for a version you recorded yourself, and optionally list your references in credits.references. Reposting someone else's whole call guide requires an open license (open-license) or the original creator's consent (consented).",
+      "src": "8f5eecd6"
+    },
+    "messages.worker.notShareable.original": {
+      "text": "The permission status is {permission}, but the sources include other people's material. Files like this can only be used on your own device; the library doesn't accept them. Use original for a version you recorded yourself, and optionally list your references in credits.references. Reposting someone else's whole call guide requires an open license (open-license) or the original creator's consent (consented).",
+      "src": "7c2c4945"
+    },
+    "messages.worker.origin": {
+      "text": "Submit from the CheerBook editor.",
+      "src": "e8cf56e9"
+    },
+    "messages.worker.originalAmbiguous": {
+      "text": "The original file has duplicate entries, so its original credit can't be determined. Contact the maintainer.",
+      "src": "561151a2"
+    },
+    "messages.worker.originalChanged": {
+      "text": "The original file has changed. Open the latest version from the library again, then submit your changes.",
+      "src": "e8c62ff3"
+    },
+    "messages.worker.originalCreditUnreadable": {
+      "text": "The original file's submitter credit can't be read, so it can't be kept. Contact the maintainer.",
+      "src": "794ffd23"
+    },
+    "messages.worker.originalUnreadable": {
+      "text": "The original file can't be read. Contact the maintainer.",
+      "src": "ebb24590"
+    },
+    "messages.worker.path": {
+      "text": "Cheer files go in cheers/<Artist>/<Song title>/<File name>.cheer.json.",
+      "src": "64516b58"
+    },
+    "messages.worker.pathNotNFC": {
+      "text": "File paths must be in Unicode NFC form (folder names created on macOS are sometimes decomposed; retype the folder name).",
+      "src": "e668b942"
+    },
+    "messages.worker.pathUnsafe": {
+      "text": "You can only submit to this song's cheers path.",
+      "src": "a48ff381"
+    },
+    "messages.worker.pullFailed": {
+      "text": "GitHub couldn't create the review page for your submission. Try again later.",
+      "src": "f6a16986"
+    },
+    "messages.worker.rateLimited": {
+      "text": "Too many submissions. Try again in a minute.",
+      "src": "96533c2b"
+    },
+    "messages.worker.recordsUnreadable": {
+      "text": "Couldn't read the submission records. Try again later.",
+      "src": "4bb0e1ad"
+    },
+    "messages.worker.rightsNotConfirmed": {
+      "text": "First confirm the submission permissions, the public credit, and that the file contains no lyrics.",
+      "src": "0238bdf4"
+    },
+    "messages.worker.schema": {
+      "text": "The cheer file doesn't match the public JSON Schema. Check it in the editor and try again.",
+      "src": "1a312ebb"
+    },
+    "messages.worker.signedTooLarge": {
+      "text": "With the public credit added, the cheer file exceeds 512 KiB. Make the file smaller.",
+      "src": "769adf17"
+    },
+    "messages.worker.submitterSchema": {
+      "text": "The public credit doesn't fit the cheer file format.",
+      "src": "7f2da505"
+    },
+    "messages.worker.targetInvalid": {
+      "text": "To change an existing file, provide its library file path and original SHA-256.",
+      "src": "03bd2564"
+    },
+    "messages.worker.unavailable": {
+      "text": "The submission service is unavailable right now. Your draft is still here; try again later.",
+      "src": "348c01c2"
+    },
+    "messages.worker.unchanged": {
+      "text": "The file is the same as the current version, so there's nothing to submit.",
+      "src": "5401452f"
+    },
+    "messages.worker.unknownFields": {
+      "text": "The file has fields outside the current submission format. Export a shareable file from the editor and try again.",
+      "src": "af68f53f"
+    },
+    "messages.worker.videoFields": {
+      "text": "Each sync video (videos) entry can only have platform, id, page, start, and kind. No titles, descriptions, or URLs (spec/README.md §3.6).",
+      "src": "b8258483"
+    }
+  }
+}

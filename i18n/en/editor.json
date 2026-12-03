@@ -1,0 +1,3953 @@
+{
+  "meta": {
+    "locale": "en",
+    "status": "machine"
+  },
+  "messages": {
+    "editor.toolbar.videoOptions": {
+      "text": "See available videos",
+      "src": "a81110fe"
+    },
+    "editor.toolbar.videoOptionsShort": {
+      "text": "Video",
+      "src": "c20f7618"
+    },
+    "editor.toolbar.share": {
+      "text": "Share / submit",
+      "src": "9d33a3ac"
+    },
+    "editor.toolbar.shareFull": {
+      "text": "Share / submit…",
+      "src": "c5cce587"
+    },
+    "editor.toolbar.shareShort": {
+      "text": "Share",
+      "src": "7e564575"
+    },
+    "editor.content.quickNotes": {
+      "text": [
+        "Kecha",
+        "Clap",
+        "Jump",
+        "Furikopi",
+        "Raise penlights"
+      ],
+      "src": "aee43c6b"
+    },
+    "editor.content.defaultNote": {
+      "text": "Raise penlights",
+      "src": "f1836504"
+    },
+    "editor.toolbar.label": {
+      "text": "Toolbar",
+      "src": "3166d8af"
+    },
+    "editor.toolbar.back": {
+      "text": "Back to browsing",
+      "src": "96c377d8"
+    },
+    "editor.toolbar.songUntitled": {
+      "text": "Untitled song",
+      "src": "0dc6f984"
+    },
+    "editor.toolbar.songHint": {
+      "text": "Tap to edit the song title, artist, and length",
+      "src": "c46983c0"
+    },
+    "editor.toolbar.actions": {
+      "text": "Actions",
+      "src": "ed31fbb4"
+    },
+    "editor.toolbar.quick": {
+      "text": "Quick",
+      "src": "4563c57b"
+    },
+    "editor.toolbar.videoLink": {
+      "text": "Video link…",
+      "src": "cd40955f"
+    },
+    "editor.menu.loadLyrics": {
+      "text": "Load lyrics…",
+      "src": "a9d503d1"
+    },
+    "editor.menu.importCheer": {
+      "text": "Import call guide…",
+      "src": "6fbf8df6"
+    },
+    "editor.toolbar.history": {
+      "text": "Edit history",
+      "src": "4ae47f30"
+    },
+    "editor.toolbar.undo": {
+      "text": "Undo",
+      "src": "926a50b9"
+    },
+    "editor.toolbar.undoTitle": {
+      "text": "Undo (⌘Z / Ctrl+Z)",
+      "src": "e60178b1"
+    },
+    "editor.toolbar.redo": {
+      "text": "Redo",
+      "src": "03717b6f"
+    },
+    "editor.toolbar.redoTitle": {
+      "text": "Redo (⇧⌘Z / Ctrl+Shift+Z)",
+      "src": "c645764f"
+    },
+    "editor.toolbar.suggest": {
+      "text": "✦ Suggestions",
+      "src": "dae1960f"
+    },
+    "editor.toolbar.modeSwitch": {
+      "text": "Workspace mode",
+      "src": "49f7aee5"
+    },
+    "editor.toolbar.modeEdit": {
+      "text": "Edit",
+      "src": "05183656"
+    },
+    "editor.toolbar.watch": {
+      "text": "Watch",
+      "src": "8bd9c61f"
+    },
+    "editor.toolbar.make": {
+      "text": "Make",
+      "src": "da2dadcd"
+    },
+    "editor.toolbar.more": {
+      "text": "More",
+      "src": "38844b13"
+    },
+    "editor.toolbar.submissionHistory": {
+      "text": "Submission history for this page",
+      "src": "d949a50e"
+    },
+    "editor.toolbar.suggestHint": {
+      "text": "Suggests MIXes based on gaps in the lyrics and the beat. Nothing is added until you click.",
+      "src": "a99e6cbe"
+    },
+    "editor.welcome.title": {
+      "text": "Start making calls",
+      "src": "bb1226db"
+    },
+    "editor.welcome.audio": {
+      "text": "Pick a local audio file",
+      "src": "114606c7"
+    },
+    "editor.welcome.audioText": {
+      "text": ": tap along as you listen. Beats are analyzed right in your browser, and the audio is never uploaded.",
+      "src": "993e79b2"
+    },
+    "editor.welcome.video": {
+      "text": "Paste a video link",
+      "src": "0b5dd269"
+    },
+    "editor.welcome.videoText": {
+      "text": ": paste a full YouTube or Bilibili link and make calls while you watch.",
+      "src": "f94807da"
+    },
+    "editor.welcome.lyrics": {
+      "text": "Lyrics only",
+      "src": "cc9574f9"
+    },
+    "editor.welcome.lyricsText": {
+      "text": ": paste timed lyrics or look them up online, then hit \"Play\" and the lyrics and calls follow the page's own timer (no sound). No lyrics? You can also just",
+      "src": "73b91cfd"
+    },
+    "editor.welcome.duration": {
+      "text": "enter the length",
+      "src": "e4929897"
+    },
+    "editor.welcome.durationText": {
+      "text": " and start tapping.",
+      "src": "05250884"
+    },
+    "editor.welcome.audioNote": {
+      "text": "Audio is processed only on this device and never uploaded.",
+      "src": "c1425c02"
+    },
+    "editor.welcome.keys": {
+      "text": "Hold a member button (or number keys 1–9, 0; from the 11th member on, make them the current member and hold P; [ and ] switch the current member) to record vocal parts. M / C / N record a MIX, call, or cue; one click in the \"MIX\" panel on the left inserts a MIX. Select a MIX or Call and press T to tap it word by word. Lyrics are only used for timing and never get written into the cheer file.",
+      "src": "77e2c69b"
+    },
+    "editor.welcome.draft": {
+      "text": "Your draft saves automatically in this browser. When you're done, use \"Save to device\" or \"Share / submit\" it to CheerBook.",
+      "src": "14d82de9"
+    },
+    "editor.song.title": {
+      "text": "Song title",
+      "src": "a01594f7"
+    },
+    "editor.song.titlePlaceholder": {
+      "text": "Filled in when you pick an audio file, or type it yourself",
+      "src": "095c2702"
+    },
+    "editor.song.artist": {
+      "text": "Artist",
+      "src": "f9b6bb6a"
+    },
+    "editor.song.duration": {
+      "text": "Length",
+      "src": "04a95e06"
+    },
+    "editor.song.durationPlaceholder": {
+      "text": "e.g. 3:45",
+      "src": "9141914e"
+    },
+    "editor.song.durationNote": {
+      "text": "Song length, as min:sec. Can't be changed here while a local audio file is loaded.",
+      "src": "26ce1c59"
+    },
+    "editor.song.done": {
+      "text": "Done",
+      "src": "c0b3fbff"
+    },
+    "editor.menu.share": {
+      "text": "Share",
+      "src": "7e564575"
+    },
+    "editor.menu.sources": {
+      "text": "Sources",
+      "src": "9af69965"
+    },
+    "editor.menu.pickAudio": {
+      "text": "Pick local audio…",
+      "src": "04d03bd0"
+    },
+    "editor.menu.pasteVideo": {
+      "text": "Paste video link…",
+      "src": "e07fa9bd"
+    },
+    "editor.menu.save": {
+      "text": "Save",
+      "src": "a3030bf8"
+    },
+    "editor.menu.saveLocal": {
+      "text": "Save to device",
+      "src": "1cfb7d34"
+    },
+    "editor.menu.openDraft": {
+      "text": "Open in Liveglow…",
+      "src": "e87a2083"
+    },
+    "editor.menu.settings": {
+      "text": "Settings",
+      "src": "df3d58c7"
+    },
+    "editor.menu.openMore": {
+      "text": "Settings and tools…",
+      "src": "b10e3ccc"
+    },
+    "editor.menu.timing": {
+      "text": "Sync",
+      "src": "d6c3e58a"
+    },
+    "editor.menu.display": {
+      "text": "Display",
+      "src": "4e1449e7"
+    },
+    "editor.menu.whenWatching": {
+      "text": "While watching",
+      "src": "925c736c"
+    },
+    "editor.menu.showBand": {
+      "text": "Call bar",
+      "src": "df054d38"
+    },
+    "editor.menu.showBelow": {
+      "text": "Below lyrics",
+      "src": "1255cff2"
+    },
+    "editor.menu.showOriginal": {
+      "text": "Original",
+      "src": "354b28c8"
+    },
+    "editor.menu.showKana": {
+      "text": "Hiragana",
+      "src": "9ff15e20"
+    },
+    "editor.menu.showRomaji": {
+      "text": "Romaji",
+      "src": "02c9b8fc"
+    },
+    "editor.menu.site": {
+      "text": "Site",
+      "src": "fb8d739d"
+    },
+    "editor.menu.browse": {
+      "text": "Browse calls",
+      "src": "bb7cf9ba"
+    },
+    "editor.menu.contribute": {
+      "text": "Submit",
+      "src": "d627c377"
+    },
+    "editor.menu.about": {
+      "text": "About",
+      "src": "8db3da61"
+    },
+    "editor.menu.privacy": {
+      "text": "Privacy",
+      "src": "9d06d61e"
+    },
+    "editor.menu.takedown": {
+      "text": "Takedown request",
+      "src": "c499cb56"
+    },
+    "editor.menu.source": {
+      "text": "Source code",
+      "src": "606a4e58"
+    },
+    "editor.transport.label": {
+      "text": "Playback and tapping",
+      "src": "ff26fbf1"
+    },
+    "editor.transport.loop": {
+      "text": "Loop this section",
+      "src": "2906d367"
+    },
+    "editor.transport.prev": {
+      "text": "Previous line",
+      "src": "3a652672"
+    },
+    "editor.transport.play": {
+      "text": "Play",
+      "src": "c3396195"
+    },
+    "editor.transport.next": {
+      "text": "Next line",
+      "src": "dc9edb32"
+    },
+    "editor.transport.silentTitle": {
+      "text": "Stop using this audio and let the page keep time instead (no sound)",
+      "src": "c6c3b84b"
+    },
+    "editor.transport.silent": {
+      "text": "Back to silent",
+      "src": "23bd65ae"
+    },
+    "editor.transport.seek": {
+      "text": "Playback position",
+      "src": "cbc1b88e"
+    },
+    "editor.transport.rateLabel": {
+      "text": "Speed",
+      "src": "0e14d148"
+    },
+    "editor.transport.rateAria": {
+      "text": "Playback speed, 1×",
+      "src": "98c9b7c3"
+    },
+    "editor.transport.rate": {
+      "text": "Playback speed",
+      "src": "c114a632"
+    },
+    "editor.transport.sourceAudio": {
+      "text": "Local audio",
+      "src": "c6cbd374"
+    },
+    "editor.transport.sourceBilibili": {
+      "text": "Bilibili · manual sync",
+      "src": "0431e346"
+    },
+    "editor.transport.sourceExternal": {
+      "text": "External player · manual sync",
+      "src": "7ae80068"
+    },
+    "editor.transport.sourceSilent": {
+      "text": "Silent timer",
+      "src": "c7c8e2ab"
+    },
+    "editor.transport.pause": {
+      "text": "Pause",
+      "src": "8d12fc0d"
+    },
+    "editor.transport.start": {
+      "text": "Start",
+      "src": "d2bb025a"
+    },
+    "editor.transport.resume": {
+      "text": "Resume",
+      "src": "7c969119"
+    },
+    "editor.transport.rateValue": {
+      "text": "Playback speed, {rate}",
+      "src": "ec719a35"
+    },
+    "editor.toolbar.suggestCount": {
+      "text": {
+        "one": "✦ {count} suggestion",
+        "other": "✦ {count} suggestions"
+      },
+      "src": "26e302e3"
+    },
+    "editor.toolbar.songPause": {
+      "text": ", ",
+      "src": "ad9464da"
+    },
+    "editor.toolbar.songNoDuration": {
+      "text": "No length set",
+      "src": "912100dd"
+    },
+    "editor.status.audio.beatReady": {
+      "text": "Audio loaded, tempo {bpm} BPM. You can tap along as you listen.",
+      "src": "4f888d34"
+    },
+    "editor.status.audio.beatReadyNoLyrics": {
+      "text": "Audio loaded, tempo {bpm} BPM. Load lyrics, then tap along as you listen.",
+      "src": "c1d09781"
+    },
+    "editor.status.audio.durationMismatch": {
+      "text": "Heads-up: this call guide was timed to a {chartDuration} recording, but this audio is {audioDuration}. It may be a different version.",
+      "src": "cfa837c3"
+    },
+    "editor.status.audio.loading": {
+      "text": "Loaded \"{file}\". Reading length and beat…",
+      "src": "fa75bc6c"
+    },
+    "editor.status.audio.manualTempo": {
+      "text": "Audio loaded and aligned to your manual {bpm} BPM.",
+      "src": "70920284"
+    },
+    "editor.status.audio.silent": {
+      "text": "Switched back to silent timing: the page keeps time on its own, with no sound.",
+      "src": "c8330ca8"
+    },
+    "editor.status.audio.tappedTempo": {
+      "text": "Audio loaded and aligned to your tapped {bpm} BPM.",
+      "src": "3553b10f"
+    },
+    "editor.status.audio.unsupported": {
+      "text": "This file can't play in the browser. Try an MP3, AAC / M4A, FLAC, WAV, or Ogg file instead.",
+      "src": "faa65ab9"
+    },
+    "editor.status.beat.barShifted": {
+      "text": "Bar lines moved one beat later.",
+      "src": "cb1f3bf9"
+    },
+    "editor.status.beat.invalid": {
+      "text": "Couldn't set the beat: tempo must be {min}–{max} BPM, and the first beat offset must be between 0 and the song length.",
+      "src": "05806900"
+    },
+    "editor.status.beat.needDuration": {
+      "text": "Enter the song length or pick a local audio file before setting the BPM and first beat offset.",
+      "src": "178f2307"
+    },
+    "editor.status.beat.needDurationToTap": {
+      "text": "Enter the song length or pick a local audio file before tapping the tempo.",
+      "src": "3aa7349a"
+    },
+    "editor.status.beat.noTempo": {
+      "text": "Audio loaded. No steady beat found: MIXes will be inserted at the current position, and suggestions will only mark gaps.",
+      "src": "23be1699"
+    },
+    "editor.status.beat.playAndTapDesktop": {
+      "text": "While it plays, click \"Tap 8 beats for BPM\" 8 times along with the drums (or press T when no MIX or Call is selected).",
+      "src": "72fcd111"
+    },
+    "editor.status.beat.playAndTapPhone": {
+      "text": "Start playback, then tap \"Tap 8 beats for BPM\" along with the drums.",
+      "src": "c75a2b68"
+    },
+    "editor.status.beat.restored": {
+      "text": "Restored the auto-detected beat.",
+      "src": "8da9662b"
+    },
+    "editor.status.beat.set": {
+      "text": "Beat set to {bpm} BPM, with the first beat of a bar at {anchor} s. While it plays, check that the beat markers line up with the drums.",
+      "src": "02fb9aba"
+    },
+    "editor.status.beat.silentTapsDesktop": {
+      "text": {
+        "one": "Keeping the rhythm in your head, click the button or press T 8 times ({count} / 8).",
+        "other": "Keeping the rhythm in your head, click the button or press T 8 times ({count} / 8)."
+      },
+      "src": "2c83ccba"
+    },
+    "editor.status.beat.silentTapsPhone": {
+      "text": {
+        "one": "Tap 8 times to the rhythm ({count} / 8).",
+        "other": "Tap 8 times to the rhythm ({count} / 8)."
+      },
+      "src": "f93e0edd"
+    },
+    "editor.status.beat.tapProgress": {
+      "text": {
+        "one": "Tapped {count} / 8",
+        "other": "Tapped {count} / 8"
+      },
+      "src": "8cdfd20c"
+    },
+    "editor.status.beat.tappedFirstLine": {
+      "text": "Set to your tapped {bpm} BPM. Bar lines are aligned to the first lyric line for now; you can change this in \"BPM & first beat…\".",
+      "src": "7e768971"
+    },
+    "editor.status.beat.tappedZero": {
+      "text": "Set to your tapped {bpm} BPM. Bar lines are aligned to 0:00 for now; you can change this in \"BPM & first beat…\".",
+      "src": "624e2cfa"
+    },
+    "editor.status.beat.tapsAligned": {
+      "text": "Aligned to your taps: {bpm} BPM.",
+      "src": "e5afa053"
+    },
+    "editor.status.beat.tempoChanged": {
+      "text": "Changed to {bpm} BPM.",
+      "src": "8b02ad78"
+    },
+    "editor.status.beat.uncertain": {
+      "text": "The auto-detected beat may be off. While it plays, check that the beat markers line up with the drums. If not, adjust with ×2, ÷2, or shift one beat, tap 8 beats, or enter it directly in \"BPM & first beat…\".",
+      "src": "2be07b37"
+    },
+    "editor.status.beat.unsteady": {
+      "text": "Your taps were a bit uneven, so the tempo couldn't be estimated. Try again.",
+      "src": "bb9d8f7a"
+    },
+    "editor.status.beat.useWordTempo": {
+      "text": "Audio loaded. Auto-detection didn't find a steady beat, so it's aligned to the tempo from your word-by-word tapping for now.",
+      "src": "56c12367"
+    },
+    "editor.status.display.cheerRequired": {
+      "text": "Keep at least one way of showing calls.",
+      "src": "28b63dfb"
+    },
+    "editor.status.display.mixRequired": {
+      "text": "Keep at least one way of showing MIXes.",
+      "src": "3bd6233b"
+    },
+    "editor.status.draft.created": {
+      "text": "Started a new, empty call guide.",
+      "src": "0e0c6579"
+    },
+    "editor.status.draft.declined": {
+      "text": "Didn't load the draft from Liveglow. Your current draft is unchanged.",
+      "src": "86950a7a"
+    },
+    "editor.status.draft.decodeFailed": {
+      "text": "Couldn't load the draft from Liveglow. {reason}Your current draft is unchanged.",
+      "src": "e5fe362c"
+    },
+    "editor.status.draft.restored": {
+      "text": {
+        "one": "Restored your last draft ({count} call). Hit \"Play\" to use the silent timer, or pick a local audio file.",
+        "other": "Restored your last draft ({count} calls). Hit \"Play\" to use the silent timer, or pick a local audio file."
+      },
+      "src": "79f0e434"
+    },
+    "editor.status.draft.restoredAudio": {
+      "text": {
+        "one": "Restored your last draft ({count} call). Pick the audio file \"{name}\" again to continue.",
+        "other": "Restored your last draft ({count} calls). Pick the audio file \"{name}\" again to continue."
+      },
+      "src": "9112a9c1"
+    },
+    "editor.status.draft.start": {
+      "text": "Pick a local audio file, or skip audio: enter the length and load lyrics to get started. Audio only plays in your browser and is never uploaded.",
+      "src": "f09f5357"
+    },
+    "editor.status.draft.storageFull": {
+      "text": "Couldn't save the draft in this browser (storage is full or disabled). Remember to use \"Save to device\".",
+      "src": "71f8ea6b"
+    },
+    "editor.status.draft.unreadable": {
+      "text": "Couldn't read your last draft, so a new, empty call guide was started.",
+      "src": "60c5e0b7"
+    },
+    "editor.status.draft.unsupported": {
+      "text": "This browser can't read drafts from Liveglow. Update your browser, then open it again from Liveglow. Your current draft is unchanged.",
+      "src": "5243e3e0"
+    },
+    "editor.status.event.added": {
+      "text": "Added {event} · {start}.",
+      "src": "14e8a239"
+    },
+    "editor.status.event.addedFillText": {
+      "text": "Added {event} · {start}. Fill in the text in \"This item\".",
+      "src": "6d71d195"
+    },
+    "editor.status.event.cannotMove": {
+      "text": "Can't move it further: it would get shorter than 0.05 s or go past the song.",
+      "src": "ae6842f5"
+    },
+    "editor.status.event.deleted": {
+      "text": "Deleted this item (you can undo).",
+      "src": "e9aed544"
+    },
+    "editor.status.event.limit": {
+      "text": "This call guide already has 2,000 items. You can't add more.",
+      "src": "d74fb8d4"
+    },
+    "editor.status.event.outsideSong": {
+      "text": "Doesn't fit here: it's outside the song.",
+      "src": "983767e6"
+    },
+    "editor.status.event.textRestored": {
+      "text": "Restored the original text from the library (you can undo).",
+      "src": "d1c01876"
+    },
+    "editor.status.event.wordDeleted": {
+      "text": "Removed \"{word}\" (you can undo).",
+      "src": "880279e0"
+    },
+    "editor.status.file.communityReadFailed": {
+      "text": "Couldn't read this call guide from the community library.",
+      "src": "b3a7db63"
+    },
+    "editor.status.file.invalid": {
+      "text": "Couldn't open {source}: {issues}",
+      "src": "dd326110"
+    },
+    "editor.status.file.opened": {
+      "text": {
+        "one": "Opened {source} ({count} call). {lyricsNote}{tempo}{notes}",
+        "other": "Opened {source} ({count} calls). {lyricsNote}{tempo}{notes}"
+      },
+      "src": "03782c92"
+    },
+    "editor.status.file.openedMismatch": {
+      "text": {
+        "one": "Opened {source} ({count} call). {lyricsNote}{tempo}Heads-up: the length doesn't match the current audio, so it may be a different recording. {notes}",
+        "other": "Opened {source} ({count} calls). {lyricsNote}{tempo}Heads-up: the length doesn't match the current audio, so it may be a different recording. {notes}"
+      },
+      "src": "31679dab"
+    },
+    "editor.status.file.saveFailed": {
+      "text": "Not saved: {issues}Your draft is still saved in this browser. Remove some calls, then save again.",
+      "src": "7672e61b"
+    },
+    "editor.status.file.saved": {
+      "text": "Saved to device",
+      "src": "b701e854"
+    },
+    "editor.status.file.savedWithIssues": {
+      "text": "Saved to your Downloads folder, but the file still has issues. Until they're fixed, neither Liveglow nor \"Import call guide…\" here can open it: {issues}",
+      "src": "90b4f54d"
+    },
+    "editor.status.history.redone": {
+      "text": "Redone.",
+      "src": "a9171338"
+    },
+    "editor.status.history.undone": {
+      "text": "Undone.",
+      "src": "c18edde9"
+    },
+    "editor.status.lyrics.cleared": {
+      "text": "Lyrics cleared.",
+      "src": "276af7a7"
+    },
+    "editor.status.lyrics.durationEstimated": {
+      "text": "Song length estimated as {duration} from the last line. Double-check it under \"Length\" above.",
+      "src": "d1d40b4f"
+    },
+    "editor.status.lyrics.durationSet": {
+      "text": "Song length set to {duration}.",
+      "src": "2917b27c"
+    },
+    "editor.status.lyrics.lastLine": {
+      "text": "This is the last line.",
+      "src": "a8797dec"
+    },
+    "editor.status.lyrics.plain": {
+      "text": {
+        "one": "Loaded {count} line of plain lyrics (no timing, so they won't show on the timeline or follow playback; use timed LRC for that).",
+        "other": "Loaded {count} lines of plain lyrics (no timing, so they won't show on the timeline or follow playback; use timed LRC for that)."
+      },
+      "src": "47be4ed5"
+    },
+    "editor.status.lyrics.silentPlayback": {
+      "text": "Hit \"Play\" and the lyrics and calls follow the page's own timer (no sound).",
+      "src": "e4e34c34"
+    },
+    "editor.status.lyrics.timed": {
+      "text": {
+        "one": "Loaded {count} line of lyrics. {lengthNote}{silentNote}",
+        "other": "Loaded {count} lines of lyrics. {lengthNote}{silentNote}"
+      },
+      "src": "3485799e"
+    },
+    "editor.status.member.addFirst": {
+      "text": "Add members under \"Members\" first.",
+      "src": "9097e1b7"
+    },
+    "editor.status.member.added": {
+      "text": {
+        "one": "Added {count} member of {group}. Names use how fans call them live; if a name has two spellings, use \"Rename\" to keep one.",
+        "other": "Added {count} members of {group}. Names use how fans call them live; if a name has two spellings, use \"Rename\" to keep one."
+      },
+      "src": "2ecfb82f"
+    },
+    "editor.status.member.addedWithSkipped": {
+      "text": {
+        "one": "Added {count} member of {group}. Names use how fans call them live; if a name has two spellings, use \"Rename\" to keep one ({skipped} already in the list).",
+        "other": "Added {count} members of {group}. Names use how fans call them live; if a name has two spellings, use \"Rename\" to keep one ({skipped} already in the list)."
+      },
+      "src": "1dccf18e"
+    },
+    "editor.status.member.allListed": {
+      "text": "All members of {group} are already in the list.",
+      "src": "28edfc95"
+    },
+    "editor.status.member.callAtLineEnd": {
+      "text": "No gap after it, so it was placed at the end of this line. Adjust the timing to match.",
+      "src": "c727fefa"
+    },
+    "editor.status.member.callCurrent": {
+      "text": "Added {pattern} \"{text}\" · {start}: no singer is marked on this line, so the current member ({name}) was used. {lengthNote}You can change the wording and member in \"This item\".",
+      "src": "42f75603"
+    },
+    "editor.status.member.callFirst": {
+      "text": "Added {pattern} \"{text}\" · {start}: no singer is marked on this line, so the first member ({name}) was used. {lengthNote}You can change the wording and member in \"This item\".",
+      "src": "f8dd5c96"
+    },
+    "editor.status.member.callNamesApplied": {
+      "text": {
+        "one": "Switched {count} member to their call name (you can undo). Name calls already generated won't change.",
+        "other": "Switched {count} members to their call names (you can undo). Name calls already generated won't change."
+      },
+      "src": "d734b08b"
+    },
+    "editor.status.member.callSinger": {
+      "text": "Added {pattern} \"{text}\" · {start}, using the singer marked on this line ({name}). {lengthNote}You can change the wording and member in \"This item\".",
+      "src": "ca8d6ad8"
+    },
+    "editor.status.member.callTooLong": {
+      "text": "This member's name is too long to fit in a Call (max 60 characters). You can add a Call and write it yourself.",
+      "src": "5e809905"
+    },
+    "editor.status.member.callWithoutBeat": {
+      "text": "No beat info, so it's placed up to {end} for now. You can tap it word by word.",
+      "src": "e21e905d"
+    },
+    "editor.status.member.colorFormat": {
+      "text": "Member colors must be written as #RRGGBB (e.g. #E4007F), or the 3-digit form like #F0A.",
+      "src": "bb5925ff"
+    },
+    "editor.status.member.currentDesktop": {
+      "text": "Current member: {name} (hold P to record).",
+      "src": "dd8ab264"
+    },
+    "editor.status.member.currentPhone": {
+      "text": "Current member: {name}.",
+      "src": "afa57abc"
+    },
+    "editor.status.member.currentShortcut": {
+      "text": "Current member: {name} (hold P or {hint} to record).",
+      "src": "d4a8812c"
+    },
+    "editor.status.member.limit": {
+      "text": {
+        "one": "Adding {count} member of {group} would go over the 64-member limit, so nothing was added.",
+        "other": "Adding {count} members of {group} would go over the 64-member limit, so nothing was added."
+      },
+      "src": "bc3ad951"
+    },
+    "editor.status.member.needCallName": {
+      "text": "Add members on the \"Members\" tab first, using the names fans call out live (e.g. \"Renon\").",
+      "src": "7af6ff0a"
+    },
+    "editor.status.member.needSinger": {
+      "text": "Add members on the \"Members\" tab first, then mark vocal parts.",
+      "src": "82029916"
+    },
+    "editor.status.member.noRenames": {
+      "text": "No names changed.",
+      "src": "78fa8b0a"
+    },
+    "editor.status.member.position": {
+      "text": "{position}.",
+      "src": "d4d444ea"
+    },
+    "editor.status.member.releaseFirst": {
+      "text": "Let go of the key you're recording with before moving members.",
+      "src": "4c53f654"
+    },
+    "editor.status.member.renamed": {
+      "text": "Renamed to \"{name}\". Name calls already generated won't change.",
+      "src": "85bfed57"
+    },
+    "editor.status.member.selectDesktop": {
+      "text": "Pick a current member first: click a member's name, or switch with [ and ].",
+      "src": "f73d0f70"
+    },
+    "editor.status.member.selectPhone": {
+      "text": "Tap a member's name first to make them the current member.",
+      "src": "e7c66337"
+    },
+    "editor.status.mix.adopted": {
+      "text": "Accepted: {names} (you can undo)",
+      "src": "a7fac79e"
+    },
+    "editor.status.mix.allAligned": {
+      "text": "Aligned all MIXes to gaps in the lyrics (for ones tapped word by word, only the end was adjusted). You can undo.",
+      "src": "6d6ec1c4"
+    },
+    "editor.status.mix.allUnchanged": {
+      "text": "No changes: every MIX is already in a lyric gap, or won't fit.",
+      "src": "2f831e40"
+    },
+    "editor.status.mix.endTrimmed": {
+      "text": "Pulled in the end. The start and each word stayed put.",
+      "src": "fb5e87a0"
+    },
+    "editor.status.mix.gapAligned": {
+      "text": "Aligned to the lyric gap.",
+      "src": "b5d0ce64"
+    },
+    "editor.status.mix.gapLocated": {
+      "text": "Jumped to this gap. Click a MIX in the \"MIX\" panel to insert it.",
+      "src": "b73f6b24"
+    },
+    "editor.status.mix.gapUnchanged": {
+      "text": "No changes: it's already in a lyric gap, or won't fit here.",
+      "src": "e9963f28"
+    },
+    "editor.status.mix.gaps": {
+      "text": {
+        "one": "Found {count} gap where a MIX fits, marked with a dashed line. Nothing is added until you click \"Accept\".",
+        "other": "Found {count} gaps where a MIX fits, marked with dashed lines. Nothing is added until you click \"Accept\"."
+      },
+      "src": "ac23b3c6"
+    },
+    "editor.status.mix.gapsWithoutBeat": {
+      "text": {
+        "one": "Found {count} gap where a MIX fits, marked with a dashed line. Nothing is added until you click \"Accept\". There's no beat info, so only the gap and its time in seconds are shown.",
+        "other": "Found {count} gaps where a MIX fits, marked with dashed lines. Nothing is added until you click \"Accept\". There's no beat info, so only the gaps and their times in seconds are shown."
+      },
+      "src": "12167345"
+    },
+    "editor.status.mix.inserted": {
+      "text": "Inserted {name} · {start}",
+      "src": "d2a671e9"
+    },
+    "editor.status.mix.insertedOnBeat": {
+      "text": "Inserted {name} · {start} (snapped to the beat)",
+      "src": "3430beae"
+    },
+    "editor.status.mix.needDuration": {
+      "text": "Enter the song length or pick a local audio file first. MIXes are inserted at the current position.",
+      "src": "12fb88e3"
+    },
+    "editor.status.mix.needLyricGap": {
+      "text": "Load timed lyrics under \"More → Load lyrics…\" first, then align to lyric gaps.",
+      "src": "9200b74b"
+    },
+    "editor.status.mix.needTimedLyrics": {
+      "text": "Smart suggestions need timed lyrics. Load an LRC under \"More → Load lyrics…\" first.",
+      "src": "5f8aea71"
+    },
+    "editor.status.mix.noGaps": {
+      "text": "No suitable gaps found.",
+      "src": "ae65d4a5"
+    },
+    "editor.status.mix.noRoom": {
+      "text": "Can't move it: there isn't enough time here for this item.",
+      "src": "66dc9506"
+    },
+    "editor.status.mix.noRoomAtPosition": {
+      "text": "This MIX doesn't fit here (it would run past the song or overlap another MIX). Try a different spot.",
+      "src": "f25d44c0"
+    },
+    "editor.status.mix.none": {
+      "text": "No MIXes yet.",
+      "src": "83a2898f"
+    },
+    "editor.status.mix.startMoved": {
+      "text": "Moved the start and re-spaced each word (you can undo).",
+      "src": "dacf3ee1"
+    },
+    "editor.status.playback.blocked": {
+      "text": "The browser didn't allow playback. Hit play again.",
+      "src": "88e6ecc5"
+    },
+    "editor.status.playback.needDuration": {
+      "text": "The song length isn't known yet. Click the song title above to fill in \"Length\", look up lyrics online under \"More → Load lyrics…\", or pick a local audio file.",
+      "src": "8bb99850"
+    },
+    "editor.status.recording.cancelled": {
+      "text": "Canceled the tap you were recording.",
+      "src": "7f50600d"
+    },
+    "editor.status.recording.needDuration": {
+      "text": "Enter the song length or pick a local audio file before tapping.",
+      "src": "cdd42d22"
+    },
+    "editor.status.recording.pageHidden": {
+      "text": "The page went to the background, so the tap you were recording was canceled.",
+      "src": "0ef74900"
+    },
+    "editor.status.recording.saved": {
+      "text": "Recorded {event} · {start}–{end}",
+      "src": "fa084f2f"
+    },
+    "editor.status.recording.started": {
+      "text": "Recording · {label}",
+      "src": "c11ebc00"
+    },
+    "editor.status.recording.tapCancelled": {
+      "text": "Tap canceled",
+      "src": "9950b99d"
+    },
+    "editor.status.recording.tooShort": {
+      "text": "That tap was too short or outside the song, so it wasn't recorded.",
+      "src": "0c97fe73"
+    },
+    "editor.status.recording.windowBlurred": {
+      "text": "The window lost focus, so the tap you were recording was canceled.",
+      "src": "5fb9ace1"
+    },
+    "editor.status.share.downloadedFile": {
+      "text": "Downloaded the file to share.",
+      "src": "b22157a1"
+    },
+    "editor.status.share.downloadedNote": {
+      "text": "Downloaded the source notes.",
+      "src": "36146873"
+    },
+    "editor.status.share.editCopied": {
+      "text": "Your edited version is copied to the clipboard, and the edit page for the original file on GitHub is open: select all, paste, and submit as the page says. Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.",
+      "src": "7d0a4ba1"
+    },
+    "editor.status.share.editDownloaded": {
+      "text": "Downloaded your edited file and opened the edit page for the original file on GitHub: select all, paste, and submit as the page says. Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.",
+      "src": "3a94e419"
+    },
+    "editor.status.share.largeCopied": {
+      "text": "The file is large, so its contents were copied to the clipboard. Paste them into the GitHub page that opened, then open a pull request.",
+      "src": "fbdd22eb"
+    },
+    "editor.status.share.largeDownloaded": {
+      "text": "The file is large, so the file to share was downloaded. Paste its contents into the GitHub page that opened, then open a pull request.",
+      "src": "e48d740f"
+    },
+    "editor.status.share.newFile": {
+      "text": "Opened GitHub's new file page (with the contents filled in). Sign in, then follow the page to open a pull request.",
+      "src": "ce358590"
+    },
+    "editor.status.share.referenceUnsaved": {
+      "text": "The reference link isn't saved yet. Enter a full URL or BV ID before closing. Info you saved earlier is still in the draft.",
+      "src": "4e3e706e"
+    },
+    "editor.status.song.durationConflict": {
+      "text": "Length not changed: {conflict}",
+      "src": "a8ee35e4"
+    },
+    "editor.status.song.durationFormat": {
+      "text": "Enter it as min:sec, e.g. 3:45.",
+      "src": "b81ea900"
+    },
+    "editor.status.song.durationSet": {
+      "text": "Song length set to {duration}. Hit \"Play\" to use the silent timer, or load lyrics under \"More → Load lyrics…\".",
+      "src": "ff75694c"
+    },
+    "editor.status.song.needDuration": {
+      "text": "Enter the song length or pick a local audio file first.",
+      "src": "768f4485"
+    },
+    "editor.status.song.tooLong": {
+      "text": "Songs can be up to 2 hours long.",
+      "src": "fe7c4f40"
+    },
+    "editor.status.video.attachmentLimit": {
+      "text": {
+        "one": "A call guide can include at most {count} video. Remove it under \"Share / submit\" first.",
+        "other": "A call guide can include at most {count} videos. Remove one under \"Share / submit\" first."
+      },
+      "src": "7d6a5ae5"
+    },
+    "editor.status.video.attachmentRemoved": {
+      "text": "No longer attached to this call guide. You can undo.",
+      "src": "f26e008d"
+    },
+    "editor.status.video.bilibiliDisconnected": {
+      "text": "Lost connection to the Bilibili player, so switched back to manual sync. {dropped}",
+      "src": "cd40d063"
+    },
+    "editor.status.video.bilibiliFollowing": {
+      "text": "Calls are now following the video. {dropped}",
+      "src": "5903d2fa"
+    },
+    "editor.status.video.bilibiliManual": {
+      "text": "Switched back to manual sync. {dropped}",
+      "src": "032f8db5"
+    },
+    "editor.status.video.bilibiliMarkFirstLine": {
+      "text": "Calls are now following the video. Click \"{mark}\" when the first line is sung. {dropped}",
+      "src": "f396fbec"
+    },
+    "editor.status.video.bilibiliMarkSongStart": {
+      "text": "Calls are now following the video. Click \"{mark}\" when the song starts. {dropped}",
+      "src": "69369977"
+    },
+    "editor.status.video.bilibiliMidSong": {
+      "text": "Bilibili video loaded. The video starts at {lead} into the song: hit the play button at the bottom as soon as it starts, and the timeline will count from {lead}.",
+      "src": "33343489"
+    },
+    "editor.status.video.bilibiliNeedDuration": {
+      "text": "Bilibili video loaded. Enter the song length above before syncing.",
+      "src": "61f57eee"
+    },
+    "editor.status.video.bilibiliReady": {
+      "text": "Bilibili video loaded. Play it in the video, and hit the play button at the bottom as soon as the song starts.",
+      "src": "3694da97"
+    },
+    "editor.status.video.bilibiliUnlocked": {
+      "text": "Bilibili auto-follow unlocked. {dropped}",
+      "src": "347a1461"
+    },
+    "editor.status.video.blocked": {
+      "text": "The browser blocked playback. Click play inside the video once, and the play button at the bottom will work after that.",
+      "src": "1a9bb746"
+    },
+    "editor.status.video.closed": {
+      "text": "Video closed. Now using the silent timer.",
+      "src": "18da45dc"
+    },
+    "editor.status.video.durationSet": {
+      "text": "Song length set to {duration} (video {start}–{end}).",
+      "src": "6a4a3be4"
+    },
+    "editor.status.video.endTooEarly": {
+      "text": "That's too close to the song start: mark the song start first, then play the video to where the song ends.",
+      "src": "f6c166ba"
+    },
+    "editor.status.video.externalNeedDuration": {
+      "text": "Enter the song length above first, then you can sync.",
+      "src": "c574009d"
+    },
+    "editor.status.video.externalReady": {
+      "text": "Play the song somewhere else, and press the play button at the bottom the moment it starts.",
+      "src": "680f9c8a"
+    },
+    "editor.status.video.fileStartRestored": {
+      "text": "Restored the start from the file: {start}.",
+      "src": "d5de67fa"
+    },
+    "editor.status.video.firstLineAligned": {
+      "text": "Lined up with the first line. Start: {start}.",
+      "src": "4372cf81"
+    },
+    "editor.status.video.invalidStart": {
+      "text": "Start is out of range. Nothing changed.",
+      "src": "eb92ec95"
+    },
+    "editor.status.video.manualEnded": {
+      "text": "Manual sync ended.",
+      "src": "cc96e4c8"
+    },
+    "editor.status.video.narrowClosed": {
+      "text": "The window is too narrow, so the player was hidden. Widen the window to load the video again.",
+      "src": "963baa1f"
+    },
+    "editor.status.video.narrowKeepTaps": {
+      "text": "The window is too narrow, so the video was hidden. Your taps are kept, and you can keep going with the silent timer.",
+      "src": "0dbb4024"
+    },
+    "editor.status.video.needDuration": {
+      "text": "We don't know how long this song is yet: click the song title above to fill in \"Length\", or look it up online in \"More → Load lyrics…\".",
+      "src": "d716a9d1"
+    },
+    "editor.status.video.noFirstLine": {
+      "text": "The lyrics have no first line to line up with.",
+      "src": "743095d4"
+    },
+    "editor.status.video.noSegment": {
+      "text": "This part isn't in the video.",
+      "src": "53875326"
+    },
+    "editor.status.video.resumeTapping": {
+      "text": "Your taps are kept. Press play to continue with the silent timer.",
+      "src": "45779ee6"
+    },
+    "editor.status.video.songStartSet": {
+      "text": "Song start set to {start}.",
+      "src": "83394b6e"
+    },
+    "editor.status.video.staleStart": {
+      "text": "The saved song start is past the end of this video, so it's back at the beginning. Please \"{mark}\" again.",
+      "src": "6a1ae881"
+    },
+    "editor.status.video.staleStartWithRecording": {
+      "text": "The saved song start is past the end of this video, so it's back at the beginning. Please \"{mark}\" again. {dropped}",
+      "src": "1b7da2d6"
+    },
+    "editor.status.video.stalled": {
+      "text": "The video isn't responding. {dropped}",
+      "src": "95be8d67"
+    },
+    "editor.status.video.startBeyondVideo": {
+      "text": "The start has to be within the video (this video is {duration} long).",
+      "src": "dbc71589"
+    },
+    "editor.status.video.startFormat": {
+      "text": "Use \"min:sec\" or seconds, like 1:23.4 or -0.5 (a negative number means the video starts partway into the song).",
+      "src": "7ae2ef2d"
+    },
+    "editor.status.video.startSet": {
+      "text": "Start set to {start}.",
+      "src": "f3241893"
+    },
+    "editor.status.video.startsAfterSong": {
+      "text": "This video starts after the song is already over, so it doesn't match these calls.",
+      "src": "62fdb138"
+    },
+    "editor.status.video.tooNarrow": {
+      "text": "The window is too narrow to show the player. Widen the window, then load it again.",
+      "src": "0ec8d2aa"
+    },
+    "editor.status.video.youtubeFirstLine": {
+      "text": "YouTube video loaded. Click \"{mark}\" when the first line is sung.",
+      "src": "96403615"
+    },
+    "editor.status.video.youtubeFirstLineCollapsed": {
+      "text": "YouTube video loaded. When the first line is sung, click \"{mark}\" in the start toggle below the video.",
+      "src": "662d3c0b"
+    },
+    "editor.status.video.youtubeLongFirstLine": {
+      "text": {
+        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have an intro): click \"{mark}\" when the first line is sung.",
+        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have an intro): click \"{mark}\" when the first line is sung."
+      },
+      "src": "74a541b0"
+    },
+    "editor.status.video.youtubeLongFirstLineCollapsed": {
+      "text": {
+        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have an intro): when the first line is sung, click \"{mark}\" in the start toggle below the video.",
+        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have an intro): when the first line is sung, click \"{mark}\" in the start toggle below the video."
+      },
+      "src": "2a813888"
+    },
+    "editor.status.video.youtubeLongSongStart": {
+      "text": {
+        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have an intro): play to where the song starts and click \"{mark}\".",
+        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have an intro): play to where the song starts and click \"{mark}\"."
+      },
+      "src": "c4b47a07"
+    },
+    "editor.status.video.youtubeLongSongStartCollapsed": {
+      "text": {
+        "one": "YouTube video loaded (about {count} second longer than the recording used for timing, so it may have an intro): play to where the song starts and click \"{mark}\" in the start toggle below the video.",
+        "other": "YouTube video loaded (about {count} seconds longer than the recording used for timing, so it may have an intro): play to where the song starts and click \"{mark}\" in the start toggle below the video."
+      },
+      "src": "24efd762"
+    },
+    "editor.status.video.youtubeMarked": {
+      "text": "YouTube video loaded ({start}).",
+      "src": "1e1bd030"
+    },
+    "editor.status.video.youtubeSongStart": {
+      "text": "YouTube video loaded. If it doesn't open with the song, play to where the song starts and click \"{mark}\".",
+      "src": "7132410f"
+    },
+    "editor.status.video.youtubeSongStartCollapsed": {
+      "text": "YouTube video loaded. If it doesn't open with the song, play to where the song starts and click \"{mark}\" in the start toggle below the video.",
+      "src": "3e95ca52"
+    },
+    "editor.status.video.zeroed": {
+      "text": "Song start reset to zero: 0:00 in the video is 0:00 in the song.",
+      "src": "7a5ff114"
+    },
+    "editor.status.words.cancelled": {
+      "text": "Word-by-word tapping canceled. This item wasn't changed.",
+      "src": "2d4dcb80"
+    },
+    "editor.status.words.emptyDesktop": {
+      "text": "No keys pressed, so word-by-word tapping ended. This item wasn't changed.",
+      "src": "15497009"
+    },
+    "editor.status.words.emptyPhone": {
+      "text": "No words recorded, so word-by-word tapping ended. This item wasn't changed.",
+      "src": "0793cf2f"
+    },
+    "editor.status.words.eventChanged": {
+      "text": "This item was edited while you were tapping, so the taps weren't saved.",
+      "src": "00ea55fd"
+    },
+    "editor.status.words.failed": {
+      "text": "Couldn't record the word-by-word taps. This item wasn't changed.",
+      "src": "ef496ec6"
+    },
+    "editor.status.words.needDuration": {
+      "text": "To tap word by word, first load timed lyrics, enter the length, or pick a local audio file.",
+      "src": "e03a449d"
+    },
+    "editor.status.words.needPlayback": {
+      "text": "Start playback and press the play button at the bottom to sync first, then tap word by word.",
+      "src": "fd727f6c"
+    },
+    "editor.status.words.saved": {
+      "text": "{summary}. You can undo this.",
+      "src": "27e43912"
+    },
+    "editor.status.words.selectDesktop": {
+      "text": "First click a MIX or Call that has text (sing-alongs can't be tapped word by word), then click \"Tap word by word\" or press T.",
+      "src": "7ecfa361"
+    },
+    "editor.status.words.selectPhone": {
+      "text": "First pick a MIX or Call that has text, then tap \"Tap word by word\".",
+      "src": "884829a9"
+    },
+    "editor.status.words.sourceChanged": {
+      "text": "The timing source changed, so word-by-word tapping was canceled. This item wasn't changed.",
+      "src": "470bd0fc"
+    },
+    "editor.status.words.startChanged": {
+      "text": "The song start changed, so word-by-word tapping was canceled. This item wasn't changed.",
+      "src": "3a3bacf8"
+    },
+    "editor.status.words.tapDesktop": {
+      "text": "Press Space once for each word you shout. It ends on its own when every word is in; T finishes early, Esc cancels.",
+      "src": "0bb8f725"
+    },
+    "editor.status.words.tapPhone": {
+      "text": "Tap \"Mark this word\" once for each word you shout. It ends on its own when every word is in, or tap \"Finish early\".",
+      "src": "0ad59d94"
+    },
+    "editor.kind.mix": {
+      "text": "MIX",
+      "src": "a45a4955"
+    },
+    "editor.kind.call": {
+      "text": "Call",
+      "src": "d6e645b7"
+    },
+    "editor.kind.part": {
+      "text": "Part",
+      "src": "10ff0c9d"
+    },
+    "editor.kind.note": {
+      "text": "Cue",
+      "src": "f56c6c82"
+    },
+    "editor.kind.echo": {
+      "text": "Sing-along",
+      "src": "0d3f46b0"
+    },
+    "editor.kind.titled": {
+      "text": "{kind}: {text}",
+      "src": "64bddd99"
+    },
+    "editor.members.position": {
+      "text": "{name}, {n} of {count}",
+      "src": "0270d5dd"
+    },
+    "editor.wordTap.snapped": {
+      "text": {
+        "one": "Snapped {count} word to the beat (BPM {bpm})",
+        "other": "Snapped {count} words to the beat (BPM {bpm})"
+      },
+      "src": "e67e3070"
+    },
+    "editor.wordTap.recorded": {
+      "text": {
+        "one": "Recorded {count} word",
+        "other": "Recorded {count} words"
+      },
+      "src": "fe00898d"
+    },
+    "editor.wordTap.unsnapped": {
+      "text": {
+        "one": "{count} word was too far off to snap",
+        "other": "{count} words were too far off to snap"
+      },
+      "src": "1b08b182"
+    },
+    "editor.wordTap.filled": {
+      "text": {
+        "one": "{count} tap short, so the remaining words were spaced evenly",
+        "other": "{count} taps short, so the remaining words were spaced evenly"
+      },
+      "src": "2391b3cf"
+    },
+    "editor.wordTap.dropped": {
+      "text": {
+        "one": "Ignored {count} extra tap",
+        "other": "Ignored {count} extra taps"
+      },
+      "src": "20222146"
+    },
+    "editor.wordTap.join": {
+      "text": "; ",
+      "src": "b0d3c9cf"
+    },
+    "editor.band.singers": {
+      "text": "Singing: {names}",
+      "src": "3bfe1552"
+    },
+    "editor.band.imminent": {
+      "text": "{title} is about to start",
+      "src": "8728f0f9"
+    },
+    "editor.band.next": {
+      "text": "Next: {title}",
+      "src": "add20d05"
+    },
+    "editor.band.join": {
+      "text": ". ",
+      "src": "eb0d5884"
+    },
+    "editor.band.empty": {
+      "text": "Calls: none yet",
+      "src": "2e7c9140"
+    },
+    "editor.share.source.self": {
+      "text": "Transcribed myself",
+      "src": "f7f5f202"
+    },
+    "editor.share.source.callSheet": {
+      "text": "Fan call chart",
+      "src": "be95f31e"
+    },
+    "editor.share.source.video": {
+      "text": "Video",
+      "src": "c20f7618"
+    },
+    "editor.share.source.official": {
+      "text": "Official call guide",
+      "src": "24f61901"
+    },
+    "editor.share.source.other": {
+      "text": "Other",
+      "src": "d2909f16"
+    },
+    "editor.share.permission.original": {
+      "text": "Original",
+      "src": "91ba3a61"
+    },
+    "editor.share.permission.openLicense": {
+      "text": "Open license",
+      "src": "912e9c48"
+    },
+    "editor.share.permission.consented": {
+      "text": "Reposted with permission",
+      "src": "7805e97d"
+    },
+    "editor.share.permission.publicOnly": {
+      "text": "Publicly viewable only",
+      "src": "f541ba4c"
+    },
+    "editor.share.permission.official": {
+      "text": "Official call guide",
+      "src": "24f61901"
+    },
+    "editor.share.permission.unknown": {
+      "text": "Not stated",
+      "src": "bf95c5ab"
+    },
+    "editor.share.note.heading": {
+      "text": "Liveglow calls · Sources",
+      "src": "ae3fbfbb"
+    },
+    "editor.share.note.song": {
+      "text": "Song: {title} — {artist}",
+      "src": "9def5b5c"
+    },
+    "editor.share.note.authors": {
+      "text": "Creators: {names}",
+      "src": "57c094f8"
+    },
+    "editor.share.note.nameJoin": {
+      "text": ", ",
+      "src": "c4a40ea8"
+    },
+    "editor.share.note.permission": {
+      "text": "Permission: {permission} (the call data is only used on the creator's own device; only the sources are attached here)",
+      "src": "64703882"
+    },
+    "editor.share.note.sources": {
+      "text": "Sources:",
+      "src": "6181ed6f"
+    },
+    "editor.share.note.retrieved": {
+      "text": "Retrieved {date}",
+      "src": "90db18a5"
+    },
+    "editor.share.note.note": {
+      "text": "Note: {note}",
+      "src": "70eb81c8"
+    },
+    "editor.band.inSeconds": {
+      "text": {
+        "one": "in {count} second",
+        "other": "in {count} seconds"
+      },
+      "src": "36aaec30"
+    },
+    "editor.band.needSource": {
+      "text": "Load timed lyrics, enter the length, or pick a local audio file to play.",
+      "src": "14ba925a"
+    },
+    "editor.band.upcoming": {
+      "text": "Next: <title>{title}</title>",
+      "src": "bca7c8c7"
+    },
+    "editor.beat.adjusted": {
+      "text": "Beat: {bpm} BPM · adjusted by hand",
+      "src": "c214e901"
+    },
+    "editor.beat.analysing": {
+      "text": "Beat: analyzing…",
+      "src": "16e5bcd5"
+    },
+    "editor.beat.analysisFailed": {
+      "text": "Beat: analysis failed ({reason}). Tap 8 times, or click \"BPM & first beat…\" to enter it directly.",
+      "src": "a05e4b3a"
+    },
+    "editor.beat.autoHigh": {
+      "text": "Beat: {bpm} BPM · auto-detected (high confidence)",
+      "src": "f66fef80"
+    },
+    "editor.beat.autoLow": {
+      "text": "Beat: {bpm} BPM · auto-detected (low confidence)",
+      "src": "46f60923"
+    },
+    "editor.beat.autoMedium": {
+      "text": "Beat: {bpm} BPM · auto-detected (medium confidence)",
+      "src": "3f2d9f8e"
+    },
+    "editor.beat.automatic": {
+      "text": "Beat: {bpm} BPM · auto-detected",
+      "src": "65cea034"
+    },
+    "editor.beat.correct": {
+      "text": "Fix beat",
+      "src": "b73f7758"
+    },
+    "editor.beat.double": {
+      "text": "×2",
+      "src": "ebdb85df"
+    },
+    "editor.beat.doubleSpeed": {
+      "text": "Double the tempo",
+      "src": "34bab196"
+    },
+    "editor.beat.half": {
+      "text": "÷2",
+      "src": "028c5a7c"
+    },
+    "editor.beat.halfSpeed": {
+      "text": "Halve the tempo",
+      "src": "7933d5e9"
+    },
+    "editor.beat.manual": {
+      "text": "Beat: {bpm} BPM · set by hand",
+      "src": "bc475da1"
+    },
+    "editor.beat.manualAnalysing": {
+      "text": "Beat: {bpm} BPM · set by hand (analyzing…)",
+      "src": "7c034ccd"
+    },
+    "editor.beat.manualFailed": {
+      "text": "Beat: {bpm} BPM · set by hand (auto-detection failed: {reason})",
+      "src": "7622ba84"
+    },
+    "editor.beat.manualFound": {
+      "text": "Beat: {bpm} BPM · set by hand (auto-detected {detected} BPM)",
+      "src": "2e33afa1"
+    },
+    "editor.beat.metronome": {
+      "text": "Metronome",
+      "src": "f292db22"
+    },
+    "editor.beat.metronomeReady": {
+      "text": "Clicks along at the current BPM. Just beeps, not the song.",
+      "src": "f3a13ccc"
+    },
+    "editor.beat.metronomeUnavailable": {
+      "text": "Available once you set a BPM or tap one in (just beeps).",
+      "src": "55ed4515"
+    },
+    "editor.beat.noTempo": {
+      "text": "Beat: couldn't find a steady beat. Tap 8 times, or click \"BPM & first beat…\" to enter it directly.",
+      "src": "f65a90d7"
+    },
+    "editor.beat.setGrid": {
+      "text": "BPM & first beat…",
+      "src": "81c98951"
+    },
+    "editor.beat.setGridTitle": {
+      "text": "Enter the tempo and where the bar lines fall",
+      "src": "487c7c00"
+    },
+    "editor.beat.shiftBar": {
+      "text": "Shift 1 beat",
+      "src": "4843381a"
+    },
+    "editor.beat.shiftBarTitle": {
+      "text": "Move the bar lines 1 beat later",
+      "src": "a3757796"
+    },
+    "editor.beat.tapProgress": {
+      "text": {
+        "one": "Keep tapping ({count} / 8)",
+        "other": "Keep tapping ({count} / 8)"
+      },
+      "src": "724bf1fe"
+    },
+    "editor.beat.tapTempo": {
+      "text": "Tap 8 beats for BPM",
+      "src": "dec4702d"
+    },
+    "editor.beat.tapTempoPhoneTitle": {
+      "text": "Tap 8 times along with the rhythm",
+      "src": "bb072307"
+    },
+    "editor.beat.tapTempoTitle": {
+      "text": "Tap 8 times along with the drums (with no audio, follow the rhythm in your head). When no MIX or Call is selected, you can also press T",
+      "src": "4d779501"
+    },
+    "editor.beat.tapped": {
+      "text": "Beat: {bpm} BPM · tapped",
+      "src": "d8fd82bf"
+    },
+    "editor.beat.tappedAnalysing": {
+      "text": "Beat: {bpm} BPM · tapped (analyzing…)",
+      "src": "73ccd0fc"
+    },
+    "editor.beat.tappedFailed": {
+      "text": "Beat: {bpm} BPM · tapped (auto-detection failed: {reason})",
+      "src": "240b1a32"
+    },
+    "editor.beat.tappedFound": {
+      "text": "Beat: {bpm} BPM · tapped (auto-detected {detected} BPM)",
+      "src": "323edce7"
+    },
+    "editor.beat.title": {
+      "text": "Beat",
+      "src": "492e68a6"
+    },
+    "editor.beat.words": {
+      "text": "Beat: {bpm} BPM · estimated from word-by-word taps",
+      "src": "c1c3c0b4"
+    },
+    "editor.beat.wordsAnalysing": {
+      "text": "Beat: {bpm} BPM · estimated from word-by-word taps (analyzing…)",
+      "src": "b595c2bd"
+    },
+    "editor.beat.wordsFailed": {
+      "text": "Beat: {bpm} BPM · estimated from word-by-word taps (auto-detection failed: {reason})",
+      "src": "e5e4bf9d"
+    },
+    "editor.beat.wordsNoTempo": {
+      "text": "Beat: {bpm} BPM · estimated from word-by-word taps (auto-detection found no steady beat)",
+      "src": "1325cb55"
+    },
+    "editor.beat.workerError": {
+      "text": "The analysis worker ran into an error",
+      "src": "ed960b64"
+    },
+    "editor.members.actions": {
+      "text": "Member actions",
+      "src": "02e41ccc"
+    },
+    "editor.members.add": {
+      "text": "Add",
+      "src": "7a8a11ea"
+    },
+    "editor.members.addGroup": {
+      "text": "Add all members",
+      "src": "2d4e32d7"
+    },
+    "editor.members.callNamesOffer": {
+      "text": {
+        "one": "{count} member can be switched to their call name.",
+        "other": "{count} members can be switched to their call names."
+      },
+      "src": "4551bbb7"
+    },
+    "editor.members.changeColor": {
+      "text": "Change member color",
+      "src": "200d3fc7"
+    },
+    "editor.members.color": {
+      "text": "Member color",
+      "src": "6a8f5616"
+    },
+    "editor.members.colorCode": {
+      "text": "Color code",
+      "src": "ae34d5c8"
+    },
+    "editor.members.colorSource": {
+      "text": "Member colors for the whole group come from MyPick and haven't been checked against official sources. You can change them in the list.",
+      "src": "a52eef9d"
+    },
+    "editor.members.confirmRemove": {
+      "text": "Delete member \"{name}\"? Their vocal parts will be deleted too.",
+      "src": "aad364cb"
+    },
+    "editor.members.group": {
+      "text": "Whole group",
+      "src": "687fa434"
+    },
+    "editor.members.groupCount": {
+      "text": {
+        "one": "{name} ({count} member)",
+        "other": "{name} ({count} members)"
+      },
+      "src": "2771bede"
+    },
+    "editor.members.move": {
+      "text": "Move {position}",
+      "src": "bbf885ef"
+    },
+    "editor.members.moveDesktopTitle": {
+      "text": "Drag to reorder, or click to pick a position (number keys follow the order)",
+      "src": "3712ad50"
+    },
+    "editor.members.movePhoneTitle": {
+      "text": "Drag to reorder, or tap to pick a position",
+      "src": "122acbfd"
+    },
+    "editor.members.name": {
+      "text": "Name",
+      "src": "67733104"
+    },
+    "editor.members.namedActions": {
+      "text": "Actions for {name}",
+      "src": "f0c9bc4f"
+    },
+    "editor.members.namedColor": {
+      "text": "Member color for {name}",
+      "src": "c90562a2"
+    },
+    "editor.members.orderHelp": {
+      "text": "Drag the handle to reorder, or use the up and down arrow keys. Click the handle to pick a position.",
+      "src": "bb674bf7"
+    },
+    "editor.members.remove": {
+      "text": "Delete member {name}",
+      "src": "9170e1e4"
+    },
+    "editor.members.rename": {
+      "text": "Rename",
+      "src": "83c37e8a"
+    },
+    "editor.members.renameMember": {
+      "text": "Rename {name}",
+      "src": "71b8321f"
+    },
+    "editor.members.renameTitle": {
+      "text": "Rename (this is the name fans shout in name calls)",
+      "src": "b8fc5dc9"
+    },
+    "editor.members.selectDesktop": {
+      "text": "Make this the current member (hold P to record them; {{name}} in MIXes uses them too)",
+      "src": "21f0cdf7"
+    },
+    "editor.members.selectNamedDesktop": {
+      "text": "{fullName}. Make this the current member (hold P to record them; {{name}} in MIXes uses them too)",
+      "src": "5053ff5f"
+    },
+    "editor.members.selectNamedPhone": {
+      "text": "{fullName}. Make this the current member; {{name}} in MIXes will use them",
+      "src": "3e42b131"
+    },
+    "editor.members.selectPhone": {
+      "text": "Make this the current member; {{name}} in MIXes will use them",
+      "src": "21fff308"
+    },
+    "editor.members.title": {
+      "text": "Members",
+      "src": "6e6d6ddb"
+    },
+    "editor.members.useCallNames": {
+      "text": "Use call names…",
+      "src": "b516aa0f"
+    },
+    "editor.mix.accept": {
+      "text": "Accept",
+      "src": "93135b1b"
+    },
+    "editor.mix.artistGroup": {
+      "text": "Just for {artists}",
+      "src": "735b5ecd"
+    },
+    "editor.mix.artistRange": {
+      "text": {
+        "one": "{kind} · about {min}–{count} bar · artist-specific",
+        "other": "{kind} · about {min}–{count} bars · artist-specific"
+      },
+      "src": "b9e3ac6a"
+    },
+    "editor.mix.artistRangeNamed": {
+      "text": {
+        "one": "{kind} · about {min}–{count} bar · name slot · artist-specific",
+        "other": "{kind} · about {min}–{count} bars · name slot · artist-specific"
+      },
+      "src": "187409af"
+    },
+    "editor.mix.artistSeparator": {
+      "text": ", ",
+      "src": "c4a40ea8"
+    },
+    "editor.mix.artistSingle": {
+      "text": {
+        "one": "{kind} · about {count} bar · artist-specific",
+        "other": "{kind} · about {count} bars · artist-specific"
+      },
+      "src": "6c00b45c"
+    },
+    "editor.mix.artistSingleNamed": {
+      "text": {
+        "one": "{kind} · about {count} bar · name slot · artist-specific",
+        "other": "{kind} · about {count} bars · name slot · artist-specific"
+      },
+      "src": "33d39268"
+    },
+    "editor.mix.contributeArtist": {
+      "text": "Submit an artist-specific MIX",
+      "src": "e387987a"
+    },
+    "editor.mix.contributeForArtist": {
+      "text": "Submit a MIX for this artist",
+      "src": "e8245810"
+    },
+    "editor.mix.contributeNamedArtist": {
+      "text": "Submit a MIX for {artist}",
+      "src": "b830bbfc"
+    },
+    "editor.mix.dismiss": {
+      "text": "Dismiss",
+      "src": "6e90ac94"
+    },
+    "editor.mix.general": {
+      "text": "Common MIXes",
+      "src": "f774e054"
+    },
+    "editor.mix.generalRange": {
+      "text": {
+        "one": "{kind} · about {min}–{count} bar",
+        "other": "{kind} · about {min}–{count} bars"
+      },
+      "src": "eaa362c1"
+    },
+    "editor.mix.generalRangeNamed": {
+      "text": {
+        "one": "{kind} · about {min}–{count} bar · name slot",
+        "other": "{kind} · about {min}–{count} bars · name slot"
+      },
+      "src": "f512b7ea"
+    },
+    "editor.mix.generalSingle": {
+      "text": {
+        "one": "{kind} · about {count} bar",
+        "other": "{kind} · about {count} bars"
+      },
+      "src": "86888586"
+    },
+    "editor.mix.generalSingleNamed": {
+      "text": {
+        "one": "{kind} · about {count} bar · name slot",
+        "other": "{kind} · about {count} bars · name slot"
+      },
+      "src": "f6d2b168"
+    },
+    "editor.mix.insertHere": {
+      "text": "Click to insert at the current position.",
+      "src": "b0789deb"
+    },
+    "editor.mix.insertOnBeat": {
+      "text": "Click to insert at the current position, snapped to the next beat.",
+      "src": "abe84e06"
+    },
+    "editor.mix.insertOnBeatPhone": {
+      "text": "Tap to insert, snapped to the next beat.",
+      "src": "ff7cf70a"
+    },
+    "editor.mix.libraryHint": {
+      "text": "Click to insert at the current position; if there's a beat, it snaps to the next one. Artist-specific MIXes for this song's artist are listed first.",
+      "src": "563c6d32"
+    },
+    "editor.mix.loadFailed": {
+      "text": "Couldn't load the MIX library. Refresh the page and try again.",
+      "src": "b254123e"
+    },
+    "editor.mix.loading": {
+      "text": "Loading the MIX library…",
+      "src": "f1342c1a"
+    },
+    "editor.mix.propose": {
+      "text": "Propose a common MIX",
+      "src": "1a730fd1"
+    },
+    "editor.mix.songRange": {
+      "text": {
+        "one": "{kind} · about {min}–{count} bar · just for this song",
+        "other": "{kind} · about {min}–{count} bars · just for this song"
+      },
+      "src": "793c5f4a"
+    },
+    "editor.mix.songRangeNamed": {
+      "text": {
+        "one": "{kind} · about {min}–{count} bar · name slot · just for this song",
+        "other": "{kind} · about {min}–{count} bars · name slot · just for this song"
+      },
+      "src": "e9e6f98a"
+    },
+    "editor.mix.songSingle": {
+      "text": {
+        "one": "{kind} · about {count} bar · just for this song",
+        "other": "{kind} · about {count} bars · just for this song"
+      },
+      "src": "a8015900"
+    },
+    "editor.mix.songSingleNamed": {
+      "text": {
+        "one": "{kind} · about {count} bar · name slot · just for this song",
+        "other": "{kind} · about {count} bars · name slot · just for this song"
+      },
+      "src": "336a8bca"
+    },
+    "editor.mix.suggestBars": {
+      "text": {
+        "one": "{title} {count} bar",
+        "other": "{title} {count} bars"
+      },
+      "src": "5883066f"
+    },
+    "editor.mix.suggestBarsNamed": {
+      "text": {
+        "one": "{title} {count} bar · {names}",
+        "other": "{title} {count} bars · {names}"
+      },
+      "src": "cc5124b9"
+    },
+    "editor.mix.suggestGaps": {
+      "text": "Suggest for gaps",
+      "src": "61149778"
+    },
+    "editor.mix.suggestSeconds": {
+      "text": {
+        "one": "{title} {count} sec",
+        "other": "{title} {count} sec"
+      },
+      "src": "9796e92f"
+    },
+    "editor.mix.suggestSecondsNamed": {
+      "text": {
+        "one": "{title} {count} sec · {names}",
+        "other": "{title} {count} sec · {names}"
+      },
+      "src": "9322a81f"
+    },
+    "editor.mix.suggestion": {
+      "text": "Suggested",
+      "src": "1452deaf"
+    },
+    "editor.mix.suggestionLabel": {
+      "text": "Suggested: {summary}",
+      "src": "32f80f0c"
+    },
+    "editor.mix.tryAnother": {
+      "text": "Try another",
+      "src": "7f1f53dd"
+    },
+    "editor.selected.alignWords": {
+      "text": "Snap each word to the beat",
+      "src": "21d67ac9"
+    },
+    "editor.selected.chantText": {
+      "text": "Chant ({{name}} stands for the member's name)",
+      "src": "0ff6f52a"
+    },
+    "editor.selected.confirmMoveStart": {
+      "text": "This item was made with word-by-word tapping. Moving the start will overwrite those results and re-space every word. Continue?",
+      "src": "2fd80de0"
+    },
+    "editor.selected.earlierBeat": {
+      "text": "{label} 1 beat earlier",
+      "src": "79d3ea3f"
+    },
+    "editor.selected.earlierTenth": {
+      "text": "{label} 0.1 sec earlier",
+      "src": "8366ebb1"
+    },
+    "editor.selected.echoLine": {
+      "text": "Sing along with this line (no text; the lyrics show during playback)",
+      "src": "3e9cd14c"
+    },
+    "editor.selected.editedFrom": {
+      "text": "Edited from \"{name}\" in the library.",
+      "src": "d5fbd70a"
+    },
+    "editor.selected.empty": {
+      "text": "Click a call to edit it here.",
+      "src": "a40affe2"
+    },
+    "editor.selected.end": {
+      "text": "End",
+      "src": "c7b24e79"
+    },
+    "editor.selected.fitEnd": {
+      "text": "Fit to lyric gap (end only)",
+      "src": "a5c7c0fd"
+    },
+    "editor.selected.fitEndTitle": {
+      "text": "Keep the word-by-word start and each word; only pull back an end that runs into the next line",
+      "src": "cf8aa287"
+    },
+    "editor.selected.fitGap": {
+      "text": "Fit to lyric gap",
+      "src": "e1cf5f54"
+    },
+    "editor.selected.fitGapTitle": {
+      "text": "Place it after the previous line ends and before the next one starts, and re-space every word",
+      "src": "d649f013"
+    },
+    "editor.selected.kind": {
+      "text": "Type",
+      "src": "a28cf187"
+    },
+    "editor.selected.laterBeat": {
+      "text": "{label} 1 beat later",
+      "src": "2624f694"
+    },
+    "editor.selected.laterTenth": {
+      "text": "{label} 0.1 sec later",
+      "src": "d42314a3"
+    },
+    "editor.selected.moveStart": {
+      "text": "Move the start too…",
+      "src": "f645b45e"
+    },
+    "editor.selected.name": {
+      "text": "Name (optional, shown in \"Next\")",
+      "src": "943bb3b3"
+    },
+    "editor.selected.needLyrics": {
+      "text": "Load timed lyrics first",
+      "src": "994c2ecf"
+    },
+    "editor.selected.noMembers": {
+      "text": "No members yet. You can add them below.",
+      "src": "b2784e36"
+    },
+    "editor.selected.nudgeLegend": {
+      "text": "‹ › move 0.1 sec each time",
+      "src": "a97ba754"
+    },
+    "editor.selected.nudgeLegendBeat": {
+      "text": "‹ › move 0.1 sec · « » move 1 beat",
+      "src": "90528a11"
+    },
+    "editor.selected.panelLabel": {
+      "text": "Edit panel",
+      "src": "485a7276"
+    },
+    "editor.selected.playBefore": {
+      "text": "Play from 1 sec before",
+      "src": "b8df72f3"
+    },
+    "editor.selected.quickNotes": {
+      "text": "Common cues: pick one to fill in the text",
+      "src": "80cbc914"
+    },
+    "editor.selected.remove": {
+      "text": "Delete",
+      "src": "2f9daa82"
+    },
+    "editor.selected.removeWord": {
+      "text": "Remove \"{word}\"",
+      "src": "6bf65683"
+    },
+    "editor.selected.removeWordTitle": {
+      "text": "Remove this word (you can undo)",
+      "src": "44e50e25"
+    },
+    "editor.selected.removeWords": {
+      "text": "Remove words",
+      "src": "5347c14c"
+    },
+    "editor.selected.restoreText": {
+      "text": "Restore original text",
+      "src": "3bfddecb"
+    },
+    "editor.selected.singingPart": {
+      "text": "Vocal part",
+      "src": "6bbcd308"
+    },
+    "editor.selected.spaceWords": {
+      "text": "Space words evenly",
+      "src": "0273f584"
+    },
+    "editor.selected.start": {
+      "text": "Start",
+      "src": "d2bb025a"
+    },
+    "editor.selected.text": {
+      "text": "Text",
+      "src": "14b69bd6"
+    },
+    "editor.selected.timeInSeconds": {
+      "text": "{label} (sec)",
+      "src": "56258a96"
+    },
+    "editor.selected.timing": {
+      "text": "Timing",
+      "src": "d6c3e58a"
+    },
+    "editor.selected.title": {
+      "text": "This item",
+      "src": "2e9643c9"
+    },
+    "editor.selected.whole": {
+      "text": "Whole item",
+      "src": "07b7f7cc"
+    },
+    "editor.selected.wordTapNeedText": {
+      "text": "Fill in the chant or text, then you can tap word by word.",
+      "src": "ab6ebfcf"
+    },
+    "editor.selected.wordTapTip": {
+      "text": "\"Tap word by word\" is the most accurate way to time each word.",
+      "src": "7ef17e72"
+    },
+    "editor.sticks.collapse": {
+      "text": "Hide tap input",
+      "src": "00c89610"
+    },
+    "editor.sticks.expand": {
+      "text": "Show tap input",
+      "src": "660b18d3"
+    },
+    "editor.sticks.hold": {
+      "text": "{label}, hold to record",
+      "src": "bf52d2aa"
+    },
+    "editor.sticks.holdWithKey": {
+      "text": "{label}, hold to record, shortcut {key}",
+      "src": "dc7d8db8"
+    },
+    "editor.sticks.next": {
+      "text": "Show next tap buttons",
+      "src": "cf74fe69"
+    },
+    "editor.sticks.previous": {
+      "text": "Show previous tap buttons",
+      "src": "d870f351"
+    },
+    "editor.sticks.toolbar": {
+      "text": "Tap input: hold to record, release to stop",
+      "src": "b563f27a"
+    },
+    "editor.timeline.addCall": {
+      "text": "Add Call",
+      "src": "224e1e6a"
+    },
+    "editor.timeline.addCheerHere": {
+      "text": "Add a call here",
+      "src": "faa20a5b"
+    },
+    "editor.timeline.addHere": {
+      "text": "Add here",
+      "src": "21889441"
+    },
+    "editor.timeline.addNote": {
+      "text": "Add cue",
+      "src": "639df26d"
+    },
+    "editor.timeline.byTime": {
+      "text": "Lyrics and calls, in time order",
+      "src": "995d8e36"
+    },
+    "editor.timeline.callAfter": {
+      "text": "Call after line",
+      "src": "f91afa0b"
+    },
+    "editor.timeline.callBefore": {
+      "text": "Call before line",
+      "src": "5a5b5075"
+    },
+    "editor.timeline.callName": {
+      "text": "Name call",
+      "src": "00c0cbb0"
+    },
+    "editor.timeline.callNameFour": {
+      "text": "名前4連",
+      "src": "4bf348f1"
+    },
+    "editor.timeline.callTag": {
+      "text": "CALL",
+      "src": "86c4446c"
+    },
+    "editor.timeline.cueLabel": {
+      "text": "{kind} {text}",
+      "src": "5454ae8f"
+    },
+    "editor.timeline.cueSeparator": {
+      "text": ", ",
+      "src": "ad9464da"
+    },
+    "editor.timeline.echoLine": {
+      "text": "Sing along with this line",
+      "src": "09b050ef"
+    },
+    "editor.timeline.empty": {
+      "text": "No lyrics yet. You can still tap without lyrics; calls will be listed here in time order.",
+      "src": "b197e9de"
+    },
+    "editor.timeline.eventTime": {
+      "text": "{kind} {text}, {start} to {end}",
+      "src": "5b880477"
+    },
+    "editor.timeline.insertMix": {
+      "text": "Insert MIX…",
+      "src": "b522e661"
+    },
+    "editor.timeline.lineLabel": {
+      "text": "{time} {text}",
+      "src": "e0b1ae21"
+    },
+    "editor.timeline.markEcho": {
+      "text": "Mark sing-along",
+      "src": "9104cfb4"
+    },
+    "editor.timeline.markSinger": {
+      "text": "Mark singer",
+      "src": "b7d3a0f6"
+    },
+    "editor.timeline.memberSeparator": {
+      "text": "・",
+      "src": "2a21905f"
+    },
+    "editor.timeline.noLyrics": {
+      "text": "No lyrics",
+      "src": "f02171be"
+    },
+    "editor.timeline.recording": {
+      "text": "Recording",
+      "src": "40291bdd"
+    },
+    "editor.timeline.removeEvent": {
+      "text": "Delete {kind} {text}",
+      "src": "46db84eb"
+    },
+    "editor.timeline.removeTitle": {
+      "text": "Delete (you can undo)",
+      "src": "0ce042b0"
+    },
+    "editor.timeline.singers": {
+      "text": "Singing · {names}",
+      "src": "7208e311"
+    },
+    "editor.timeline.title": {
+      "text": "Lyrics and calls",
+      "src": "dbdf3ad0"
+    },
+    "editor.timeline.watchWithoutLyrics": {
+      "text": "This cheer file has no lyrics. Click \"Load lyrics…\" under \"More\" to find or import them, or just follow the calls below in time order.",
+      "src": "1a295c61"
+    },
+    "editor.wordTap.cancel": {
+      "text": "Cancel",
+      "src": "2cd0f3be"
+    },
+    "editor.wordTap.cancelHint": {
+      "text": "(Esc)",
+      "src": "6842bfa1"
+    },
+    "editor.wordTap.countdown": {
+      "text": {
+        "one": "Get ready {count}",
+        "other": "Get ready {count}"
+      },
+      "src": "911b3831"
+    },
+    "editor.wordTap.done": {
+      "text": "Done",
+      "src": "c0b3fbff"
+    },
+    "editor.wordTap.finishEarly": {
+      "text": "Finish early",
+      "src": "277c52c0"
+    },
+    "editor.wordTap.finishHint": {
+      "text": "(T)",
+      "src": "db824f40"
+    },
+    "editor.wordTap.mark": {
+      "text": "Mark this word",
+      "src": "8d00bf5b"
+    },
+    "editor.wordTap.markDesktopTitle": {
+      "text": "Plays from a little earlier; press Space once for each word you shout",
+      "src": "3f294392"
+    },
+    "editor.wordTap.markPhoneTitle": {
+      "text": "Tap \"Mark this word\" once for each word you shout",
+      "src": "40262bb0"
+    },
+    "editor.wordTap.markWithKeyTitle": {
+      "text": "Plays from a little earlier; press Space once for each word you shout (T)",
+      "src": "69d7addb"
+    },
+    "editor.wordTap.nextDesktop": {
+      "text": {
+        "one": "{count}/{total} pressed · press Space for this word",
+        "other": "{count}/{total} pressed · press Space for this word"
+      },
+      "src": "4b8a5b73"
+    },
+    "editor.wordTap.nextPhone": {
+      "text": {
+        "one": "{count}/{total} marked · tap \"Mark this word\"",
+        "other": "{count}/{total} marked · tap \"Mark this word\""
+      },
+      "src": "f560b70c"
+    },
+    "editor.wordTap.progress": {
+      "text": {
+        "one": "{count}/{total} pressed",
+        "other": "{count}/{total} pressed"
+      },
+      "src": "b7a49a8e"
+    },
+    "editor.wordTap.saveEarly": {
+      "text": "Finish early and save",
+      "src": "f6ed2670"
+    },
+    "editor.wordTap.saveEarlyWithKey": {
+      "text": "Finish early and save (T)",
+      "src": "0cf2f396"
+    },
+    "editor.wordTap.selectEvent": {
+      "text": "First click a MIX or Call that has text",
+      "src": "55685a25"
+    },
+    "editor.wordTap.spaceHint": {
+      "text": "(Space)",
+      "src": "3ca22dce"
+    },
+    "editor.wordTap.spokenWord": {
+      "text": ": {word}",
+      "src": "4de43d5f"
+    },
+    "editor.wordTap.title": {
+      "text": "Tap word by word",
+      "src": "177beb3b"
+    },
+    "editor.wordTap.titleWithKey": {
+      "text": "Tap word by word (T)",
+      "src": "cd344170"
+    },
+    "editor.wordTap.waitDesktop": {
+      "text": "Press Space when it's time for the first word",
+      "src": "13efb811"
+    },
+    "editor.wordTap.waitPhone": {
+      "text": "When it's time for the first word, tap \"Mark this word\"",
+      "src": "2491f2ef"
+    },
+    "editor.issues.errors": {
+      "text": {
+        "one": "{count} issue left to fix",
+        "other": "{count} issues left to fix"
+      },
+      "src": "bb9ed75d"
+    },
+    "editor.issues.warnings": {
+      "text": {
+        "one": "Format check passed, with {count} warning",
+        "other": "Format check passed, with {count} warnings"
+      },
+      "src": "9d6910f7"
+    },
+    "editor.issues.ok": {
+      "text": "Format check passed",
+      "src": "a3e6a200"
+    },
+    "editor.issues.okLine": {
+      "text": "Format check passed.",
+      "src": "b02a09cd"
+    },
+    "editor.issues.creditsNote": {
+      "text": "Author's note",
+      "src": "cad700a4"
+    },
+    "editor.issues.where": {
+      "text": "#{n} · {time} · {what}",
+      "src": "b2b17797"
+    },
+    "editor.issues.echo": {
+      "text": "Sing along with this line",
+      "src": "09b050ef"
+    },
+    "editor.issues.quoted": {
+      "text": "\"{text}\"",
+      "src": "d26966c1"
+    },
+    "editor.issues.lyricHit": {
+      "text": "Overlaps lyrics at {time} \"{text}\"",
+      "src": "77d8f1d9"
+    },
+    "editor.issues.lyricHitUntimed": {
+      "text": "Overlaps the lyric \"{text}\"",
+      "src": "ae3abc8e"
+    },
+    "editor.issues.title": {
+      "text": "Live check",
+      "src": "d6ce3a66"
+    },
+    "editor.layout.splitterHint": {
+      "text": "Arrow keys to resize; double-click or press Enter to reset",
+      "src": "cfd61e23"
+    },
+    "editor.layout.vsplitter": {
+      "text": "Resize video and panel height",
+      "src": "d2648ce2"
+    },
+    "editor.layout.splitter": {
+      "text": "Resize column widths",
+      "src": "ea9730da"
+    },
+    "editor.phone.emptyTitle": {
+      "text": "No calls yet",
+      "src": "ff01b6e0"
+    },
+    "editor.phone.emptyFind": {
+      "text": "Find one in the library",
+      "src": "2941ff9f"
+    },
+    "editor.phone.emptyMake": {
+      "text": "Start making one",
+      "src": "f83f64d1"
+    },
+    "editor.phone.tools": {
+      "text": "Editing tools",
+      "src": "b14ab79a"
+    },
+    "editor.phone.segSticks": {
+      "text": "Tap",
+      "src": "5a01aff4"
+    },
+    "editor.phone.foldClose": {
+      "text": "Hide editing tools",
+      "src": "6cab5c25"
+    },
+    "editor.layout.columnWidth": {
+      "text": "Left column {px} px wide",
+      "src": "a8270a67"
+    },
+    "editor.layout.videoHeight": {
+      "text": "Video {px} px tall",
+      "src": "04647d61"
+    },
+    "editor.phone.foldOpen": {
+      "text": "Show editing tools",
+      "src": "9c99935a"
+    },
+    "editor.lyrics.title": {
+      "text": "Lyrics",
+      "src": "9dbfa9b4"
+    },
+    "editor.lyrics.privacy": {
+      "text": "Lyrics are only used for timing and display. They're never written to the cheer file or uploaded.",
+      "src": "d9afdca7"
+    },
+    "editor.lyrics.paste": {
+      "text": "Paste LRC or plain text",
+      "src": "bb7bc821"
+    },
+    "editor.lyrics.importFile": {
+      "text": "Import .lrc file…",
+      "src": "c8ebcb45"
+    },
+    "editor.lyrics.importKaraoke": {
+      "text": "Import karaoke subtitles…",
+      "src": "3ce789de"
+    },
+    "editor.lyrics.lookup": {
+      "text": "Search online",
+      "src": "ded495a1"
+    },
+    "editor.lyrics.lookupPrivacy": {
+      "text": "\"Search online\" sends the song title and artist (plus the song length, if known) to LRCLIB (lrclib.net, a public lyrics database). It doesn't send audio or your calls. As with visiting any website, LRCLIB can see your IP address.",
+      "src": "64940ff2"
+    },
+    "editor.lyrics.chooseVersion": {
+      "text": "Pick one whose length matches the version you're making (live and short versions have different lengths).",
+      "src": "15ad80ae"
+    },
+    "editor.lyrics.candidatesLabel": {
+      "text": "Lyrics found",
+      "src": "dedd5638"
+    },
+    "editor.dialog.cancel": {
+      "text": "Cancel",
+      "src": "2cd0f3be"
+    },
+    "editor.lyrics.apply": {
+      "text": "Use these lyrics",
+      "src": "9ad1561f"
+    },
+    "editor.lyrics.previousUnknown": {
+      "text": "Couldn't tell which song the previous lyrics belonged to, so they weren't saved and have been cleared.",
+      "src": "ca1624e5"
+    },
+    "editor.lyrics.previousUnnamed": {
+      "text": "The previous song had no title or artist, so its lyrics couldn't be saved and have been cleared.",
+      "src": "f7a11c26"
+    },
+    "editor.lyrics.previousStorageFailed": {
+      "text": "Couldn't save the previous song's lyrics in this browser (storage is full or disabled), so they've been cleared.",
+      "src": "7ee3a4e1"
+    },
+    "editor.lyrics.previousSaved": {
+      "text": "The previous song's lyrics are saved in this browser.",
+      "src": "1c0d1077"
+    },
+    "editor.lyrics.nextRestored": {
+      "text": "{previous} Loaded the lyrics you last used for this song.",
+      "src": "2da6854d"
+    },
+    "editor.lyrics.nextNeedsLyrics": {
+      "text": "{previous} Load lyrics for this song separately.",
+      "src": "a09d9bba"
+    },
+    "editor.lyrics.unknownDuration": {
+      "text": "Length unknown",
+      "src": "68d81663"
+    },
+    "editor.lyrics.timed": {
+      "text": "Timed",
+      "src": "f7e0e1c4"
+    },
+    "editor.lyrics.untimed": {
+      "text": "Untimed",
+      "src": "25b3cd0f"
+    },
+    "editor.lyrics.duration": {
+      "text": "Length {duration}",
+      "src": "81970665"
+    },
+    "editor.lyrics.candidateTimed": {
+      "text": "Filled in timed lyrics ({length}). Check them, then click \"Use these lyrics\".",
+      "src": "35fc3d56"
+    },
+    "editor.lyrics.candidatePlain": {
+      "text": "Filled in plain lyrics (no timings, {length}), so they can't be used to time lines. Check them, then click \"Use these lyrics\".",
+      "src": "4c4afadd"
+    },
+    "editor.lyrics.candidateSeparator": {
+      "text": " · ",
+      "src": "588da410"
+    },
+    "editor.lyrics.subtitleTooLarge": {
+      "text": "Choose a subtitle file of 2 MB or less.",
+      "src": "b162f008"
+    },
+    "editor.lyrics.importEarlier": {
+      "text": {
+        "one": "Read {count} line of word-timed lyrics and shifted it {seconds} s earlier to match your current lyrics.",
+        "other": "Read {count} lines of word-timed lyrics and shifted them {seconds} s earlier to match your current lyrics."
+      },
+      "src": "42d6399c"
+    },
+    "editor.lyrics.importLater": {
+      "text": {
+        "one": "Read {count} line of word-timed lyrics and shifted it {seconds} s later to match your current lyrics.",
+        "other": "Read {count} lines of word-timed lyrics and shifted them {seconds} s later to match your current lyrics."
+      },
+      "src": "82cc3f93"
+    },
+    "editor.lyrics.importOriginal": {
+      "text": {
+        "one": "Read {count} line of word-timed lyrics, using the subtitle's original timing.",
+        "other": "Read {count} lines of word-timed lyrics, using the subtitles' original timing."
+      },
+      "src": "10946cc8"
+    },
+    "editor.lyrics.subtitleEncoding": {
+      "text": "Couldn't read the subtitle encoding. Save the file as UTF-8 and try again.",
+      "src": "20d135bd"
+    },
+    "editor.lyrics.fileReadFailed": {
+      "text": "Couldn't read the file.",
+      "src": "05d97f99"
+    },
+    "editor.lyrics.lookupNeedsSong": {
+      "text": "Enter the song title and artist at the top of the page first.",
+      "src": "df8ec560"
+    },
+    "editor.lyrics.searching": {
+      "text": "Searching…",
+      "src": "1986994f"
+    },
+    "editor.lyrics.nearMatches": {
+      "text": "No exact match. Above are results with the same title and a similar length; check them and pick one.",
+      "src": "7a62d251"
+    },
+    "editor.lyrics.instrumental": {
+      "text": "LRCLIB marks this song as instrumental.",
+      "src": "5bc2df15"
+    },
+    "editor.lyrics.preserveEdits": {
+      "text": "Found lyrics, but you've already edited the text box, so it wasn't overwritten.",
+      "src": "033e1be5"
+    },
+    "editor.lyrics.noTimedMatches": {
+      "text": "No timed lyrics found. You can paste them, or import an LRC / karaoke subtitle file.",
+      "src": "75d65d14"
+    },
+    "editor.lyrics.lookupBusy": {
+      "text": "LRCLIB is too busy right now. Try again later. You can paste lyrics, or import an LRC / karaoke subtitle file.",
+      "src": "ffb46f22"
+    },
+    "editor.lyrics.lookupOffline": {
+      "text": "Can't reach LRCLIB. Try again later. You can paste lyrics, or import an LRC / karaoke subtitle file.",
+      "src": "c88802c1"
+    },
+    "editor.lyrics.noMatch": {
+      "text": "No lyrics found for this song. You can paste them, or import an LRC / karaoke subtitle file.",
+      "src": "00c017c1"
+    },
+    "editor.lyrics.noMatchWithoutDuration": {
+      "text": "No lyrics found for this song. You can paste them, or import an LRC / karaoke subtitle file. Or enter the song length yourself and tap along with the silent timer.",
+      "src": "245d1fc0"
+    },
+    "editor.lyrics.foundTimed": {
+      "text": "Found timed lyrics. Check them, then click \"Use these lyrics\".",
+      "src": "9a431601"
+    },
+    "editor.lyrics.foundPlain": {
+      "text": "Only found lyrics without timings: they won't show on the timeline and can't be used for timing or suggestions.",
+      "src": "6d09fecf"
+    },
+    "editor.video.notice.label": {
+      "text": "No song audio",
+      "src": "80298743"
+    },
+    "editor.video.notice.description": {
+      "text": "There's no song audio right now. Click \"Play\" to watch the calls in time. To listen along:",
+      "src": "41a2e1b8"
+    },
+    "editor.video.notice.short": {
+      "text": "No audio",
+      "src": "3023bc38"
+    },
+    "editor.video.notice.chooseAudio": {
+      "text": "Choose local audio",
+      "src": "114606c7"
+    },
+    "editor.video.notice.pasteLink": {
+      "text": "Paste video link…",
+      "src": "e07fa9bd"
+    },
+    "editor.video.notice.manual": {
+      "text": "Sync manually to external playback",
+      "src": "d91dc401"
+    },
+    "editor.video.notice.dismiss": {
+      "text": "Dismiss this notice",
+      "src": "27956025"
+    },
+    "editor.video.offer.lastVideo": {
+      "text": "Last video used",
+      "src": "cf085187"
+    },
+    "editor.video.terms.offerIntro": {
+      "text": " Videos play through the YouTube API Services. By loading, you agree to the ",
+      "src": "de523bae"
+    },
+    "editor.video.terms.youtube": {
+      "text": "YouTube Terms of Service",
+      "src": "0d1a4438"
+    },
+    "editor.video.terms.seeAlso": {
+      "text": "; see also the ",
+      "src": "d344fb9c"
+    },
+    "editor.video.terms.googlePrivacy": {
+      "text": "Google Privacy Policy",
+      "src": "031ebddb"
+    },
+    "editor.video.terms.andSite": {
+      "text": " and this site's ",
+      "src": "dc0def48"
+    },
+    "editor.video.terms.sitePrivacy": {
+      "text": "privacy notice",
+      "src": "9d06d61e"
+    },
+    "editor.video.terms.end": {
+      "text": ".",
+      "src": "eb0d5884"
+    },
+    "editor.video.load": {
+      "text": "Load video",
+      "src": "202ea26f"
+    },
+    "editor.video.skip": {
+      "text": "Not now",
+      "src": "4475f726"
+    },
+    "editor.video.offer.showAttached": {
+      "text": "View attached videos",
+      "src": "454297de"
+    },
+    "editor.video.offer.attachedTitle": {
+      "text": "This call guide comes with a synced video",
+      "src": "a150278d"
+    },
+    "editor.video.offer.attachedHint": {
+      "text": "Videos come from the submitter and haven't been checked. To protect your privacy, nothing loads automatically; the video site is only contacted after you click \"Load video\".",
+      "src": "e67aaf09"
+    },
+    "editor.video.terms.fileIntro": {
+      "text": " YouTube videos play through the YouTube API Services. By loading, you agree to the ",
+      "src": "9ac19396"
+    },
+    "editor.video.label": {
+      "text": "Video",
+      "src": "c20f7618"
+    },
+    "editor.video.openOriginal": {
+      "text": "Open original",
+      "src": "bc8e15b5"
+    },
+    "editor.video.offer.otherVideos": {
+      "text": "Other videos",
+      "src": "27121b07"
+    },
+    "editor.video.terms.shortIntro": {
+      "text": "By loading, you agree to the ",
+      "src": "54451212"
+    },
+    "editor.video.terms.shortSeeAlso": {
+      "text": "; see also the ",
+      "src": "4c2abb87"
+    },
+    "editor.video.offer.showAvailable": {
+      "text": "View available videos",
+      "src": "a81110fe"
+    },
+    "editor.video.panelTitle": {
+      "text": "Video & sync",
+      "src": "a0e1acbb"
+    },
+    "editor.timing.label": {
+      "text": "Sync",
+      "src": "d6c3e58a"
+    },
+    "editor.timing.adjustStart": {
+      "text": "Fine-tune song start",
+      "src": "647df7af"
+    },
+    "editor.timing.earlier": {
+      "text": "Start 0.1 s earlier",
+      "src": "1a7c8d33"
+    },
+    "editor.timing.earlierHint": {
+      "text": "Move the start 0.1 s earlier, so calls appear 0.1 s sooner",
+      "src": "9d3b6bb9"
+    },
+    "editor.timing.enterStart": {
+      "text": "Tap to type the start",
+      "src": "c0c8ea07"
+    },
+    "editor.timing.editStart": {
+      "text": "Song start, tap to change",
+      "src": "da996c5e"
+    },
+    "editor.timing.startFormat": {
+      "text": "Song start, as min:sec or seconds, e.g. 1:23.4. A negative number means the video starts mid-song",
+      "src": "463cab99"
+    },
+    "editor.timing.later": {
+      "text": "Start 0.1 s later",
+      "src": "57388a15"
+    },
+    "editor.timing.laterHint": {
+      "text": "Move the start 0.1 s later, so calls appear 0.1 s later",
+      "src": "7c1802ff"
+    },
+    "editor.timing.markAndPreview": {
+      "text": "Mark & preview",
+      "src": "7a1f0bdc"
+    },
+    "editor.timing.markHint": {
+      "text": "Tap when the song starts to set the current position as the start. During playback, your reaction time is subtracted. You can tap again as often as you like.",
+      "src": "1f67cd52"
+    },
+    "editor.timing.alignHint": {
+      "text": "Tap when the first line starts, while playing or paused. You can re-sync as often as you like.",
+      "src": "98b87c1d"
+    },
+    "editor.timing.alignFirstLine": {
+      "text": "Align first line",
+      "src": "d5f25e14"
+    },
+    "editor.timing.markStartTitle": {
+      "text": "Tap when the song begins to set the current video position as song 0:00",
+      "src": "2cc8699c"
+    },
+    "editor.timing.markStart": {
+      "text": "Set as start",
+      "src": "f51ab516"
+    },
+    "editor.timing.previewStart": {
+      "text": "Preview start",
+      "src": "40e8997a"
+    },
+    "editor.timing.previewHint": {
+      "text": "Plays from 2 s before the start, so you can check the song begins right at 0:00",
+      "src": "60e117d5"
+    },
+    "editor.timing.preview": {
+      "text": "Preview",
+      "src": "7f0a0fda"
+    },
+    "editor.timing.loadLyricsHint": {
+      "text": "Load timed lyrics to align by the first line",
+      "src": "83fed24b"
+    },
+    "editor.timing.loadLyrics": {
+      "text": "Load synced lyrics…",
+      "src": "490112d8"
+    },
+    "editor.timing.manual.firstLineHint": {
+      "text": "Tap when the first line starts; timing starts from the first line",
+      "src": "ea86da65"
+    },
+    "editor.timing.manual.firstLine": {
+      "text": "Start at first line",
+      "src": "a56ccbf0"
+    },
+    "editor.timing.manual.earlierHint": {
+      "text": "Calls appear 0.1 s sooner",
+      "src": "abb754d5"
+    },
+    "editor.timing.manual.earlier": {
+      "text": "0.1 s earlier",
+      "src": "f5ea94ac"
+    },
+    "editor.timing.manual.laterHint": {
+      "text": "Calls appear 0.1 s later",
+      "src": "744a5688"
+    },
+    "editor.timing.manual.later": {
+      "text": "0.1 s later",
+      "src": "774ec2c0"
+    },
+    "editor.timing.manual.resetHint": {
+      "text": "After pausing or seeking in the video, click here to re-sync from the start of the song",
+      "src": "c4c5d888"
+    },
+    "editor.timing.manual.reset": {
+      "text": "Re-sync from start",
+      "src": "7cb48c08"
+    },
+    "editor.video.change": {
+      "text": "Change video",
+      "src": "332bdea0"
+    },
+    "editor.video.retry": {
+      "text": "Retry",
+      "src": "b8784c8d"
+    },
+    "editor.timing.switchToManual": {
+      "text": "Sync manually instead",
+      "src": "cfb9edf4"
+    },
+    "editor.video.moreActions": {
+      "text": "More video actions and info",
+      "src": "82a763f7"
+    },
+    "editor.video.actions": {
+      "text": "Video actions and info",
+      "src": "ad74f30e"
+    },
+    "editor.timing.start": {
+      "text": "Start",
+      "src": "5491701e"
+    },
+    "editor.timing.markHereHint": {
+      "text": "Use the current video position as song 0:00",
+      "src": "cc599967"
+    },
+    "editor.timing.markHere": {
+      "text": "Set current position as start",
+      "src": "b54c6729"
+    },
+    "editor.timing.zeroHint": {
+      "text": "Reset the start to 0:00 (the song starts where the video starts)",
+      "src": "38446d95"
+    },
+    "editor.timing.zero": {
+      "text": "Set song start to 0:00",
+      "src": "feaf79e1"
+    },
+    "editor.timing.restoreHint": {
+      "text": "Restore the start saved in this cheer file",
+      "src": "35b35754"
+    },
+    "editor.timing.restore": {
+      "text": "Restore file's start",
+      "src": "7c2261eb"
+    },
+    "editor.timing.markEndHint": {
+      "text": "Set the current video position as the song's end and update the song length",
+      "src": "dabd947a"
+    },
+    "editor.timing.markEnd": {
+      "text": "Set as end",
+      "src": "4cf5f48e"
+    },
+    "editor.video.attachment.group": {
+      "text": "Attach to call guide",
+      "src": "576f17e6"
+    },
+    "editor.video.attachment.attach": {
+      "text": "Attach to this call guide",
+      "src": "e68f55dc"
+    },
+    "editor.video.attachment.detach": {
+      "text": "Detach",
+      "src": "ff623372"
+    },
+    "editor.video.restartHint": {
+      "text": "Bilibili's player can't be scrubbed from here: reload from a different point in the video",
+      "src": "97dfffe4"
+    },
+    "editor.video.restart": {
+      "text": "Change start…",
+      "src": "736a4727"
+    },
+    "editor.timing.returnToManual": {
+      "text": "Back to manual sync",
+      "src": "ef026362"
+    },
+    "editor.video.openOriginalHint": {
+      "text": "Open the video on its original site",
+      "src": "da35de93"
+    },
+    "editor.video.close": {
+      "text": "Close video",
+      "src": "f8cbd6d8"
+    },
+    "editor.video.help.label": {
+      "text": "Help",
+      "src": "4262c45d"
+    },
+    "editor.video.help.youtube": {
+      "text": "Calls follow YouTube's playback, so you can play, pause, and seek in the video. If the video starts mid-song, the start can be negative.",
+      "src": "06f49e89"
+    },
+    "editor.video.help.bilibiliManual": {
+      "text": "This page can't read Bilibili's playback position: if you pause or seek in the video, the calls won't follow. Click \"Re-sync from start\" to sync again. To start from a different point in the video, click \"Change start…\" to reload.",
+      "src": "ed2931a8"
+    },
+    "editor.video.help.bilibiliSynced": {
+      "text": "Following Bilibili automatically: the playback position is read by a local script and never leaves your browser.",
+      "src": "6ebfa0ad"
+    },
+    "editor.video.help.waveLightStick": {
+      "text": "Wave a penlight",
+      "src": "f996d718"
+    },
+    "editor.video.help.wave": {
+      "text": "Wave",
+      "src": "03e630d8"
+    },
+    "editor.video.help.bilibiliHeading": {
+      "text": "Bilibili auto-follow",
+      "src": "ea7202ce"
+    },
+    "editor.video.help.bilibiliSetup": {
+      "text": ": use this site's userscript to make the calls follow the video. You'll need Tampermonkey or Violentmonkey first.",
+      "src": "dc833734"
+    },
+    "editor.video.help.bilibiliPrivacy": {
+      "text": "It doesn't use an official API; it only reads the playback position on your device and never goes online. If Bilibili changes its site, it falls back to manual sync.",
+      "src": "14ce91c1"
+    },
+    "editor.video.help.installScript": {
+      "text": "Install script",
+      "src": "6dcf6f3e"
+    },
+    "editor.video.help.viewSource": {
+      "text": "View source",
+      "src": "1f6af9d5"
+    },
+    "editor.video.dialog.title": {
+      "text": "Paste video link",
+      "src": "0b5dd269"
+    },
+    "editor.video.dialog.link": {
+      "text": "Video link",
+      "src": "97f18dbc"
+    },
+    "editor.video.dialog.linkPlaceholder": {
+      "text": "Paste the full YouTube or Bilibili page URL",
+      "src": "90b7eb12"
+    },
+    "editor.video.dialog.start": {
+      "text": "Song start in the video (optional)",
+      "src": "32a62abe"
+    },
+    "editor.video.dialog.startPlaceholder": {
+      "text": "e.g. 1:23",
+      "src": "25da3ae2"
+    },
+    "editor.video.dialog.startNote": {
+      "text": "The player loads paused here and won't autoplay.",
+      "src": "d0f2ec67"
+    },
+    "editor.video.terms.youtubeConsent": {
+      "text": "Clicking \"Load video\" connects to YouTube, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to YouTube. By default, the video link and start are saved only in this browser; they're made public with the file when you share/submit only after you click \"Attach to this call guide\". Videos play through the YouTube API Services. By loading, you agree to the ",
+      "src": "fed43284"
+    },
+    "editor.video.terms.youtubePrivacyIntro": {
+      "text": "; for how YouTube handles your information, see the ",
+      "src": "cd55d524"
+    },
+    "editor.video.terms.sitePrivacyIntro": {
+      "text": ", and for how this site handles it, see our ",
+      "src": "7e8b3d10"
+    },
+    "editor.video.terms.bilibiliConsent": {
+      "text": "Clicking \"Load video\" connects to Bilibili, which can see your IP address and the video you're watching. CheerBook doesn't send your calls to Bilibili. By default, the video link and start are saved only in this browser; they're made public with the file when you share/submit only after you click \"Attach to this call guide\". For details, see our ",
+      "src": "c63ce399"
+    },
+    "editor.video.dialog.manualAlternative": {
+      "text": "Video playing on another site or device? Sync manually instead",
+      "src": "71c07814"
+    },
+    "editor.video.kind.other": {
+      "text": "Other video",
+      "src": "27121b07"
+    },
+    "editor.video.kind.live": {
+      "text": "Live",
+      "src": "edadda6b"
+    },
+    "editor.video.kind.performance": {
+      "text": "Performance",
+      "src": "8345dbdb"
+    },
+    "editor.video.kind.audio": {
+      "text": "Audio",
+      "src": "296c632e"
+    },
+    "editor.video.kind.mv": {
+      "text": "MV",
+      "src": "aba32a1d"
+    },
+    "editor.timing.signedStart": {
+      "text": "video {start}",
+      "src": "4470bf7c"
+    },
+    "editor.timing.signedMidSong": {
+      "text": " {offset} (video starts {start} into the song)",
+      "src": "4a44e79d"
+    },
+    "editor.timing.songStartsAt": {
+      "text": "Song starts at {start} in the video",
+      "src": "fa5ac2bf"
+    },
+    "editor.timing.videoStartsAt": {
+      "text": "Video starts {start} into the song",
+      "src": "ef6fbfe9"
+    },
+    "editor.video.offer.remembered": {
+      "text": "Last time you used a {platform} video. To protect your privacy, {platform} is only contacted after you click \"Load video\".",
+      "src": "52f4d88a"
+    },
+    "editor.timing.shortStart": {
+      "text": "Start {start}",
+      "src": "cccfbf23"
+    },
+    "editor.timing.shortMidSong": {
+      "text": "Starts {start} into the song",
+      "src": "c5db3c54"
+    },
+    "editor.video.offer.lastPlatform": {
+      "text": "Last {platform} video",
+      "src": "391c1536"
+    },
+    "editor.video.offer.loadLast": {
+      "text": "Load last video",
+      "src": "9048b936"
+    },
+    "editor.video.offer.openNamed": {
+      "text": "Open original: {what}",
+      "src": "564cc0ea"
+    },
+    "editor.video.offer.openPlatform": {
+      "text": "Open on {platform}",
+      "src": "41736ab0"
+    },
+    "editor.video.dialog.youtube": {
+      "text": "Detected: YouTube video (the page follows the video's playback automatically).",
+      "src": "5fd8c225"
+    },
+    "editor.video.dialog.bilibiliManual": {
+      "text": "Detected: Bilibili video (the page can't read the playback position; after loading, start syncing with the play button at the bottom, then fine-tune with the buttons).",
+      "src": "042e84e4"
+    },
+    "editor.video.dialog.bilibiliAuto": {
+      "text": "Detected: Bilibili video (follows automatically; if it doesn't connect, sync with the play button at the bottom).",
+      "src": "99e867bd"
+    },
+    "editor.video.dialog.shortLink": {
+      "text": "This is a short link, and the page can't tell which video it points to. Open the video in your browser first, then copy the full link from the address bar.",
+      "src": "fd2d1312"
+    },
+    "editor.video.dialog.unknownLink": {
+      "text": "Can't recognize this link. Only YouTube and Bilibili links work for now, not short links like b23.tv. Open the video in your browser first, then copy the full link from the address bar. For other sources, click \"Sync manually instead\" below.",
+      "src": "943ecf40"
+    },
+    "editor.video.dialog.invalidStart": {
+      "text": "Enter the song start as min:sec, e.g. 1:23. If you leave it blank, a video already attached to this call guide loads at its synced start, and other videos load from the beginning.",
+      "src": "afc3a275"
+    },
+    "editor.video.dialog.invalidRestart": {
+      "text": "Enter the song start as min:sec, e.g. 1:23. Leave it blank to load from the beginning.",
+      "src": "9ff326e8"
+    },
+    "editor.video.bilibiliFrame": {
+      "text": "Bilibili video",
+      "src": "d0a7201b"
+    },
+    "editor.timing.pastEnd": {
+      "text": {
+        "one": "{count} call comes after this point (ending at {end}). Delete or move it first, then change the length.",
+        "other": "{count} calls come after this point (the last ends at {end}). Delete or move them first, then change the length."
+      },
+      "src": "9ef6788e"
+    },
+    "editor.video.failure.embedDisabled": {
+      "text": "The uploader doesn't allow this video to play on other sites. Try another video, or open it on its original site and use \"Sync manually instead\" here.",
+      "src": "e5147726"
+    },
+    "editor.video.failure.gone": {
+      "text": "This video doesn't exist, or it's been deleted or made private. Try another video.",
+      "src": "80afdff4"
+    },
+    "editor.video.returnToOffers": {
+      "text": "Back to video choices",
+      "src": "afbe2a20"
+    },
+    "editor.timing.endManual": {
+      "text": "End manual sync",
+      "src": "a4604248"
+    },
+    "editor.video.failure.connection": {
+      "text": "Can't connect to {platform}, so the video didn't load. You can retry, use another source, or switch to the silent timer.",
+      "src": "2ea8f5ef"
+    },
+    "editor.video.connectingYoutube": {
+      "text": "Connecting to YouTube…",
+      "src": "40aae09c"
+    },
+    "editor.video.following": {
+      "text": "{platform} video: calls follow the video. You can play, pause, and seek in the video.",
+      "src": "443c8529"
+    },
+    "editor.timing.running": {
+      "text": "Timing is running. If it's off, use \"0.1 s earlier / later\".",
+      "src": "85e0c066"
+    },
+    "editor.timing.paused": {
+      "text": "Paused",
+      "src": "eb0c326b"
+    },
+    "editor.timing.changeStart": {
+      "text": "{start}, tap to change",
+      "src": "35fe7ffc"
+    },
+    "editor.timing.firstLine": {
+      "text": "First line · {line}",
+      "src": "d25cb16c"
+    },
+    "editor.timing.alignTitle": {
+      "text": "Tap when the first line starts",
+      "src": "3c4bc21d"
+    },
+    "editor.timing.manual.delayed": {
+      "text": {
+        "one": "Delayed by {count} second",
+        "other": "Delayed by {count} seconds"
+      },
+      "src": "9b31ed28"
+    },
+    "editor.timing.manual.advanced": {
+      "text": {
+        "one": "Moved up {count} second",
+        "other": "Moved up {count} seconds"
+      },
+      "src": "1c027c1c"
+    },
+    "editor.video.attachment.update": {
+      "text": "Update attached start",
+      "src": "f6f9c542"
+    },
+    "editor.video.attachment.limit": {
+      "text": {
+        "one": "{count} video is already attached. To use the current video instead, remove it first.",
+        "other": "{count} videos are already attached. To use the current video instead, remove one first."
+      },
+      "src": "f0064750"
+    },
+    "editor.video.attachment.invalidStart": {
+      "text": "The current start can't be attached. Adjust the start.",
+      "src": "7e50dc6c"
+    },
+    "editor.video.attachment.needBv": {
+      "text": "To attach this video, paste a link with the BV ID instead.",
+      "src": "d6594104"
+    },
+    "editor.video.attachment.localLinkHint": {
+      "text": "Video link is saved in this browser only. You can attach it from \"···\".",
+      "src": "9c350892"
+    },
+    "editor.video.attachment.localStartHint": {
+      "text": "New start is saved in this browser only. You can update it from \"···\".",
+      "src": "9ed61432"
+    },
+    "editor.video.attachment.askShare": {
+      "text": "Share the video link and start too?",
+      "src": "b3b67f71"
+    },
+    "editor.video.attachment.askUpdate": {
+      "text": "Update the video start in this call guide?",
+      "src": "42ad6459"
+    },
+    "editor.video.attachment.skipAttach": {
+      "text": "Don't attach",
+      "src": "72111fed"
+    },
+    "editor.video.attachment.skipUpdate": {
+      "text": "Don't update",
+      "src": "b27cafba"
+    },
+    "editor.video.attachment.attached": {
+      "text": "Video link and start attached. You can undo this.",
+      "src": "1238f3d4"
+    },
+    "editor.video.attachment.updated": {
+      "text": "Attached start updated. You can undo this.",
+      "src": "2caffd42"
+    },
+    "editor.video.attachment.removed": {
+      "text": "Attached video removed. You can undo this.",
+      "src": "b66a942b"
+    },
+    "editor.video.kind.label": {
+      "text": "Video type",
+      "src": "9a08472d"
+    },
+    "editor.video.kind.unspecified": {
+      "text": "Unspecified",
+      "src": "1dc472cb"
+    },
+    "editor.video.attachment.remove": {
+      "text": "Remove",
+      "src": "6135d415"
+    },
+    "editor.video.offer.loadLastNamed": {
+      "text": "Load last video: {what}",
+      "src": "8b057414"
+    },
+    "editor.video.offer.loadNamed": {
+      "text": "Load video: {what}",
+      "src": "db021a75"
+    },
+    "editor.video.offer.openPlatformNamed": {
+      "text": "Open on {platform}: {what}",
+      "src": "37743710"
+    },
+    "editor.video.offer.platformStart": {
+      "text": "{platform} · start {start}",
+      "src": "8f3eda29"
+    },
+    "editor.video.platformPage": {
+      "text": "{platform} P{page}",
+      "src": "2124094c"
+    },
+    "editor.video.description": {
+      "text": "{site} · {start}",
+      "src": "2fdfb1e6"
+    },
+    "editor.video.descriptionWithKind": {
+      "text": "{site} · {kind} · {start}",
+      "src": "72aa4750"
+    },
+    "editor.timing.manual.standbyBilibili": {
+      "text": "Press the play button at the bottom as soon as the song starts in the video",
+      "src": "8b76c4ab"
+    },
+    "editor.timing.manual.standbyExternal": {
+      "text": "Press the play button at the bottom as soon as the song starts",
+      "src": "858d3a5e"
+    },
+    "editor.timing.manual.replayBilibili": {
+      "text": "Calls for this song are done. To go again, press the play button at the bottom as soon as the song starts in the video",
+      "src": "369f99b8"
+    },
+    "editor.timing.manual.replayExternal": {
+      "text": "Calls for this song are done. To go again, press the play button at the bottom as soon as the song starts",
+      "src": "4dd67902"
+    },
+    "editor.timing.fold": {
+      "text": "Hide",
+      "src": "afd4b783"
+    },
+    "editor.timing.collapse": {
+      "text": "Hide sync",
+      "src": "6c88c484"
+    },
+    "editor.timing.expand": {
+      "text": "Show sync",
+      "src": "1cc81d1d"
+    },
+    "editor.timing.captionWithStart": {
+      "text": "Sync {start}",
+      "src": "c1373fc6"
+    },
+    "editor.timing.expandedFrom": {
+      "text": "Sync, start {start}, expanded",
+      "src": "e59bbd1d"
+    },
+    "editor.timing.collapsedFrom": {
+      "text": "Sync, start {start}, collapsed",
+      "src": "37872ebc"
+    },
+    "editor.timing.expanded": {
+      "text": "Sync, expanded",
+      "src": "f7e44d49"
+    },
+    "editor.timing.collapsed": {
+      "text": "Sync, collapsed",
+      "src": "a9ce4268"
+    },
+    "editor.video.attachment.written": {
+      "text": "Attached to this call guide ({start}). It'll be made public with the file when you share/submit.",
+      "src": "e30775e9"
+    },
+    "editor.video.attachment.writtenBilibili": {
+      "text": "Attached to this call guide ({start}). It'll be made public with the file when you share/submit. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
+      "src": "4a8d4c6c"
+    },
+    "editor.video.attachment.localStart": {
+      "text": "The current start ({start}) differs from the one saved in this call guide and is stored only in this browser.",
+      "src": "ffd797ec"
+    },
+    "editor.video.attachment.localStartBilibili": {
+      "text": "The current start ({start}) differs from the one saved in this call guide and is stored only in this browser. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
+      "src": "4e7fa1a7"
+    },
+    "editor.video.attachment.localLink": {
+      "text": "For now this is stored only in this browser. Once attached, it'll be made public with the file when you share/submit.",
+      "src": "1f8bb649"
+    },
+    "editor.video.attachment.localLinkBilibili": {
+      "text": "For now this is stored only in this browser. Once attached, it'll be made public with the file when you share/submit. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
+      "src": "8f3685ce"
+    },
+    "editor.video.attachment.limitBilibili": {
+      "text": {
+        "one": "{count} video is already attached. To use the current video instead, remove it first. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
+        "other": "{count} videos are already attached. To use the current video instead, remove one first. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync."
+      },
+      "src": "262a7210"
+    },
+    "editor.noscript": {
+      "text": "The web editor needs JavaScript turned on.",
+      "src": "7c803f09"
+    },
+    "editor.dialog.close": {
+      "text": "Close",
+      "src": "3fd47edc"
+    },
+    "editor.more.title": {
+      "text": "Settings & tools",
+      "src": "d5d5a425"
+    },
+    "editor.more.compensation": {
+      "text": "Reaction compensation (sec, 0–0.5)",
+      "src": "2f0cecdc"
+    },
+    "editor.more.compensationHint": {
+      "text": "Your taps always land a little after you hear the sound, so recorded timings are moved earlier by this much. Use \"Calibrate reaction time\" below to measure it.",
+      "src": "249f287d"
+    },
+    "editor.more.calibrate": {
+      "text": "Calibrate reaction time…",
+      "src": "6e356c02"
+    },
+    "editor.more.offset": {
+      "text": "Global offset (sec, −10–10; positive makes calls earlier)",
+      "src": "464ceab6"
+    },
+    "editor.more.offsetHint": {
+      "text": "Global offset moves the entire call guide. To line the beats up with the song (when the first beat isn't at 0:00), use \"BPM & first beat\" below.",
+      "src": "4eecf07b"
+    },
+    "editor.more.sortEvents": {
+      "text": "Sort by time",
+      "src": "0831df60"
+    },
+    "editor.more.fitMixHint": {
+      "text": "Places each MIX after the previous line ends and before the next one starts; for MIXes tapped word by word, only the end is adjusted",
+      "src": "6e4f0ffb"
+    },
+    "editor.more.fitMix": {
+      "text": "Fit all MIXes into lyric gaps",
+      "src": "9ae11de1"
+    },
+    "editor.more.songInfo": {
+      "text": "Song info",
+      "src": "41257826"
+    },
+    "editor.more.album": {
+      "text": "Album",
+      "src": "9e070772"
+    },
+    "editor.more.isrc": {
+      "text": "ISRC",
+      "src": "4aee5b8b"
+    },
+    "editor.more.appleMusicId": {
+      "text": "Apple Music ID",
+      "src": "bf997f94"
+    },
+    "editor.more.newChart": {
+      "text": "New blank call guide…",
+      "src": "93dbe7c5"
+    },
+    "editor.grid.title": {
+      "text": "BPM & first beat",
+      "src": "9b93b3b7"
+    },
+    "editor.grid.intro": {
+      "text": "If auto-analysis or tapping along is off, enter the tempo and where the first bar starts yourself. Beats are counted in 4/4 and are only used to align MIXes, word-by-word timing, and suggestions. They aren't written to the cheer file.",
+      "src": "ffa8860b"
+    },
+    "editor.grid.bpm": {
+      "text": "Tempo (BPM, 40–320)",
+      "src": "0e5b800b"
+    },
+    "editor.grid.anchor": {
+      "text": "First-beat offset (sec): where beat 1 of bar 1 falls in the song",
+      "src": "749a7d48"
+    },
+    "editor.grid.anchorHint": {
+      "text": "Fill this in when the song opens with silence or a free-tempo intro and the first beat isn't at 0:00, e.g. 0.469. You can pause playback on the first beat, then click \"Use current position\".",
+      "src": "4ad09602"
+    },
+    "editor.grid.usePosition": {
+      "text": "Use current position",
+      "src": "a023662a"
+    },
+    "editor.grid.restoreAuto": {
+      "text": "Restore auto-analysis",
+      "src": "4066a02e"
+    },
+    "editor.grid.apply": {
+      "text": "Apply",
+      "src": "63c73c47"
+    },
+    "editor.grid.handoffApplied": {
+      "text": "Using the carried-over BPM and first-beat offset ({bpm} BPM, first-beat offset {anchor} s).",
+      "src": "1fbab115"
+    },
+    "editor.grid.handoffPending": {
+      "text": "The BPM and first-beat offset from Liveglow ({bpm} BPM, first-beat offset {anchor} s) will be used when you click \"Play\" without choosing audio and use the silent timer.",
+      "src": "acb9aece"
+    },
+    "editor.draft.title": {
+      "text": "Open draft in Liveglow",
+      "src": "d8a0049f"
+    },
+    "editor.draft.intro": {
+      "text": "This replaces your system clipboard with the current cheer file. If Apple Universal Clipboard is on, it may also sync to your other devices. Any BPM and first-beat offset you set by hand or by tapping along, plus the original file info if you opened it from the library (used later for \"Submit changes\"), come along too. Audio and imported lyrics don't; they stay in the browser.",
+      "src": "c702286f"
+    },
+    "editor.draft.copy": {
+      "text": "Copy draft and open Liveglow",
+      "src": "9b983853"
+    },
+    "editor.draft.launch": {
+      "text": "Open Liveglow",
+      "src": "566f9fb5"
+    },
+    "editor.draft.reason.payload": {
+      "text": "The draft in the URL is incomplete or corrupted. The URL may have been cut off.",
+      "src": "5dfeab70"
+    },
+    "editor.draft.reason.version": {
+      "text": "This draft uses a newer format. Refresh the page, then open it again from Liveglow.",
+      "src": "a1253d89"
+    },
+    "editor.draft.reason.tooLarge": {
+      "text": "The draft exceeds the 512 KB size limit for cheer files.",
+      "src": "4ceaf377"
+    },
+    "editor.draft.reason.invalidJson": {
+      "text": "The draft format is invalid.",
+      "src": "1a45506a"
+    },
+    "editor.draft.reason.duplicateKey": {
+      "text": "The draft isn't formatted correctly (it has duplicate fields).",
+      "src": "72ec701d"
+    },
+    "editor.draft.reason.unknownField": {
+      "text": "The draft contains content this page doesn't support.",
+      "src": "f5c23a29"
+    },
+    "editor.draft.reason.grid": {
+      "text": "The draft's BPM or first-beat offset is out of the allowed range.",
+      "src": "8ff11f19"
+    },
+    "editor.draft.reason.source": {
+      "text": "The draft's info about the original library file is invalid.",
+      "src": "71251d63"
+    },
+    "editor.draft.fromLiveglow": {
+      "text": "the draft from Liveglow",
+      "src": "d41b715e"
+    },
+    "editor.draft.copyFailed": {
+      "text": "Your browser couldn't finish the clipboard handoff. The draft is still saved in this editor. Allow this site to write to the clipboard and try again, or close this and click \"Save to device\" to back it up.",
+      "src": "1bfe7edb"
+    },
+    "editor.draft.newAction": {
+      "text": "starting a blank call guide",
+      "src": "f68bf9b0"
+    },
+    "editor.draft.fromLibrary": {
+      "text": "this call guide from the library",
+      "src": "81409e57"
+    },
+    "editor.draft.openSource": {
+      "text": "opening {source}",
+      "src": "cf96362a"
+    },
+    "editor.draft.invalidChart": {
+      "text": "Problem with the cheer file: {issues}",
+      "src": "b1ec74db"
+    },
+    "editor.draft.fixChart": {
+      "text": "Fix the cheer file first: {issues}",
+      "src": "90de4ebc"
+    },
+    "editor.draft.copiedWithoutSource": {
+      "text": "Copied. If Liveglow doesn't open on its own, click \"Open Liveglow\". If nothing happens after it opens, update Liveglow first. The path to the original library file is too long, so the original file info wasn't included this time.",
+      "src": "ca8a9451"
+    },
+    "editor.draft.copied": {
+      "text": "Copied. If Liveglow doesn't open on its own, click \"Open Liveglow\". If nothing happens after it opens, update Liveglow first.",
+      "src": "6a0898b9"
+    },
+    "editor.draft.confirmReplace": {
+      "text": "Your current draft isn't saved to this device yet, and {action} will replace it. A backup will be kept first. Continue?",
+      "src": "f8203718"
+    },
+    "editor.draft.confirmWithoutBackup": {
+      "text": "Couldn't back up your current draft (browser storage is full or disabled). After {action}, it can't be recovered. Continue anyway?",
+      "src": "ac612289"
+    },
+    "editor.shout.callName": {
+      "text": "Call name",
+      "src": "88d7f414"
+    },
+    "editor.shout.insert": {
+      "text": "Add this line",
+      "src": "604a92ca"
+    },
+    "editor.shout.required": {
+      "text": "Enter a call name.",
+      "src": "526c6cd2"
+    },
+    "editor.shout.tooLong": {
+      "text": "That call name is too long. Shorten it.",
+      "src": "312a16a7"
+    },
+    "editor.shout.fourTitle": {
+      "text": "名前4連 · {name}",
+      "src": "a5cb2c36"
+    },
+    "editor.shout.onceTitle": {
+      "text": "Name call · {name}",
+      "src": "9f492c80"
+    },
+    "editor.memberOrder.title": {
+      "text": "Move member",
+      "src": "785ad4c4"
+    },
+    "editor.memberOrder.position": {
+      "text": "Move to position",
+      "src": "172bcf4f"
+    },
+    "editor.memberOrder.move": {
+      "text": "Move",
+      "src": "fc6bb436"
+    },
+    "editor.memberOrder.namedTitle": {
+      "text": "Move \"{name}\"",
+      "src": "8e118d81"
+    },
+    "editor.memberOrder.option": {
+      "text": "#{position} · {name}",
+      "src": "8840e072"
+    },
+    "editor.rename.title": {
+      "text": "Rename member",
+      "src": "85f78558"
+    },
+    "editor.rename.hint": {
+      "text": "Used for name calls and {{name}} in MIXes. Up to 32 characters. Name calls you've already added won't change.",
+      "src": "cdc36d8b"
+    },
+    "editor.rename.remove": {
+      "text": "Remove this member",
+      "src": "9987605d"
+    },
+    "editor.rename.required": {
+      "text": "Name can't be empty.",
+      "src": "9b2189ad"
+    },
+    "editor.rename.tooLong": {
+      "text": "Name can't be longer than 32 characters.",
+      "src": "93c83ba6"
+    },
+    "editor.rename.customName": {
+      "text": "Or enter your own name",
+      "src": "676964a4"
+    },
+    "editor.rename.newName": {
+      "text": "New name",
+      "src": "23886207"
+    },
+    "editor.rename.duplicate": {
+      "text": "There's already a member named \"{name}\". Pick a different name.",
+      "src": "cb75e503"
+    },
+    "editor.rename.phoneTitle": {
+      "text": "Edit \"{name}\"",
+      "src": "e415460a"
+    },
+    "editor.rename.desktopTitle": {
+      "text": "Rename \"{name}\"",
+      "src": "a96adc04"
+    },
+    "editor.rename.namedCalls": {
+      "text": "How fans call {fullName} (tap to use it):",
+      "src": "1516f67c"
+    },
+    "editor.rename.calls": {
+      "text": "How fans call them (tap to use it):",
+      "src": "54fab162"
+    },
+    "editor.callNames.title": {
+      "text": "Switch to call names",
+      "src": "7e49427b"
+    },
+    "editor.callNames.intro": {
+      "text": "Name calls and {{name}} in MIXes use the names here. If there are two ways to call someone, pick one. Name calls you've already added won't change. You can undo this.",
+      "src": "76d93159"
+    },
+    "editor.callNames.script": {
+      "text": "Script",
+      "src": "cbe3e430"
+    },
+    "editor.callNames.katakana": {
+      "text": "Katakana",
+      "src": "19f2a79d"
+    },
+    "editor.callNames.hiragana": {
+      "text": "Hiragana",
+      "src": "9ff15e20"
+    },
+    "editor.callNames.apply": {
+      "text": "Replace selected",
+      "src": "671fe977"
+    },
+    "editor.callNames.changeTo": {
+      "text": "Change to",
+      "src": "87a354cd"
+    },
+    "editor.callNames.keep": {
+      "text": " Keep as is",
+      "src": "780162bf"
+    },
+    "editor.callNames.applyCount": {
+      "text": {
+        "one": "Replace this {count} name",
+        "other": "Replace these {count} names"
+      },
+      "src": "ead31bcc"
+    },
+    "editor.callNames.withFullName": {
+      "text": "{name} ({fullName})",
+      "src": "95642334"
+    },
+    "editor.paste.title": {
+      "text": "Load draft from Liveglow",
+      "src": "d5cb599e"
+    },
+    "editor.paste.desktopIntro": {
+      "text": "Liveglow copied the cheer file to your clipboard. Press ⌘V below to paste and load it. This page never reads your clipboard on its own.",
+      "src": "699af1e2"
+    },
+    "editor.paste.content": {
+      "text": "Cheer file contents",
+      "src": "af3c1b33"
+    },
+    "editor.paste.load": {
+      "text": "Load",
+      "src": "f716b5f9"
+    },
+    "editor.paste.phoneIntro": {
+      "text": "Liveglow copied the cheer file. Paste it below to load it. This page never reads your clipboard on its own.",
+      "src": "27263bfa"
+    },
+    "editor.paste.tooLarge": {
+      "text": "The pasted content is over the 512 KB size limit for cheer files.",
+      "src": "e871ee72"
+    },
+    "editor.paste.replaceAction": {
+      "text": "loading the pasted draft",
+      "src": "7bb2562c"
+    },
+    "editor.paste.declined": {
+      "text": "Nothing was loaded. Your current draft wasn't changed.",
+      "src": "c7e59b4a"
+    },
+    "editor.paste.source": {
+      "text": "the pasted draft",
+      "src": "0952a4e4"
+    },
+    "editor.paste.empty": {
+      "text": "Nothing pasted yet.",
+      "src": "491486c7"
+    },
+    "editor.paste.invalid": {
+      "text": "The pasted content isn't a valid cheer file: {issues}",
+      "src": "45139db7"
+    },
+    "editor.share.author": {
+      "text": "Creator name (a nickname is fine)",
+      "src": "bf78d3d1"
+    },
+    "editor.share.citations": {
+      "text": "Reference links (optional, one per line)",
+      "src": "ee9429ba"
+    },
+    "editor.share.repost": {
+      "text": "Reposting someone else's entire call guide",
+      "src": "3300c279"
+    },
+    "editor.share.originalLink": {
+      "text": "Link to the original guide",
+      "src": "bb4ed6d9"
+    },
+    "editor.share.consent": {
+      "text": "Did the original creator agree to the repost?",
+      "src": "95d82604"
+    },
+    "editor.share.consentYes": {
+      "text": "Yes",
+      "src": "b5141d3d"
+    },
+    "editor.share.consentUnsure": {
+      "text": "Not sure",
+      "src": "eb60ca99"
+    },
+    "editor.share.target": {
+      "text": "How to submit",
+      "src": "3ede1466"
+    },
+    "editor.share.editOriginal": {
+      "text": "Edit the original file in the library",
+      "src": "be01bbad"
+    },
+    "editor.share.newFile": {
+      "text": "Submit as a new file",
+      "src": "ee58f97e"
+    },
+    "editor.share.editApproval": {
+      "text": "Edits to an existing submission need approval from the original creator or a maintainer, and a maintainer merges them.",
+      "src": "1054f4f4"
+    },
+    "editor.share.attachedVideos": {
+      "text": "Videos published with the file (others can load them manually to compare):",
+      "src": "e96feb7e"
+    },
+    "editor.share.unheardHint": {
+      "text": "This call guide hasn't been checked against audio or video yet, so timings may be off. Consider mentioning it in the author's note so people can fine-tune the offset in Liveglow.",
+      "src": "a5d4aaf4"
+    },
+    "editor.share.fillNote": {
+      "text": "Add to author's note",
+      "src": "3725f305"
+    },
+    "editor.share.makingNote": {
+      "text": "Author's note (optional, up to 200 characters)",
+      "src": "94ae6382"
+    },
+    "editor.share.confirmNoLyrics": {
+      "text": "No lyrics to check against; I confirm the file contains no original lyrics",
+      "src": "5fdabeb4"
+    },
+    "editor.share.downloadFile": {
+      "text": "Download share file",
+      "src": "6257d8b4"
+    },
+    "editor.share.github": {
+      "text": "Submit on GitHub yourself",
+      "src": "9b404200"
+    },
+    "editor.share.submit": {
+      "text": "Submit without an account…",
+      "src": "239e1832"
+    },
+    "editor.share.submissionTitle": {
+      "text": "Submit without an account",
+      "src": "f6e985e6"
+    },
+    "editor.share.nickname": {
+      "text": "Display name (required)",
+      "src": "077176b6"
+    },
+    "editor.share.contact": {
+      "text": "Public contact (optional)",
+      "src": "ef2adef9"
+    },
+    "editor.share.contactPlaceholder": {
+      "text": "@XUsername or a public https:// page",
+      "src": "2b1a7cf6"
+    },
+    "editor.share.contactNotice": {
+      "text": "Your display name and any contact info you enter go into the public cheer file and the GitHub submission record, where they stay visible long-term. Only enter a page you're OK making public. To change it later, resubmit from the call guide's page.",
+      "src": "9d085b70"
+    },
+    "editor.share.lyricsNotice": {
+      "text": "When you submit, song info (title, artist, length, etc.) is sent to LRCLIB to check for lyrics. Audio and any lyrics loaded in the editor stay in your browser. Text that can't be checked may need manual review.",
+      "src": "59fbdaf9"
+    },
+    "editor.share.rights": {
+      "text": "I have the right to submit under the license above, I've checked the credits, I confirm there are no original lyrics, and I agree to make the info I entered public.",
+      "src": "a8f1dbcc"
+    },
+    "editor.share.receipt": {
+      "text": "View the submission (GitHub)",
+      "src": "947abb31"
+    },
+    "editor.share.retry": {
+      "text": "Reload verification",
+      "src": "d10da924"
+    },
+    "editor.share.send": {
+      "text": "Submit",
+      "src": "bb9da119"
+    },
+    "editor.share.defaultFileName": {
+      "text": "calls",
+      "src": "a52b41ea"
+    },
+    "editor.share.unheardNote": {
+      "text": "Made from memory and lyric timings, not checked against audio. You may need to fine-tune the offset when playing it in Liveglow.",
+      "src": "99a389f0"
+    },
+    "editor.share.watchedNote": {
+      "text": "Made against a video (please note the version or show), not checked against the audio release.",
+      "src": "5fe869bf"
+    },
+    "editor.share.unchecked": {
+      "text": "No timed lyrics are loaded, so the file can't be checked for original lyrics. Once you've confirmed there are none, check the box above.",
+      "src": "9822828d"
+    },
+    "editor.share.noteOnly": {
+      "text": "Reposting someone else's finished call guide needs an open license or the original creator's permission. For now you can share a source note.",
+      "src": "8d966310"
+    },
+    "editor.share.published": {
+      "text": "Sharing keeps all of the original file's creators, sources, and terms of use.",
+      "src": "5a8302bf"
+    },
+    "editor.share.referenced": {
+      "text": "Ready to share: your credit and the original creator's credit and link are kept. When you submit, include a note in the pull request showing the original creator agreed.",
+      "src": "49e594d9"
+    },
+    "editor.share.downloadNote": {
+      "text": "Download source note",
+      "src": "cc9ddf05"
+    },
+    "editor.share.submitEdit": {
+      "text": "Submit edit without an account…",
+      "src": "58684fe1"
+    },
+    "editor.share.fileSuffix": {
+      "text": " (share)",
+      "src": "fd15a053"
+    },
+    "editor.share.checkRequired": {
+      "text": "Finish the file and source checks above first.",
+      "src": "58b18333"
+    },
+    "editor.share.missingRevision": {
+      "text": "This older draft is missing the original file's version. Save your draft, then submit your edit on GitHub against the original, or reopen the original file from the library.",
+      "src": "c631eafa"
+    },
+    "editor.share.noteSuffix": {
+      "text": " (source note)",
+      "src": "acf04417"
+    },
+    "editor.share.watchedHint": {
+      "text": "When you make calls against a video, the timings only match the version in that video (especially live recordings). Consider noting the version or show in the author's note.",
+      "src": "f7a4eaa7"
+    },
+    "editor.share.issueAtDetailed": {
+      "text": "{where}: {sentence} ({detail})",
+      "src": "72328122"
+    },
+    "editor.share.issueAt": {
+      "text": "{where}: {sentence}",
+      "src": "c57cfc06"
+    },
+    "editor.share.issueDetailed": {
+      "text": "{sentence} ({detail})",
+      "src": "d738aa24"
+    },
+    "editor.share.blockedMore": {
+      "text": {
+        "one": "Can't share yet: {issues} {count} more issue will be listed after you fix these.",
+        "other": "Can't share yet: {issues} {count} more issues will be listed after you fix these."
+      },
+      "src": "458733ce"
+    },
+    "editor.share.blocked": {
+      "text": "Can't share yet: {issues}",
+      "src": "76373ad6"
+    },
+    "editor.share.withLicense": {
+      "text": "Ready to submit. This call guide is shared under {license}.",
+      "src": "ce580006"
+    },
+    "editor.share.defaultLicense": {
+      "text": "Ready to submit. Your version is shared under CC BY 4.0 by default.",
+      "src": "e8b15bf2"
+    },
+    "editor.calibrate.press": {
+      "text": "Beep! Press here",
+      "src": "c6db560a"
+    },
+    "editor.calibrate.retry": {
+      "text": "Couldn't measure: too few presses or too far off. Try again.",
+      "src": "4f0b7121"
+    },
+    "editor.calibrate.phoneHint": {
+      "text": {
+        "one": "Tap this button when you hear the beep, {count} time.",
+        "other": "Tap this button each time you hear the beep, {count} times in all."
+      },
+      "src": "2944166e"
+    },
+    "editor.calibrate.desktopHint": {
+      "text": {
+        "one": "Press Space or this button when you hear the beep ({count} time)…",
+        "other": "Press Space or this button each time you hear the beep ({count} times)…"
+      },
+      "src": "5602565f"
+    },
+    "editor.calibrate.result": {
+      "text": {
+        "one": "You react about {count} millisecond late. That's now set as your compensation.",
+        "other": "You react about {count} milliseconds late. That's now set as your compensation."
+      },
+      "src": "645765ac"
+    },
+    "editor.draft.handoffAction": {
+      "text": "loading the draft from Liveglow",
+      "src": "d5cb599e"
+    },
+    "editor.key.notice": {
+      "text": "This browser automatically saves an edit key, used to mark you as the original creator when you edit later. Don't submit from a shared computer or browser.",
+      "src": "ed305a11"
+    },
+    "editor.key.summaryNone": {
+      "text": "Edit key · Created automatically on your first submission (switched browsers? Open to paste)",
+      "src": "847a984d"
+    },
+    "editor.key.summarySaved": {
+      "text": "Edit key · Saved in this browser (open to view or copy)",
+      "src": "734352a0"
+    },
+    "editor.key.intro": {
+      "text": "On your first submission, this browser automatically creates a key. Later, when you edit files you submitted from the same browser, the submission record is marked \"original creator\" to help maintainers review. Without a key, or with a key that doesn't match, you can still submit; it just won't be marked. Every edit is still merged by a maintainer by hand.",
+      "src": "69722fbf"
+    },
+    "editor.key.lost": {
+      "text": "The key exists only in this browser and can't be recovered if lost. Copy and save it before clearing browser data or switching browsers or devices. Don't send it to anyone: whoever has the key can also submit edits as the \"original creator.\"",
+      "src": "caf3bb5c"
+    },
+    "editor.key.none": {
+      "text": "This browser doesn't have a key yet. One is created automatically on your first submission; you don't need to do anything.",
+      "src": "6019944b"
+    },
+    "editor.key.valueLabel": {
+      "text": "This browser's edit key",
+      "src": "6fbb784f"
+    },
+    "editor.key.show": {
+      "text": "Show",
+      "src": "4e1449e7"
+    },
+    "editor.key.hide": {
+      "text": "Hide",
+      "src": "145219e7"
+    },
+    "editor.key.copy": {
+      "text": "Copy key",
+      "src": "18020a0c"
+    },
+    "editor.key.copied": {
+      "text": "Copied. Keep it somewhere only you can see (like a private note or a password manager), and don't send it to anyone.",
+      "src": "05e1dcba"
+    },
+    "editor.key.copyFailed": {
+      "text": "Couldn't copy automatically. The key is shown and selected; copy it manually.",
+      "src": "90d1e54f"
+    },
+    "editor.key.useLabel": {
+      "text": "Switched browsers? Paste the key you saved",
+      "src": "9039ff45"
+    },
+    "editor.key.useApply": {
+      "text": "Use this key",
+      "src": "0a94fe7c"
+    },
+    "editor.key.useInvalid": {
+      "text": "That key isn't in the right format. Paste the whole key, starting with cbk1_.",
+      "src": "2f148978"
+    },
+    "editor.key.useDone": {
+      "text": "Saved. Your future submissions will use this key.",
+      "src": "d231fda1"
+    },
+    "editor.key.useSession": {
+      "text": "Your browser didn't save this key, so it only works on this page. Finish submitting before you close the page; next time you'll need to paste it again.",
+      "src": "43489369"
+    },
+    "editor.key.replaceConfirm": {
+      "text": "This browser already has a key. Replacing it overwrites the old key, and it can't be recovered. If you haven't saved it, click \"Cancel\" and copy it first. Replace it?",
+      "src": "8b159c50"
+    },
+    "editor.key.result.registered": {
+      "text": "An edit key was registered for this submission. Click \"Copy key\" now to save it, so you don't lose it if you clear data or switch devices. Later edits to this file will be marked \"original creator.\"",
+      "src": "b6d3d751"
+    },
+    "editor.key.result.verified": {
+      "text": "Edit key verified: the submission record is marked \"original creator\" and is waiting for a maintainer to merge it by hand.",
+      "src": "1bccec1e"
+    },
+    "editor.key.result.unverified": {
+      "text": "Couldn't verify you as the original creator (the key doesn't match, or no key was registered when this file was submitted). Your edit was submitted as usual and is waiting for maintainer review.",
+      "src": "90d41fe4"
+    },
+    "editor.key.result.unavailable": {
+      "text": "The edit key service is temporarily unavailable, so no key was registered or checked this time. Your submission went through as usual and is waiting for maintainer review.",
+      "src": "23adaae5"
+    }
+  }
+}

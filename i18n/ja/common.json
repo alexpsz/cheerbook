@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "locale": "ja",
+    "status": "machine"
+  },
+  "messages": {
+    "common.skip": {
+      "text": "本文へ移動",
+      "src": "bf95a4da"
+    },
+    "common.brand": {
+      "text": "CheerBook",
+      "src": "a9763c2b"
+    },
+    "common.nav.label": {
+      "text": "メインナビゲーション",
+      "src": "9bae6804"
+    },
+    "common.nav.browse": {
+      "text": "コール表を見る",
+      "src": "bb7cf9ba"
+    },
+    "common.nav.make": {
+      "text": "コール表をつくる",
+      "src": "4bdc743c"
+    },
+    "common.nav.mix": {
+      "text": "MIX",
+      "src": "a45a4955"
+    },
+    "common.nav.contribute": {
+      "text": "投稿",
+      "src": "d627c377"
+    },
+    "common.nav.github": {
+      "text": "GitHub",
+      "src": "f911e414"
+    },
+    "common.footer.about": {
+      "text": "CheerBookはコミュニティで運営するコールのタイムライン集で、どのアイドルグループ・事務所・音楽配信サービスとも関係ありません。ファイルに歌詞は含まれません。",
+      "src": "3a262945"
+    },
+    "common.footer.licenses": {
+      "text": "コードはGPL-3.0-only、フォーマット仕様と内蔵MIXライブラリはCC0、投稿は各ファイルのライセンスに従います（個人版はデフォルトでCC BY 4.0）。",
+      "src": "8b009b59"
+    },
+    "common.footer.label": {
+      "text": "サイト情報",
+      "src": "a719b867"
+    },
+    "common.footer.privacy": {
+      "text": "プライバシーについて",
+      "src": "9d06d61e"
+    },
+    "common.footer.takedown": {
+      "text": "掲載取り下げの依頼",
+      "src": "c499cb56"
+    },
+    "common.footer.source": {
+      "text": "ソースコード",
+      "src": "606a4e58"
+    },
+    "common.footer.liveglow": {
+      "text": "Liveglow",
+      "src": "c8e263fb"
+    },
+    "common.locale.label": {
+      "text": "言語",
+      "src": "9f6fee1a"
+    },
+    "common.locale.auto": {
+      "text": "自動",
+      "src": "7eb336e4"
+    },
+    "common.locale.autoNote": {
+      "text": "ブラウザに合わせる：{language}",
+      "src": "42ef8326"
+    },
+    "common.list.separator": {
+      "text": "、",
+      "src": "c4a40ea8"
+    }
+  }
+}

@@ -72,8 +72,10 @@ function matcher(word, allowed = []) {
   const exact = allowed.some(a => a !== word && a.toLowerCase() === word.toLowerCase());
   return new RegExp(`(?<![A-Za-z])${escape(word)}(?![A-Za-z])`, exact ? '' : 'i');
 }
-/** Placeholders, code spans and paths are not words a reader sees as the language. */
-const prose = s => s.replace(/\{[^}]*\}/g, ' ').replace(/`[^`]*`/g, ' ').replace(/[\w.-]*\/[\w./<>-]*/g, ' ');
+/** Placeholders, code spans, paths, file names (x.mix.json) and the caller's tag names (<mix>…</mix>) are not
+ *  words a reader sees as the language. */
+const prose = s => s.replace(/\{[^}]*\}/g, ' ').replace(/`[^`]*`/g, ' ').replace(/[\w.-]*\/[\w./<>-]*/g, ' ')
+  .replace(/<\/?[a-z][a-z0-9-]*>/g, ' ').replace(/[\w<>.-]*\.json\b/g, ' ');
 
 /** [key, string] for what a catalog shows: plain values, { text } translations, plural forms and lists. */
 function shownStrings(value, key = '', out = []) {

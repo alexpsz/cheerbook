@@ -496,7 +496,9 @@ test('states and acks that are not exactly the protocol are ignored', () => {
 
 test('the site publishes the script at its fixed address and keeps its policies', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-bilisync-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  for (const dir of ['spec', 'site', 'lib']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  // The Chinese site only: HEADERS is its policy table; other languages add their own rules (tests/i18n-site.test.js).
+  fs.cpSync(path.join(ROOT, 'i18n', 'zh-Hans'), path.join(root, 'i18n', 'zh-Hans'), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   const out = path.join(root, '_site');
   buildSite(root, out);

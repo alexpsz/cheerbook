@@ -1248,3 +1248,38 @@ test('when the Chinese words cannot load either, nothing is written', async () =
   assert.equal(run(`noteWritten`), null);
   assert.equal(run(`state.ed.chart.credits.note`), undefined);
 });
+
+test('suggestion cards and gap rows speak the page language, and say in Chinese what lib/suggest.js says', () => {
+  const S = require('../lib/suggest');
+  const V = require('../lib/lyricsview');
+  const zh = editor();
+  zh.run(`state.lyrics = { lines: [{ start: 15.4, text: 'a' }, { start: 30, text: 'b' }, { start: 52.6, text: 'c' }] };`);
+  const gaps = [{ kind: 'intro', start: 0, end: 15.4 }, { kind: 'interlude', start: 61.2, end: 75, barStart: 61.2, bars: 8 }, { kind: 'chorusLead', start: 125, end: 133.6 }];
+  for (const gap of gaps) {
+    const title = S.GAP_TITLES[gap.kind];
+    const span = `${Math.trunc(gap.start / 60)}:${String(Math.trunc(gap.start) % 60).padStart(2, '0')}–${Math.trunc(gap.end / 60)}:${String(Math.trunc(gap.end) % 60).padStart(2, '0')}`;
+    const expected = `${title} · ${span} · ${gap.bars !== undefined ? `${gap.bars} 小节` : `${Math.round(gap.end - gap.start)} 秒`}`;
+    assert.equal(zh.run(`suggestionSummary(${JSON.stringify(gap)})`), expected, 'the Chinese summary as lib/suggest.js writes it');
+  }
+  const rows = [{ before: 0, start: 0, end: 15.4 }, { before: 2, start: 40, end: 52.6 }, { before: 3, start: 200, end: 210 }, { before: 1 }];
+  for (const row of rows) assert.equal(zh.run(`gapLabel(${JSON.stringify(row)})`), V.gapLabel(row, 3));
+
+  const messages = { ...editorMessages().messages, 'editor.mix.gap.intro': 'Intro', 'editor.mix.confidence.gapOnly': 'Gap only',
+    'editor.mix.summarySeconds': { one: '{title} · {span} · {count} second', other: '{title} · {span} · {count} seconds' },
+    'editor.mix.suggestionLabel': 'Suggestion: {summary}', 'editor.mix.suggestSeconds': { one: '{title} {count} s', other: '{title} {count} s' },
+    'editor.timeline.gapSeconds': { one: '{name} · {count} second', other: '{name} · {count} seconds' } };
+  const en = editor({ messages: { locale: 'en', messages } });
+  en.run(`state.lyrics = { lines: [{ start: 15.4, text: 'a' }, { start: 30, text: 'b' }, { start: 52.6, text: 'c' }] };`);
+  // A stand-in for dom.js h(): the card's label and the words it shows.
+  en.run(`globalThis.h = (tag, attributes, ...children) => ({ attributes, children: children.flat().filter(c => c !== null && c !== undefined && c !== '') });
+    globalThis.textOf = node => typeof node === 'string' ? node : node.children.map(textOf).join(' ');`);
+  const card = JSON.parse(en.run(`(() => {
+    const node = ghostTag({ suggestion: { id: 'intro-0', gap: { kind: 'intro', title: '前奏', start: 0, end: 15 }, candidates: [], confidence: 'gapOnly', confidenceTitle: '只标空位', summary: '前奏 · 0:00–0:15 · 15 秒' } });
+    return JSON.stringify({ label: node.attributes['aria-label'], text: textOf(node) });
+  })()`));
+  assert.equal(card.label, 'Suggestion: Intro · 0:00–0:15 · 15 seconds');
+  assert.doesNotMatch(card.text, /[前奏只标空位秒]/u);
+  assert.match(card.text, /Intro 15 s/);
+  assert.match(card.text, /Gap only/);
+  assert.equal(en.run(`gapLabel({ before: 0, start: 0, end: 15 })`), 'Intro · 15 seconds');
+});

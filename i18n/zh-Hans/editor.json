@@ -1075,6 +1075,22 @@
     "editor.key.result.registered": "已为这份投稿登记编辑钥匙。请现在点“复制钥匙”保存，以免清理数据或换设备后丢失；以后修改这份文件时会标明“原作者本人”。",
     "editor.key.result.verified": "编辑钥匙核对通过：投稿记录标明了“原作者本人”，等待维护者人工合并。",
     "editor.key.result.unverified": "未能核对为原作者本人（钥匙不符，或这份文件投稿时没有登记钥匙）。修改已照常提交，等待维护者审核。",
-    "editor.key.result.unavailable": "编辑钥匙服务暂时不可用，这次没有登记或核对钥匙；投稿已照常提交，等待维护者审核。"
+    "editor.key.result.unavailable": "编辑钥匙服务暂时不可用，这次没有登记或核对钥匙；投稿已照常提交，等待维护者审核。",
+    "editor.mix.gap.intro": "前奏",
+    "editor.mix.gap.interlude": "间奏",
+    "editor.mix.gap.chorusLead": "副歌前连接段",
+    "editor.mix.gap.outro": "尾奏",
+    "editor.mix.confidence.high": "把握高",
+    "editor.mix.confidence.medium": "把握中",
+    "editor.mix.confidence.gapOnly": "只标空位",
+    "editor.mix.summaryBars": {
+      "other": "{title} · {span} · {count} 小节"
+    },
+    "editor.mix.summarySeconds": {
+      "other": "{title} · {span} · {count} 秒"
+    },
+    "editor.timeline.gapSeconds": {
+      "other": "{name} · {count} 秒"
+    }
   }
 }

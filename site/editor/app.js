@@ -2461,8 +2461,26 @@ function lineText(line) {
   return h('div', { class: 'text' }, h('span', { class: 'ink' }, line.text));
 }
 
+// Gaps and suggestions in the page's language, from what lib/suggest.js and lib/lyricsview.js know of them
+// (kind, confidence, times), not their Chinese titles.
+const GAP_WORDS = { intro: 'editor.mix.gap.intro', interlude: 'editor.mix.gap.interlude', chorusLead: 'editor.mix.gap.chorusLead', outro: 'editor.mix.gap.outro' };
+const CONFIDENCE_WORDS = { high: 'editor.mix.confidence.high', medium: 'editor.mix.confidence.medium', gapOnly: 'editor.mix.confidence.gapOnly' };
+const gapTitle = kind => (Object.hasOwn(GAP_WORDS, kind) ? t(GAP_WORDS[kind]) : String(kind));
+/** "2:05", as lib/suggest.js writes a gap's span. */
+const gapClock = seconds => {
+  const whole = Math.trunc(Math.max(0, Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.trunc(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+};
+/** A suggestion read out: its gap, span, and bars or seconds. */
+function suggestionSummary(gap) {
+  const params = { title: gapTitle(gap.kind), span: `${gapClock(gap.start)}–${gapClock(gap.end)}` };
+  return gap.bars !== undefined ? t('editor.mix.summaryBars', { ...params, count: gap.bars })
+    : t('editor.mix.summarySeconds', { ...params, count: Math.round(Math.max(0, gap.end - gap.start)) });
+}
 function gapLabel(row) {
-  return V.gapLabel(row, lyricLines().length);
+  const name = gapTitle(V.gapKind(row, lyricLines().length));
+  if (!Number.isFinite(row.start) || !Number.isFinite(row.end)) return name;
+  return t('editor.timeline.gapSeconds', { name, count: Math.round(Math.max(0, row.end - row.start)) });
 }
 
 /** Colours of the members singing over most of each line, from the `part` events. */
@@ -3527,14 +3545,15 @@ function ghostTag({ suggestion }) {
   const choice = state.choices.get(suggestion.id) || 0;
   const options = suggestion.candidates || [];
   const names = options.length ? options[choice % options.length].map(entry => entry.name).join(' + ') : '';
-  const { title, bars, start, end } = suggestion.gap;
+  const { bars, start, end } = suggestion.gap;
+  const title = gapTitle(suggestion.gap.kind);
   const description = bars
     ? (names ? 'editor.mix.suggestBarsNamed' : 'editor.mix.suggestBars')
     : (names ? 'editor.mix.suggestSecondsNamed' : 'editor.mix.suggestSeconds');
-  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestion.summary }) },
+  return h('span', { class: 'tag ghost', role: 'group', 'aria-label': t('editor.mix.suggestionLabel', { summary: suggestionSummary(suggestion.gap) }) },
     h('span', { class: 'kind' }, t('editor.mix.suggestion')),
     h('span', {}, t(description, { title, count: bars || Math.round(end - start), names })),
-    h('span', { class: 'when' }, suggestion.confidenceTitle || ''),
+    h('span', { class: 'when' }, Object.hasOwn(CONFIDENCE_WORDS, suggestion.confidence) ? t(CONFIDENCE_WORDS[suggestion.confidence]) : ''),
     options.length ? h('button', { type: 'button', onclick: () => {
       const next = S.acceptSuggestion(chart(), suggestion, choice % options.length, state.grid, state.member, { spans: spans() });
       state.dismissed.add(suggestion.id);

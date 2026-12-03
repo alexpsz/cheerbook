@@ -1,0 +1,70 @@
+<div class="hero">
+  <h1>{{t:takedown.page.heading}}</h1>
+  <p>{{t:takedown.page.lead}}</p>
+</div>
+
+<ul class="group report-notes">
+  <li class="group-row"><strong>{{t:takedown.notes.takedownTitle}}</strong> {{t:takedown.notes.takedown}} <a href="https://github.com/alexpsz/cheerbook/blob/main/docs/takedown.md" data-report-rules>{{t:takedown.notes.rules}}</a></li>
+  <li class="group-row"><strong>{{t:takedown.notes.erratumTitle}}</strong> {{t:takedown.notes.erratum}}</li>
+  <li class="group-row"><strong>{{t:takedown.notes.publicTitle}}</strong> {{t:takedown.notes.public}}</li>
+</ul>
+
+<noscript><p class="group report-noscript">{{t:takedown.form.noscript}} <a href="https://github.com/alexpsz/cheerbook/issues/new?template=takedown.yml">{{t:takedown.form.github}}</a></p></noscript>
+
+<form id="report-form" class="report-form" novalidate hidden>
+  <fieldset class="report-kind">
+    <legend>{{t:takedown.form.kind}}</legend>
+    <label class="check"><input type="radio" class="choice" name="kind" value="takedown" checked> {{t:takedown.form.kindTakedown}}</label>
+    <label class="check"><input type="radio" class="choice" name="kind" value="erratum"> {{t:takedown.form.kindErratum}}</label>
+  </fieldset>
+
+  <label class="report-field" for="report-files">
+    <span>{{t:takedown.form.files}}</span>
+    <span class="meta" id="report-files-hint">{{t:takedown.form.filesHint}}</span>
+  </label>
+  <textarea id="report-files" class="field" rows="3" maxlength="2000" aria-describedby="report-files-hint" placeholder="cheers/…/….cheer.json" autocomplete="off" spellcheck="false" required></textarea>
+
+  <label class="report-field" for="report-relation"><span>{{t:takedown.form.relation}}</span></label>
+  <select id="report-relation" class="field" required>
+    <option value="">{{t:takedown.form.relationChoose}}</option>
+    <option value="rightsHolder" data-kinds="takedown">{{t:takedown.relation.rightsHolder}}</option>
+    <option value="sourceAuthor" data-kinds="takedown erratum">{{t:takedown.relation.sourceAuthor}}</option>
+    <option value="videoRightsHolder" data-kinds="takedown">{{t:takedown.relation.videoRightsHolder}}</option>
+    <option value="submitter" data-kinds="takedown erratum">{{t:takedown.relation.submitter}}</option>
+    <option value="reader" data-kinds="erratum">{{t:takedown.relation.reader}}</option>
+    <option value="other" data-kinds="takedown erratum">{{t:takedown.relation.other}}</option>
+  </select>
+  <p class="meta" id="report-submitter-tip" hidden>{{t:takedown.form.submitterTip}} <a href="/editor/">{{t:takedown.form.submitterEditor}}</a></p>
+
+  <label class="report-field" for="report-reason">
+    <span>{{t:takedown.form.reason}}</span>
+    <span class="meta" id="report-reason-hint" data-takedown="{{t:takedown.form.reasonHintTakedown}}" data-erratum="{{t:takedown.form.reasonHintErratum}}">{{t:takedown.form.reasonHintTakedown}}</span>
+  </label>
+  <textarea id="report-reason" class="field" rows="6" maxlength="4000" aria-describedby="report-reason-hint" required></textarea>
+
+  <label class="report-field" for="report-contact">
+    <span>{{t:takedown.form.contact}}</span>
+    <span class="meta" id="report-contact-hint">{{t:takedown.form.contactHint}}</span>
+  </label>
+  <input id="report-contact" class="field" maxlength="300" autocomplete="off" spellcheck="false" aria-describedby="report-contact-hint" placeholder="https://… / @…">
+
+  <label class="check"><input type="checkbox" class="choice" id="report-private"> {{t:takedown.form.private}}</label>
+  <label class="check"><input type="checkbox" class="choice" id="report-confirm"> {{t:takedown.form.confirm}}</label>
+
+  <div id="report-challenge" class="report-challenge"></div>
+  <p id="report-status" class="report-status" role="status" aria-live="polite"></p>
+  <div class="actions report-actions">
+    <button type="submit" id="report-send" class="button primary" disabled>{{t:takedown.form.send}}</button>
+    <button type="button" id="report-retry" class="button" hidden>{{t:takedown.form.retry}}</button>
+  </div>
+</form>
+
+<section id="report-done" class="group report-done" tabindex="-1" hidden aria-labelledby="report-done-title">
+  <h2 id="report-done-title">{{t:takedown.done.title}}</h2>
+  <p><a id="report-link" target="_blank" rel="noopener noreferrer"></a></p>
+  <p>{{t:takedown.done.save}}</p>
+  <p class="actions"><button type="button" id="report-copy" class="button">{{t:takedown.done.copy}}</button><button type="button" id="report-again" class="button quiet">{{t:takedown.done.again}}</button></p>
+  <p id="report-done-status" class="meta" role="status" aria-live="polite"></p>
+</section>
+
+<p class="meta report-github">{{t:takedown.form.githubLead}} <a href="https://github.com/alexpsz/cheerbook/issues/new?template=takedown.yml">{{t:takedown.form.github}}</a></p>

@@ -1,0 +1,204 @@
+// The takedown and correction form (/report/). Without a GitHub account: after Turnstile (action
+// `report_issue`), POST /api/submissions/report and the service opens a public issue (worker/reports.js).
+// The challenge script is loaded only when the page runs; nothing is sent before the person presses Send.
+// Words: /i18n/takedown.<locale>.js (takedown.*), loaded before this script. `?kind=erratum&file=<path>`
+// fills the form in, so a work page can link here.
+const ENDPOINT = '/api/submissions/report';
+const CONFIG = '/api/submissions/config';
+const CHALLENGE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+const ISSUE = /^https:\/\/github\.com\/alexpsz\/cheerbook\/issues\/([1-9]\d*)$/;
+const LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
+const CONTACT = /^(?:@[A-Za-z0-9_]{1,15}|https:\/\/\S+\.\S+)$/;
+
+const messages = globalThis.CB_MESSAGES?.messages || {};
+/** The page's word for `key`, `{name}` filled from `params`; the key itself when the word is missing. */
+function t(key, params = {}) {
+  const text = typeof messages[key] === 'string' ? messages[key] : key;
+  return text.replace(/\{([A-Za-z0-9_]+)\}/g, (whole, name) => (Object.hasOwn(params, name) ? String(params[name]) : whole));
+}
+
+let scriptReady = null;
+function challengeAPI() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (scriptReady) return scriptReady;
+  scriptReady = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const fail = () => { clearTimeout(timer); script.remove(); scriptReady = null; reject(new Error('challenge')); };
+    const timer = setTimeout(fail, 15000);
+    script.src = CHALLENGE;
+    script.async = true;
+    script.onload = () => { clearTimeout(timer); if (window.turnstile) resolve(window.turnstile); else fail(); };
+    script.onerror = fail;
+    document.head.append(script);
+  });
+  return scriptReady;
+}
+
+/** The first problem with the form as the service would see it, as { key, field }, or null. */
+export function firstProblem(values) {
+  const files = values.files.split('\n').map(line => line.trim()).filter(Boolean);
+  if (!files.length || files.length > 20 || [...files.join('\n')].length > 2000) return { key: 'takedown.check.files', field: 'report-files' };
+  if (!values.relation) return { key: 'takedown.check.relation', field: 'report-relation' };
+  if (!values.reason.trim()) return { key: 'takedown.check.reason', field: 'report-reason' };
+  if (values.contact && !CONTACT.test(values.contact)) return { key: 'takedown.check.contact', field: 'report-contact' };
+  if (!values.confirmed) return { key: 'takedown.check.confirm', field: 'report-confirm' };
+  return null;
+}
+
+/** The words for a refusal: this page's for its code, else the service's own sentence. */
+export function refusal(result) {
+  const code = typeof result?.code === 'string' && /^[A-Za-z]+$/.test(result.code) ? result.code : '';
+  if (code && typeof messages['takedown.worker.' + code] === 'string') return messages['takedown.worker.' + code];
+  return typeof result?.error === 'string' && result.error ? result.error : t('takedown.status.failedGeneric');
+}
+
+function setup() {
+  const $ = id => document.getElementById(id);
+  const form = $('report-form');
+  if (!form) return;
+  const files = $('report-files'), relation = $('report-relation'), reason = $('report-reason'), contact = $('report-contact');
+  const privately = $('report-private'), confirmed = $('report-confirm'), status = $('report-status');
+  const send = $('report-send'), retry = $('report-retry'), done = $('report-done'), link = $('report-link');
+  const hint = $('report-reason-hint'), tip = $('report-submitter-tip');
+  let generation = 0, widget = null, api = null, token = '', sending = false;
+
+  const kind = () => form.querySelector('input[name="kind"]:checked')?.value || 'takedown';
+  function showKind() {
+    const current = kind();
+    for (const option of relation.options) {
+      if (!option.value) continue;
+      option.hidden = option.disabled = !option.dataset.kinds.split(' ').includes(current);
+    }
+    if (relation.selectedOptions[0]?.disabled) relation.value = '';
+    hint.textContent = current === 'erratum' ? hint.dataset.erratum : hint.dataset.takedown;
+    tip.hidden = relation.value !== 'submitter';
+  }
+  const update = () => { send.disabled = sending || !token; };
+
+  function clearWidget() {
+    generation++;
+    token = '';
+    if (widget !== null && api) api.remove(widget);
+    widget = null;
+    retry.hidden = true;
+    update();
+  }
+  async function verify() {
+    clearWidget();
+    const attempt = generation;
+    status.textContent = t('takedown.status.loading');
+    try {
+      const response = await fetch(CONFIG, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+      const config = response.ok && await response.json();
+      if (!config || typeof config.siteKey !== 'string' || !config.siteKey) throw new Error('config');
+      if (attempt !== generation) return;
+      api = await challengeAPI();
+      if (attempt !== generation) return;
+      const lost = key => () => {
+        if (attempt !== generation || sending) return;
+        token = '';
+        status.textContent = t(key);
+        retry.hidden = false;
+        update();
+      };
+      status.textContent = t('takedown.status.verify');
+      const lang = document.documentElement.lang;
+      widget = api.render($('report-challenge'), {
+        sitekey: config.siteKey, action: 'report_issue', 'refresh-expired': 'manual', retry: 'never',
+        language: lang === 'zh-Hans' ? 'zh-cn' : (LOCALES.includes(lang) ? lang : 'auto'),
+        callback(value) {
+          if (attempt !== generation) return;
+          token = value;
+          retry.hidden = true;
+          status.textContent = t('takedown.status.verified');
+          update();
+        },
+        'expired-callback': lost('takedown.status.expired'),
+        'timeout-callback': lost('takedown.status.timeout'),
+        'error-callback': () => { lost('takedown.status.failed')(); return true; },
+      });
+    } catch {
+      if (attempt !== generation) return;
+      status.textContent = t('takedown.status.unavailable');
+      retry.hidden = false;
+    }
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (sending) return;
+    const values = {
+      kind: kind(), files: files.value, relation: relation.value, reason: reason.value,
+      contact: contact.value.trim(), privateContact: privately.checked, confirmed: confirmed.checked,
+    };
+    const problem = firstProblem(values);
+    for (const field of [files, relation, reason, contact, confirmed]) field.removeAttribute('aria-invalid');
+    if (problem) {
+      status.textContent = t(problem.key);
+      $(problem.field).setAttribute('aria-invalid', 'true');
+      $(problem.field).focus();
+      return;
+    }
+    if (!token) { status.textContent = t('takedown.check.challenge'); return; }
+    const lang = document.documentElement.lang;
+    const body = JSON.stringify({ ...values, token, ...(LOCALES.includes(lang) ? { locale: lang } : {}) });
+    sending = true;
+    clearWidget();
+    status.textContent = t('takedown.status.sending');
+    try {
+      const response = await fetch(ENDPOINT, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+        signal: AbortSignal.timeout(30000), redirect: 'error', credentials: 'omit',
+      });
+      const result = await response.json();
+      if (!response.ok) throw Object.assign(new Error('refused'), { result });
+      const found = typeof result?.url === 'string' ? ISSUE.exec(result.url) : null;
+      if (!found) throw Object.assign(new Error('refused'), { words: t('takedown.status.noLink') });
+      link.href = result.url;
+      link.textContent = t('takedown.done.link', { number: found[1] });
+      form.hidden = true;
+      done.hidden = false;
+      status.textContent = '';
+      done.focus();
+    } catch (error) {
+      status.textContent = error.words || (error.result ? refusal(error.result) : t('takedown.status.unknown'));
+      retry.hidden = false;
+    } finally {
+      sending = false;
+      update();
+    }
+  }
+
+  // A link from a work page: ?kind=erratum&file=cheers/…  (values only fill the fields; nothing is sent).
+  const query = new URLSearchParams(location.search);
+  const wanted = form.querySelector(`input[name="kind"][value="${query.get('kind') === 'erratum' ? 'erratum' : 'takedown'}"]`);
+  if (wanted) wanted.checked = true;
+  const file = query.get('file');
+  if (file && file.length <= 300 && !/[\p{C}]/u.test(file)) files.value = file;
+
+  for (const radio of form.querySelectorAll('input[name="kind"]')) radio.addEventListener('change', showKind);
+  relation.addEventListener('change', () => { tip.hidden = relation.value !== 'submitter'; });
+  form.addEventListener('submit', submit);
+  retry.addEventListener('click', verify);
+  $('report-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(link.href); $('report-done-status').textContent = t('takedown.done.copied'); }
+    catch { window.getSelection()?.selectAllChildren(link); }
+  });
+  $('report-again').addEventListener('click', () => {
+    form.reset();
+    $('report-done-status').textContent = '';
+    done.hidden = true;
+    form.hidden = false;
+    showKind();
+    verify();
+    files.focus();
+  });
+  form.hidden = false;
+  showKind();
+  verify();
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
+  else setup();
+}

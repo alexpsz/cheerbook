@@ -16,6 +16,7 @@ const I = require('../lib/i18n');
 
 const NAMESPACES = Object.freeze({
   common: 'common', site: 'site', editor: 'editor', 'mix-form': 'mixForm', messages: 'messages', 'mix-library': 'mixLibrary',
+  takedown: 'takedown',
 });
 const STATUSES = ['machine', 'partial', 'reviewed'];
 // The scripts of each bundle and the namespaces they read at run time. Words only a page's HTML uses
@@ -24,9 +25,10 @@ const BUNDLES = Object.freeze({
   site: ['common', 'site'],
   editor: ['common', 'editor', 'messages'],
   'mix-form': ['common', 'mix-form', 'messages'],
+  takedown: ['common', 'takedown'],
 });
 // Keys used by a computed name (`'messages.issue.' + code`); listed here, they count as used.
-const DYNAMIC_PREFIXES = Object.freeze(['messages.issue.', 'messages.place.', 'messages.worker.', 'mixLibrary.entry.']);
+const DYNAMIC_PREFIXES = Object.freeze(['messages.issue.', 'messages.place.', 'messages.worker.', 'mixLibrary.entry.', 'takedown.worker.']);
 const KEY = /^[a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_-]+)+$/;
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);

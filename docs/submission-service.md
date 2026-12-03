@@ -84,3 +84,14 @@
 **上线后验证**：同时开两份测试投稿 PR（编造的曲名、组合与成员，只新增 `cheers/` 下的文件）。第一份自动合并后，几分钟内第二份应出现一次由 App 推送的 “Merge branch 'main' into submission/…” 提交，随后“检查”“投稿审核”“自动合并”依次运行并合并。再看“更新投稿分支”的运行日志：第一次写“#… 已更新到最新 main”，第二份合并后的那次写“没有需要更新的投稿”。验证完按下架流程删除两份测试文件。
 
 **失效时**：投稿再次停在“等待原作者或维护者核准”，或“更新投稿分支”运行标红。先看它最近的运行日志：写着未配置 `CHEERBOOK_APP_ID`/`CHEERBOOK_APP_PRIVATE_KEY` 就补上设置；“取不到投稿 App 的身份或令牌”或 HTTP 401/403/404 多半是私钥被撤销、App ID 不对、App 权限被改或 App 不再装在本仓库，核对后重新生成私钥并更新 Secret。临时办法始终是在 PR 页面手动点 **Update branch**。
+
+## 6. 编辑钥匙与免账号下架、勘误
+
+**编辑钥匙**：制作页为每个浏览器生成一把钥匙（`cbk1_` 开头），随免账号投稿发出。新文件只把钥匙的哈希、路径与 PR 编号记进 Workers KV；之后带同一把钥匙的修改，若它属于该路径最后被合并的那份投稿，PR 标题与正文标明“原作者本人”。修改仍需人工合并。钥匙丢了无法找回。没有 KV 时投稿照常，只是不登记、不核对（回复 `editKey: "unavailable"`）。
+
+**免账号下架与勘误**：站内 `/report/` 经 Turnstile（action `report_issue`，与投稿共用同一个 widget 与 site key）后 POST `/api/submissions/report`，由投稿 App 代开公开 Issue（标签 `takedown` 或 `erratum`），填写内容一律作为缩进代码写入，标题固定。路由仍在既有的 `api/submissions*` 之下，不用改路由。
+
+**维护者要做的设置**（代码假定已授予这些权限）：
+1. GitHub → Settings → Developer settings → GitHub Apps → 投稿 App → Permissions → Repository permissions → **Issues: Read and write**，保存后到安装页（Installations）接受新权限。没做时 `/report/` 收到 `issuesPermissionMissing`，页面会指向 GitHub 表单。
+2. 在仓库建标签 `erratum`（`takedown` 已有）。
+3. 在 Cloudflare 创建 KV namespace，把它以绑定名 `SUBMISSION_KV` 加进 `wrangler.jsonc`（`"kv_namespaces": [{ "binding": "SUBMISSION_KV", "id": "<namespace id>" }]`）后部署。同一个 KV 也用来让一天内重复的下架请求指向同一条 Issue。

@@ -1,0 +1,30 @@
+/* The takedown and correction form (/report/): one column of labelled fields under the notes, on the
+   reading page's paper. Shares .p-doc from information.css for the page frame. */
+.report-notes { margin-block-end: var(--cb-space-6); font-size: var(--cb-type-input); }
+.report-notes strong { font-weight: var(--cb-weight-emphasis); }
+.report-noscript { padding: var(--cb-space-4); }
+.report-form {
+  display: grid;
+  gap: var(--cb-space-2);
+  padding: var(--cb-space-4) var(--cb-space-6) var(--cb-space-6);
+  border: var(--cb-border-width) solid var(--cb-line);
+  border-radius: var(--cb-radius-group);
+  background: var(--cb-paper);
+}
+.report-form fieldset { display: flex; flex-wrap: wrap; gap: var(--cb-space-2) var(--cb-space-6); margin: 0; padding: 0; border: 0; }
+.report-form legend, .report-field > span:first-child { font-weight: var(--cb-weight-emphasis); }
+.report-form legend { margin-block-end: var(--cb-space-2); }
+.report-field { display: grid; gap: var(--cb-space-1); margin-block-start: var(--cb-space-4); }
+.report-form .check { display: flex; align-items: center; gap: var(--cb-space-2); min-block-size: var(--cb-hit); }
+.report-form textarea.field { resize: vertical; }
+.report-form [aria-invalid="true"] { border-color: var(--cb-error); }
+.report-challenge { min-block-size: 65px; margin-block-start: var(--cb-space-2); }
+.report-status { min-block-size: 1lh; margin: 0; }
+.report-actions { gap: var(--cb-space-2); }
+.report-done { display: grid; gap: var(--cb-space-3); padding: var(--cb-space-4) var(--cb-space-6); font-size: var(--cb-type-input); }
+.report-done .actions { gap: var(--cb-space-2); }
+.report-done a { overflow-wrap: anywhere; }
+.report-github { margin-block-start: var(--cb-space-4); }
+@media (max-width: 540px) {
+  .report-form, .report-done { padding-inline: var(--cb-space-4); }
+}

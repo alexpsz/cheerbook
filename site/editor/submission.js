@@ -30,7 +30,8 @@ function challengeAPI() {
 
 const PAGE_LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
 
-export function setupSubmission($, prepare) {
+// `onResult(result)`, when given, hears the service's answer to a submission that went through (the edit key's outcome).
+export function setupSubmission($, prepare, onResult = null) {
   const panel = $('submission-panel'), name = $('submission-name'), contact = $('submission-contact');
   const rights = $('submission-rights'), message = $('submission-status'), send = $('submission-send');
   const retry = $('submission-retry'), receipt = $('submission-receipt'), done = $('submission-done');
@@ -153,6 +154,7 @@ export function setupSubmission($, prepare) {
       link.rel = 'noopener noreferrer';
       link.textContent = '查看投稿 #' + result.url.split('/').pop();
       entry.replaceChildren(label + ' · ', link);
+      onResult?.(result);
       if (attempt !== generation) return;
       submitted = true;
       receipt.href = result.url;

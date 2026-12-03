@@ -1,0 +1,129 @@
+// The edit key (worker/editkey.js). One random key per browser, kept in this browser only and
+// sent with every accountless submission: for a new file the service records its hash, and a later change
+// that brings the same key is marked on its pull request as the original author's own. Changes are still
+// merged by the maintainer. A lost key cannot be recovered, so the panel offers to copy it, and to use one
+// saved elsewhere. Words: editor.key.* (i18n/zh-Hans/editor.json).
+export const STORE = 'cheerbook.editKey.v1';
+export const KEY_FORMAT = /^cbk1_[A-Za-z0-9_-]{43}$/;
+const OUTCOMES = {
+  registered: 'editor.key.result.registered', verified: 'editor.key.result.verified',
+  unverified: 'editor.key.result.unverified', unavailable: 'editor.key.result.unavailable',
+};
+
+/** A new key: `cbk1_` and 32 random bytes in base64url (no padding). */
+export function makeKey(random = globalThis.crypto) {
+  const bytes = random.getRandomValues(new Uint8Array(32));
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return 'cbk1_' + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** The key kept in `storage`, or null. A browser that refuses storage keeps the key for this page only. */
+export function keyStore(storage = (() => { try { return globalThis.localStorage; } catch { return null; } })()) {
+  let memory = null;
+  const read = () => {
+    try { const value = storage?.getItem(STORE); return KEY_FORMAT.test(value || '') ? value : memory; } catch { return memory; }
+  };
+  const write = value => {
+    memory = value;
+    try { storage?.setItem(STORE, value); return true; } catch { return false; }
+  };
+  return {
+    get: read,
+    /** The key, made and kept now if there is none yet. */
+    ensure(random) { return read() || (write(makeKey(random)), read()); },
+    /** Replaces the key with one saved elsewhere; false when it is not a key. */
+    use(value) { const key = String(value || '').trim(); if (!KEY_FORMAT.test(key)) return false; write(key); return true; },
+  };
+}
+
+/** What a submission sends: always a key for a new file (made if needed), and the kept one for a change. */
+export function keyFields(store, editing, random) {
+  const key = editing ? store.get() : store.ensure(random);
+  return key ? { editKey: key } : {};
+}
+
+function element(tag, props = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (name === 'text') node.textContent = value;
+    else if (name in node && typeof value !== 'string') node[name] = value;
+    else node.setAttribute(name, value);
+  }
+  node.append(...children);
+  return node;
+}
+
+/**
+ * Draws the key section in the submission panel, before its confirmation box, and answers
+ * { fields(editing), report(result), reset() } for the editor (site/editor/app.js).
+ */
+export function setupEditKey(panel, t, store = keyStore()) {
+  // Its own small stylesheet, so the editor's sheet is untouched; the build stamps the address with its version.
+  document.head.append(element('link', { rel: 'stylesheet', href: '/editor/editkey.css' }));
+  const value = element('input', { id: 'edit-key-value', class: 'field', readonly: '', spellcheck: 'false', autocomplete: 'off', type: 'password', 'aria-label': t('editor.key.valueLabel') });
+  const show = element('button', { type: 'button', class: 'button', 'aria-pressed': 'false', text: t('editor.key.show') });
+  const copy = element('button', { type: 'button', class: 'button', text: t('editor.key.copy') });
+  const paste = element('input', { id: 'edit-key-use', class: 'field', spellcheck: 'false', autocomplete: 'off', placeholder: 'cbk1_…' });
+  const apply = element('button', { type: 'button', class: 'button', text: t('editor.key.useApply') });
+  const message = element('p', { class: 'meta', role: 'status', 'aria-live': 'polite' });
+  const none = element('p', { class: 'meta', text: t('editor.key.none') });
+  const current = element('div', { class: 'ed-key-row' }, [value, show, copy]);
+  const details = element('details', { class: 'ed-key', id: 'edit-key' }, [
+    element('summary', { text: t('editor.key.title') }),
+    element('p', { class: 'meta', text: t('editor.key.intro') }),
+    element('p', { class: 'meta ed-key-warning', text: t('editor.key.lost') }),
+    none, current,
+    element('label', { class: 'ed-field block', for: 'edit-key-use' }, [element('span', { text: t('editor.key.useLabel') })]),
+    element('div', { class: 'ed-key-row' }, [paste, apply]),
+  ]);
+  const outcome = element('p', { class: 'meta ed-key-outcome', id: 'edit-key-outcome', role: 'status', 'aria-live': 'polite', hidden: true });
+  const anchor = panel.querySelector('#submission-rights')?.closest('label');
+  if (anchor) { anchor.before(details); anchor.before(message); } else panel.append(details, message);
+  const receipt = panel.querySelector('#submission-receipt')?.closest('p');
+  if (receipt) receipt.after(outcome); else panel.append(outcome);
+
+  function render() {
+    const key = store.get();
+    none.hidden = !!key;
+    current.hidden = !key;
+    value.value = key || '';
+  }
+  show.addEventListener('click', () => {
+    const shown = value.type === 'password';
+    value.type = shown ? 'text' : 'password';
+    show.setAttribute('aria-pressed', String(shown));
+    show.textContent = t(shown ? 'editor.key.hide' : 'editor.key.show');
+  });
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(store.get() || ''); message.textContent = t('editor.key.copied'); }
+    catch {
+      value.type = 'text';
+      value.select();
+      message.textContent = t('editor.key.copyFailed');
+    }
+  });
+  apply.addEventListener('click', () => {
+    const next = paste.value.trim();
+    if (!KEY_FORMAT.test(next)) { message.textContent = t('editor.key.useInvalid'); paste.focus(); return; }
+    const before = store.get();
+    if (before && before !== next && !window.confirm(t('editor.key.replaceConfirm'))) return;
+    store.use(next);
+    paste.value = '';
+    render();
+    message.textContent = t('editor.key.useDone');
+  });
+  details.addEventListener('toggle', () => { if (details.open) render(); });
+  render();
+
+  return {
+    fields(editing) { const fields = keyFields(store, editing); render(); return fields; },
+    /** Says what became of the key, from the service's answer (nothing when it says nothing). */
+    report(result) {
+      const said = Object.hasOwn(OUTCOMES, result?.editKey ?? '') ? OUTCOMES[result.editKey] : null;
+      outcome.hidden = !said;
+      outcome.textContent = said ? t(said) : '';
+    },
+    reset() { outcome.hidden = true; outcome.textContent = ''; message.textContent = ''; paste.value = ''; value.type = 'password'; show.setAttribute('aria-pressed', 'false'); show.textContent = t('editor.key.show'); details.open = false; },
+  };
+}

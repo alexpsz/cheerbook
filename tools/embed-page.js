@@ -28,8 +28,10 @@ const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{206
 const plain = value => String(value).replace(BIDI_CONTROLS, '');
 const userText = value => `<bdi>${escapeHTML(plain(value))}</bdi>`;
 const encodePath = pathname => pathname.split('/').map(encodeURIComponent).join('/');
+// Whole seconds, rounded down, as the page's clock shows them while it plays (site/viewer.js), so a row
+// marked 0:10 shows 0:10 when chosen and a 201.5 s song ends at 3:21 / 3:21.
 const clock = seconds => {
-  const total = Math.max(0, Math.round(seconds));
+  const total = Math.max(0, Math.floor(seconds));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 };
 const round = value => Math.round(value * 1000) / 1000;
@@ -51,10 +53,15 @@ function snippet({ t }, entry, src) {
   return `<iframe src="${escapeHTML(src)}" title="${escapeHTML(title)}" width="100%" height="520" style="border:0;max-width:720px" loading="lazy" sandbox="${SANDBOX}"></iframe>`;
 }
 
-function eventRow({ t }, event, chart) {
+function eventRow({ t }, event, chart, library) {
   const offset = chart.offset || 0;
   const start = round(Math.max(0, event.start - offset));
   const end = round(Math.max(start, event.end - offset));
+  // A negative offset can put a row past the song's end (spec/README.md §3.1): it is still listed, but the
+  // clock never reaches it, so it cannot be jumped to and is never announced as next.
+  const reachable = start < chart.song.duration;
+  // What the countdown calls it (spec/README.md §4.3, lib/editor.js eventTitle); the row shows the full text.
+  const title = editor.eventTitle(event, chart, library);
   const label = event.echo === true ? t('embed.kind.echo') : Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
   const roster = new Map(chart.members.map(member => [member.id, member]));
   const who = (event.members || []).filter(id => roster.has(id)).map(id => {
@@ -63,17 +70,18 @@ function eventRow({ t }, event, chart) {
   }).join('');
   const text = typeof event.text === 'string' && event.echo !== true ? editor.fillSlots(event.text, event.members, chart.members) : '';
   const name = typeof event.name === 'string' && cheer.trimmed(event.name) ? cheer.trimmed(event.name) : '';
-  return `<li class="viewer-event" data-kind="${escapeHTML(event.kind)}" data-start="${start}" data-end="${end}">
-<button type="button" class="viewer-at" aria-label="${escapeHTML(t('embed.jump', { time: clock(start) }))}">${clock(start)}</button><span class="badge viewer-kind" data-kind="${escapeHTML(event.kind)}">${escapeHTML(label)}</span>${name ? `<span class="viewer-name" translate="no">${userText(name)}</span>` : ''}
+  return `<li class="viewer-event" data-kind="${escapeHTML(event.kind)}" data-start="${start}" data-end="${end}" data-title="${escapeHTML(plain(title))}"${reachable ? '' : ' data-unreachable'}>
+<button type="button" class="viewer-at" aria-label="${escapeHTML(t('embed.jump', { time: clock(start) }))}"${reachable ? '' : ' disabled'}>${clock(start)}</button><span class="badge viewer-kind" data-kind="${escapeHTML(event.kind)}">${escapeHTML(label)}</span>${name ? `<span class="viewer-name" translate="no">${userText(name)}</span>` : ''}
 ${text ? `<span class="viewer-text" translate="no">${userText(text)}</span>` : ''}${who ? `<span class="viewer-who">${who}</span>` : ''}
 </li>`;
 }
 
 /**
  * The embed page of one published cheer file. `site` is the build's { t, locale } for this language,
- * `entry` its index record, `bytes` the file, `origin` the site's address (for the snippet).
+ * `entry` its index record, `bytes` the file, `origin` the site's address (for the snippet), `library` the
+ * parsed MIX library (names of library MIX in the countdown; may be null).
  */
-function embedPage(site, entry, bytes, origin) {
+function embedPage(site, entry, bytes, origin, library = null) {
   const { t, locale } = site;
   const result = cheer.parse(bytes);
   if (!result.valid) throw new Error(`${entry.path} cannot be read for its embed page`);
@@ -88,7 +96,7 @@ function embedPage(site, entry, bytes, origin) {
   const src = embedHref(entry.path, locale, origin);
   // Lines on the cheer side are in the file's own language when it names one.
   const contentLang = typeof chart.language === 'string' && chart.language ? ` lang="${escapeHTML(chart.language)}"` : '';
-  const rows = chart.events.map(event => eventRow(site, event, chart)).join('\n');
+  const rows = chart.events.map(event => eventRow(site, event, chart, library)).join('\n');
   const duration = round(song.duration);
   return `<!doctype html>
 <html lang="${escapeHTML(locale)}">
@@ -123,7 +131,7 @@ ${rows ? `<ol class="viewer-events" data-events${contentLang}>\n${rows}\n</ol>` 
 </section>
 <footer class="viewer-foot">
 <p class="viewer-facts"><span>${escapeHTML(permission)}</span> · <span>${escapeHTML(license)}</span> · <span>${escapeHTML(t('embed.brand'))}</span></p>
-<p class="viewer-actions"><a href="${escapeHTML(open)}" target="_blank" rel="noopener">${escapeHTML(t('embed.open'))}</a><a href="${escapeHTML(download)}" download>${escapeHTML(t('embed.download'))}</a></p>
+<p class="viewer-actions"><a href="${escapeHTML(open)}" target="_blank" rel="noopener">${escapeHTML(t('embed.open'))}</a><a href="${escapeHTML(download)}" download data-download>${escapeHTML(t('embed.download'))}</a></p>
 <details class="viewer-share" data-share>
 <summary>${escapeHTML(t('embed.code.title'))}</summary>
 <p>${escapeHTML(t('embed.code.hint'))}</p>

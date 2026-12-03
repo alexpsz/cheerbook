@@ -120,3 +120,6 @@ body.viewer { background: var(--cb-paper); }
 @media (forced-colors: active) {
   .viewer-event[aria-current="time"]::before { forced-color-adjust: none; background: Highlight; }
 }
+/* 负偏移让某行落在曲末之后：照常列出，时间不能点。 */
+.viewer-at:disabled { cursor: default; opacity: var(--cb-disabled-opacity); }
+.viewer-at:disabled:active { background: transparent; }

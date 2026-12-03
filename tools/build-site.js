@@ -143,7 +143,7 @@ function referenceLinks(items, collapsible = false) {
 // One card per cheer file, in path order (artist folder, then song folder, then file), so no-video cheers
 // stay where they always were. A card with videos plays one with a click (site/browse.js); without the
 // script it is a plain link to the editor, which then asks before loading a video.
-function tileHTML(entry, t) {
+function tileHTML(entry, t, locale = I.SOURCE_LOCALE) {
   const videos = entry.videos || [];
   const title = plainUserText(entry.song.title);
   const plain = `/editor/?cheer=${encodeURIComponent(href(entry.path))}`;
@@ -174,7 +174,7 @@ ${cover}
 <details class="more"><summary aria-label="${escapeHTML(`${title}，更多`)}" title="更多"><span class="visually-hidden">更多</span></summary>
 ${others}
 ${entry.note ? `<p class="meta">说明：${userText(entry.note)}</p>` : ''}${videos.length ? '<p class="meta">视频由投稿者提供，未经核对。</p>' : ''}${referenceLinks(entry.references)}
-<p class="actions">${videos.length ? `<a href="${plain}">只看应援</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${escapeHTML(E.embedHref(entry.path, I.SOURCE_LOCALE))}">${escapeHTML(t('embed.share'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
+<p class="actions">${videos.length ? `<a href="${plain}">只看应援</a>` : ''}<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">在映场中打开</a><a href="${href(entry.path)}" download>下载</a><a href="${escapeHTML(E.embedHref(entry.path, locale))}">${escapeHTML(t('embed.share'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
 </details>
 </div>
 </li>`;
@@ -185,7 +185,7 @@ ${entry.note ? `<p class="meta">说明：${userText(entry.note)}</p>` : ''}${vid
 function languageFilter({ t, locale }, entries) {
   const { total, unlabeled, groups } = CL.languageGroups(entries);
   if (!groups.length) return '';
-  const options = [`<option value="all">${escapeHTML(t('site.filter.all', { count: total }))}</option>`,
+  const options = [`<option value="${CL.ALL}">${escapeHTML(t('site.filter.all', { count: total }))}</option>`,
     ...groups.map(({ code, count }) => `<option value="${escapeHTML(code)}">${escapeHTML(t('site.filter.option', { language: CL.languageName(code, locale), count }))}</option>`),
     ...(unlabeled ? [`<option value="">${escapeHTML(t('site.filter.unlabeled', { count: unlabeled }))}</option>`] : [])];
   return `<div class="language-filter" hidden><label for="language-filter">${escapeHTML(t('site.filter.label'))}</label><select class="field" id="language-filter">${options.join('')}</select></div>`;
@@ -202,7 +202,7 @@ function homePage(site, entries, library, mixRecords) {
 ${languageFilter(site, entries)}
 ${withVideos ? `<button type="button" class="switch" id="covers" role="switch" aria-checked="${B.coversOn(null)}" hidden><span class="knob" aria-hidden="true"></span>视频封面</button>` : ''}</div>
 <ul class="tiles">
-${listed.map(entry => tileHTML(entry, t)).join('\n')}
+${listed.map(entry => tileHTML(entry, t, site.locale)).join('\n')}
 </ul>
 ${withVideos ? `<dialog class="dialog" id="covers-dialog" aria-labelledby="covers-dialog-title" aria-describedby="covers-dialog-text">
 <h2 id="covers-dialog-title">显示视频封面？</h2>
@@ -622,7 +622,7 @@ function buildSite(root, output) {
   // An embed page for every published cheer file, in every language the site is built in.
   for (const locale of locales) {
     const words = { t: locale === site.locale ? site.t : T.buildTranslator(catalogs, locale), locale };
-    for (const entry of entries) write(E.embedFile(entry.path, locale), E.embedPage(words, entry, read(entry.path), SITE_ORIGIN));
+    for (const entry of entries) write(E.embedFile(entry.path, locale), E.embedPage(words, entry, read(entry.path), SITE_ORIGIN, library));
   }
   write('mix/index.html', mixPage(site, library, listedMixes));
   write('mix/artists.json', JSON.stringify({
@@ -650,4 +650,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, VIEWER_CSP: E.VIEWER_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };
+module.exports = { buildSite, tileHTML, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, VIEWER_CSP: E.VIEWER_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

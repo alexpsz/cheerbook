@@ -9,6 +9,8 @@ const S = require('../tools/build-site');
 const E = require('../tools/embed-page');
 const CL = require('../lib/contentlang');
 const cheer = require('../lib/cheer');
+const editor = require('../lib/editor');
+const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -82,7 +84,12 @@ test('a built site has a read-only embed page per cheer file: escaped, offset ap
   assert.match(page, /<meta name="robots" content="noindex">/);
   assert.doesNotMatch(page, /hreflang|rel="canonical"|class="site"|<form|\/api\/|<input(?![^>]*type="range")/);
   // Times are song times with the file's offset applied (spec/README.md §3.1), names filled in, echo named.
-  assert.match(page, /data-kind="call" data-start="10" data-end="11.5">/);
+  assert.match(page, /data-kind="call" data-start="10" data-end="11.5" data-title="名前コール">/);
+  // (`{name}！` is a text of the built-in MIX library, so the countdown uses that entry's name.)
+  // The countdown names a MIX by its `name` (spec/README.md §4.3, lib/editor.js eventTitle); the row shows its text.
+  assert.match(page, /data-start="49.5" data-end="54.5" data-title="&lt;b&gt;开场&lt;\/b&gt;">/);
+  // Downloads are marked so a framed page can hide them (the snippet's sandbox has no allow-downloads).
+  assert.match(page, /<a href="\/cheers\/[^"]+" download data-download>/);
   assert.match(page, /<bdi>成员甲！<\/bdi>/);
   assert.match(page, />跟唱</);
   assert.match(page, /data-color="#E05A47"/);
@@ -109,26 +116,22 @@ test('content-language groups: primary subtag, unlabeled for missing or undeterm
   assert.equal(CL.languageGroup('ZH-hans'), 'zh');
   assert.equal(CL.languageGroup('x-Fan-Chant'), 'x-fan-chant');
   assert.equal(CL.languageGroup('mul'), 'mul');
-  for (const none of [undefined, null, '', 'und', 'und-Latn', 'ja_JP', ' ', 'ja\n', 42, '1a']) assert.equal(CL.languageGroup(none), CL.UNLABELED, String(none));
+  // Only what the content-language reader accepts (lib/cheer.js isLanguageTag) forms a group.
+  for (const none of [undefined, null, '', 'und', 'und-Latn', 'ja_JP', ' ', 'ja\n', 42, '1a', 'en-a', 'en-123456789', 'x', 'i-klingon']) assert.equal(CL.languageGroup(none), CL.UNLABELED, String(none));
   const groups = CL.languageGroups([{ language: 'ko' }, { language: 'ja' }, {}, { language: 'zh-Hans' }, { language: 'ja-JP' }, { language: 'zh-Hant' }, { language: 'und' }]);
   assert.deepEqual(groups, { total: 7, unlabeled: 2, groups: [{ code: 'ja', count: 2 }, { code: 'zh', count: 2 }, { code: 'ko', count: 1 }] });
   assert.deepEqual(CL.languageGroups([{}, {}]).groups, []);
-  assert.ok(CL.shownFor('ja', 'all') && CL.shownFor('', '') && CL.shownFor('ja', 'ja'));
-  assert.ok(!CL.shownFor('', 'ja') && !CL.shownFor('ja', ''));
+  // "Every language" is `*`, which no tag can be: a file tagged `all` is its own group.
+  assert.equal(CL.ALL, '*');
+  assert.equal(cheer.isLanguageTag(CL.ALL), false);
+  assert.equal(CL.languageGroup('all'), 'all');
+  assert.ok(CL.shownFor('ja', CL.ALL) && CL.shownFor('', '') && CL.shownFor('ja', 'ja'));
+  assert.ok(!CL.shownFor('', 'ja') && !CL.shownFor('ja', '') && !CL.shownFor('ja', 'all'));
   assert.equal(CL.languageName('ja', 'zh-Hans'), '日语');
   assert.equal(CL.languageName('x-fan-chant', 'zh-Hans'), 'x-fan-chant');
 });
 
-test('the home page draws the language filter only when a file names its language, and the index carries it', t => {
-  // This reader does not know `language` yet (the content-language field adds it); stand in for it.
-  const parse = cheer.parse;
-  t.after(() => { cheer.parse = parse; });
-  cheer.parse = (bytes, options) => {
-    const result = parse(bytes, options);
-    const written = JSON.parse(Buffer.from(bytes).toString('utf8'));
-    if (result.valid && typeof written.language === 'string') result.chart.language = written.language;
-    return result;
-  };
+test('a file’s language goes through the real reader: index, home filter, embed page, and a save from the editor', () => {
   const files = {
     'cheers/合成组合/甲之歌/甲.cheer.json': chart({ title: '甲之歌', artist: '合成组合', duration: 100 }, '甲', { language: 'ja' }),
     'cheers/合成组合/乙之歌/乙.cheer.json': chart({ title: '乙之歌', artist: '合成组合', duration: 100 }, '乙', { language: 'zh-Hant' }),
@@ -137,7 +140,7 @@ test('the home page draws the language filter only when a file names its languag
   const out = path.join(makeRepo(files), '_site');
   S.buildSite(path.dirname(out), out);
   const home = read(out, 'index.html');
-  assert.match(home, /<div class="language-filter" hidden><label for="language-filter">内容语言<\/label><select class="field" id="language-filter"><option value="all">全部语言（3）<\/option><option value="ja">日语（1）<\/option><option value="zh">中文（1）<\/option><option value="">未标注（1）<\/option><\/select><\/div>/);
+  assert.match(home, /<div class="language-filter" hidden><label for="language-filter">内容语言<\/label><select class="field" id="language-filter"><option value="\*">全部语言（3）<\/option><option value="ja">日语（1）<\/option><option value="zh">中文（1）<\/option><option value="">未标注（1）<\/option><\/select><\/div>/);
   assert.match(home, /<script src="\/langfilter\.js\?v=[0-9a-f]{10}" defer>/);
   const tiles = home.match(/<li class="tile"[^>]*>/g);
   assert.equal(tiles.filter(tag => /data-lang="ja"/.test(tag)).length, 1);
@@ -146,9 +149,178 @@ test('the home page draws the language filter only when a file names its languag
   const index = JSON.parse(read(out, 'index.json'));
   assert.deepEqual(index.cheers.map(entry => entry.language ?? null).sort(), ['ja', 'zh-Hant', null].sort());
   assert.match(read(out, 'embed/合成组合/甲之歌/甲/index.html'), /<ol class="viewer-events" data-events lang="ja">/);
+  // From the embed page into the editor: the link names the published file; reading it and saving it again
+  // (the editor's local save) keeps the tag as written.
+  const embed = read(out, 'embed/合成组合/乙之歌/乙/index.html');
+  assert.match(embed, /<ol class="viewer-events" data-events lang="zh-Hant">/);
+  const opened = decodeURIComponent(embed.match(/<a href="\/editor\/\?cheer=([^"]+)" target="_blank"/)[1]);
+  assert.equal(opened, '/' + encodeURI('cheers/合成组合/乙之歌/乙.cheer.json'));
+  const published = fs.readFileSync(path.join(out, decodeURI(opened.slice(1))));
+  const parsed = cheer.parse(published);
+  assert.equal(parsed.chart.language, 'zh-Hant');
+  const saved = editor.localSave(parsed.chart);
+  assert.deepEqual(saved.errors, []);
+  assert.equal(JSON.parse(saved.text).language, 'zh-Hant');
 
   // No file names a language: no filter, no script, the page as before.
   const plain = path.join(makeRepo({ 'cheers/合成组合/丙之歌/丙.cheer.json': files['cheers/合成组合/丙之歌/丙.cheer.json'] }), '_site');
   S.buildSite(path.dirname(plain), plain);
   assert.doesNotMatch(read(plain, 'index.html'), /language-filter|langfilter|data-lang=/);
+});
+
+test('times are whole seconds rounded down, and rows a negative offset puts past the end cannot be jumped to', () => {
+  const words = { t: require('./../tools/i18n').buildTranslator(require('./../tools/i18n').loadCatalogs(ROOT), 'zh-Hans'), locale: 'zh-Hans' };
+  const file = chart({ title: 'S', artist: 'A', duration: 201.5 }, '甲', {
+    offset: -5,
+    events: [{ start: 5.6, end: 6, kind: 'note', text: '举灯' }, { start: 196.9, end: 198, kind: 'note', text: '最后' }],
+  });
+  const page = E.embedPage(words, { path: 'cheers/A/S/f.cheer.json', song: file.song, authors: ['甲'], permission: 'original', license: 'CC-BY-4.0' }, Buffer.from(JSON.stringify(file)), 'https://example.com');
+  assert.match(page, /data-duration="201.5"/);
+  assert.match(page, /<span data-clock>0:00<\/span> \/ 3:21</);
+  // 5.6 + 5 = 10.6 s is written 0:10, as the clock shows it when chosen.
+  assert.match(page, /data-start="10.6"[^>]*>\n<button type="button" class="viewer-at" aria-label="跳到 0:10">0:10<\/button>/);
+  // 196.9 + 5 = 201.9 s: past the 201.5 s song. Listed, not reachable.
+  assert.match(page, /data-start="201.9"[^>]*data-unreachable>\n<button type="button" class="viewer-at" aria-label="跳到 3:21" disabled>/);
+});
+
+test('a home card links to the embed page in the home page’s own language', () => {
+  const t = key => key;
+  const entry = { path: 'cheers/A/S/f.cheer.json', song: { title: 'S', artist: 'A', duration: 60 }, authors: ['甲'], permission: 'original', license: 'CC-BY-4.0', events: 1 };
+  assert.match(S.tileHTML(entry, t, 'ja'), /<a href="\/ja\/embed\/A\/S\/f\/">embed\.share<\/a>/);
+  assert.match(S.tileHTML(entry, t, 'zh-Hans'), /<a href="\/embed\/A\/S\/f\/">embed\.share<\/a>/);
+});
+
+// --- site/viewer.js in a small stand-in DOM -------------------------------------------------------
+
+class FakeElement {
+  constructor(attributes = {}, children = {}) {
+    this.attributes = new Map(Object.entries(attributes));
+    this.dataset = {};
+    for (const [name, value] of Object.entries(attributes)) if (name.startsWith('data-')) this.dataset[name.slice(5).replace(/-([a-z])/g, (m, c) => c.toUpperCase())] = value;
+    this.children = children;
+    this.hidden = 'hidden' in attributes;
+    this.textContent = '';
+    this.value = '';
+    this.style = {};
+    this.listeners = {};
+    this.classList = { set: new Set(), toggle(name, on) { if (on) this.set.add(name); else this.set.delete(name); } };
+    this.offsetTop = 0; this.offsetHeight = 10; this.scrollTop = 0; this.clientHeight = 100;
+  }
+  getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  hasAttribute(name) { return this.attributes.has(name); }
+  removeAttribute(name) { this.attributes.delete(name); }
+  addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
+  fire(type, event = {}) { for (const listener of this.listeners[type] || []) listener({ target: this, ...event }); }
+  querySelector(selector) { return [].concat(this.children[selector] || [])[0] || null; }
+  querySelectorAll(selector) { return [].concat(this.children[selector] || []); }
+  closest(selector) { return this.children.self === selector ? this : this.parent && this.parent.closest(selector); }
+  contains(other) { for (let node = other; node; node = node.parent) if (node === this) return true; return false; }
+  scrollTo() {}
+  focus() {} select() {}
+}
+
+/** A page with `rows` ({ start, end, kind, title, text, unreachable }) in a `duration` song; `framed` or not. */
+function viewerPage(rows, duration, framed = false) {
+  const elements = rows.map(row => {
+    const attributes = { 'data-start': String(row.start), 'data-end': String(row.end), 'data-kind': row.kind, 'data-title': row.title };
+    if (row.unreachable) attributes['data-unreachable'] = '';
+    const text = new FakeElement();
+    text.textContent = row.text;
+    const at = new FakeElement({}, { self: '.viewer-at' });
+    const element = new FakeElement(attributes, { '.viewer-text': row.text ? text : [] });
+    text.parent = element; at.parent = element; element.at = at;
+    return element;
+  });
+  const list = new FakeElement({}, { '.viewer-event': elements });
+  for (const element of elements) element.parent = list;
+  const byKey = {
+    '.viewer-main': new FakeElement({ 'data-duration': String(duration) }),
+    '[data-player]': new FakeElement({ hidden: '' }),
+    '[data-play]': new FakeElement({ 'data-play-label': 'play', 'data-pause-label': 'pause' }),
+    '[data-seek]': new FakeElement(),
+    '[data-clock]': new FakeElement(),
+    '[data-cue]': new FakeElement({ hidden: '' }),
+    '[data-cue-label]': new FakeElement({ 'data-now-label': 'now', 'data-next-label': 'next' }),
+    '[data-cue-text]': new FakeElement(),
+    '[data-events]': list,
+    '[data-share]': new FakeElement(),
+    '[data-download]': new FakeElement(),
+  };
+  const frames = new Map();
+  let nextFrame = 1, now = 0;
+  const document = {
+    documentElement: new FakeElement(),
+    listeners: {},
+    querySelector: selector => byKey[selector] || null,
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); },
+  };
+  const top = {};
+  const window = framed ? { top, self: {} } : { top, self: top };
+  const context = {
+    document, window, navigator: {},
+    matchMedia: () => ({ matches: true }),
+    performance: { now: () => now },
+    requestAnimationFrame: callback => { const id = nextFrame++; frames.set(id, callback); return id; },
+    cancelAnimationFrame: id => frames.delete(id),
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/viewer.js'), 'utf8'), context);
+  return {
+    el: byKey, rows: elements, frames, document,
+    /** Runs the pending frames at `ms`, as a browser would. */
+    advance(ms) { now = ms; const pending = [...frames]; frames.clear(); for (const [, callback] of pending) callback(now); },
+  };
+}
+
+test('viewer: one frame is pending while playing, through hiding and showing the page, and none after pause', () => {
+  const page = viewerPage([{ start: 1, end: 2, kind: 'call', title: 'Call：A', text: 'A!' }], 60);
+  assert.equal(page.el['[data-player]'].hidden, false);
+  page.el['[data-play]'].fire('click');
+  assert.equal(page.frames.size, 1);
+  for (let i = 0; i < 3; i++) {
+    // A hidden tab or frame: the browser keeps the pending callback and runs it on return.
+    for (const listener of page.document.listeners.visibilitychange || []) listener();
+    assert.equal(page.frames.size, 1);
+  }
+  page.advance(1500);
+  assert.equal(page.frames.size, 1);
+  assert.equal(page.el['[data-clock]'].textContent, '0:01');
+  assert.equal(page.el['[data-cue-label]'].textContent, 'now');
+  assert.equal(page.el['[data-cue-text]'].textContent, 'A!');
+  page.el['[data-play]'].fire('click');
+  assert.equal(page.frames.size, 0);
+  assert.equal(page.el['[data-play]'].getAttribute('aria-pressed'), 'false');
+});
+
+test('viewer: "next" names the line by its title; rows past the end are never next and never jumped to', () => {
+  const page = viewerPage([
+    { start: 5, end: 6, kind: 'mix', title: '开场', text: 'タイガー！ファイヤー！' },
+    { start: 64, end: 65, kind: 'call', title: 'Call：Z', text: 'Z!', unreachable: true },
+  ], 60);
+  assert.equal(page.el['[data-cue-label]'].textContent, 'next');
+  assert.equal(page.el['[data-cue-text]'].textContent, '开场');
+  page.el['[data-seek]'].value = '30';
+  page.el['[data-seek]'].fire('input');
+  assert.equal(page.el['[data-cue-label]'].textContent, '');
+  assert.equal(page.el['[data-cue-text]'].textContent, '');
+  page.el['[data-events]'].fire('click', { target: page.rows[1].at });
+  assert.equal(page.el['[data-clock]'].textContent, '0:30');
+  page.el['[data-events]'].fire('click', { target: page.rows[0].at });
+  assert.equal(page.el['[data-clock]'].textContent, '0:05');
+  assert.equal(page.el['[data-cue-text]'].textContent, 'タイガー！ファイヤー！');
+  // The seek bar cannot leave the song either.
+  page.el['[data-seek]'].value = '999';
+  page.el['[data-seek]'].fire('input');
+  assert.equal(page.el['[data-clock]'].textContent, '1:00');
+});
+
+test('viewer: inside a frame the embed code and the download link are hidden; on its own they stay', () => {
+  const framed = viewerPage([], 60, true);
+  assert.equal(framed.el['[data-share]'].hidden, true);
+  assert.equal(framed.el['[data-download]'].hidden, true);
+  const alone = viewerPage([], 60, false);
+  assert.equal(alone.el['[data-share]'].hidden, false);
+  assert.equal(alone.el['[data-download]'].hidden, false);
 });

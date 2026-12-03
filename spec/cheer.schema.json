@@ -176,7 +176,7 @@
       }
     },
     "video": {
-      "description": "A video and where the song's 0 s falls in it. Entries on a platform other than youtube or bilibili are skipped with a warning; only their field types are checked. niconico, added within version 1, is checked here only for field types too, so a file that was valid before it was added stays valid; a reader skips a niconico entry that breaks its rules with the warning unusableVideo.",
+      "description": "A video and where the song's 0 s falls in it. youtube and bilibili entries are checked in full here. Every other platform is checked here for field types only, and a reader handles it in one of three ways: a valid niconico entry (id sm, so or nm followed by 1 to 12 digits, the first not 0; no page; start within range; a known kind; not repeated) is read and used; a niconico entry that breaks any of those rules is skipped with the warning unusableVideo, and the file still opens (niconico was added within version 1, so a file valid before it stays valid); an entry on a platform the reader does not know is skipped with the warning unknownPlatform.",
       "type": "object",
       "required": ["platform", "id"],
       "properties": {

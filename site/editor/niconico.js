@@ -37,15 +37,18 @@ const MAX_AHEAD = 1;
 const SEEK_NEAR = 1;
 // How long a seek waits for that report once the player plays (seconds); then it follows the player again.
 const SEEK_WAIT = 4;
-// A video longer than a day is not one this page can use (lib/video.js FILE_START).
-const MAX_SECONDS = 86400;
 
-/** A number of milliseconds the player reported, in seconds; null for anything else (`true`, `null`, a string, NaN). */
-const reportedSeconds = (value, { positive = false } = {}) => {
+/**
+ * A number of seconds the player reported (`scale` 1000 for milliseconds); null for anything else (`true`,
+ * `null`, a string, NaN, a negative). A length must be above 0. Neither is capped: a video may run longer
+ * than the day a song's start may lie in (lib/video.js FILE_START), which the editor checks on its own.
+ */
+const reportedSeconds = (value, { positive = false, scale = 1000 } = {}) => {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || (positive && value === 0)) return null;
-  const seconds = value / 1000;
-  return seconds <= MAX_SECONDS ? seconds : null;
+  return value / scale;
 };
+/** The ids a 'loadComplete' names its video by: only non-empty strings count. */
+const reportedIds = info => [info.watchId, info.videoId].filter(id => typeof id === 'string' && id !== '');
 
 /**
  * Puts the player at `src` (from lib/video.js `niconicoEmbedURL`, made with `playerId`) into
@@ -55,8 +58,8 @@ const reportedSeconds = (value, { positive = false } = {}) => {
  * `start` is where the video opens (the `from` the address carries, here exact); `videoId`, when given,
  * is the id the player must report. `notify(name)` is told 'play', 'pause', 'ended', 'seeked' and
  * 'durationchange'; `onError(kind)` gets 'embedDisabled', 'gone' or 'failed' after it is ready;
- * `onBlocked()` when the browser refused a play the page asked for; `onSwitched()` once, when the
- * player moves on to another video (one it recommends): from then on nothing it reports is followed.
+ * `onBlocked()` when the browser refused a play the page asked for; `onSwitched()` once, when the player names
+ * another video as the one it loaded (one it recommends): from then on nothing it reports is followed.
  * `onCreate(cancel)` is called at once with a function that lets this load go while it waits (the
  * promise then rejects with 'cancelled'), so closing or replacing the video frees it straight away.
  * `current()` says whether this load is still wanted: one closed or replaced while it waited rejects
@@ -78,10 +81,14 @@ export function createNiconicoPlayer(container, src, playerId, {
     container.replaceChildren(frame);
 
     let ready = false, gone = false, length = 0, played = false, askedPlay = false, earlyError = false, foreign = false;
+    // Until the player names `videoId` as the video it loaded, what it reports may be about another one
+    // (a video it showed first, or one still on its way out): none of it is taken.
+    let confirmed = videoId === null;
     // A seek the player has not yet shown: `{ to, until }`; until it first plays, the player ignores
     // seeks, so one asked for then is sent again when it plays, and waits from there.
     let seeking = null;
-    // `time` is the player's last report of a new position and `at` when it came.
+    // `time` is the player's last report of a new position and `at` when it came; carrying it forward
+    // counts from there only, so a repeated "playing" does not move it on.
     let sample = { time: start, at: now(), playing: false };
     const expected = () => (sample.playing ? sample.time + Math.min(now() - sample.at, MAX_AHEAD) : sample.time);
     const post = (eventName, data) => {
@@ -93,10 +100,9 @@ export function createNiconicoPlayer(container, src, playerId, {
       if (seconds !== null && Math.abs(seconds - length) > 0.001) { length = seconds; if (ready) notify('durationchange'); }
     };
     const setPlaying = playing => {
-      const before = sample.playing;
+      if (playing === sample.playing) return;
       sample = { time: expected(), at: now(), playing };
-      if (playing && !before) notify('play');
-      else if (!playing && before) notify('pause');
+      notify(playing ? 'play' : 'pause');
     };
 
     const onMessage = event => {
@@ -107,16 +113,23 @@ export function createNiconicoPlayer(container, src, playerId, {
       switch (message.eventName) {
         case 'loadComplete': {
           const info = data.videoInfo && typeof data.videoInfo === 'object' ? data.videoInfo : {};
-          if (videoId !== null && info.watchId !== videoId && info.videoId !== videoId) {
-            // Another video: before ours loads it is not ours to wait for; after, the player moved on.
-            if (!ready) return;
-            foreign = true;
-            setPlaying(false);
-            onSwitched();
-            return;
+          if (videoId !== null) {
+            const ids = reportedIds(info);
+            // A load that names no video says nothing about which one is showing: it neither confirms ours
+            // nor means the player moved on.
+            if (!ids.includes(videoId)) {
+              // Another video: before ours loads it is not ours to wait for; after, the player moved on.
+              if (ids.length && ready) { setPlaying(false); foreign = true; onSwitched(); }
+              return;
+            }
+            if (!confirmed) {
+              // Ours at last: whatever came before was about another video, so it starts over from here.
+              confirmed = true;
+              length = 0;
+              sample = { time: start, at: now(), playing: false };
+            }
           }
-          const seconds = info.lengthInSeconds;
-          setLength(typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 && seconds <= MAX_SECONDS ? seconds : null);
+          setLength(reportedSeconds(info.lengthInSeconds, { positive: true, scale: 1 }));
           if (ready) return;
           if (!current()) { fail('cancelled'); return; }
           ready = true;
@@ -125,10 +138,15 @@ export function createNiconicoPlayer(container, src, playerId, {
           return;
         }
         case 'playerMetadataChange': {
+          if (!confirmed) return;
           setLength(reportedSeconds(data.duration, { positive: true }));
           const time = reportedSeconds(data.currentTime);
-          if (time === null) return;
+          // A position past the end of the video (more than a report's worth) is not one it can be at.
+          if (time === null || (length > 0 && time > length + 1)) return;
           if (seeking) {
+            // Before it first plays the player has not been sent the seek yet (it would ignore it): a report
+            // then, however near, is where it still stands, and the seek waits to be sent.
+            if (!played) return;
             if (Math.abs(time - seeking.to) > SEEK_NEAR && now() < seeking.until) return;
             seeking = null;
           }
@@ -143,6 +161,7 @@ export function createNiconicoPlayer(container, src, playerId, {
         }
         case 'statusChange':
         case 'playerStatusChange': {
+          if (!confirmed) return;
           const status = data.playerStatus;
           if (status === STATUS.playing) {
             askedPlay = false;

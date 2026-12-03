@@ -361,3 +361,82 @@ test('when the player moves on to another video, it is said once and nothing fro
   assert.equal(switched, 1);
   assert.equal(source.paused, true);
 });
+
+test('until the player names our video, what it reports about another is set aside, and ours starts from its own start', async () => {
+  const { open, send } = setup();
+  const told = [];
+  const pending = open({ start: 30, videoId: 'sm9', notify: name => told.push(name) });
+  // sm10 loads first and keeps reporting while sm9 is still on its way.
+  send('loadComplete', { videoInfo: { watchId: 'sm10', lengthInSeconds: 30 } });
+  send('playerMetadataChange', { currentTime: 5000, duration: 30000 });
+  send('statusChange', { playerStatus: 2 });
+  send('playerMetadataChange', { currentTime: 6000, duration: 30000 });
+  send('loadComplete', { videoInfo: { watchId: 'sm9', videoId: 'sm9', lengthInSeconds: 60 } });
+  const source = await pending;
+  assert.equal(source.position(), 30);
+  assert.equal(source.duration(), 60);
+  assert.equal(source.paused, true);
+  assert.deepEqual(told, []);
+  // From here on sm9's own reports are followed.
+  send('statusChange', { playerStatus: 2 });
+  send('playerMetadataChange', { currentTime: 30200, duration: 60000 });
+  assert.equal(source.position(), 30.2);
+  assert.deepEqual(told, ['play']);
+});
+
+test('a load that names no video neither confirms ours nor counts as moving on', async () => {
+  const { open, send, advance } = setup();
+  let switched = 0, resolved = false;
+  const pending = open({ videoId: 'sm9', onSwitched: () => switched++ });
+  pending.then(() => { resolved = true; }, () => {});
+  for (const videoInfo of [{ lengthInSeconds: 60 }, { watchId: '', videoId: null, lengthInSeconds: 60 }, undefined]) send('loadComplete', { videoInfo });
+  await settled();
+  assert.equal(resolved, false);
+  send('loadComplete', { videoInfo: { watchId: 'sm9', lengthInSeconds: 60 } });
+  const source = await pending;
+  send('statusChange', { playerStatus: 2 });
+  send('loadComplete', { videoInfo: { lengthInSeconds: 30 } });
+  send('loadComplete', { videoInfo: { watchId: 'sm9', lengthInSeconds: 60 } });
+  advance(0.5);
+  assert.equal(switched, 0);
+  assert.equal(source.paused, false);
+});
+
+test('"playing" said again does not move the clock on: it stops a second past the last new position', async () => {
+  const { open, send, advance } = setup();
+  const told = [];
+  const pending = open({ start: 10, notify: name => told.push(name) });
+  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
+  const source = await pending;
+  send('statusChange', { playerStatus: 2 });
+  send('playerMetadataChange', { currentTime: 10000, duration: 60000 });
+  for (let i = 0; i < 12; i++) { advance(0.5); send(i % 2 ? 'statusChange' : 'playerStatusChange', { playerStatus: 2 }); }
+  assert.equal(source.position(), 11);
+  assert.deepEqual(told, ['play']);
+});
+
+test('a small seek before the first play is kept through a report of where the player still stands, and sent when it plays', async () => {
+  const { open, send, posted } = setup();
+  const pending = open();
+  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
+  const source = await pending;
+  source.seek(0.8);
+  send('playerMetadataChange', { currentTime: 0, duration: 60000 });
+  assert.equal(source.position(), 0.8);
+  posted.length = 0;
+  send('statusChange', { playerStatus: 2 });
+  assert.deepEqual(posted.map(item => item.message.data), [{ time: 800 }]);
+  send('playerMetadataChange', { currentTime: 800, duration: 60000 });
+  assert.equal(source.position(), 0.8);
+});
+
+test('a video longer than a day keeps its length: only a song’s start is limited to a day', async () => {
+  const { open, send } = setup();
+  const pending = open();
+  send('loadComplete', { videoInfo: { lengthInSeconds: 90000 } });
+  const source = await pending;
+  assert.equal(source.duration(), 90000);
+  send('playerMetadataChange', { currentTime: 86460000, duration: 86460000 });
+  assert.equal(source.duration(), 86460);
+  assert.equal(source.position(), 86460);
+});

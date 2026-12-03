@@ -655,6 +655,54 @@
     "editor.phone.foldClose": "收起制作工具",
     "editor.layout.columnWidth": "左栏宽 {px} 像素",
     "editor.layout.videoHeight": "视频高 {px} 像素",
-    "editor.phone.foldOpen": "展开制作工具"
+    "editor.phone.foldOpen": "展开制作工具",
+    "editor.lyrics.title": "歌词",
+    "editor.lyrics.privacy": "歌词只用来对时间和显示，不会写进应援文件，也不会上传。",
+    "editor.lyrics.paste": "粘贴 LRC 或纯文本",
+    "editor.lyrics.importFile": "导入 .lrc 文件…",
+    "editor.lyrics.importKaraoke": "导入卡拉 OK 字幕…",
+    "editor.lyrics.lookup": "在线查找",
+    "editor.lyrics.lookupPrivacy": "“在线查找”会向 LRCLIB（lrclib.net，公开的歌词库）发送歌名和艺人（有歌曲时长时一并发送），不发送音频或应援内容；和访问任何网站一样，对方能看到你的网络地址。",
+    "editor.lyrics.chooseVersion": "选一条时长与你要做的版本一致的（现场版、短版时长会不同）。",
+    "editor.lyrics.candidatesLabel": "找到的歌词",
+    "editor.dialog.cancel": "取消",
+    "editor.lyrics.apply": "使用这些歌词",
+    "editor.lyrics.previousUnknown": "上一首的歌词无法确认属于哪首歌，没有记住，已清除。",
+    "editor.lyrics.previousUnnamed": "上一首没填歌名和歌手，歌词没法记住，已清除。",
+    "editor.lyrics.previousStorageFailed": "上一首的歌词没能存进这个浏览器（存储已满或被禁用），已清除。",
+    "editor.lyrics.previousSaved": "上一首的歌词已记在这个浏览器里。",
+    "editor.lyrics.nextRestored": "{previous}已换上这首歌上次用的歌词。",
+    "editor.lyrics.nextNeedsLyrics": "{previous}这首歌请另外加载歌词。",
+    "editor.lyrics.unknownDuration": "时长未知",
+    "editor.lyrics.timed": "带时间",
+    "editor.lyrics.untimed": "无时间",
+    "editor.lyrics.duration": "时长 {duration}",
+    "editor.lyrics.candidateTimed": "已填入带时间的歌词（{length}），确认后点“使用这些歌词”。",
+    "editor.lyrics.candidatePlain": "已填入纯文本歌词（不含时间，{length}），不能用来按句对时间；确认后点“使用这些歌词”。",
+    "editor.lyrics.candidateSeparator": " · ",
+    "editor.lyrics.subtitleTooLarge": "请选择不超过 2 MB 的字幕文件。",
+    "editor.lyrics.importEarlier": {
+      "other": "已读取 {count} 行逐字歌词，已按当前歌词提前 {seconds} 秒。"
+    },
+    "editor.lyrics.importLater": {
+      "other": "已读取 {count} 行逐字歌词，已按当前歌词推后 {seconds} 秒。"
+    },
+    "editor.lyrics.importOriginal": {
+      "other": "已读取 {count} 行逐字歌词，使用字幕原时间。"
+    },
+    "editor.lyrics.subtitleEncoding": "无法读取字幕编码，请将文件另存为 UTF-8 后重试。",
+    "editor.lyrics.fileReadFailed": "文件读取失败。",
+    "editor.lyrics.lookupNeedsSong": "请先在页面上方填写歌名和艺人。",
+    "editor.lyrics.searching": "正在查找…",
+    "editor.lyrics.nearMatches": "没有完全对上的。上面是同名、时长相近的，核对后选一条。",
+    "editor.lyrics.instrumental": "LRCLIB 标注这首是纯音乐。",
+    "editor.lyrics.preserveEdits": "查到了歌词，但你已经改过文本框，没有覆盖。",
+    "editor.lyrics.noTimedMatches": "没有找到带时间的歌词。可以粘贴，或导入 LRC / 卡拉 OK 字幕。",
+    "editor.lyrics.lookupBusy": "LRCLIB 这会儿太忙，请稍后再试。可以粘贴，或导入 LRC / 卡拉 OK 字幕。",
+    "editor.lyrics.lookupOffline": "连不上 LRCLIB，请稍后再试。可以粘贴，或导入 LRC / 卡拉 OK 字幕。",
+    "editor.lyrics.noMatch": "没有找到这首歌的歌词。可以粘贴，或导入 LRC / 卡拉 OK 字幕。",
+    "editor.lyrics.noMatchWithoutDuration": "没有找到这首歌的歌词。可以粘贴，或导入 LRC / 卡拉 OK 字幕。或手填歌曲时长后用无声计时打点。",
+    "editor.lyrics.foundTimed": "找到了带时间的歌词，确认后点“使用这些歌词”。",
+    "editor.lyrics.foundPlain": "只找到不带时间的歌词：不会显示在时间轴上，也不能用来对时间和推荐。"
   }
 }

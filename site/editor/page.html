@@ -381,25 +381,25 @@
 
 <dialog class="dialog" id="lyrics-dialog" aria-labelledby="lyrics-title">
   <form method="dialog" class="dialog-body">
-    <h2 id="lyrics-title">歌词</h2>
+    <h2 id="lyrics-title">{{t:editor.lyrics.title}}</h2>
     <div class="dialog-scroll">
-      <p class="meta">歌词只用来对时间和显示，不会写进应援文件，也不会上传。</p>
-      <label class="ed-field block"><span>粘贴 LRC 或纯文本</span><textarea id="lyrics-text" rows="10" spellcheck="false" class="field"></textarea></label>
+      <p class="meta">{{t:editor.lyrics.privacy}}</p>
+      <label class="ed-field block"><span>{{t:editor.lyrics.paste}}</span><textarea id="lyrics-text" rows="10" spellcheck="false" class="field"></textarea></label>
       <div class="dialog-row">
-        <button type="button" id="lyrics-file-button">导入 .lrc 文件…</button>
+        <button type="button" id="lyrics-file-button">{{t:editor.lyrics.importFile}}</button>
         <input type="file" id="lyrics-file" accept=".lrc,.txt,text/plain" class="visually-hidden" tabindex="-1">
-        <button type="button" id="karaoke-file-button">导入卡拉 OK 字幕…</button>
+        <button type="button" id="karaoke-file-button">{{t:editor.lyrics.importKaraoke}}</button>
         <input type="file" id="karaoke-file" accept=".ass" class="visually-hidden" tabindex="-1">
-        <button type="button" id="lyrics-online">在线查找</button>
+        <button type="button" id="lyrics-online">{{t:editor.lyrics.lookup}}</button>
       </div>
-      <p class="meta" id="lyrics-online-note">“在线查找”会向 LRCLIB（lrclib.net，公开的歌词库）发送歌名和艺人（有歌曲时长时一并发送），不发送音频或应援内容；和访问任何网站一样，对方能看到你的网络地址。</p>
-      <p class="meta" id="lyrics-candidates-note" hidden>选一条时长与你要做的版本一致的（现场版、短版时长会不同）。</p>
-      <ul id="lyrics-candidates" class="candidates ph-list" aria-label="找到的歌词"></ul>
+      <p class="meta" id="lyrics-online-note">{{t:editor.lyrics.lookupPrivacy}}</p>
+      <p class="meta" id="lyrics-candidates-note" hidden>{{t:editor.lyrics.chooseVersion}}</p>
+      <ul id="lyrics-candidates" class="candidates ph-list" aria-label="{{t:editor.lyrics.candidatesLabel}}"></ul>
       <p id="lyrics-result" role="status" aria-live="polite"></p>
     </div>
     <div class="dialog-row end">
-      <button type="button" data-close>取消</button>
-      <button value="apply" id="lyrics-apply" class="button primary">使用这些歌词</button>
+      <button type="button" data-close>{{t:editor.dialog.cancel}}</button>
+      <button value="apply" id="lyrics-apply" class="button primary">{{t:editor.lyrics.apply}}</button>
     </div>
   </form>
 </dialog>

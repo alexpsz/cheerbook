@@ -3630,9 +3630,9 @@ function keepSongLyrics() {
   return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now())) ? 'kept' : 'refused';
 }
 const LYRICS_NOT_KEPT = {
-  unknown: '上一首的歌词无法确认属于哪首歌，没有记住，已清除。',
-  unnamed: '上一首没填歌名和歌手，歌词没法记住，已清除。',
-  refused: '上一首的歌词没能存进这个浏览器（存储已满或被禁用），已清除。',
+  unknown: 'editor.lyrics.previousUnknown',
+  unnamed: 'editor.lyrics.previousUnnamed',
+  refused: 'editor.lyrics.previousStorageFailed',
 };
 
 /**
@@ -3650,8 +3650,9 @@ function lyricsForNextSong(nextSong) {
   state.lyrics = parsedLyrics(text);
   state.lyricsOwned = true;
   state.suggestions = null;
-  const before = kept === 'kept' ? (had ? '上一首的歌词已记在这个浏览器里。' : '') : LYRICS_NOT_KEPT[kept];
-  return before + (text ? '已换上这首歌上次用的歌词。' : had ? '这首歌请另外加载歌词。' : '');
+  const before = kept === 'kept' ? (had ? t('editor.lyrics.previousSaved') : '') : t(LYRICS_NOT_KEPT[kept]);
+  if (!text && !had) return '';
+  return t(text ? 'editor.lyrics.nextRestored' : 'editor.lyrics.nextNeedsLyrics', { previous: before });
 }
 
 function applyLyrics(text, { restoring = false, owned = true } = {}) {
@@ -3702,17 +3703,15 @@ function renderCandidates(list) {
   $('lyrics-candidates-note').hidden = !(list && list.length);
   if (!list) return;
   for (const found of list) {
-    const parts = [found.title, found.artist, found.album, found.duration ? formatClock(found.duration) : '时长未知', found.synced ? '带时间' : '无时间'].filter(Boolean);
+    const parts = [found.title, found.artist, found.album, found.duration ? formatClock(found.duration) : t('editor.lyrics.unknownDuration'), t(found.synced ? 'editor.lyrics.timed' : 'editor.lyrics.untimed')].filter(Boolean);
     box.append(h('li', {}, h('button', { type: 'button', class: 'ph-list-action', onclick: () => {
       const record = L.fromLRCLIB(found.record);
       const text = record.synced || record.plain || '';
       $('lyrics-text').value = text;
       state.lyricsDuration = found.duration ? { duration: found.duration, text } : null;
-      const length = found.duration ? `时长 ${formatClock(found.duration)}` : '时长未知';
-      $('lyrics-result').textContent = found.synced
-        ? `已填入带时间的歌词（${length}），确认后点“使用这些歌词”。`
-        : `已填入纯文本歌词（不含时间，${length}），不能用来按句对时间；确认后点“使用这些歌词”。`;
-    } }, parts.join(' · '))));
+      const length = found.duration ? t('editor.lyrics.duration', { duration: formatClock(found.duration) }) : t('editor.lyrics.unknownDuration');
+      $('lyrics-result').textContent = t(found.synced ? 'editor.lyrics.candidateTimed' : 'editor.lyrics.candidatePlain', { length });
+    } }, parts.join(t('editor.lyrics.candidateSeparator')))));
   }
 }
 
@@ -3728,18 +3727,21 @@ async function importLyricsFile(input, karaoke) {
   const current = () => !request.signal.aborted && field.value === before && $('lyrics-dialog').open;
   renderCandidates(null);
   try {
-    if (karaoke && file.size > lib.karaoke.MAX_ASS_BYTES) throw new Error('请选择不超过 2 MB 的字幕文件。');
+    if (karaoke && file.size > lib.karaoke.MAX_ASS_BYTES) throw new Error(t('editor.lyrics.subtitleTooLarge'));
     const text = karaoke ? lib.karaoke.decodeASS(new Uint8Array(await file.arrayBuffer())) : await file.text();
     if (!current()) return;
     const result = karaoke ? lib.karaoke.convertASS(text, before) : null;
     field.value = result ? result.text : text;
     state.lyricsDuration = null;
     const shift = result?.offset;
-    const alignment = shift ? `，已按当前歌词${shift < 0 ? '提前' : '推后'} ${Math.abs(shift).toFixed(2)} 秒` : '，使用字幕原时间';
-    $('lyrics-result').textContent = result ? `已读取 ${result.lines} 行逐字歌词${alignment}。` : '';
+    $('lyrics-result').textContent = !result ? '' : shift
+      ? t(shift < 0 ? 'editor.lyrics.importEarlier' : 'editor.lyrics.importLater', {
+        count: result.lines, seconds: Math.abs(shift).toFixed(2),
+      })
+      : t('editor.lyrics.importOriginal', { count: result.lines });
   } catch (error) {
     if (current()) $('lyrics-result').textContent = error instanceof TypeError
-      ? '无法读取字幕编码，请将文件另存为 UTF-8 后重试。' : (error.message || '文件读取失败。');
+      ? t('editor.lyrics.subtitleEncoding') : (error.message || t('editor.lyrics.fileReadFailed'));
   } finally {
     if (state.lyricsLookup === request) state.lyricsLookup = null;
   }
@@ -3757,19 +3759,18 @@ function pauseFor(ms, signal) {
 
 async function lookupLyrics() {
   const song = chart().song;
-  if (!song.title || !song.artist) { $('lyrics-result').textContent = '请先在页面上方填写歌名和艺人。'; return; }
+  if (!song.title || !song.artist) { $('lyrics-result').textContent = t('editor.lyrics.lookupNeedsSong'); return; }
   // As Liveglow does: no album in the exact lookup (catalogues name albums differently). Then
   // searches with the same matching rule as cheer files (spec §8), widened to other spellings of
   // the title and artist (lib/lyrics.js lookupLRCLIB), a few requests one after another.
   const query = { title: song.title, artist: song.artist, duration: duration() || song.duration };
-  $('lyrics-result').textContent = '正在查找…';
+  $('lyrics-result').textContent = t('editor.lyrics.searching');
   if (state.lyricsLookup) state.lyricsLookup.abort();
   const lookup = new AbortController();
   state.lyricsLookup = lookup;
   const before = $('lyrics-text').value;
   const options = { referrerPolicy: 'no-referrer', credentials: 'omit' };
   renderCandidates(null);
-  const exits = '可以粘贴，或导入 LRC / 卡拉 OK 字幕。';
   try {
     const result = await L.lookupLRCLIB(query, { fetch: (url, init) => fetch(url, init), sleep: pauseFor, signal: lookup.signal, options });
     if (lookup.signal.aborted || result.outcome === 'aborted') return;
@@ -3777,23 +3778,23 @@ async function lookupLyrics() {
     if (result.outcome === 'candidates') {
       renderCandidates(result.candidates);
       // Without a length the maker picks one and its length comes along; with one, nothing matched for sure.
-      if (!(query.duration > 0)) say(result.candidates.some(found => found.synced) ? '' : `没有找到带时间的歌词。${exits}`);
-      else say('没有完全对上的。上面是同名、时长相近的，核对后选一条。');
+      if (!(query.duration > 0)) say(result.candidates.some(found => found.synced) ? '' : t('editor.lyrics.noTimedMatches'));
+      else say(t('editor.lyrics.nearMatches'));
       return;
     }
-    if (result.outcome === 'busy') { say(`LRCLIB 这会儿太忙，请稍后再试。${exits}`); return; }
-    if (result.outcome === 'offline') { say(`连不上 LRCLIB，请稍后再试。${exits}`); return; }
-    if (result.outcome === 'instrumental') { say('LRCLIB 标注这首是纯音乐。'); return; }
+    if (result.outcome === 'busy') { say(t('editor.lyrics.lookupBusy')); return; }
+    if (result.outcome === 'offline') { say(t('editor.lyrics.lookupOffline')); return; }
+    if (result.outcome === 'instrumental') { say(t('editor.lyrics.instrumental')); return; }
     const found = result.outcome === 'found' ? L.fromLRCLIB(result.record) : null;
     if (!found || (!found.synced && !found.plain)) {
-      say(!(query.duration > 0) ? `没有找到这首歌的歌词。${exits}或手填歌曲时长后用无声计时打点。` : `没有找到这首歌的歌词。${exits}`);
+      say(t(!(query.duration > 0) ? 'editor.lyrics.noMatchWithoutDuration' : 'editor.lyrics.noMatch'));
       return;
     }
-    if ($('lyrics-text').value !== before) { say('查到了歌词，但你已经改过文本框，没有覆盖。'); return; }
+    if ($('lyrics-text').value !== before) { say(t('editor.lyrics.preserveEdits')); return; }
     $('lyrics-text').value = found.synced || found.plain;
-    say(found.synced ? '找到了带时间的歌词，确认后点“使用这些歌词”。' : '只找到不带时间的歌词：不会显示在时间轴上，也不能用来对时间和推荐。');
+    say(t(found.synced ? 'editor.lyrics.foundTimed' : 'editor.lyrics.foundPlain'));
   } catch {
-    if (!lookup.signal.aborted) $('lyrics-result').textContent = `连不上 LRCLIB，请稍后再试。${exits}`;
+    if (!lookup.signal.aborted) $('lyrics-result').textContent = t('editor.lyrics.lookupOffline');
   } finally {
     if (state.lyricsLookup === lookup) state.lyricsLookup = null;
   }

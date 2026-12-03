@@ -197,6 +197,12 @@ test('draft events are placed from timed lyrics', () => {
   ]);
 });
 
+test('a guessed line end does not push an interlude MIX onto the next line', () => {
+  const plain = { lines: [{ start: 22, text: 'しろいくも' }, { start: 30, text: 'あかいそら' }] };
+  const result = calltable.draft(parse('しろいくも\nジャパニーズMIX\nあかいそら'), { lyrics: plain });
+  assert.deepEqual(placedAt(result), [[1, 0, 'mix', 26, 30]]);
+});
+
 test('without lyrics only timestamped rows are placed', () => {
   const table = parse('[00:05.00] （MIX）\n[00:20.00] あかいそら（ハイ！）\n（せーの）あおいうみ\nみどり（ハイ！）');
   const result = calltable.draft(table);
@@ -297,6 +303,51 @@ test('odd input does not crash and member names keep their own endings', () => {
   assert.equal(parse('Remix').rows[0].lyric, 'Remix');
   const bad = parse('[00:75] あかい（ハイ）');
   assert.deepEqual([bad.rows[0].time, bad.rows[0].lyric, codes(bad)], [undefined, 'あかい', ['badTime']]);
+});
+
+test('arrange gives unplaced events provisional times in table order', () => {
+  const table = parse(TABLE);
+  const arranged = calltable.arrange(calltable.draft(table, { lyrics }).items);
+  assert.deepEqual(arranged.map(item => [item.row, item.cue, item.event.start, item.event.end, Boolean(item.arranged)]), [
+    [0, 0, 6, 10, false],
+    [1, 0, 10, 11, true],            // between the intro MIX (ends 10) and the next placed call (13)
+    [2, 0, 13, 14, false],
+    [3, 0, 13, 14, false],
+    [4, 0, 19, 20, false],
+    [4, 1, 18, 20.75, false],
+    [5, -1, 20.75, 22.75, true],     // after the echo, before the MIX at 26: a part's default 2 s
+    [6, 0, 26, 30, false],
+    [7, 0, 33, 34, false],
+    [8, 0, 34, 35, true],            // after the last placed one
+  ]);
+  // Nothing placed: one after another from 0. A short gap is shared evenly.
+  const loose = calltable.arrange(calltable.draft(parse('（MIX）\nあかい（ハイ）')).items);
+  assert.deepEqual(loose.map(item => [item.event.start, item.event.end]), [[0, 4], [4, 5]]);
+  const squeezed = calltable.arrange([
+    { placed: true, event: { kind: 'call', text: 'ア', start: 1, end: 2 } },
+    { placed: false, event: { kind: 'call', text: 'イ', start: null, end: null } },
+    { placed: false, event: { kind: 'call', text: 'ウ', start: null, end: null } },
+    { placed: true, event: { kind: 'call', text: 'エ', start: 3, end: 4 } },
+  ]);
+  assert.deepEqual(squeezed.map(item => [item.event.start, item.event.end]), [[1, 2], [2, 2.5], [2.5, 3], [3, 4]]);
+  // Kept inside the song when a duration is given; items left out for a reason stay out.
+  const end = calltable.arrange([
+    { placed: true, event: { kind: 'call', text: 'ア', start: 58, end: 59.5 } },
+    { placed: false, event: { kind: 'mix', text: 'イ', start: null, end: null } },
+    { placed: false, reason: 'tooLong', event: { kind: 'call', text: 'ウ', start: null, end: null } },
+  ], { duration: 60 });
+  assert.deepEqual(end.map(item => [item.event.start, item.placed]), [[58, true], [56, true], [null, false]]);
+  assert.equal(calltable.events(end).length, 2);
+});
+
+test('imported events from a whole table pass the reader', () => {
+  const table = parse(TABLE + '\n（ソラー！）\nうみ（一緒に）');
+  const events = calltable.events(calltable.arrange(calltable.draft(table, { lyrics }).items, { duration: 60 }));
+  const chart = {
+    song: { title: '合成の曲', artist: '合成ユニット', duration: 60 }, offset: 0, members: MEMBERS, events,
+    credits: { authors: [], sources: [], permission: 'original' },
+  };
+  assert.deepEqual(validateChart(chart).errors, []);
 });
 
 test('the module is pure: only lib modules, no DOM, files or Node API', () => {

@@ -11,6 +11,7 @@ import { createYouTubePlayer } from '/editor/youtube.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
+import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -4633,6 +4634,15 @@ function wire() {
   });
   // Import.
   $('open-import').addEventListener('click', () => $('cheer-file').click());
+  // 文字表导入（cb-calltable）：对话框在 calltable-dialog.js；这里只交出当前状态，并把导入记为一步可撤销的修改。
+  setupCalltableDialog({
+    t, lib, opener: $('open-calltable'),
+    context: () => ({
+      chart: chart(), lyrics: lyricLines().length ? { ...state.lyrics, lines: lyricLines() } : null,
+      library: state.library, entries: artistEntries(), duration: duration(), maxEvents: 2000,
+    }),
+    onImport: (events, message) => { state.ed.edit(draft => { draft.events.push(...events); }); changed(); status(message, true); },
+  });
   // 顶栏的常用入口转给“更多”里的同名项，行为只有一处定义。
   for (const quick of document.querySelectorAll('.quick-actions [data-proxy]')) quick.addEventListener('click', () => $(quick.dataset.proxy).click());
   $('cheer-file').addEventListener('change', async e => { const file = e.target.files[0]; if (file) importCheer(new Uint8Array(await file.arrayBuffer()), `“${file.name}”`); e.target.value = ''; });

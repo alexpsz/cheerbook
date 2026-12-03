@@ -54,7 +54,8 @@ export const FALLBACK = Object.freeze({
   'messages.submit.unknown': '暂时无法确认投稿结果，草稿仍可编辑。请重新验证后重试。',
 });
 
-export function setupSubmission($, prepare) {
+// `onResult(result)`, when given, hears the service's answer to a submission that went through (the edit key's outcome).
+export function setupSubmission($, prepare, onResult = null) {
   const words = globalThis.CB_MESSAGES;
   const t = lib.i18n.translator({ locale: words?.locale, messages: words?.messages, fallback: FALLBACK, warn: text => console.warn(text) });
   // What a refusal says: the service's code in the page's language, its Chinese sentence when the page lacks the word.
@@ -183,6 +184,7 @@ export function setupSubmission($, prepare) {
       link.textContent = t('messages.submit.receiptLink', { number: result.url.split('/').pop() });
       entry.replaceChildren(label + ' · ', link);
       if (attempt !== generation) return;
+      onResult?.(result);
       submitted = true;
       receipt.href = result.url;
       receipt.hidden = false;

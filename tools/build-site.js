@@ -83,7 +83,7 @@ function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = nu
   if (bundle && scripts.length) scripts = [{ src: `/i18n/${bundle}.${locale}.js` }, ...scripts];
   const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [to('/guide/'), t('common.nav.contribute'), 'guide'], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
-  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/takedown/'), t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
+  const footerLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/report/'), t('common.footer.takedown')], [REPO, t('common.footer.source')], [LIVEGLOW, t('common.footer.liveglow')]]
     .map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="${escapeHTML(locale)}">
@@ -364,14 +364,14 @@ function privacyPage(site) {
   const list = keys => `<ul>\n${keys.map(([key, tags]) => `<li>${rich(key, { strong, ...tags })}</li>`).join('\n')}\n</ul>`;
   const body = `<div class="hero"><h1>${escapeHTML(t('site.privacy.heading'))}</h1>${referenceNote(site)}<p>${escapeHTML(t('site.privacy.intro'))}</p></div>
 <section aria-labelledby="privacy-local"><h2 id="privacy-local">${escapeHTML(t('site.privacy.localHeading'))}</h2>
-${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localCovers'], ['site.privacy.localHandoff']])}</section>
+${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localEditKey'], ['site.privacy.localCovers'], ['site.privacy.localHandoff']])}</section>
 <section aria-labelledby="privacy-third"><h2 id="privacy-third">${escapeHTML(t('site.privacy.thirdHeading'))}</h2>
 <p>${escapeHTML(t('site.privacy.thirdIntro'))}</p>
 ${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('http://www.google.com/policies/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdCovers']])}
 <p>${escapeHTML(t('site.privacy.thirdVideos'))}</p>
 <p>${escapeHTML(t('site.privacy.thirdHost'))}</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">${escapeHTML(t('site.privacy.publicHeading'))}</h2>
-<p>${rich('site.privacy.publicText', { takedown: anchor(to('/takedown/')) })}</p></section>
+<p>${rich('site.privacy.publicText', { takedown: anchor(to('/report/')) })}</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">${escapeHTML(t('site.privacy.contactHeading'))}</h2>
 <p>${rich('site.privacy.contactText', { github: anchor(`${REPO}/issues`) })}</p></section>`;
   return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t('site.privacy.title'), description: t('site.privacy.description'), current: '', body, scripts: [] });
@@ -452,6 +452,17 @@ function mixFormPage(site, { mixFormMarkup }) {
   });
 }
 
+// A page template names this site's pages by their Chinese address; each language's copy links to its own.
+const localLinks = (html, to) => html.replace(/href="(\/(?:editor|mix|privacy|guide|takedown|report)\/[^"]*)"/g, (whole, pathname) => `href="${escapeHTML(to(pathname))}"`);
+
+// Takedown requests and corrections without a GitHub account: the form posts to the submission
+// service, which opens the issue (worker/reports.js). Its script and style live in site/report/.
+function reportPage(site, { reportMarkup }) {
+  return layout({ ...site, title: site.t('takedown.page.title'), description: site.t('takedown.page.description'),
+    current: '', body: localLinks(T.renderTemplate(reportMarkup, site.t), site.to), page: 'p-doc p-report', styles: ['/information.css', '/report/report.css'],
+    scripts: [{ src: '/report/report.js', module: true }] });
+}
+
 // Every page the site writes in each of its languages, in one list, so a new page is one entry:
 // `pathname` its Chinese address (the others put /ja/, /en/, /ko/ in front), `file` where it is written for
 // Chinese, `bundle` the words its scripts read (/i18n/<bundle>.<locale>.js), `indexable: false` never listed
@@ -465,11 +476,12 @@ const PAGES = [
   { pathname: '/privacy/', file: 'privacy/index.html', bundle: null, render: privacyPage },
   { pathname: '/guide/', file: 'guide/index.html', bundle: null, render: guidePage },
   { pathname: '/takedown/', file: 'takedown/index.html', bundle: null, render: takedownPage },
+  { pathname: '/report/', file: 'report/index.html', bundle: 'takedown', when: data => data.reportMarkup !== null, render: reportPage },
   { pathname: '/404.html', file: '404.html', bundle: 'site', indexable: false, render: notFoundPage },
 ];
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|i18n-lib|locale)\.(?:js|css)/.source;
+const ASSET_PATH = /\/(?:(?:editor|submit|report)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|i18n-lib|locale)\.(?:js|css)/.source;
 const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
@@ -550,6 +562,8 @@ const EMBED_CSP = "default-src 'none'; script-src 'self' https://challenges.clou
 // (lib/browse.js COVER_ORIGINS), which its script asks for only after the visitor turns covers on.
 const SITE_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const HOME_CSP = SITE_CSP.replace("img-src 'self';", `img-src 'self' ${B.COVER_ORIGINS.join(' ')};`);
+// The takedown and correction form (/report/) runs the challenge and posts to this site.
+const REPORT_CSP = SITE_CSP.replace("script-src 'self';", "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self';");
 // The headers every file gets, and those of the data files other players and tools read.
 const COMMON_HEADERS = `/*
   Content-Security-Policy: ${SITE_CSP}
@@ -581,7 +595,7 @@ const COMMON_HEADERS = `/*
 // The pages whose policy is not SITE_CSP, each in every language the site is built in, named
 // one by one: no `/ja/*` pattern, whose overlap with `!` removals is easy to get wrong. `/submit/` is
 // Liveglow's and exists in Chinese only.
-const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP]];
+const PAGE_POLICIES = [['/', HOME_CSP], ['/editor/mix/', EDITOR_CSP], ['/editor/', SUBMISSION_CSP], ['/report/', REPORT_CSP]];
 const SINGLE_LANGUAGE_POLICIES = [['/submit/', EMBED_CSP]];
 // Cloudflare Pages reads at most 100 rules from _headers, and ignores a line over 2,000 characters
 // (developers.cloudflare.com/pages/configuration/headers/). A rule is one URL block with all its header
@@ -771,6 +785,7 @@ function writePages(pages, catalogs, catalogLocales, data, write) {
 
 /** Writes the site into `output`, which must be missing, empty or an earlier build of this tool. */
 const USER_SCRIPT = 'extras/bilibili-sync.user.js';
+const REPORT_FILES = ['report.js', 'report.css'];
 
 function buildSite(root, output) {
   if (fs.existsSync(output)) {
@@ -816,9 +831,9 @@ function buildSite(root, output) {
   hash.update('\0i18n-lib.js\0').update(i18nLib);
   for (const [file, text] of wordFiles) hash.update('\0' + file + '\0').update(text);
   const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js'];
-  for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
+  for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css', ...REPORT_FILES.map(name => 'report/' + name)]) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
-  const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
+  const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit|report)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
   const write = (file, content) => {
     fs.mkdirSync(path.dirname(path.join(output, file)), { recursive: true });
     fs.writeFileSync(path.join(output, file), stamped(file) ? stampAssets(content.toString('utf8'), version) : content);
@@ -837,6 +852,7 @@ function buildSite(root, output) {
   write(USER_SCRIPT, read('site/' + USER_SCRIPT));
   write('submit/index.html', submitPage());
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
+  for (const file of REPORT_FILES) write('report/' + file, read('site/report/' + file));
   write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
   const publishFile = record => {
     const bytes = read(record.path);
@@ -857,7 +873,7 @@ function buildSite(root, output) {
 
   // The pages, in every language they can be written in.
   const template = file => (fs.existsSync(path.join(root, file)) ? read(file).toString('utf8') : null);
-  const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html') };
+  const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html'), reportMarkup: template('site/report/page.html') };
   const { written, skipped } = writePages(PAGES.filter(page => !page.when || page.when(data)), catalogs, catalogLocales, data, write);
   // The languages any page is in name the policies of every page in them; a policy for a page a language
   // lacks is harmless. A catalog alone adds nothing: without its pages a language is named nowhere.
@@ -886,4 +902,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };
+module.exports = { buildSite, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, REPORT_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

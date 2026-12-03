@@ -50,8 +50,8 @@ function build({ drop = () => {}, extra = () => {} } = {}) {
   return { out, result, read: file => fs.readFileSync(path.join(out, file), 'utf8'), has: file => fs.existsSync(path.join(out, file)) };
 }
 
-const BROWSING = ['index.html', 'mix/index.html', 'privacy/index.html', 'guide/index.html', 'takedown/index.html', '404.html'];
-const LISTED = ['/', '/mix/', '/editor/', '/editor/mix/', '/privacy/', '/guide/', '/takedown/'];
+const BROWSING = ['index.html', 'mix/index.html', 'privacy/index.html', 'guide/index.html', 'takedown/index.html', 'report/index.html', '404.html'];
+const LISTED = ['/', '/mix/', '/editor/', '/editor/mix/', '/privacy/', '/guide/', '/takedown/', '/report/'];
 const file = (locale, name) => (locale === 'zh-Hans' ? name : `${locale}/${name}`);
 
 /** The page's own text: tags, scripts and what contributors or the library wrote (marked) taken out. */

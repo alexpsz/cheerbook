@@ -5,6 +5,7 @@
 // the browser, except that "在线查找" sends the song's title, artist and length to lrclib.net.
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
+import { setupEditKey } from '/editor/editkey.js';
 import { h, clear, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
@@ -4929,12 +4930,13 @@ function wire() {
     if (!draftSnapshot || draftSnapshot !== chart()) { event.preventDefault(); resetDraftLink(); }
   });
   // Share.
+  const editKey = setupEditKey($('submission-panel'), t);
   const submission = setupSubmission($, () => {
     const { mode, outcome, editing } = renderShare();
     if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));
     if (editing && !state.sourceSha256) throw new Error(t('editor.share.missingRevision'));
-    return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}) };
-  });
+    return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}), ...editKey.fields(!!editing) };
+  }, result => editKey.report(result));
   $('open-share').addEventListener('click', () => {
     $('share-video-result').textContent = '';
     $('share-confirm').checked = false;
@@ -5000,6 +5002,7 @@ function wire() {
     shareInitialCredits = null;
     shareEditsPending = false;
     submission.close();
+    editKey.reset();
   });
   window.addEventListener('beforeunload', event => {
     if (saveDraft.pending()) saveDraft.flush();

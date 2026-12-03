@@ -21,9 +21,9 @@ test('_headers gives each languageâ€™s copy of a page exactly the Chinese pageâ€
   const chinese = rules(S.headersFor(['zh-Hans']));
   assert.equal(S.headersFor(['zh-Hans']), S.HEADERS);
   const four = rules(S.headersFor(ALL));
-  assert.equal(Object.keys(four).length, 33);
+  assert.equal(Object.keys(four).length, 41);
   for (const prefix of ['/ja', '/en', '/ko']) {
-    for (const page of ['/', '/index.html', '/editor/', '/editor/index.html', '/editor/mix/', '/editor/mix/index.html']) {
+    for (const page of ['/', '/index.html', '/editor/', '/editor/index.html', '/editor/mix/', '/editor/mix/index.html', '/report/', '/report/index.html']) {
       assert.deepEqual(four[prefix + page], chinese[page], prefix + page);
       assert.deepEqual(four[prefix + page].slice(0, 1), ['! Content-Security-Policy'], prefix + page);
     }
@@ -34,7 +34,7 @@ test('_headers gives each languageâ€™s copy of a page exactly the Chinese pageâ€
   const homes = Object.keys(four).filter(address => csp(four[address]).includes(S.HOME_CSP));
   assert.deepEqual(homes.sort(), ['/', '/en/', '/en/index.html', '/index.html', '/ja/', '/ja/index.html', '/ko/', '/ko/index.html']);
   // Nothing is loosened: every policy is one of the site's own.
-  const policies = new Set([S.SITE_CSP, S.HOME_CSP, S.EDITOR_CSP, S.SUBMISSION_CSP, S.EMBED_CSP]);
+  const policies = new Set([S.SITE_CSP, S.HOME_CSP, S.EDITOR_CSP, S.SUBMISSION_CSP, S.EMBED_CSP, S.REPORT_CSP]);
   for (const [address, lines] of Object.entries(four)) for (const policy of csp(lines)) assert.ok(policies.has(policy), address);
 });
 

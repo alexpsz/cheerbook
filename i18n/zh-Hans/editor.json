@@ -1053,6 +1053,28 @@
     "editor.calibrate.result": {
       "other": "你的反应大约慢 {count} 毫秒，已设为补偿。"
     },
-    "editor.draft.handoffAction": "载入来自映场的草稿"
+    "editor.draft.handoffAction": "载入来自映场的草稿",
+    "editor.key.notice": "这个浏览器会自动保存一把编辑钥匙，用来在以后修改时标明原作者本人。请不要在共用的电脑或浏览器上投稿。",
+    "editor.key.summaryNone": "编辑钥匙 · 第一次投稿时自动生成（换了浏览器时点开粘贴）",
+    "editor.key.summarySaved": "编辑钥匙 · 已保存在这个浏览器（点开查看或复制）",
+    "editor.key.intro": "第一次投稿时，这个浏览器会自动生成一把钥匙。以后在同一个浏览器修改自己投过的文件，投稿记录会标明“原作者本人”，方便维护者审核；没有钥匙或钥匙不符照样能投稿，只是不标。所有修改仍由维护者人工合并。",
+    "editor.key.lost": "钥匙只存在这个浏览器里，丢了无法找回。清理浏览器数据、换浏览器或换设备之前，请先复制保存。不要发给别人：拿到钥匙的人也能以“原作者本人”的名义提交修改。",
+    "editor.key.none": "这个浏览器还没有钥匙，第一次投稿时会自动生成，不用手动操作。",
+    "editor.key.valueLabel": "这个浏览器的编辑钥匙",
+    "editor.key.show": "显示",
+    "editor.key.hide": "隐藏",
+    "editor.key.copy": "复制钥匙",
+    "editor.key.copied": "已复制。请存到只有自己能看到的地方（例如私密备忘录或密码管理器），不要发给别人。",
+    "editor.key.copyFailed": "无法自动复制。已显示并选中钥匙，请手动复制。",
+    "editor.key.useLabel": "换了浏览器？粘贴之前保存的钥匙",
+    "editor.key.useApply": "使用这把钥匙",
+    "editor.key.useInvalid": "钥匙格式不对，请完整粘贴以 cbk1_ 开头的钥匙。",
+    "editor.key.useDone": "已保存，之后的投稿会使用这把钥匙。",
+    "editor.key.useSession": "浏览器没有保存这把钥匙，它只在这个页面有效：请在关闭页面前完成投稿，下次需要重新粘贴。",
+    "editor.key.replaceConfirm": "这个浏览器已有一把钥匙，替换后原来的钥匙会被覆盖、无法找回。如果还没保存，请先点“取消”并复制它。确定替换吗？",
+    "editor.key.result.registered": "已为这份投稿登记编辑钥匙。请现在点“复制钥匙”保存，以免清理数据或换设备后丢失；以后修改这份文件时会标明“原作者本人”。",
+    "editor.key.result.verified": "编辑钥匙核对通过：投稿记录标明了“原作者本人”，等待维护者人工合并。",
+    "editor.key.result.unverified": "未能核对为原作者本人（钥匙不符，或这份文件投稿时没有登记钥匙）。修改已照常提交，等待维护者审核。",
+    "editor.key.result.unavailable": "编辑钥匙服务暂时不可用，这次没有登记或核对钥匙；投稿已照常提交，等待维护者审核。"
   }
 }

@@ -1,6 +1,8 @@
 import { compareLyrics, submission } from './chart.js';
 import { openPull } from './github.js';
 import { boundedText, reject, SubmissionError } from './common.js';
+import { editKeyOf, submitWithKey } from './editkey.js';
+import { handleReport, REPORT_ROUTE } from './reports.js';
 
 const ORIGIN = 'https://cheerbook.kozueginko.com';
 const ROUTE = '/api/submissions';
@@ -30,6 +32,7 @@ async function verify(input, env, ip, fetcher) {
 export async function handle(request, env, fetcher = fetch) {
   try {
     const url = new URL(request.url);
+    if (url.origin === ORIGIN && url.pathname === REPORT_ROUTE) return handleReport(request, env, fetcher);
     if (url.origin !== ORIGIN || ![ROUTE, ROUTE + '/config'].includes(url.pathname)) reject(404, 'notFound', '找不到此接口。');
     const config = url.pathname.endsWith('/config');
     if (request.method !== (config ? 'GET' : 'POST')) reject(405, 'method', '请求方式不正确。');
@@ -51,9 +54,10 @@ export async function handle(request, env, fetcher = fetch) {
     }
     if (!input || Array.isArray(input) || typeof input !== 'object') reject(400, 'invalidBody', '投稿内容缺少必要字段。');
     await verify(input, env, ip, fetcher);
+    const key = editKeyOf(input);
     const sub = submission(input);
     const status = await compareLyrics(sub.chart, fetcher);
-    return reply({ url: await openPull(sub, status, env, fetcher) }, 201);
+    return reply(await submitWithKey(sub, key, env, (note, keyed = sub) => openPull(keyed, status, env, fetcher, note)), 201);
   } catch (error) {
     // Upstream exceptions can contain request details. No chart, token, IP or key enters logs.
     // `extra` (params, issue) never replaces the sentence or the code: they come last.

@@ -209,10 +209,74 @@ test('explicit revisions require original digest and keep prior authors, no acci
     assert.equal(r.status, status, JSON.stringify(await r.json()));
     if (status !== 201) assert.ok(!u.state.ref);
     else {
-      assert.equal(u.state.content.submittedBy.url, 'https://x.com/Synthetic');
+      // The original credit stays; the one who sent the change is named in the pull request only.
+      assert.deepEqual(u.state.content.submittedBy, { name: '第一次投稿者' });
       assert.equal(u.state.content.credits.authors[0].name, '时间轴作者');
+      assert.equal(u.state.pr.title, '修改应援时间轴（免账号投稿）');
+      const lines = u.state.pr.body.split('\n');
+      assert.ok(lines.includes('修改者的公开昵称') && lines.includes('    投稿昵称') && lines.includes('    https://x.com/Synthetic'), u.state.pr.body);
+      assert.ok(lines.includes('文件保留的原署名') && lines.includes('    第一次投稿者'), u.state.pr.body);
     }
   }
+});
+
+test('a change keeps the original file’s credit exactly, and never takes one from the chart it was sent with', async () => {
+  const { handle } = await worker;
+  const run = async (original, sent) => {
+    const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
+    const u = upstream({ original });
+    const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), u.fetcher);
+    assert.deepEqual(u.state.errors, []);
+    assert.equal(r.status, 201, JSON.stringify(await r.clone().json()));
+    return u.state;
+  };
+  // The original credit, link and all, whatever the sent chart claims.
+  const credited = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者', url: 'https://example.com/original' } });
+  let state = await run(credited, { ...chart('合成口号'), submittedBy: { name: '冒名', url: 'https://example.com/forged' } });
+  assert.deepEqual(state.content.submittedBy, { name: '原投稿者', url: 'https://example.com/original' });
+  assert.deepEqual(state.content.events, [{ kind: 'call', start: 9, end: 10, text: '合成口号' }]);
+  assert.doesNotMatch(state.pr.body, /冒名|forged/);
+  assert.ok(state.pr.body.split('\n').includes('    原投稿者 https://example.com/original'), state.pr.body);
+  // An original sent in by pull request has no credit: the change adds none, neither the sender's nor the chart's.
+  state = await run(JSON.stringify(chart()), { ...chart('合成口号'), submittedBy: { name: '冒名' } });
+  assert.equal(Object.hasOwn(state.content, 'submittedBy'), false);
+  assert.ok(state.pr.body.split('\n').includes('原文件没有投稿署名，修改后也不写入。'), state.pr.body);
+  assert.match(state.pr.body, /投稿昵称/);
+  // A new file is still credited to its submitter, as before.
+  const u = upstream();
+  assert.equal((await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), submittedBy: { name: '冒名' } }) }), env(), u.fetcher)).status, 201);
+  assert.deepEqual(u.state.content.submittedBy, { name: '投稿昵称', url: 'https://example.com/profile' });
+});
+
+test('two people sending the same change each get their own branch and pull request', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
+  const branches = [];
+  for (const nickname of ['甲投稿者', '乙投稿者', '甲投稿者']) {
+    const u = upstream({ original });
+    const r = await handle(request({ ...input('合成口号'), nickname, chart: JSON.stringify(chart('合成口号')), target }), env(), u.fetcher);
+    assert.deepEqual(u.state.errors, []);
+    assert.equal(r.status, 201);
+    assert.match(u.state.pr.body, new RegExp(nickname));
+    branches.push(u.state.pr.head.ref);
+  }
+  assert.notEqual(branches[0], branches[1]);
+  assert.equal(branches[0], branches[2]);
+});
+
+test('a retried change finds the same branch, so it is not sent twice', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
+  const u = upstream({ original, interrupt: true });
+  const data = { ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target };
+  assert.equal((await handle(request(data), env(), u.fetcher)).status, 502);
+  const r = await handle(request(data), env(), u.fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.equal(r.status, 201);
+  assert.equal(u.state.calls.filter(call => call.endsWith('/git/refs')).length, 2);
+  assert.deepEqual(u.state.content.submittedBy, { name: '原投稿者' });
 });
 
 test('ref survives interrupted PR creation and advances on main without duplicate PR', async () => {
@@ -287,3 +351,147 @@ test('a submission may name its content language; it is published as written, an
     assert.ok(!v.state.calls.some(call => call.startsWith('api.github.com')));
   }
 });
+
+const changeOf = original => ({ path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') });
+
+test('an original credit that is there but cannot be read stops the change; a missing or null one stays missing', async () => {
+  const { handle } = await worker;
+  for (const [credit, status, code] of [
+    [{ url: 'https://example.com/only-link' }, 409, 'originalCreditUnreadable'],
+    [{ name: '', url: 'https://example.com/x' }, 409, 'originalCreditUnreadable'],
+    [{ name: '原投稿者', note: '多出来的' }, 409, 'originalCreditUnreadable'],
+    ['原投稿者', 409, 'originalCreditUnreadable'],
+    [{ name: '名'.repeat(65) }, 409, 'originalCreditUnreadable'],
+    [null, 201, null],
+    [{ name: '原投稿者', url: null }, 201, null],
+  ]) {
+    const original = JSON.stringify({ ...chart(), submittedBy: credit });
+    const u = upstream({ original });
+    const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target: changeOf(original) }), env(), u.fetcher);
+    const reply = await r.json();
+    assert.equal(r.status, status, JSON.stringify(credit) + JSON.stringify(reply));
+    if (code) {
+      assert.equal(reply.code, code);
+      assert.equal(reply.error, '原文件的投稿署名无法读取，无法保留，请联系维护者。');
+      assert.ok(!u.state.calls.some(call => call.endsWith('/git/trees')), 'nothing is built');
+      assert.equal(u.state.pr, null);
+    } else if (credit === null) {
+      assert.equal(Object.hasOwn(u.state.content, 'submittedBy'), false);
+    } else {
+      assert.deepEqual(u.state.content.submittedBy, { name: '原投稿者' });
+    }
+  }
+  // An original that is not UTF-8 JSON at all stops the change too.
+  const broken = Buffer.from([0xff, 0xfe, 0x7b]);
+  const u = upstream({ original: broken });
+  const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target: changeOf(broken) }), env(), u.fetcher);
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).code, 'originalUnreadable');
+});
+
+test('a change to the authors the community pages show is listed in the pull request, before and after', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const changed = chart('合成口号');
+  changed.credits.authors = [{ name: '乙作者', url: 'https://example.com/b' }, { name: '丙作者' }];
+  const u = upstream({ original });
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(changed), target: changeOf(original) }), env(), u.fetcher)).status, 201);
+  assert.deepEqual(u.state.content.credits.authors, changed.credits.authors);
+  const lines = u.state.pr.body.split('\n');
+  const at = lines.indexOf('作者变化（社区页显示的作者）');
+  assert.ok(at > 0, u.state.pr.body);
+  assert.deepEqual(lines.slice(at + 2, at + 10), ['原：', '', '    时间轴作者', '', '新：', '', '    乙作者 https://example.com/b', '    丙作者']);
+  // The same authors: no such line.
+  const v = upstream({ original });
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target: changeOf(original) }), env(), v.fetcher)).status, 201);
+  assert.doesNotMatch(v.state.pr.body, /作者变化/);
+});
+
+test('a change an earlier Worker already opened is found under its old branch name, not opened twice', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = changeOf(original);
+  const sent = chart('合成口号');
+  // The earlier Worker signed the sent chart with its sender and named the branch from that.
+  const legacy = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
+  const legacyBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, legacy])).digest('hex');
+  const u = upstream({ original });
+  u.state.pr = { head: { ref: legacyBranch, repo: { full_name: 'alexpsz/cheerbook' } }, base: { ref: 'main' }, number: 7 };
+  const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), u.fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.equal(r.status, 201);
+  assert.deepEqual(await r.json(), { url: 'https://github.com/alexpsz/cheerbook/pull/7' });
+  assert.ok(!u.state.calls.some(call => call.endsWith('/git/refs')));
+  // A new file is looked up once, under its one name.
+  const v = upstream();
+  assert.equal((await handle(request(input()), env(), v.fetcher)).status, 201);
+  assert.equal(v.state.calls.filter(call => call.endsWith('/pulls')).length, 2);
+});
+
+test('an original that names a key twice cannot say which credit it has, so the change stops', async () => {
+  const { handle } = await worker;
+  const body = JSON.stringify(chart()).slice(1, -1);
+  for (const original of [
+    `{${body},"submittedBy":{"name":"甲"},"submittedBy":null}`,
+    `{${body},"submittedBy":{"name":"甲","name":"乙"}}`,
+    `{${body},"generator":"合成","generator":"合成"}`,
+  ]) {
+    const u = upstream({ original });
+    const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target: changeOf(original) }), env(), u.fetcher);
+    const reply = await r.json();
+    assert.equal(r.status, 409, original);
+    assert.deepEqual(reply, { error: '原文件里有重复的项目，无法确定原署名，请联系维护者。', code: 'originalAmbiguous' });
+    assert.ok(!u.state.calls.some(call => call.endsWith('/git/trees')));
+  }
+});
+
+test('a very long link never makes the pull request body too long for GitHub', async () => {
+  const { handle } = await worker;
+  const long = 'https://example.com/' + 'a'.repeat(70000);
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者', url: long } });
+  const changed = chart('合成口号');
+  changed.credits.authors = [{ name: '乙作者', url: long }];
+  const u = upstream({ original });
+  const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(changed), target: changeOf(original) }), env(), u.fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.equal(r.status, 201);
+  assert.ok(u.state.pr.body.length < 65536, String(u.state.pr.body.length));
+  assert.ok(u.state.pr.body.length < 2000, String(u.state.pr.body.length));
+  // The file keeps the links whole; the page shows the start of each and says where the rest is.
+  assert.equal(u.state.content.submittedBy.url, long);
+  assert.equal(u.state.content.credits.authors[0].url, long);
+  assert.equal(u.state.pr.body.split('（链接过长，完整内容见文件差异）').length, 3);
+  // Many long authors: the lists give way to a pointer, and the body stays within the budget.
+  const many = chart('合成口号');
+  const longish = 'https://example.com/' + 'b'.repeat(10000);
+  many.credits.authors = Array.from({ length: 16 }, (_, i) => ({ name: '作者'.repeat(30) + i, url: longish + i }));
+  const manyOriginal = JSON.stringify({ ...chart(), credits: { ...chart().credits, authors: Array.from({ length: 20 }, (_, i) => ({ name: '原'.repeat(60) + i, url: longish })) } });
+  const v = upstream({ original: manyOriginal });
+  assert.equal((await handle(request({ ...input('合成口号'), chart: JSON.stringify(many), target: changeOf(manyOriginal) }), env(), v.fetcher)).status, 201);
+  assert.ok(v.state.pr.body.length <= 65536, String(v.state.pr.body.length));
+});
+
+test('a change sent to an older and a newer Worker at once meets on one branch, so one pull request', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = changeOf(original);
+  const sent = chart('合成口号');
+  const named = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
+  const olderBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, named])).digest('hex');
+  // The older Worker creates the branch and its pull request #7 while this request is between its lookup and its ref.
+  const u = upstream({ original });
+  u.state.ref = true;
+  const fetcher = async (address, init = {}) => {
+    const route = new URL(address).pathname;
+    if (route.endsWith('/git/refs') && init.body) {
+      assert.equal(JSON.parse(init.body).ref, 'refs/heads/' + olderBranch);
+      u.state.pr = { head: { ref: olderBranch, repo: { full_name: 'alexpsz/cheerbook' } }, base: { ref: 'main' }, number: 7 };
+    }
+    return u.fetcher(address, init);
+  };
+  const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), fetcher);
+  assert.deepEqual(u.state.errors, []);
+  assert.deepEqual(await r.json(), { url: 'https://github.com/alexpsz/cheerbook/pull/7' });
+  assert.equal(r.status, 201);
+});
+

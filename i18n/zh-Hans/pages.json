@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "locale": "zh-Hans",
+    "status": "reviewed"
+  },
+  "messages": {
+    "pages.song.title": "{title}（{artist}）的应援 · CheerBook 应援本",
+    "pages.song.description": { "other": "{artist}《{title}》的 {count} 份应援：作者、许可，以及在网页上观看的入口。文件只有时间轴，不含歌词。" },
+    "pages.song.versions": { "other": "{count} 份应援" },
+    "pages.song.album": "专辑",
+    "pages.song.note": "说明",
+    "pages.author.title": "{name} 的应援 · CheerBook 应援本",
+    "pages.author.description": { "other": "{name} 制作的 {count} 份偶像歌曲应援，可在网页上观看或下载。" },
+    "pages.author.works": { "other": "{count} 份作品" },
+    "pages.author.with": "合作",
+    "pages.author.fileLinks": "这份文件写的链接",
+    "pages.author.identity": "这一页按署名汇总，同一署名的作品都列在这里；CheerBook 不核实署名背后是谁。",
+    "pages.crumbs.label": "位置",
+    "pages.crumbs.home": "浏览应援",
+    "pages.action.watch": "在网页上观看",
+    "pages.action.liveglow": "在映场中打开",
+    "pages.action.download": "下载",
+    "pages.action.github": "GitHub",
+    "pages.fact.events": { "other": "{count} 处标记" },
+    "pages.fact.videos": { "other": "{count} 个对时视频" },
+    "pages.permission.original": "个人版本",
+    "pages.permission.openLicense": "开放许可",
+    "pages.permission.consented": "作者同意转载",
+    "pages.license.byConsent": "按原作者同意的条件（见投稿说明）",
+    "pages.listSeparator": "、",
+    "pages.og.alt": "CheerBook 应援本：偶像歌曲应援时间轴的社区库",
+    "pages.og.tagline": "偶像歌曲的应援本，大家一起写。"
+  }
+}

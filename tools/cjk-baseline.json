@@ -2,22 +2,15 @@
   "counts": {
     "lib/browse.js": 4,
     "lib/contributors.js": 23,
-    "lib/editor.js": 35,
+    "lib/editor.js": 33,
     "lib/karaoke.js": 5,
     "lib/library.js": 50,
     "lib/lyricsview.js": 4,
-    "lib/mixes.js": 61,
-    "site/app.js": 3,
-    "site/browse.js": 3,
-    "site/editor/app.js": 584,
+    "lib/mixes.js": 59,
     "site/editor/bilibili-egg.js": 4,
-    "site/editor/dom.js": 2,
-    "site/editor/mix.html": 83,
-    "site/editor/mix.js": 115,
-    "site/editor/page.html": 373,
-    "site/editor/submission.js": 15,
+    "site/editor/submission.js": 14,
     "site/submit/embed.js": 14,
-    "tools/build-site.js": 58
+    "tools/build-site.js": 15
   },
   "exempt": {
     "lib/groups.js": "组合与成员的名字、读音是数据，不是界面文字。",

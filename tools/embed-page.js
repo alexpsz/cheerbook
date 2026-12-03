@@ -11,6 +11,7 @@
 // site wrote decides the language, and a framed page never moves itself to another.
 const cheer = require('../lib/cheer');
 const editor = require('../lib/editor');
+const suggest = require('../lib/suggest');
 const I = require('../lib/i18n');
 
 const PREFIX = '/embed/';
@@ -53,6 +54,30 @@ function snippet({ t }, entry, src) {
   return `<iframe src="${escapeHTML(src)}" title="${escapeHTML(title)}" width="100%" height="520" style="border:0;max-width:720px" loading="lazy" sandbox="${SANDBOX}"></iframe>`;
 }
 
+/**
+ * What the countdown calls an event (spec/README.md §4.3, the rule of lib/editor.js eventTitle) in the page's
+ * language: the sing-along word and the kind labels ("Call：", "提示：") come from the `embed` catalog, never
+ * the editor's Chinese; names and texts are the file's own.
+ */
+function cueTitle(t, event, chart, library) {
+  if (event.echo === true) return t('embed.kind.echo');
+  if (typeof event.name === 'string' && cheer.trimmed(event.name)) return cheer.trimmed(event.name);
+  const entry = suggest.mixEntry(library, event.mixRef) ?? suggest.libraryEntries(library).find(item => item.text === event.text);
+  if (entry) return entry.name;
+  const label = Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
+  const text = typeof event.text === 'string' ? editor.fillSlots(event.text, event.members, chart.members) : '';
+  if (event.kind === 'mix') {
+    const words = cheer.words(text);
+    return words.length ? words.slice(0, 2).join('') + (words.length > 2 ? '\u2026' : '') : label;
+  }
+  if (event.kind === 'call' || event.kind === 'note') {
+    const chars = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(part => part.segment);
+    const short = chars.length > 8 ? chars.slice(0, 8).join('') + '\u2026' : text;
+    return short ? t('embed.cueTitle', { label, text: short }) : label;
+  }
+  return label;
+}
+
 function eventRow({ t }, event, chart, library) {
   const offset = chart.offset || 0;
   const start = round(Math.max(0, event.start - offset));
@@ -60,8 +85,8 @@ function eventRow({ t }, event, chart, library) {
   // A negative offset can put a row past the song's end (spec/README.md §3.1): it is still listed, but the
   // clock never reaches it, so it cannot be jumped to and is never announced as next.
   const reachable = start < chart.song.duration;
-  // What the countdown calls it (spec/README.md §4.3, lib/editor.js eventTitle); the row shows the full text.
-  const title = editor.eventTitle(event, chart, library);
+  // What the countdown calls it (spec/README.md §4.3); the row shows the full text.
+  const title = cueTitle(t, event, chart, library);
   const label = event.echo === true ? t('embed.kind.echo') : Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
   const roster = new Map(chart.members.map(member => [member.id, member]));
   const who = (event.members || []).filter(id => roster.has(id)).map(id => {
@@ -146,4 +171,4 @@ ${rows ? `<ol class="viewer-events" data-events${contentLang}>\n${rows}\n</ol>` 
 `;
 }
 
-module.exports = { PREFIX, VIEWER_CSP, SANDBOX, embedPath, embedFile, embedHref, embedPage, snippet };
+module.exports = { cueTitle, PREFIX, VIEWER_CSP, SANDBOX, embedPath, embedFile, embedHref, embedPage, snippet };

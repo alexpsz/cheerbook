@@ -28,6 +28,15 @@ function durationMs(token) {
   return value ? Number(value[1]) * (value[2] === 's' ? 1000 : 1) : 0;
 }
 
+// The page's words (/i18n/site.<locale>.js, loaded before this script), formatted by lib/i18n.js
+// (/i18n-lib.js, also loaded before it): plural forms by `count`, Korean particles, {{ and }}. A missing word
+// shows its key, as lib/i18n.js does.
+function word(key, params = {}, words = globalThis.CB_MESSAGES, format = globalThis.CB_I18N && globalThis.CB_I18N.format) {
+  const messages = (words && words.messages) || {};
+  if (typeof format !== 'function') return Object.prototype.hasOwnProperty.call(messages, key) && typeof messages[key] === 'string' ? messages[key] : key;
+  return format(messages, key, params, { locale: (words && words.locale) || 'zh-Hans' });
+}
+
 function filterCatalog() {
   const input = document.getElementById('filter');
   if (!input) return;
@@ -65,7 +74,8 @@ function filterCatalog() {
     const query = fold(input.value.trim());
     // Cards the content-language filter left out (/langfilter.js) stay out.
     const matches = songs.filter((song, i) => keys[i].includes(query) && !song.hasAttribute('data-lang-out'));
-    const message = query === '' ? '' : matches.length ? `找到 ${matches.length} ${input.dataset.unit || '首歌'}` : '没有找到，换个关键词试试';
+    // The input names its own count message (data-found), so each page counts what it lists.
+    const message = query === '' ? '' : matches.length ? word(input.dataset.found, { count: matches.length }) : word('site.filter.none');
     if (matches.length === visible.length && matches.every((song, i) => song === visible[i]) && status.textContent === message) return;
 
     const style = getComputedStyle(document.documentElement);
@@ -111,6 +121,6 @@ function filterCatalog() {
 }
 
 // Keep the geometry used by the classic browser script directly testable without another asset.
-if (typeof module !== 'undefined' && module.exports) module.exports = { nearbyCards, durationMs };
+if (typeof module !== 'undefined' && module.exports) module.exports = { nearbyCards, durationMs, word };
 // Not while /locale.js is moving the visitor to this page in their language.
 else if (globalThis.__cbRedirecting !== true) filterCatalog();

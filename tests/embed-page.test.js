@@ -184,10 +184,13 @@ test('times are whole seconds rounded down, and rows a negative offset puts past
 });
 
 test('a home card links to the embed page in the home page’s own language', () => {
-  const t = key => key;
+  const { t, rich } = S.pageWords(require('../tools/i18n').loadCatalogs(ROOT), 'zh-Hans');
   const entry = { path: 'cheers/A/S/f.cheer.json', song: { title: 'S', artist: 'A', duration: 60 }, authors: ['甲'], permission: 'original', license: 'CC-BY-4.0', events: 1 };
-  assert.match(S.tileHTML(entry, t, 'ja'), /<a href="\/ja\/embed\/A\/S\/f\/">embed\.share<\/a>/);
-  assert.match(S.tileHTML(entry, t, 'zh-Hans'), /<a href="\/embed\/A\/S\/f\/">embed\.share<\/a>/);
+  const site = locale => ({ t, rich, locale, to: target => target });
+  assert.match(S.tileHTML({ ...site('ja'), embedLocale: 'ja' }, entry), /<a href="\/ja\/embed\/A\/S\/f\/">嵌入<\/a>/);
+  // A language without the embed pages links to the Chinese one.
+  assert.match(S.tileHTML({ ...site('ja'), embedLocale: 'zh-Hans' }, entry), /<a href="\/embed\/A\/S\/f\/">嵌入<\/a>/);
+  assert.match(S.tileHTML(site('zh-Hans'), entry), /<a href="\/embed\/A\/S\/f\/">嵌入<\/a>/);
 });
 
 // --- site/viewer.js in a small stand-in DOM -------------------------------------------------------
@@ -323,4 +326,43 @@ test('viewer: inside a frame the embed code and the download link are hidden; on
   const alone = viewerPage([], 60, false);
   assert.equal(alone.el['[data-share]'].hidden, false);
   assert.equal(alone.el['[data-download]'].hidden, false);
+});
+
+test('cue titles follow lib/editor.js eventTitle, with the system words from the page’s own catalog', () => {
+  const T = require('../tools/i18n');
+  const zh = T.buildTranslator(T.loadCatalogs(ROOT), 'zh-Hans');
+  const library = require('../spec/mix-library.json');
+  const chartFor = { members: [{ id: 'a', name: '甲', color: '#000000' }] };
+  const events = [
+    { kind: 'call', echo: true }, { kind: 'note', text: '举灯举灯举灯举灯举灯' }, { kind: 'note', text: '跳' }, { kind: 'call', text: '{name}！', members: ['a'] },
+    { kind: 'mix', text: 'タイガー ファイヤー サイバー ファイバー' }, { kind: 'mix', text: 'ア イ ウ エ' }, { kind: 'call', text: 'x', name: ' 名称 ' }, { kind: 'part', members: ['a'] },
+  ];
+  // In Chinese the page's words are the editor's, so the titles are the same.
+  for (const event of events) assert.equal(E.cueTitle(zh, event, chartFor, library), editor.eventTitle(event, chartFor, library), JSON.stringify(event));
+  // Another language's words replace them: no Chinese label in a Japanese page.
+  const ja = (key, params) => ({ 'embed.kind.echo': 'コール返し', 'embed.kind.note': 'ヒント', 'embed.kind.part': 'パート', 'embed.cueTitle': `${params?.label}: ${params?.text}` })[key];
+  assert.equal(E.cueTitle(ja, events[0], chartFor, library), 'コール返し');
+  assert.equal(E.cueTitle(ja, events[1], chartFor, library), 'ヒント: 举灯举灯举灯举灯…');
+  assert.equal(E.cueTitle(ja, events[7], chartFor, library), 'パート');
+});
+
+test('viewer: a row starting at the song’s end is never "now", whether the clock runs out or is dragged there', () => {
+  const rows = [{ start: 50, end: 55, kind: 'call', title: 'Call：A', text: 'A!' }, { start: 60, end: 61, kind: 'call', title: 'Call：Z', text: 'Z!', unreachable: true }];
+  const played = viewerPage(rows, 60);
+  played.el['[data-seek]'].value = '59';
+  played.el['[data-seek]'].fire('input');
+  played.el['[data-play]'].fire('click');
+  played.advance(0);
+  played.advance(5000);
+  assert.equal(played.el['[data-clock]'].textContent, '1:00');
+  assert.equal(played.frames.size, 0);
+  assert.equal(played.el['[data-play]'].getAttribute('aria-pressed'), 'false');
+  assert.equal(played.el['[data-cue-label]'].textContent, '');
+  assert.equal(played.el['[data-cue-text]'].textContent, '');
+  assert.equal(played.rows[1].hasAttribute('aria-current'), false);
+  const dragged = viewerPage(rows, 60);
+  dragged.el['[data-seek]'].value = '60';
+  dragged.el['[data-seek]'].fire('input');
+  assert.equal(dragged.el['[data-cue-label]'].textContent, '');
+  assert.equal(dragged.el['[data-cue-text]'].textContent, '');
 });

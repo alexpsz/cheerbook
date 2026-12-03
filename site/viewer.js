@@ -81,10 +81,11 @@
     clockText.textContent = format(time);
     let first = null;
     for (const row of rows) {
-      const active = row.start <= time && time < row.end;
+      const active = row.reachable && row.start <= time && time < row.end;
       if (active) { if (row.element.getAttribute('aria-current') !== 'time') row.element.setAttribute('aria-current', 'time'); }
       else if (row.element.hasAttribute('aria-current')) row.element.removeAttribute('aria-current');
-      if (active && !first && row.kind !== 'part') first = row;
+      // A row that starts at or after the song's end is never "now", even with the clock stopped at the end.
+      if (active && !first && row.kind !== 'part' && row.reachable) first = row;
     }
     const next = first ? null : cues.find(row => row.start > time);
     if (cues.length) {

@@ -34,6 +34,7 @@
     "embed.code.label": "嵌入代码",
     "embed.code.copy": "复制代码",
     "embed.code.copied": "已复制",
-    "embed.code.frameTitle": "{title}（{artist}）的应援 · CheerBook"
+    "embed.code.frameTitle": "{title}（{artist}）的应援 · CheerBook",
+    "embed.cueTitle": "{label}：{text}"
   }
 }

@@ -125,7 +125,7 @@ CheerBook is a community library of cheer timelines for idol songs: when to shou
 - The file format, its JSON Schema and reference samples are in [`spec/`](./spec/) (CC0, in Chinese).
 - Only self-transcribed timelines, or material under an open licence or with the author's consent, are accepted. Self-transcribed contributions default to CC BY 4.0.
 - Anyone can propose a generic MIX for the built-in library, or contribute an artist's own MIX (optionally for some songs only); both are reviewed, and the web editor offers them once merged. See [`mix/README.md`](./mix/README.md).
-- After a contribution is merged, the GitHub account that sent it is recorded as its author; later pull requests in which that account only edits or removes its own files are merged automatically once the checks pass. Everything else is reviewed.
+- After a contribution is merged, the GitHub account that sent it is recorded as its author. Pull requests that only add new files are merged automatically once the checks pass; changes to existing files, even by their own author, need the approval of the original author or a maintainer and are merged by hand. Everything else is reviewed.
 - Rights holders can ask for removal under the [takedown rules](./docs/takedown.md); requests are handled within 7 days, removing first and checking afterwards.
 - [Liveglow](https://github.com/alexpsz/liveglow), a music player for Apple silicon Macs, reads and makes these files. CheerBook is an independent project and is not affiliated with any idol group, agency or music platform.
 

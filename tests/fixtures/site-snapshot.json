@@ -3,6 +3,7 @@
     "404.html": "95510e8e1d3fdb11f9073dda0feeb6424310b0cb9304b4fc195c3c0c74dc8097",
     "_headers": "c16436fca9153c507d8cd7ccf7acd8539112e4cc7d9763c18da7b4a7462ae32d",
     "app.js": true,
+    "authors/合成作者/index.html": "86d09c1d94b156a7364e53af131d587e3e4c2c7167e5ed7f9433bdce0bc3d4aa",
     "browse-lib.js": true,
     "browse.js": true,
     "cheers/合成组合/合成之歌/合成作者.cheer.json": "bc0a287ac338bf4106c99bd9ebdb4bb52ca9e153a3fba00dd0eadcd75125774c",
@@ -37,13 +38,20 @@
     "mix/artists.json": "4d30d4a58274da064a2c693a0bcbb24ec8ccf1546b349d9ef16e1fc8edd0f38a",
     "mix/artists/合成组合/fixture-call.mix.json": "8873cc6296631a68cdcb9e0ea9dca3465cfd89b2dcca5f2a3b9b10530bf002d1",
     "mix/index.html": "079906be5508d9951e2723fe3e47ad4be474ff3e7d2942365c8bf568a546c144",
+    "og/en.png": true,
+    "og/ja.png": true,
+    "og/ko.png": true,
+    "og/zh-Hans.png": true,
     "privacy/index.html": "dafc7db44a25f29c38245a6a6c203e3f522bbef2234e6b114f04b9f0bfa45614",
-    "sitemap.xml": "63a2dac17bc83de22a7ff9f5fe261f71c5403c744df3c5f16682e577962dc20b",
+    "sitemap.xml": "4d96fe96b238633fbc7eeea5f045087716f8445ece25297895b5dbcbdb19c544",
+    "songs/合成组合/合成之歌/index.html": "980a115da69a17e5e9bf838c9edecafbfeb5addb04386969b01a5fa5b8b3082f",
+    "songs/合成组合/无声之歌/index.html": "e4cd83aa91fd69c1c24a69500f329616e948e434be85644593906e10b8f71ec8",
     "spec/cheer.schema.json": "705e22a677d9f36b46d1ad23b38712d67de696aab8ab35494739cd9cd9d1db3a",
     "spec/mix-library.json": "d40dabc1508c3d921a0f47ebec680898468cc53872a2d7527cb000e7b7fbacf4",
     "submit/embed.css": true,
     "submit/embed.js": true,
     "submit/index.html": "586cb9369eec95b8cf46bedd5543ce64024c8b495240ece34999297be6d0caaf",
-    "tokens.css": true
+    "tokens.css": true,
+    "works.css": true
   }
 }

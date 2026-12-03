@@ -189,19 +189,28 @@ test('rules pages in another language say they are a reference translation and l
   assert.match(read('ja/takedown/index.html'), /href="https:\/\/github\.com\/alexpsz\/cheerbook\/issues\/new\?template=takedown\.yml"/);
 });
 
-test('built-in MIX notes: a current translation is used, a stale or missing one shows the Chinese, marked', () => {
+test('built-in MIX notes use current translations and mark Chinese fallback for stale or missing ones', () => {
   const library = JSON.parse(fs.readFileSync(path.join(FIXTURE, 'spec', 'mix-library.json'), 'utf8'));
   const first = library.entries.find(entry => entry.note && entry.readingNote);
   assert.ok(first, 'the fixture library has an entry with both notes');
+  const translations = { ja: '合成の説明', en: 'Synthetic <note>', ko: '합성 설명' };
   const { read } = build({ extra: (locale, namespace, messages) => {
-    if (locale !== 'en' || namespace !== 'mix-library') return;
-    messages[`mixLibrary.entry.${first.id}.note`] = { text: 'Translated note', src: T.sourceHash(first.note) };
-    messages[`mixLibrary.entry.${first.id}.readingNote`] = { text: 'Stale note', src: '00000000' };
+    if (namespace !== 'mix-library') return;
+    messages[`mixLibrary.entry.${first.id}.note`] = { text: translations[locale], src: T.sourceHash(first.note) };
+    if (locale === 'en') {
+      messages[`mixLibrary.entry.${first.id}.readingNote`] = { text: 'Previous reading note', src: T.sourceHash('旧读音说明') };
+    }
   } });
+  for (const locale of OTHERS) {
+    assert.ok(read(`${locale}/mix/index.html`).includes(`<dd>${S.escapeHTML(translations[locale])}</dd>`));
+  }
+  assert.ok(read('mix/index.html').includes(`<dd>${S.escapeHTML(first.note)}</dd>`));
   const mix = read('en/mix/index.html');
-  assert.match(mix, /<dd>Translated note<\/dd>/);
-  assert.doesNotMatch(mix, /Stale note/);
-  assert.ok(mix.includes(`<dd><span lang="zh-Hans">${S.escapeHTML(first.readingNote)}</span> <span class="meta">`));
+  assert.match(mix, /<dd>Synthetic &lt;note&gt;<\/dd>/);
+  assert.doesNotMatch(mix, /Previous reading note/);
+  const markedChinese = `<dd><span lang="zh-Hans">${S.escapeHTML(first.readingNote)}</span> <span class="meta">`;
+  assert.ok(mix.includes(markedChinese));
+  assert.ok(read('ja/mix/index.html').includes(markedChinese));
   // Names, chants and romaji are never translated; the library's credit stays as written.
   assert.match(mix, /<h3 lang="ja" translate="no">/);
   assert.match(mix, new RegExp(`<span lang="zh-Hans" translate="no">${library.credit}</span>`));

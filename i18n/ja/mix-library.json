@@ -3,5 +3,162 @@
     "locale": "ja",
     "status": "machine"
   },
-  "messages": {}
+  "messages": {
+    "mixLibrary.entry.ainu-japanese-kahen.note": {
+      "text": "アイヌ語MIXとジャパニーズMIXを組み合わせた可変MIXで8小節。「虎火人造…化繊」の部分は倍速。尺が余れば「飛！除去！」を足して9〜10小節まで",
+      "src": "bc373f32"
+    },
+    "mixLibrary.entry.ainu-japanese-kahen.readingNote": {
+      "text": "冒頭の「ウィスペ」は「ウィースペ」に近い発音",
+      "src": "1a6f9b66"
+    },
+    "mixLibrary.entry.ainu-wisupe.note": {
+      "text": "曲の最後の締め。一部の曲のみ",
+      "src": "d46e5832"
+    },
+    "mixLibrary.entry.ainu.note": {
+      "text": "イントロの3段目、または間奏・アウトロ",
+      "src": "a4d94e83"
+    },
+    "mixLibrary.entry.arabic.note": {
+      "text": "スタンダードMIXのアラビア語版。出典に小節数と位置の記載がないため小節数は推定で、自動の候補には出ません",
+      "src": "08c205d6"
+    },
+    "mixLibrary.entry.chaos.note": {
+      "text": "間奏・落ちサビ。歌詞を聴きたい人もいるので、使う前に現場の慣習を確認",
+      "src": "79322635"
+    },
+    "mixLibrary.entry.chaos.readingNote": {
+      "text": "「翔襲叉」はMIX独自の造語で、読み「しょうしゅうしゃ」はMIXの出典にしかありません。「金剛山」は出典どおり「こんごうさん」と読みます。",
+      "src": "2166e783"
+    },
+    "mixLibrary.entry.cheruga.note": {
+      "text": "8小節の口上で、間奏かアウトロで使う。{name}にはそのときのメンバーが入ります",
+      "src": "3da41a4f"
+    },
+    "mixLibrary.entry.chozetsu-kawaii.note": {
+      "text": "メンバーが1フレーズ歌い終えたあとに叫ぶ。{name}には歌っているメンバーが入ります",
+      "src": "1778b32d"
+    },
+    "mixLibrary.entry.encho.note": {
+      "text": "スタンダードMIXに続けて、12小節のイントロで使う。一部の現場のみ",
+      "src": "59f4d28f"
+    },
+    "mixLibrary.entry.faibo-waipa.note": {
+      "text": "MIXを叫び終えて1小節余ったときにつなぐ埋め用の短いフレーズ",
+      "src": "bd0252a9"
+    },
+    "mixLibrary.entry.fuwafuwa.note": {
+      "text": "サビで使う。2小節目で「おー！ふっふー！」、4小節目の最後の2拍で「ふわふわ！」",
+      "src": "4ea32ca9"
+    },
+    "mixLibrary.entry.gachikoi.note": {
+      "text": "長い間奏。{name}にはそのときのメンバーが入ります",
+      "src": "55656287"
+    },
+    "mixLibrary.entry.german.note": {
+      "text": "スタンダードMIXのドイツ語版で、「ゲーエンヴィアー！」が発動。アウトロで使うことが多い。表記に揺れがあり、「クゥンス」「シュピングング」「フェーミーファーザー」と書くものもあり、最後の2語は省くこともあります。自動の候補には出ません",
+      "src": "0c36e4f8"
+    },
+    "mixLibrary.entry.ginga.note": {
+      "text": "12小節の口上で、長めの間奏かアウトロで使う。自動の候補には出ません（出すと12小節の空きで「スタンダードMIX＋ジャパニーズMIX」より先に並んでしまうため）",
+      "src": "23e82f94"
+    },
+    "mixLibrary.entry.haiseno-hai.note": {
+      "text": "主にサビ。「はいせーの！」のあとに「はーい！」と「はい！」5回。「おー！ふっふー！ふわふわ！」のあとに続けることが多い。小節数は推定",
+      "src": "d3aebe8c"
+    },
+    "mixLibrary.entry.haiseno-oi.note": {
+      "text": "サビ後半。2小節目の最後の2拍で「はいせーの！」、続けて「おーい！おい！おいおいおいおい！」。小節数は推定",
+      "src": "8c1c5018"
+    },
+    "mixLibrary.entry.hiroba.note": {
+      "text": "「ミ広」とも。元の名前は可変MIX。曲頭やイントロのスタンダードMIXの前に「はいせーの！」から入ることが多い。出典に小節数がないため4小節は推定",
+      "src": "399d2bb6"
+    },
+    "mixLibrary.entry.italian.note": {
+      "text": "スタンダードMIXのイタリア語版で、「アンディアモ！」が発動（先に「ア！ア！」と入れることも）。長めのアウトロで使うことが多い。自動の候補には出ません",
+      "src": "0df8c17d"
+    },
+    "mixLibrary.entry.jaja-hatsudo.note": {
+      "text": "「しゃー！いくぞー！」の代わりにMIXを発動し、続けてMIX本体を叫ぶ。「あー！」のあとにクラップ2回。発動はふつうMIX前の2小節。自動の候補には出ません",
+      "src": "4e2f25fb"
+    },
+    "mixLibrary.entry.japa-sanbai-kahen.note": {
+      "text": "ジャパニーズMIXの語を組み替えて詰め込んだ可変MIXで、1フレーズ1小節の計8小節。「ジャパ三倍可変」とも書きます",
+      "src": "31de11b3"
+    },
+    "mixLibrary.entry.japa-sanbai-kahen.readingNote": {
+      "text": "出典の読み方：海女繊維は「あません」、振動繊維化繊飛は「しんせんかせとび」",
+      "src": "f9e78cd5"
+    },
+    "mixLibrary.entry.japanese-double.note": {
+      "text": "2小節しかない短い間奏で、拍を空けずに続けて叫ぶ倍速版",
+      "src": "77e00735"
+    },
+    "mixLibrary.entry.japanese.note": {
+      "text": "スタンダードMIXの直後に続けることが多い。「飛！除去！」は省略可",
+      "src": "26a3a79f"
+    },
+    "mixLibrary.entry.koizora.note": {
+      "text": "8小節の口上で、アウトロで使うことが多い。{name}にはそのときのメンバーが入ります。出典は3つ（口上のまとめ1つ、2グループのコール表）見つかりましたが、どの現場でも通じるかは未確認",
+      "src": "eba4ad5a"
+    },
+    "mixLibrary.entry.kurofuku.note": {
+      "text": "「ジャージャー！ファイボ！」から入るMIXの変化形で、名前はMIXの創始者の一人に由来。「ピンガー」の前に「フィンガー」が入る書き方もあります。小節数は推定。自動の候補には出ません",
+      "src": "d993cb2b"
+    },
+    "mixLibrary.entry.name-call.note": {
+      "text": "メンバーが1フレーズ歌い終えたあとに、そのメンバーの名前を叫ぶ。メンバー表には現場で叫ぶ呼び方を書きます",
+      "src": "74f0d689"
+    },
+    "mixLibrary.entry.oborozuki.note": {
+      "text": "月の異名をつなげたMIX。サビ後の間奏に入れることが多い",
+      "src": "2b23bac6"
+    },
+    "mixLibrary.entry.oing.note": {
+      "text": "2回続けることが多い。Bメロやサビのフレーズの合間に",
+      "src": "717228aa"
+    },
+    "mixLibrary.entry.oremo.note": {
+      "text": "歌詞が「好きだよ」「愛してる」などに来たところで続けて叫ぶ",
+      "src": "d07c81e2"
+    },
+    "mixLibrary.entry.ppph.note": {
+      "text": "Bメロで誰かが歌っているときの手拍子",
+      "src": "da7a0954"
+    },
+    "mixLibrary.entry.spanish.note": {
+      "text": "スタンダードMIXのスペイン語版。長めのアウトロで使うことが多く、一部の曲のみ",
+      "src": "76e97292"
+    },
+    "mixLibrary.entry.standard-double.note": {
+      "text": "2小節しかない短い間奏で、7語を拍を空けずに続けて叫ぶ倍速版。出典では区切らず一続きに書かれることが多い",
+      "src": "296f2f56"
+    },
+    "mixLibrary.entry.standard-yossha.note": {
+      "text": "スタンダードMIXの伝統的な入り「よっしゃー！いくぞー！」。使い方はスタンダードMIXと同じ。自動の候補には出ません",
+      "src": "0d42da25"
+    },
+    "mixLibrary.entry.standard.note": {
+      "text": "最初に5回クラップ（1拍・半拍・半拍・1拍・1拍）してから「しゃー！いくぞー！」。伝統的な入り「よっしゃー！いくぞー！」は「スタンダードMIX（よっしゃいくぞー）」を参照。8小節のイントロなら「ファイボー！ワイパー！」を足せます",
+      "src": "4dbe45b6"
+    },
+    "mixLibrary.entry.tigerfire.note": {
+      "text": "スタンダードMIXの派生。「しゃー！いくぞー！」は叫ばず「タイガーファイヤー！」で発動し、「ファイボー！ワイパー！」まで続ける。発動前に「あー！」を入れることが多い",
+      "src": "fb97e686"
+    },
+    "mixLibrary.entry.torahi.note": {
+      "text": "ジャパニーズMIXの派生。「虎火！」で発動し「人造！繊維！…」と続ける。発動前に「虎！」をだんだん大きく何度か叫ぶことが多い。現場によってはさらに「跳！海鵜！舞！農場！」をつなぐ",
+      "src": "7d95eb2c"
+    },
+    "mixLibrary.entry.uryaoi.note": {
+      "text": "イントロ・間奏・アウトロなど誰も歌っていないところで交互に叫び、MIXの前につなぐことが多い。4回が多く、小節数は推定。自動の候補には出ません",
+      "src": "ea3d7c06"
+    },
+    "mixLibrary.entry.yettaiga.note": {
+      "text": "サビ前に歌と伴奏が止まる1小節で叫ぶ。禁止の現場もあるので使う前に確認。自動の候補には出ません",
+      "src": "c8454fd3"
+    }
+  }
 }

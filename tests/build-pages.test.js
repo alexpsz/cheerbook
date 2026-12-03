@@ -53,7 +53,7 @@ test('a segment is the text itself only when nothing else could have the same on
   assert.match(P.segment('index.html', 'index.html'), hashed('index.html'));
   assert.match(P.segment('ß', 'ß'), hashed('ß'));
   assert.match(P.segment('ẞ', 'ẞ'), hashed('ẞ'));
-  assert.match(P.segment('///', '///'), /^[0-9a-f]{8}$/);
+  assert.match(P.segment('///', '///'), /^id-[0-9a-f]{8}$/);
   assert.ok(Buffer.byteLength(P.segment('🎤'.repeat(64), 'x')) <= P.SLUG_BYTES + 9);
   // Reserved device names, with or without an extension, never stay reserved.
   for (const name of ['con', 'CON', 'CON.txt', 'LPT1.log', 'nul.tar.gz', 'com1']) {
@@ -288,4 +288,43 @@ test('a link whose address differs from its text is not shown, and a name credit
   const t = T.buildTranslator(T.loadCatalogs(ROOT), 'zh-Hans');
   const song = new Map(P.pages({ t, locale: 'zh-Hans', locales: ['zh-Hans'] }, library)).get('songs/g/s/index.html');
   assert.equal((song.match(/href="\/authors\/a\/"/g) || []).length, 1);
+});
+
+test('a name with nothing left and a name that looks like a hash each keep their own page', () => {
+  const entry = { path: 'cheers/g/s/a.cheer.json', song: { title: 's', artist: 'g', duration: 60 }, authors: [], events: 1, permission: 'original', license: 'CC0-1.0' };
+  const empty = P.segment('///', '///');
+  const lookalike = empty.slice(3);
+  const library = P.catalog([entry], new Map([[entry.path, { credits: { authors: [{ name: '///' }, { name: lookalike }] } }]]));
+  assert.deepEqual(library.authors.map(author => author.pathname).sort(), [`/authors/${lookalike}/`, `/authors/${empty}/`].sort());
+});
+
+test('songs the library tells apart get pages of their own, even where a disk would not tell them apart', () => {
+  // "ß" and "ẞ" are two songs to the community library (nameKey) but one folder name to APFS.
+  const entry = (file, title) => ({ path: file, song: { title, artist: 'g', duration: 60 }, authors: ['a'], events: 1, permission: 'original', license: 'CC0-1.0' });
+  const sharp = entry('cheers/g/ß/a.cheer.json', 'ß'), capital = entry('cheers/g/ẞ/a.cheer.json', 'ẞ');
+  const files = new Map([sharp, capital].map(e => [e.path, { credits: { authors: [{ name: 'a' }] } }]));
+  const library = P.catalog([sharp, capital], files);
+  assert.equal(library.songs.length, 2);
+  const paths = library.songs.map(song => song.pathname);
+  assert.equal(new Set(paths.map(P.fold)).size, 2, paths.join(' '));
+  const t = T.buildTranslator(T.loadCatalogs(ROOT), 'zh-Hans');
+  const pages = new Map(P.pages({ t, locale: 'zh-Hans', locales: ['zh-Hans'] }, library));
+  for (const song of library.songs) {
+    const html = pages.get(decodeURIComponent(song.pathname).slice(1) + 'index.html');
+    assert.ok(html.includes(`<link rel="canonical" href="${SITE_ORIGIN}${song.pathname}">`), song.pathname);
+    assert.equal((html.match(/class="group-row version"/g) || []).length, 1, song.pathname);
+    assert.ok(html.includes(`<h1><bdi translate="no">${song.entries[0].song.title}</bdi></h1>`));
+  }
+});
+
+test('an author name padded with the format\'s blank characters is the same author', () => {
+  const entry = (file) => ({ path: file, song: { title: 's', artist: 'g', duration: 60 }, authors: [], events: 1, permission: 'original', license: 'CC0-1.0' });
+  const a = entry('cheers/g/s/a.cheer.json'), b = entry('cheers/g/s/b.cheer.json'), c = entry('cheers/g/s/c.cheer.json');
+  const files = new Map([[a.path, { credits: { authors: [{ name: 'Aki' }] } }], [b.path, { credits: { authors: [{ name: ' Aki ' }] } }], [c.path, { credits: { authors: [{ name: 'Aki​' }] } }]]);
+  const library = P.catalog([a, b, c], files);
+  assert.equal(library.authors.length, 1);
+  assert.equal(library.authors[0].name, 'Aki');
+  assert.equal(library.authors[0].entries.length, 3);
+  assert.deepEqual([...P.entryPages(library, c).authors], [['Aki​', library.authors[0].pathname]]);
+  assert.equal(P.entryPages(library, c).song, library.songs[0].pathname);
 });

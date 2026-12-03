@@ -147,10 +147,12 @@ function licenseLabel({ t }, entry) {
  * (credit sends readers to the author). Only web addresses are links; `ugc nofollow`: the
  * address is the contributor's, not the site's recommendation. Without the file's list, the index's names.
  */
-function authorsHTML(site, authors, names) {
+function authorsHTML(site, authors, names, pages = null) {
   const list = Array.isArray(authors) && authors.length ? authors : names.map(name => ({ name }));
   return joinList(site, list.map(author => {
     const name = nameText(author.name);
+    // A name with an author page (tools/build-pages.js) links there; the page carries the name's own links.
+    if (pages?.has(author.name)) return `<a href="${escapeHTML(pages.get(author.name))}">${name}</a>`;
     let url = null;
     try { url = typeof author.url === 'string' && /^https?:$/.test(new URL(author.url).protocol) ? author.url : null; } catch { url = null; }
     return url ? `<a href="${escapeHTML(url)}" rel="noreferrer nofollow ugc">${name}</a>` : name;
@@ -184,6 +186,10 @@ function referenceLinks(site, items, collapsible = false) {
 // script it is a plain link to the editor, which then asks before loading a video.
 function tileHTML(site, entry) {
   const { t, to } = site;
+  // The song's and authors' pages (tools/build-pages.js), in this page's language where they exist in it.
+  const workPath = pathname => (entry.pages?.locales.includes(site.locale) ? to(pathname) : pathname);
+  const songPage = entry.pages?.song ? workPath(entry.pages.song) : null;
+  const authorPages = entry.pages ? new Map([...entry.pages.authors].map(([name, pathname]) => [name, workPath(pathname)])) : null;
   const videos = entry.videos || [];
   const title = plainUserText(entry.song.title);
   const plain = to(`/editor/?cheer=${encodeURIComponent(href(entry.path))}`);
@@ -209,8 +215,8 @@ function tileHTML(site, entry) {
   return `<li class="tile" data-search="${escapeHTML(search)}" ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
 ${cover}
 <div class="tile-body">
-<div class="tile-heading"><h3>${nameText(entry.song.title)}</h3>
-<p class="byline">${nameText(entry.song.artist)} · ${authorsHTML(site, entry.credits, entry.authors)}</p></div>
+<div class="tile-heading"><h3>${songPage ? `<a href="${escapeHTML(songPage)}">${nameText(entry.song.title)}</a>` : nameText(entry.song.title)}</h3>
+<p class="byline">${nameText(entry.song.artist)} · ${authorsHTML(site, entry.credits, entry.authors, authorPages)}</p></div>
 <p class="meta">${facts}</p>
 <details class="more"><summary aria-label="${escapeHTML(t('site.tile.more', { title }))}" title="${escapeHTML(more)}"><span class="visually-hidden">${escapeHTML(more)}</span></summary>
 ${others}
@@ -860,9 +866,28 @@ function buildSite(root, output) {
     write(record.path, bytes);
     return JSON.parse(bytes.toString('utf8'));
   };
+  // Song and author pages (tools/build-pages.js), from the files the site publishes, in every language that has all
+  // their words; one missing keeps them out of that language (as writePages does for the fixed pages).
+  const works = P.catalog(entries, new Map(entries.map(entry => [entry.path, JSON.parse(read(entry.path).toString('utf8'))])));
+  const shell = { escapeHTML, href, layout, REPO, SITE_ORIGIN };
+  const workSite = (locale, locales) => {
+    const words = pageWords(catalogs, locale);
+    return { t: words.t, rich: words.rich, locale, locales, to: target => I.localePath(locale, target), mixNotes: libraryNotes(catalogs, locale), bundle: null, indexable: true };
+  };
+  const workSkipped = [];
+  const workLocales = catalogLocales.filter(locale => {
+    if (locale === I.SOURCE_LOCALE) return true;
+    try { P.pages(workSite(locale, [I.SOURCE_LOCALE, locale]), works, shell); return true; } catch (error) {
+      if (!(error instanceof MissingWord)) throw error;
+      workSkipped.push(`${I.localePath(locale, '/songs/')}、${I.localePath(locale, '/authors/')}（${error.message}）`);
+      return false;
+    }
+  });
+  const workLanguages = I.LOCALES.filter(locale => workLocales.includes(locale));
   const listedEntries = entries.map(entry => {
     const file = publishFile(entry);
-    return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos) };
+    const pages = { ...P.entryPages(works, entry), locales: workLanguages };
+    return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos), pages };
   });
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
   const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references, credits: artistMixes[i].credits?.authors }));
@@ -876,23 +901,7 @@ function buildSite(root, output) {
   const template = file => (fs.existsSync(path.join(root, file)) ? read(file).toString('utf8') : null);
   const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html'), reportMarkup: template('site/report/page.html') };
   const { written, skipped } = writePages(PAGES.filter(page => !page.when || page.when(data)), catalogs, catalogLocales, data, write);
-  // Song and author pages (tools/build-pages.js), from the files the site publishes, in every language that has all
-  // their words; one missing keeps them out of that language (as writePages does for the fixed pages).
-  const works = P.catalog(entries, new Map(entries.map(entry => [entry.path, JSON.parse(read(entry.path).toString('utf8'))])));
-  const shell = { escapeHTML, href, layout, REPO, SITE_ORIGIN };
-  const workSite = (locale, locales) => {
-    const words = pageWords(catalogs, locale);
-    return { t: words.t, rich: words.rich, locale, locales, to: target => I.localePath(locale, target), mixNotes: libraryNotes(catalogs, locale), bundle: null, indexable: true };
-  };
-  const workLocales = catalogLocales.filter(locale => {
-    if (locale === I.SOURCE_LOCALE) return true;
-    try { P.pages(workSite(locale, [I.SOURCE_LOCALE, locale]), works, shell); return true; } catch (error) {
-      if (!(error instanceof MissingWord)) throw error;
-      skipped.push(`${I.localePath(locale, '/songs/')}、${I.localePath(locale, '/authors/')}（${error.message}）`);
-      return false;
-    }
-  });
-  const workLanguages = I.LOCALES.filter(locale => workLocales.includes(locale));
+  skipped.push(...workSkipped);
   for (const locale of workLanguages) for (const [file, html] of P.pages(workSite(locale, workLanguages), works, shell)) write(file, html);
   for (const [file, bytes] of P.socialImages(read)) write(file, bytes);
   // The languages any page is in name the policies of every page in them; a policy for a page a language

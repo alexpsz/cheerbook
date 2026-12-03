@@ -33,7 +33,11 @@ const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{206
 // notes are left to the browser's translator (data-user-content on their container).
 const KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/u;
 const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/u;
-const contentLang = value => (KANA.test(value) ? ' lang="ja"' : HANGUL.test(value) ? ' lang="ko"' : '');
+const HAN = /\p{Script=Han}/gu;
+const count = (text, pattern) => (text.match(new RegExp(pattern.source, 'gu')) || []).length;
+// Kana marks Japanese only when there is at least half as much of it as of Han: a Chinese title quoting one
+// Japanese word stays Chinese.
+const contentLang = value => (HANGUL.test(value) ? ' lang="ko"' : KANA.test(value) && 2 * count(value, KANA) >= count(value, HAN) ? ' lang="ja"' : '');
 function userText(value, { name = false } = {}) {
   const text = String(value).replace(BIDI_CONTROLS, '');
   return `<bdi${contentLang(text)}${name ? ' translate="no"' : ''}>${escapeHTML(text)}</bdi>`;
@@ -651,7 +655,17 @@ function sitemap(pathnames, localesOf) {
 // A word a page needs and its language does not have yet. Only this, and never any other error, keeps a
 // page out of a language: anything else still stops the build.
 class MissingWord extends Error {
-  constructor(locale, key) { super(`${locale} 缺少词条 ${key}`); this.key = key; }
+  constructor(locale, key, problem = '缺少词条') { super(`${locale} ${problem} ${key}`); this.key = key; }
+}
+// The words the site bundle's scripts (site/app.js, site/browse.js) read: the rest of `site.*` is only written into
+// the pages, so it is neither sent again with every home page nor waited for before the home page appears.
+const SCRIPT_WORDS = { site: key => /^(?:common\.|site\.(?:filter|tile|video)\.)/.test(key) };
+/** `catalogs` reduced to the words bundle `name`'s scripts read (all of them for a bundle not listed above). */
+function scriptCatalogs(catalogs, name) {
+  const keep = SCRIPT_WORDS[name];
+  if (!keep) return catalogs;
+  return Object.fromEntries(Object.entries(catalogs).map(([locale, files]) => [locale, Object.fromEntries(Object.entries(files)
+    .map(([namespace, file]) => [namespace, { ...file, messages: Object.fromEntries(Object.entries(file.messages || {}).filter(([key]) => keep(key))) }]))]));
 }
 /**
  * The words of the pages in `locale`: `t(key, params)` and `rich(key, renderers, params)` (lib/i18n.js
@@ -662,7 +676,16 @@ function pageWords(catalogs, locale) {
   const messages = T.flatten(catalogs, locale);
   const base = T.buildTranslator(catalogs, locale);
   const need = key => { if (!Object.hasOwn(messages, key) || messages[key] === '') throw new MissingWord(locale, key); };
-  const t = (key, params) => { need(key); return base(key, params); };
+  // In another language, a word that cannot be filled in (a parameter the Chinese does not have) keeps the page out
+  // of that language like a missing one, rather than stopping the build for every language (tools/i18n.js
+  // checkCatalogs reports it in npm test; the host builds without the tests).
+  const guard = (key, run) => {
+    try { return run(); } catch (error) {
+      if (locale === I.SOURCE_LOCALE || error instanceof MissingWord) throw error;
+      throw new MissingWord(locale, key, `词条无法填入（${error.message}）`);
+    }
+  };
+  const t = (key, params) => { need(key); return guard(key, () => base(key, params)); };
   t.locale = locale;
   t.has = key => base.has(key);
   t.list = key => { need(key); return base.list(key); };
@@ -670,7 +693,7 @@ function pageWords(catalogs, locale) {
     need(key);
     let template = messages[key];
     if (I.isPlural(template)) template = template[I.plural(locale, params.count)] ?? template.other;
-    return I.richHTML(template, renderers, params, { strict: true });
+    return guard(key, () => I.richHTML(template, renderers, params, { strict: true }));
   };
   return { t, rich, messages };
 }
@@ -690,13 +713,14 @@ function libraryNotes(catalogs, locale) {
  * and returns `{ written: [{ pathname, indexable, locales }], skipped: ['/ja/mix/（缺少 …）'] }`.
  * A page is in a language when every word it uses there is in that language's catalog, and so is every word its
  * scripts read (its bundle, as in Chinese): no page shows a word of another language, and none falls back at run
- * time. So a language comes page by page as its words do (`locales` is per page).
+ * time. npm test (tools/i18n.js checkCatalogs) still asks every catalog to be complete; this is the safety net for a
+ * build that runs without the tests (the host), so one missing or broken word costs a page, not the site.
  * Each copy then names exactly the languages its page is in (menu, hreflang, /locale.js), and its links go to
  * another page in the same language where that page is in it, else to the Chinese page.
  */
 function writePages(pages, catalogs, catalogLocales, data, write) {
   const words = Object.fromEntries(catalogLocales.map(locale => [locale, pageWords(catalogs, locale)]));
-  const bundleKeys = name => Object.keys(T.flatten(catalogs, I.SOURCE_LOCALE, T.BUNDLES[name]));
+  const bundleKeys = name => Object.keys(T.flatten(scriptCatalogs(catalogs, name), I.SOURCE_LOCALE, T.BUNDLES[name]));
   const site = (page, locale, locales, to = target => I.localePath(locale, target)) => ({
     t: words[locale].t, rich: words[locale].rich, locale, locales, to, mixNotes: libraryNotes(catalogs, locale),
     pathname: page.pathname, bundle: page.bundle, indexable: page.indexable !== false,
@@ -706,13 +730,14 @@ function writePages(pages, catalogs, catalogLocales, data, write) {
   for (const locale of catalogLocales.filter(other => other !== I.SOURCE_LOCALE)) {
     const messages = words[locale].messages;
     for (const page of pages) {
-      let missing = page.bundle ? bundleKeys(page.bundle).find(key => !Object.hasOwn(messages, key) || messages[key] === '') : undefined;
+      const absent = page.bundle ? bundleKeys(page.bundle).find(key => !Object.hasOwn(messages, key) || messages[key] === '') : undefined;
+      let missing = absent === undefined ? undefined : `缺少 ${absent}`;
       if (missing === undefined) {
         try { page.render(site(page, locale, [I.SOURCE_LOCALE, locale]), data); }
-        catch (error) { if (!(error instanceof MissingWord)) throw error; missing = error.key; }
+        catch (error) { if (!(error instanceof MissingWord)) throw error; missing = error.message; }
       }
       if (missing === undefined) exists.get(page.pathname).add(locale);
-      else skipped.push(`${I.localePath(locale, page.pathname)}（缺少 ${missing}）`);
+      else skipped.push(`${I.localePath(locale, page.pathname)}（${missing}）`);
     }
   }
   const written = [];
@@ -759,7 +784,7 @@ function buildSite(root, output) {
   const catalogLocales = I.LOCALES.filter(locale => Object.hasOwn(catalogs, locale));
   if (catalogLocales[0] !== I.SOURCE_LOCALE) throw new Error('缺少 i18n/zh-Hans，网站没有生成。');
   // The words each page's scripts read, one classic script per bundle and language.
-  const wordFiles = Object.keys(T.BUNDLES).flatMap(name => catalogLocales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(catalogs, name, locale)]));
+  const wordFiles = Object.keys(T.BUNDLES).flatMap(name => catalogLocales.map(locale => [`i18n/${name}.${locale}.js`, T.bundleScript(scriptCatalogs(catalogs, name), name, locale)]));
   // Browsers keep this site's scripts and styles for hours (the host adds that to static files) but
   // fetch a page afresh every time. Right after an update a returning visitor would get the new page
   // with the old scripts, and buttons that do nothing. So every address a page or a script uses for
@@ -842,4 +867,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, PAGES, pageWords, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };
+module.exports = { buildSite, bundleLib, PAGES, pageWords, authorsHTML, contentLang, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

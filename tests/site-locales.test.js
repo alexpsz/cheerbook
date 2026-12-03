@@ -107,19 +107,45 @@ test('in English and Korean the browsing pages show no Chinese of their own (onl
 });
 
 test('a missing word keeps only the pages that need it out of that language, and links fall back to Chinese', () => {
-  const { read, has, result } = build({ drop: (locale, namespace, messages) => { if (locale === 'ja' && namespace === 'site') delete messages['site.mix.propose']; } });
-  // The site bundle is read by the home, MIX and 404 pages' scripts, so all three wait; the rest are there.
+  // A word only the MIX page writes: only /ja/mix/ waits.
+  const one = build({ drop: (locale, namespace, messages) => { if (locale === 'ja' && namespace === 'site') delete messages['site.mix.propose']; } });
+  assert.ok(!one.has('ja/mix/index.html'));
+  for (const name of ['index.html', '404.html', 'privacy/index.html', 'guide/index.html', 'takedown/index.html']) assert.ok(one.has(`ja/${name}`), name);
+  assert.deepEqual(one.result.skipped, ['/ja/mix/（ja 缺少词条 site.mix.propose）']);
+  assert.match(one.read('ja/index.html'), /<a href="\/mix\/">/);
+  assert.match(one.read('mix/index.html'), /data-locales="zh-Hans en ko"/);
+  assert.doesNotMatch(one.read('sitemap.xml'), /\/ja\/mix\//);
+
+  // A word the home page's scripts read: every page of that bundle waits; the rules pages do not.
+  const { read, has, result } = build({ drop: (locale, namespace, messages) => { if (locale === 'ja' && namespace === 'site') delete messages['site.tile.download']; } });
   for (const name of ['index.html', 'mix/index.html', '404.html']) assert.ok(!has(`ja/${name}`), name);
   for (const name of ['privacy/index.html', 'guide/index.html', 'takedown/index.html']) assert.ok(has(`ja/${name}`), name);
-  assert.ok(result.skipped.some(line => line.startsWith('/ja/mix/') && line.includes('site.mix.propose')));
+  assert.ok(result.skipped.some(line => line.startsWith('/ja/mix/') && line.includes('site.tile.download')));
   const guide = read('ja/guide/index.html');
   assert.match(guide, /<a class="brand" href="\/">/);
   assert.match(guide, /href="\/ja\/takedown\/"/);
   assert.match(guide, /data-locales="zh-Hans ja en ko"/);
-  // The Chinese home page does not name Japanese; the guide does.
   assert.match(read('index.html'), /data-locales="zh-Hans en ko"/);
   assert.doesNotMatch(read('index.html'), /hreflang="ja"/);
-  assert.doesNotMatch(read('sitemap.xml'), /\/ja\/mix\//);
+});
+
+test('a translation that cannot be filled in costs its page in that language, never the build', () => {
+  const { has, result, read } = build({ extra: (locale, namespace, messages) => {
+    if (locale === 'ko' && namespace === 'site') messages['site.guide.howEditor'].text += ' {oops}';
+  } });
+  assert.ok(!has('ko/guide/index.html'));
+  assert.ok(has('ko/index.html') && has('guide/index.html') && has('ja/guide/index.html'));
+  assert.ok(result.skipped.some(line => line.startsWith('/ko/guide/') && line.includes('oops')));
+  assert.doesNotMatch(read('guide/index.html'), /hreflang="ko"/);
+});
+
+test('the home page’s scripts get only the words they read', () => {
+  const { read } = build();
+  const context = {};
+  require('node:vm').runInNewContext(read('i18n/site.ja.js'), context);
+  const keys = Object.keys(context.CB_MESSAGES.messages);
+  assert.ok(keys.includes('site.filter.foundCheers') && keys.includes('site.tile.chipLast') && keys.includes('site.video.kind.mv'));
+  assert.deepEqual(keys.filter(key => /^site\.(?:guide|takedown|privacy|home|mix)\./.test(key)), []);
 });
 
 test('rules pages in another language say they are a reference translation and link the Chinese', () => {
@@ -150,6 +176,15 @@ test('built-in MIX notes: a current translation is used, a stale or missing one 
 });
 
 test('card authors link the address their file gives, and only a web address', () => {
+  const site = { t: key => (key === 'common.list.separator' ? '、' : key) };
+  assert.equal(S.authorsHTML(site, [{ name: 'A', url: 'javascript:alert(1)' }, { name: 'B', url: 'data:text/html,x' }, { name: 'C', url: 'https://example.com/"><x' }], []),
+    '<bdi translate="no">A</bdi>、<bdi translate="no">B</bdi>、<a href="https://example.com/&quot;&gt;&lt;x" rel="noreferrer nofollow ugc"><bdi translate="no">C</bdi></a>');
+  assert.equal(S.authorsHTML(site, undefined, ['D<']), '<bdi translate="no">D&lt;</bdi>');
+  // Kana marks Japanese only when it is a good part of the text; Hangul marks Korean.
+  assert.equal(S.contentLang('いま、月は満ちる'), ' lang="ja"');
+  assert.equal(S.contentLang('整块三文鱼上传 · 大好きゼ'), '');
+  assert.equal(S.contentLang('응원법'), ' lang="ko"');
+  assert.equal(S.contentLang('合成之歌'), '');
   const { read } = build();
   const home = read('index.html');
   assert.match(home, /<a href="https:\/\/example\.com\/author" rel="noreferrer nofollow ugc"><bdi translate="no">合成作者<\/bdi><\/a>/);

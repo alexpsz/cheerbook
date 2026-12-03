@@ -45,9 +45,11 @@ const validNumber = n => Number.isSafeInteger(n) && n > 0;
 
 // A submission has a stable branch. Create the commit before the ref, so interruption cannot
 // leave a live empty branch. A retry can recover the ref and PR without rewriting either.
-export async function openPull(sub, lyricStatus, env, fetcher) {
+// `note(call)` (worker/editkey.js), when given, may add lines to the body and replace the title.
+export async function openPull(sub, lyricStatus, env, fetcher, note = null) {
   const token = await installationToken(env, fetcher);
   const call = github(fetcher, token);
+  const extra = note ? await note(call) : null;
   const id = sha256(JSON.stringify([sub.path, sub.expected, sub.content]));
   const branch = 'submission/' + id;
   const list = REPO + '/pulls?state=all&base=main&head=' + encodeURIComponent('alexpsz:' + branch);
@@ -105,7 +107,7 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
     if (!hex.test(expectedTree) || existing?.tree?.sha !== expectedTree) reject(409, 'branchDiffers', '已有投稿分支内容不同，请联系维护者。');
   }
   const draft = lyricStatus === 'unchecked';
-  const title = sub.expected ? '修改应援时间轴（免账号投稿）' : '新增应援时间轴（免账号投稿）';
+  const title = extra?.title ?? (sub.expected ? '修改应援时间轴（免账号投稿）' : '新增应援时间轴（免账号投稿）');
   const body = [
     '这份时间轴由网页制作页代为提交。投稿者自报的公开资料仅用于署名和联系。',
     '', '公开昵称', '', '    ' + sub.submittedBy.name,
@@ -115,6 +117,7 @@ export async function openPull(sub, lyricStatus, env, fetcher) {
     '', '投稿者已确认内容与分享授权，并同意公开这些信息。',
     draft ? '缺少足够的录音参考歌词，本 PR 为草稿。请维护者人工核对后处理。' :
       '歌词结构及可比对文字已按社区规则检查。',
+    ...(extra?.lines ?? []).flatMap(line => ['', line]),
   ].join('\n');
   const result = await call(REPO + '/pulls', { head: branch, base: 'main', title, body, draft }, [422]);
   if (validNumber(result.data?.number)) return prURL(result.data.number);

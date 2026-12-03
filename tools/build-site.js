@@ -374,7 +374,7 @@ function privacyPage(site) {
 ${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localEditKey'], ['site.privacy.localCovers'], ['site.privacy.localHandoff']])}</section>
 <section aria-labelledby="privacy-third"><h2 id="privacy-third">${escapeHTML(t('site.privacy.thirdHeading'))}</h2>
 <p>${escapeHTML(t('site.privacy.thirdIntro'))}</p>
-${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('http://www.google.com/policies/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdCovers']])}
+${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('http://www.google.com/policies/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdNiconico'], ['site.privacy.thirdCovers']])}
 <p>${escapeHTML(t('site.privacy.thirdVideos'))}</p>
 <p>${escapeHTML(t('site.privacy.thirdHost'))}</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">${escapeHTML(t('site.privacy.publicHeading'))}</h2>
@@ -562,8 +562,10 @@ const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 // It is also the only page that can show a video the visitor pasted a link to: YouTube's
 // IFrame Player API script and player, and Bilibili's player frame (two hosts: phones are sent to
 // the second). Nothing from them is in the page until the visitor chooses to load a video.
+// niconico needs only its embed player's frame: the page talks to it with postMessage, so no
+// script of niconico's runs in this page and nothing is fetched from it here (site/editor/niconico.js).
 const VIDEO_SCRIPTS = ['https://www.youtube.com'];
-const VIDEO_FRAMES = ['https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com'];
+const VIDEO_FRAMES = ['https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com', 'https://embed.nicovideo.jp'];
 // A cover clicked on the home page is drawn again where its video loads, from the image the card already showed
 // (site/editor/cover-sync.js): YouTube's image host, the only one, and only after the visitor chose that video.
 const SUBMISSION_CSP = EDITOR_CSP.replace("script-src 'self';", `script-src 'self' https://challenges.cloudflare.com ${VIDEO_SCRIPTS.join(' ')}; frame-src https://challenges.cloudflare.com ${VIDEO_FRAMES.join(' ')};`)

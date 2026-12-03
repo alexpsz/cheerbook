@@ -134,6 +134,24 @@
       "schema": true
     },
     {
+      "file": "valid/videos-niconico.cheer.json",
+      "description": "niconico videos (§3.6, added within version 1): sm, so and nm ids; a negative start; page null reads as absent.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
+      "file": "valid/videos-niconico-unusable.cheer.json",
+      "description": "niconico was added within version 1, so its entries that break a rule do not refuse the file (a reader from before skipped them as an unknown platform): an id with a leading zero, a page, and a repeat of an earlier video are each skipped with unusableVideo naming the rule; the timeline and the one good entry are kept. The schema checks niconico entries for field types only.",
+      "valid": true,
+      "warnings": [{ "code": "unusableVideo", "path": "videos[0]", "detail": "videoID" }, { "code": "unusableVideo", "path": "videos[1]", "detail": "videoPage" }, { "code": "unusableVideo", "path": "videos[3]", "detail": "duplicateVideo" }],
+      "sharing": "shareable",
+      "eventStarts": [12],
+      "schema": true
+    },
+    {
       "file": "valid/videos-negative-start.cheer.json",
       "description": "A start may be negative, down to -7200 (the video begins after the song's 0 s); page written as 1.0 is the integer 1.",
       "valid": true,

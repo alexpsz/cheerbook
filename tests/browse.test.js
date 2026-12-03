@@ -21,6 +21,18 @@ test('a card lists only the videos the site can play, down to the format’s fie
   assert.deepEqual(B.cardVideos([{ ...YT, kind: 'trailer', start: 'x' }]), [{ platform: 'youtube', id: 'Synth0Video', start: 0 }]);
 });
 
+test('a card keeps a niconico video as niconico, in the file’s order with the others', () => {
+  const NICO = { platform: 'niconico', id: 'sm9', start: 3, kind: 'mv' };
+  assert.deepEqual(B.cardVideos([NICO, YT]), [{ platform: 'niconico', id: 'sm9', start: 3, kind: 'mv' }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }]);
+  assert.deepEqual(B.videoLabels(B.cardVideos([NICO, YT])), ['niconico · MV', 'YouTube · MV']);
+  assert.equal(B.linkLabel({ ok: true, platform: 'niconico', id: 'sm9', start: null }), 'niconico');
+  // A click on it is an intent the editor accepts for the same video.
+  const videos = B.cardVideos([NICO, YT]);
+  const intent = B.playIntent(PATH, videos[0], NOW);
+  assert.deepEqual(intent, { path: PATH, platform: 'niconico', id: 'sm9', at: NOW });
+  assert.deepEqual(B.acceptIntent(JSON.stringify(intent), PATH, [NICO, YT], NOW + 1), { index: 0, explicit: false });
+});
+
 test('a video is named by its site first, then its kind', () => {
   assert.equal(B.videoLabel(YT), 'YouTube · MV');
   assert.equal(B.videoLabel(BL), 'Bilibili P2 · 现场');

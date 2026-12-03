@@ -93,6 +93,12 @@ test('the catalog holds lib/messages.js’s sentences and places word for word, 
       }
       continue;
     }
+    if (code === 'unusableVideo') {
+      for (const detail of M.UNUSABLE_DETAILS) {
+        const issue = { code, path: 'videos[0]', detail };
+        assert.equal(say(M.sentenceKey(issue)), M.issueSentence(issue), detail);
+      }
+    }
     const issue = { code, path: '', detail: '合成细节' };
     assert.equal(say(M.sentenceKey(issue), { detail: issue.detail }), M.issueSentence(issue), code);
   }
@@ -102,7 +108,7 @@ test('the catalog holds lib/messages.js’s sentences and places word for word, 
     assert.equal(say('messages.place.' + kind, { n: 5 }), M.issuePlace(issue), kind);
   }
   const issueKeys = Object.keys(zh).filter(key => key.startsWith('messages.issue.'));
-  assert.equal(issueKeys.length, M.SENTENCE_CODES.length + 2);
+  assert.equal(issueKeys.length, M.SENTENCE_CODES.length + 2 + M.UNUSABLE_DETAILS.length);
 });
 
 test('workerMessage: the code in the page’s language, with its params; the Chinese sentence whenever a word is missing', () => {

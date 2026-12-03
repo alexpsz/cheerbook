@@ -558,13 +558,14 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor .start-stepper input.start-edit { inline-size: 7em; font-variant-numeric: tabular-nums; }
 .editor[data-mode="watch"] #video-mark-more:has(#video-file-start[hidden]):has(#video-mark-here[hidden]),
 .editor[data-mode="watch"] #video-mark-end, .editor[data-mode="watch"] #video-file-row { display: none; }
-.editor[data-mode="watch"] #video-panel:is([data-platform="youtube"], [data-platform="bilibili"]) #video-close { display: none; }
+.editor[data-mode="watch"] #video-panel:is([data-platform="youtube"], [data-platform="bilibili"], [data-platform="niconico"]) #video-close { display: none; }
 /* Less frequent video actions and the explanations wait in "⋯": a menu that opens downward only. */
 .editor .video-more-button { width: 2.125rem; padding: 0.25rem 0; font-weight: var(--cb-weight-emphasis); letter-spacing: 0.05em; }
 .video-menu { max-width: min(24em, calc(100vw - 1rem)); }
 .menu-note { margin: 0; padding: 0.25rem 0.75rem; font-size: var(--cb-type-body); line-height: 1.5; color: var(--cb-muted); }
 .video-help-body [data-for] { display: none; }
 #video-panel[data-platform="youtube"] .video-help-body [data-for="youtube"] { display: block; }
+#video-panel[data-platform="niconico"] .video-help-body [data-for="niconico"] { display: block; }
 
 /* The site gives every section 2.5rem above (style.css); inside the editor the grids space them. */
 .editor section { margin-top: 0; }

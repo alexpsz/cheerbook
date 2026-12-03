@@ -351,16 +351,16 @@ test('only the chart editor may load a video player, from exactly the hosts the 
   for (const route of ['/editor/', '/editor/index.html']) {
     const csp = policy(route);
     assert.deepEqual(csp['script-src'], ["'self'", 'https://challenges.cloudflare.com', 'https://www.youtube.com'], route);
-    assert.deepEqual(csp['frame-src'], ['https://challenges.cloudflare.com', 'https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com'], route);
+    assert.deepEqual(csp['frame-src'], ['https://challenges.cloudflare.com', 'https://www.youtube.com', 'https://player.bilibili.com', 'https://www.bilibili.com', 'https://embed.nicovideo.jp'], route);
     // Every video host allowed is one lib/video.js builds addresses for, and nothing else is.
-    const allowed = new Set([...video.YOUTUBE_FRAME_ORIGINS, ...video.BILIBILI_FRAME_ORIGINS]);
+    const allowed = new Set([...video.YOUTUBE_FRAME_ORIGINS, ...video.BILIBILI_FRAME_ORIGINS, video.NICONICO_FRAME_ORIGIN]);
     for (const origin of csp['frame-src'].slice(1)) assert.ok(allowed.has(origin), origin);
     assert.deepEqual(csp['default-src'], ["'none'"]);
     assert.deepEqual(csp['connect-src'], ["'self'", 'https://lrclib.net']);
     assert.deepEqual(csp['frame-ancestors'], ["'none'"]);
   }
   // Every other page keeps its policy: no video host anywhere else.
-  const rest = headers.split('\n').filter(line => line.includes('Content-Security-Policy:') && /youtube|bilibili/.test(line));
+  const rest = headers.split('\n').filter(line => line.includes('Content-Security-Policy:') && /youtube|bilibili|nicovideo/.test(line));
   assert.equal(rest.length, 2);
   assert.doesNotMatch(policy('/*')['script-src'].join(' '), /https:/);
   assert.equal(policy('/*')['frame-src'], undefined);

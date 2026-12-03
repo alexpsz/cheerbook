@@ -1,0 +1,24 @@
+{
+  "format": "liveglow-cheer",
+  "version": 1,
+  "song": { "title": "合成之歌", "artist": "合成组合", "duration": 201.5 },
+  "members": [
+    { "id": "m1", "name": "アルファ", "color": "#E4007F" },
+    { "id": "m2", "name": "ベータ", "color": "#00A0E9" }
+  ],
+  "events": [
+    { "start": 1, "end": 3, "kind": "note", "text": "举灯" },
+    { "start": 10, "end": 14, "kind": "mix", "text": "タイガー！ファイヤー！" },
+    { "start": 20, "end": 22, "kind": "call", "text": "{name}！", "members": ["m1"] }
+  ],
+  "videos": [
+    { "platform": "youtube", "id": "Synth0Video", "start": 2, "kind": "mv" },
+    { "platform": "bilibili", "id": "BV1Fa4y1z7Qx", "page": 2, "start": -1, "kind": "live" }
+  ],
+  "credits": {
+    "authors": [{ "name": "合成作者", "url": "https://example.com/author" }],
+    "references": [{ "kind": "video", "title": "合成参考", "url": "https://example.com/ref" }],
+    "permission": "original",
+    "note": "合成说明。"
+  }
+}

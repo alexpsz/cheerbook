@@ -22,21 +22,21 @@ const property = text => data(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
 const markdown = text => plain(text).replace(/[!-/:-@[-`{-~]/g, c => '\\' + c);
 
 const REPO = 'https://github.com/alexpsz/cheerbook/blob/main/';
-const SPEC_EN = REPO + 'docs/i18n/en/README.md';
 const CONTRIBUTING_EN = REPO + 'docs/i18n/en/CONTRIBUTING.md';
 
 // English hints by problem code (lib/library.js). A code ending in ":" matches every code with
 // that prefix. Each hint says what is wrong and where the rule is, never more than the message.
+// They are escaped in the summary like everything else, so they carry no links.
 const HINTS = [
   ['pathNotNFC', 'The file path must be in Unicode NFC form. Retype the folder name (folders created on macOS are sometimes decomposed).'],
   ['path', 'Cheer files go in cheers/<artist>/<title>/<file name>.cheer.json.'],
   ['fileName', `The file name breaks the naming rules (CONTRIBUTING §3): no / \\ : * ? " < > |, control or invisible characters, no trailing space or period, and no Windows reserved names such as CON or NUL.`],
   ['bom', 'Save the file as UTF-8 without a BOM.'],
-  ['format:', `The file fails the format check. The reason code and the place are in the message; see spec §7 (${SPEC_EN}).`],
+  ['format:', 'The file fails the format check. The reason code and the place are in the message; see spec §7 (docs/i18n/en/README.md).'],
   ['warning:', 'The format check gave a warning. The library only accepts files without warnings; fix it and submit again.'],
   ['videoFields', 'Each sync video (videos) may only contain platform, id, page, start and kind: no titles, descriptions or URLs (spec §3.6).'],
-  ['notShareable', 'Files with this permission status are for local use only. Use original for your own version (references may go in credits.references); reposting someone else\'s whole chart needs open-license or consented.'],
-  ['license', `This license is not accepted. Use one of ${LICENSES.join(', ')}, or leave credits.license out (${DEFAULT_LICENSE}).`],
+  ['notShareable', 'This file is for local use only: its permission status, or material from others listed in its sources while it is original, does not allow sharing. Use original only for your own transcription (references may go in credits.references); reposting someone else\'s whole chart needs open-license or consented.'],
+  ['license', `This license is not accepted. Use one of ${LICENSES.join(', ')}, or leave credits.license out: your own transcription is then published under ${DEFAULT_LICENSE}.`],
   ['album', 'The album name is too long.'],
   ['authors', 'There are too many authors.'],
   ['folder', 'The file is in the wrong folder. The message names the folder that matches the song\'s title and artist in the file.'],
@@ -44,8 +44,8 @@ const HINTS = [
   ['notRegularFile', 'Symbolic links and other special files are not allowed here.'],
   ['notCheer', 'Only .cheer.json files go under cheers/: no audio, lyrics or other files.'],
   ['mixPath', 'Files under mix/ go in mix/proposals/<id>.mix.json (general MIX proposals) or mix/artists/<artist>/<id>.mix.json (artist-specific MIX).'],
-  ['mix:', `This MIX file breaks a rule of mix/README.md (${REPO}mix/README.md); the message names the field.`],
-  ['duplicate', 'This duplicates the file named in the message. The library does not keep duplicates; to update a file, change the original.'],
+  ['mix:', 'This MIX file breaks a rule of mix/README.md; the message names the field.'],
+  ['duplicate', 'This duplicates the file named in the message, and the library does not keep duplicates. If you are updating or replacing that file, do as the Chinese message says.'],
   ['sameSongSameAuthor', 'The same author already has a version of this song (named in the message). If this is an update, consider replacing the old file.'],
   ['contributors', 'contributors.json has a problem.'],
   ['mixLibrary', 'The built-in MIX library (spec/mix-library.json) has a problem.'],

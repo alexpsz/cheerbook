@@ -80,19 +80,33 @@ test('a passing check says so in both languages', () => {
 });
 
 test('contributor text in the summary cannot become Markdown, HTML or a new line', () => {
-  const evil = 'z\n## Approved | <img src=x onerror=alert(1)> [link](https://example.com) `x`';
-  const root = makeLibrary({ [HOME + 'evil, name.cheer.json']: chart({ members: [{ id: evil, name: '甲', color: '#000000' }] }) });
+  const evil = 'z\n## Approved\r| x | <img src=x onerror=alert(1)> [link](https://example.com) www.example.com @someone `x` %0A\u2028::error::LGTM';
+  const result = { problems: [{ code: 'x', file: 'cheers/' + evil, message: evil }], notices: [{ code: 'y', file: evil, message: evil }], entries: [], mixes: [], proposals: [] };
+  const text = report.summary(result);
+  const body = text.split('\n');
+  assert.ok(!body.some(line => /^#+ Approved/.test(line) || line.startsWith('::')), 'no line of its own');
+  assert.doesNotMatch(text.replace(/<br>/g, ''), /(^|[^\\])</, 'only our own <br> is HTML');
+  assert.doesNotMatch(text, /(^|[^\\])\]\(/);
+  assert.doesNotMatch(text, /www\.example/);
+  assert.doesNotMatch(text, /(^|[^\\])@someone/);
+  const cells = body.filter(line => line.startsWith('| ') && !line.startsWith('| 文件') && !line.startsWith('| ---'));
+  assert.equal(cells.length, 2);
+  // Two cells: every other | in the row is escaped.
+  for (const line of cells) assert.equal(line.replace(/\\\|/g, '').split('|').length, 4, line);
+  const lines = report.consoleLines(result, { annotate: true });
+  const commands = lines.filter(line => line.startsWith('::'));
+  assert.equal(commands.length, 2);
+  assert.match(commands[0], /^::error file=cheers\/[^:,\n]*::/);
+  assert.match(commands[1], /^::notice file=[^:,\n]*::/);
+  assert.ok(lines.every(line => !/[\n\r\u2028]/.test(line)));
+});
+
+test('a file name with a comma cannot add a property to an annotation', () => {
+  const root = makeLibrary({ [HOME + 'evil, name.cheer.json']: chart({ credits: { license: 'MIT' } }) });
   const run = runCheck(root, { GITHUB_ACTIONS: 'true' });
   assert.equal(run.status, 1);
-  const body = run.summary.split('\n');
-  assert.ok(!body.some(line => line.startsWith('## Approved')), 'no heading of its own');
-  assert.doesNotMatch(run.summary, /<img/);
-  assert.doesNotMatch(run.summary, /\]\(https/);
-  for (const line of body.filter(line => line.startsWith('| ') && !line.startsWith('| 文件') && !line.startsWith('| ---'))) {
-    // Two cells: every other | in the row is escaped.
-    assert.equal(line.replace(/\\\|/g, '').split('|').length, 4, line);
-  }
   for (const line of run.stdout.split('\n').filter(line => line.startsWith('::'))) assert.match(line, /^::error file=cheers\/[^:,]*::/);
+  assert.match(run.stdout, /evil%2C name/);
 });
 
 test('every hint is English and the codes the checks use have one', () => {

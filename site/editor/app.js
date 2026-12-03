@@ -226,7 +226,7 @@ function syncPhone() {
     };
     dialog.showModal.phoneFocus = true;
   }
-  $('paste-intro').textContent = root.dataset.phone ? '映场已复制应援文件，在下方粘贴即可载入。网页不会主动读取剪贴板。' : desktopPasteIntro;
+  $('paste-intro').textContent = root.dataset.phone ? t('editor.paste.phoneIntro') : desktopPasteIntro;
   syncMixHint();
   return true;
 }
@@ -2086,9 +2086,9 @@ function nameCall(pattern, row) {
     const value = input.value.trim();
     const text = value ? N.callText(value, pattern) : '';
     $('shout-preview').textContent = text;
-    input.setCustomValidity(!value ? '请填写现场喊名。' : cheer.length(text) > cheer.TEXT_LIMIT.call ? '喊名太长，请缩短。' : '');
+    input.setCustomValidity(!value ? t('editor.shout.required') : cheer.length(text) > cheer.TEXT_LIMIT.call ? t('editor.shout.tooLong') : '');
   };
-  $('shout-title').textContent = (pattern === 'four' ? '名字四连 · ' : '喊名字 · ') + person.name;
+  $('shout-title').textContent = t(pattern === 'four' ? 'editor.shout.fourTitle' : 'editor.shout.onceTitle', { name: person.name });
   input.oninput = preview;
   preview();
   $('shout-form').onsubmit = e => {
@@ -2952,9 +2952,9 @@ function openMemberOrder(id) {
   if (from < 0) return;
   const dialog = $('member-order-dialog');
   dialog.dataset.member = id;
-  $('member-order-title').textContent = `移动“${members[from].name}”`;
+  $('member-order-title').textContent = t('editor.memberOrder.namedTitle', { name: members[from].name });
   const select = clear($('member-order-position'));
-  members.forEach((member, i) => select.append(h('option', { value: i }, `第 ${i + 1} 位 · ${member.name}`)));
+  members.forEach((member, i) => select.append(h('option', { value: i }, t('editor.memberOrder.option', { position: i + 1, name: member.name }))));
   select.value = String(from);
   dialog.showModal();
 }
@@ -3186,10 +3186,10 @@ function renameMember(id, typed) {
   const member = chart().members.find(m => m.id === id);
   if (!member) return false;
   const name = cheer.trimmed(typed);
-  if (cheer.isBlank(name) || cheer.hasNewline(name)) { $('rename-result').textContent = '名字不能为空。'; return false; }
-  if (cheer.length(name) > 32) { $('rename-result').textContent = '名字不能超过 32 字。'; return false; }
+  if (cheer.isBlank(name) || cheer.hasNewline(name)) { $('rename-result').textContent = t('editor.rename.required'); return false; }
+  if (cheer.length(name) > 32) { $('rename-result').textContent = t('editor.rename.tooLong'); return false; }
   // Two members with one name would make {name} and the penlights ambiguous.
-  if (chart().members.some(m => m.id !== id && m.name === name)) { $('rename-result').textContent = `已有成员叫“${name}”，请换一个名字。`; return false; }
+  if (chart().members.some(m => m.id !== id && m.name === name)) { $('rename-result').textContent = t('editor.rename.duplicate', { name }); return false; }
   $('rename-dialog').close('done');
   if (name === member.name) return false;
   cancelWordTap(null);
@@ -3207,12 +3207,14 @@ function openRename(id) {
   const calls = G.callNamesFor(member.name);
   const taken = new Set(chart().members.filter(m => m.id !== id).map(m => m.name));
   const choices = calls ? calls.choices.filter(name => name !== member.name && !taken.has(name)) : [];
-  $('rename-title').textContent = root.dataset.phone ? `编辑“${member.name}”` : `给“${member.name}”改名`;
+  $('rename-title').textContent = t(root.dataset.phone ? 'editor.rename.phoneTitle' : 'editor.rename.desktopTitle', { name: member.name });
   $('member-remove').hidden = !root.dataset.phone;
   $('rename-calls').hidden = !choices.length;
-  $('rename-calls-note').textContent = calls && calls.fullName !== member.name ? `${calls.fullName}的现场喊法（点一下直接改名）：` : '现场喊法（点一下直接改名）：';
+  $('rename-calls-note').textContent = calls && calls.fullName !== member.name
+    ? t('editor.rename.namedCalls', { fullName: calls.fullName })
+    : t('editor.rename.calls');
   clear($('rename-choices')).append(...choices.map(name => h('button', { type: 'button', onclick: () => renameMember(id, name) }, name)));
-  $('rename-label').textContent = choices.length ? '或自定义名字' : '新名字';
+  $('rename-label').textContent = t(choices.length ? 'editor.rename.customName' : 'editor.rename.newName');
   $('rename-name').value = member.name;
   $('rename-result').textContent = '';
   $('rename-dialog').dataset.member = id;
@@ -3239,18 +3241,18 @@ function renderCallNameList(updates, kept) {
   const script = callNameScript();
   const list = clear($('callnames-list'));
   for (const update of updates) {
-    const shown = update.name === update.fullName ? update.name : `${update.name}（${update.fullName}）`;
+    const shown = update.name === update.fullName ? update.name : t('editor.callNames.withFullName', { name: update.name, fullName: update.fullName });
     const choices = update.choices.map(name => G.inScript(name, script));
     const was = kept ? kept.get(update.id) : undefined;
     if (choices.length === 1) {
       list.append(h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: was === undefined ? true : was, dataset: { member: update.id, name: choices[0] } }),
-        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, '改为'),
+        h('span', {}, shown, h('span', { class: 'arrow', 'aria-hidden': 'true' }, ' → '), h('span', { class: 'visually-hidden' }, t('editor.callNames.changeTo')),
           h('span', { class: 'callname-result' }, choices[0]))));
     } else {
       const group = 'callname-' + update.id;
       list.append(h('fieldset', { class: 'ed-choice' }, h('legend', {}, shown),
         ...choices.map((name, at) => h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: name, checked: was === at, dataset: { member: update.id, name, form: String(at) } }), ' ', name, phoneCheck())),
-        h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: '', checked: !(typeof was === 'number' && was >= 0) }), ' 保持原样', phoneCheck())));
+        h('label', { class: 'ph-pill' }, h('input', { type: 'radio', name: group, value: '', checked: !(typeof was === 'number' && was >= 0) }), t('editor.callNames.keep'), phoneCheck())));
     }
   }
   countCallNames();
@@ -3283,7 +3285,7 @@ function phoneCheck() {
 /** The confirm button says how many will be renamed, and waits while none is picked. */
 function countCallNames() {
   const count = $('callnames-list').querySelectorAll('input[data-member]:checked').length;
-  $('callnames-apply').textContent = count ? `替换这 ${count} 位` : '替换所选';
+  $('callnames-apply').textContent = count ? t('editor.callNames.applyCount', { count }) : t('editor.callNames.apply');
   $('callnames-apply').disabled = !count;
 }
 
@@ -3831,7 +3833,7 @@ async function lookupLyrics() {
 function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) { status(t('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(issueText).join(' ') }), true); return false; }
-  if (!confirmReplace(`打开${source}`)) return false;
+  if (!confirmReplace(t('editor.draft.openSource', { source }))) return false;
   return openParsed(result, source, { path, sha256 });
 }
 
@@ -3879,24 +3881,27 @@ function useHandedGrid(grid) {
   saveDraft();
   const typed = typedForThisAudio() ? S.gridFromBPM(grid.bpm, grid.anchor, duration()) : null;
   if (typed) setGrid(typed, handNote(typed));
-  const text = `${Math.round(grid.bpm * 100) / 100} BPM，起拍偏移 ${grid.anchor.toFixed(3)} 秒`;
-  return typed ? `已沿用 BPM 与起拍偏移（${text}）。` : `来自映场的 BPM 与起拍偏移（${text}）会在不选音频、点“播放”无声计时时使用。`;
+  return t(typed ? 'editor.grid.handoffApplied' : 'editor.grid.handoffPending', {
+    bpm: Math.round(grid.bpm * 100) / 100, anchor: grid.anchor.toFixed(3),
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
 // Drafts handed over from Liveglow: `#draft=` in the address, or `#paste` and the clipboard.
 
 const HANDOFF_REASONS = {
-  payload: '网址里的草稿不完整或已损坏，可能是网址被截断了。',
-  version: '这份草稿的格式较新，请刷新页面后再从映场重新打开。',
-  tooLarge: '草稿超过了应援文件 512 KB 的大小上限。',
-  notJSON: '草稿格式不正确。',
-  duplicateKey: '草稿格式不正确（有重复的字段）。',
-  unknownField: '草稿包含当前页面不支持的内容。',
-  grid: '草稿里的 BPM 或起拍偏移超出允许范围。',
-  source: '草稿里的社区原文件信息无效。',
+  payload: 'editor.draft.reason.payload',
+  version: 'editor.draft.reason.version',
+  tooLarge: 'editor.draft.reason.tooLarge',
+  notJSON: 'editor.draft.reason.invalidJson',
+  duplicateKey: 'editor.draft.reason.duplicateKey',
+  unknownField: 'editor.draft.reason.unknownField',
+  grid: 'editor.draft.reason.grid',
+  source: 'editor.draft.reason.source',
 };
-const handoffReason = result => (result.reason === 'chart' ? '应援文件有误：' + result.errors.slice(0, 2).map(issueText).join(' ') : HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
+const handoffReason = result => result.reason === 'chart'
+  ? t('editor.draft.invalidChart', { issues: result.errors.slice(0, 2).map(issueText).join(' ') })
+  : t(HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
 
 /**
  * Before a handed-over draft replaces this one: the draft as it is now (pending edits written
@@ -3906,7 +3911,7 @@ const handoffReason = result => (result.reason === 'chart' ? '应援文件有误
 /** Every way of replacing the draft asks the same (dom.js confirmReplace). The backup is made from the
  *  editor itself, so it holds the latest edits even when saving the draft failed. */
 function confirmReplace(action) {
-  return askReplace({ unsaved: hasWorkToLose(), action, ask: text => confirm(text), backUp: backUpDraft });
+  return askReplace({ unsaved: hasWorkToLose(), action, t, ask: text => confirm(text), backUp: backUpDraft });
 }
 
 // Each draft handed over (address or paste) takes a number; a slower decode that finishes after a
@@ -3920,8 +3925,8 @@ async function receiveDraftPayload(payload) {
   if (leaving()) await stayedOn();
   if (request !== handoffRequest) return false;
   if (!result.ok) { status(t('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return false; }
-  if (!confirmReplace('载入来自映场的草稿')) { status(t('editor.status.draft.declined'), true); return false; }
-  openParsed({ chart: result.chart, warnings: result.warnings }, '来自映场的草稿',
+  if (!confirmReplace(t('editor.draft.handoffAction'))) { status(t('editor.status.draft.declined'), true); return false; }
+  openParsed({ chart: result.chart, warnings: result.warnings }, t('editor.draft.fromLiveglow'),
     { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
   handedOver();
   return true;
@@ -3937,11 +3942,11 @@ function receivePastedText(text) {
   handoffRequest++;
   // Each character is at least one byte, so text this long is over the limit without encoding it.
   const bytes = text.length > cheer.MAX_BYTES ? null : new TextEncoder().encode(text);
-  if (!bytes || bytes.length > cheer.MAX_BYTES) return '粘贴的内容超过了应援文件 512 KB 的大小上限。';
+  if (!bytes || bytes.length > cheer.MAX_BYTES) return t('editor.paste.tooLarge');
   const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) return '粘贴的内容不是有效的应援文件：' + result.errors.slice(0, 2).map(issueText).join(' ');
-  if (!confirmReplace('载入粘贴的草稿')) return '没有载入，当前草稿没有改动。';
-  openParsed(result, '粘贴的草稿');
+  if (!result.valid) return t('editor.paste.invalid', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
+  if (!confirmReplace(t('editor.paste.replaceAction'))) return t('editor.paste.declined');
+  openParsed(result, t('editor.paste.source'));
   handedOver();
   return '';
 }
@@ -3954,7 +3959,7 @@ function openPasteDialog() {
 }
 
 function loadPasted(text) {
-  if (!text.trim()) { $('paste-result').textContent = '还没有粘贴内容。'; return; }
+  if (!text.trim()) { $('paste-result').textContent = t('editor.paste.empty'); return; }
   const message = receivePastedText(text);
   if (message) { $('paste-result').textContent = message; return; }
   $('paste-dialog').close();
@@ -3969,14 +3974,14 @@ async function receiveHash(found) {
 }
 
 function fileName(song, suffix = '') {
-  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || '应援');
+  const base = P.folderName([song.artist, song.title].filter(Boolean).join(' - ') || t('editor.share.defaultFileName'));
   return `${base}${suffix}.cheer.json`;
 }
 
 /** A cheer made here without ever being checked against the recording, and not yet saying so in its note. */
 const unheard = () => !state.heard && chart().events.length > 0 && !(chart().credits.note || '').trim();
-const UNHEARD_NOTE = '凭记忆与歌词时间制作，未对着音频校对，在映场播放时可能需要微调偏移。';
-const WATCHED_NOTE = '对着视频制作（请写明版本或场次），未对着音源校对。';
+const UNHEARD_NOTE = t('editor.share.unheardNote');
+const WATCHED_NOTE = t('editor.share.watchedNote');
 
 function saveLocal() {
   // A file the reader would refuse to open (over 512 KB) is not written; the draft here stays.
@@ -4030,18 +4035,17 @@ async function openDraftInLiveglow() {
     const result = await E.copyLocalDraft(snapshot, text => navigator.clipboard.writeText(text), extras);
     if (!current()) return;
     if (result.errors) {
-      $('draft-result').textContent = '请先修正应援文件：' + result.errors.slice(0, 2).map(issueText).join(' ');
+      $('draft-result').textContent = t('editor.draft.fixChart', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
       return;
     }
     const link = $('draft-launch');
     link.href = result.url;
     link.hidden = false;
     const dropped = extras.source && !result.url.includes('&path=');
-    $('draft-result').textContent = '已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。' +
-      (dropped ? '社区原文件的路径太长，这次没有带上原文件信息。' : '');
+    $('draft-result').textContent = t(dropped ? 'editor.draft.copiedWithoutSource' : 'editor.draft.copied');
     link.click();
   } catch {
-    if (current()) $('draft-result').textContent = '浏览器未能完成剪贴板交接，草稿仍保存在此编辑器。可以允许本站写入剪贴板后重试，或关闭后点“保存到本机”备份。';
+    if (current()) $('draft-result').textContent = t('editor.draft.copyFailed');
   } finally {
     draftCopyPending = false;
     $('draft-copy').disabled = false;
@@ -4077,9 +4081,7 @@ function shareTarget(prepared) {
 function renderShare() {
   renderShareVideos();
   $('share-unheard').hidden = !unheard();
-  $('share-unheard-text').textContent = state.watched
-    ? '对着视频制作时，时间只匹配这个视频里的版本（尤其是现场录像）。建议在制作说明里写明版本或场次。'
-    : '这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。';
+  $('share-unheard-text').textContent = t(state.watched ? 'editor.share.watchedHint' : 'editor.share.unheardHint');
   const choice = shareChoice();
   $('share-referenced').hidden = choice.kind !== 'referenced';
   $('share-citations-row').hidden = choice.kind === 'referenced';
@@ -4095,27 +4097,32 @@ function renderShare() {
   const outcome = E.shareOutcome(prepared, lyricTexts(), $('share-confirm').checked);
   $('share-confirm-row').hidden = outcome.kind !== 'unchecked' && !$('share-confirm').checked;
   let message = '', mode = null;
-  if (outcome.kind === 'blocked') message = '还不能分享：' + outcome.issues.slice(0, 3).map(found => {
-    const { where, sentence, detail } = issueParts(found, prepared);
-    return `${where ? where + '：' : ''}${sentence}${detail ? `（${detail}）` : ''}`;
-  }).join(' ') + (outcome.issues.length > 3 ? ` 另有 ${outcome.issues.length - 3} 处，改完这些后会接着列出。` : '');
-  else if (outcome.kind === 'unchecked') message = '没有加载带时间的歌词，无法核对文件里有没有歌词原文。确认没有后勾选上面的选项。';
-  else if (outcome.kind === 'noteOnly') { message = '转载他人的成谱需要开放许可或原作者同意。目前可以分享来源说明。'; mode = 'note'; }
+  if (outcome.kind === 'blocked') {
+    const issues = outcome.issues.slice(0, 3).map(found => {
+      const { where, sentence, detail } = issueParts(found, prepared);
+      if (where && detail) return t('editor.share.issueAtDetailed', { where, sentence, detail });
+      if (where) return t('editor.share.issueAt', { where, sentence });
+      return detail ? t('editor.share.issueDetailed', { sentence, detail }) : sentence;
+    }).join(' ');
+    const count = outcome.issues.length - 3;
+    message = count > 0 ? t('editor.share.blockedMore', { issues, count }) : t('editor.share.blocked', { issues });
+  } else if (outcome.kind === 'unchecked') message = t('editor.share.unchecked');
+  else if (outcome.kind === 'noteOnly') { message = t('editor.share.noteOnly'); mode = 'note'; }
   else if (outcome.kind === 'file') {
     mode = 'file';
-    message = published ? '分享会保留原文件的全部作者、来源和使用条件。'
+    message = published ? t('editor.share.published')
       : choice.kind === 'referenced'
-      ? '可以分享：会保留你和原作者的署名与链接。投稿时请在 Pull Request 里附上原作者同意的说明。'
-      : prepared.credits.license ? `可以投稿。这份谱以 ${prepared.credits.license} 分享。` : '可以投稿。你的版本默认以 CC BY 4.0 分享。';
+      ? t('editor.share.referenced')
+      : prepared.credits.license ? t('editor.share.withLicense', { license: prepared.credits.license }) : t('editor.share.defaultLicense');
   }
   if ($('share-outcome').textContent !== message) $('share-outcome').textContent = message;
   $('share-dialog').classList.toggle('source-note-only', mode === 'note');
-  $('share-download').textContent = mode === 'note' ? '下载来源说明' : '下载分享文件';
+  $('share-download').textContent = t(mode === 'note' ? 'editor.share.downloadNote' : 'editor.share.downloadFile');
   $('share-download').disabled = !mode;
   $('share-submit').disabled = mode !== 'file';
   const editing = shareTarget(prepared);
   $('share-github').disabled = mode !== 'file';
-  $('share-submit').textContent = editing ? '免账号提交修改…' : '免账号投稿…';
+  $('share-submit').textContent = t(editing ? 'editor.share.submitEdit' : 'editor.share.submit');
   return { prepared, outcome, mode, author, editing };
 }
 
@@ -4136,7 +4143,7 @@ async function submitShareOnGitHub() {
   if (editing) {
     // GitHub's edit page cannot be prefilled, so the new text goes to the clipboard (or a download).
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, ' (分享)'), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
     window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
     status(t(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
@@ -4144,7 +4151,7 @@ async function submitShareOnGitHub() {
     return;
   }
   const folder = P.expectedFolder(prepared.song);
-  const name = `${folder}/${P.folderName(author) || '应援'}.cheer.json`;
+  const name = `${folder}/${P.folderName(author) || t('editor.share.defaultFileName')}.cheer.json`;
   const base = `${REPO}/new/main?filename=${encodeURIComponent(name)}`;
   const full = `${base}&value=${encodeURIComponent(content)}`;
   markExported();
@@ -4153,7 +4160,7 @@ async function submitShareOnGitHub() {
     status(t('editor.status.share.newFile'), true, { kind: 'done' });
   } else {
     let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, ' (分享)'), content); }
+    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, t('editor.share.fileSuffix')), content); }
     window.open(base, '_blank', 'noopener');
     status(t(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
   }
@@ -4432,8 +4439,8 @@ async function calibrate() {
   const note = $('calibrate-result');
   state.calibrating = true;
   const label = button.textContent;
-  button.textContent = '嘀！按这里';
-  note.textContent = root.dataset.phone ? '听到“嘀”就点一下这个按钮，共 8 下。' : '听到“嘀”就按一下空格或这个按钮（共 8 下）…';
+  button.textContent = t('editor.calibrate.press');
+  note.textContent = t(root.dataset.phone ? 'editor.calibrate.phoneHint' : 'editor.calibrate.desktopHint', { count });
   const onTap = event => { if (event.type === 'keydown' && event.key !== ' ') return; event.preventDefault(); taps.push(context.currentTime); };
   window.addEventListener('keydown', onTap, true);
   button.addEventListener('pointerdown', onTap);
@@ -4444,10 +4451,10 @@ async function calibrate() {
   state.calibrating = false;
   button.textContent = label;
   const reaction = E.calibrationReaction(taps, pulses);
-  if (reaction === null || reaction === undefined) { note.textContent = '没测出来：按得太少或差得太多，再试一次。'; return; }
+  if (reaction === null || reaction === undefined) { note.textContent = t('editor.calibrate.retry'); return; }
   state.ed.compensation = E.clampedCompensation(reaction);
   $('compensation').value = String(Math.round(state.ed.compensation * 1000) / 1000);
-  note.textContent = `你的反应大约慢 ${Math.round(reaction * 1000)} 毫秒，已设为补偿。`;
+  note.textContent = t('editor.calibrate.result', { count: Math.round(reaction * 1000) });
   saveDraft();
 }
 
@@ -4871,7 +4878,7 @@ function wire() {
   $('word-tap-finish').addEventListener('click', finishWordTap);
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   $('new-chart').addEventListener('click', () => {
-    if (!confirmReplace('新建空白应援')) return;
+    if (!confirmReplace(t('editor.draft.newAction'))) return;
     state.dirty = false;
     state.sourcePath = null;
     state.sourceSha256 = null;
@@ -4924,8 +4931,8 @@ function wire() {
   // Share.
   const submission = setupSubmission($, () => {
     const { mode, outcome, editing } = renderShare();
-    if (mode !== 'file') throw new Error('请先完成上方的文件与来源检查。');
-    if (editing && !state.sourceSha256) throw new Error('这份旧草稿缺少原文件版本。请先保存草稿，用 GitHub 对照原文提交修改，或从社区重新打开原文件。');
+    if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));
+    if (editing && !state.sourceSha256) throw new Error(t('editor.share.missingRevision'));
     return { chart: outcome.text, ...(editing ? { target: { path: editing, sha256: state.sourceSha256 } } : {}) };
   });
   $('open-share').addEventListener('click', () => {
@@ -4936,7 +4943,7 @@ function wire() {
     shareEditsPending = false;
     const source = E.shareOrigin(credits);
     const author = $('share-author');
-    author.value = credits.authors.map(entry => entry.name).join('、');
+    author.value = credits.authors.map(entry => entry.name).join(t('editor.share.note.nameJoin'));
     author.readOnly = publishedShare() || credits.authors.length > 0;
     const published = publishedShare();
     for (const field of document.querySelectorAll('#share-repost, #share-citations, #share-dialog input[name="consent"], #share-link')) {
@@ -4980,8 +4987,8 @@ function wire() {
   });
   $('share-download').addEventListener('click', () => {
     const { prepared, outcome, mode } = renderShare();
-    if (mode === 'file') { download(fileName(prepared.song, ' (分享)'), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
-    else if (mode === 'note') { download(fileName(prepared.song, ' (来源说明)').replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
+    if (mode === 'file') { download(fileName(prepared.song, t('editor.share.fileSuffix')), outcome.text); markExported(); status(t('editor.status.share.downloadedFile'), true, { brief: true }); }
+    else if (mode === 'note') { download(fileName(prepared.song, t('editor.share.noteSuffix')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(t('editor.status.share.downloadedNote'), true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
   $('share-submit').addEventListener('click', () => {
@@ -5765,7 +5772,7 @@ async function start() {
         const sha256 = digest ? [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('') : null;
         if (leaving()) await stayedOn();
         // "在网页中播放": it opens ready to watch, on the silent clock until audio is chosen.
-        const opened = importCheer(bytes, '社区库里的这份应援', { path: plainPath ? path : null, sha256 });
+        const opened = importCheer(bytes, t('editor.draft.fromLibrary'), { path: plainPath ? path : null, sha256 });
         if (opened && !hasAudio()) {
           state.notice = 'community';
           setMode(true);

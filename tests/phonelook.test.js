@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const html = require('./fixtures/editor-words').editorSource('page.html');
+const { editorSource, t } = require('./fixtures/editor-words');
+const html = editorSource('page.html');
 const css = fs.readFileSync(path.join(__dirname, '../site/editor/editor.css'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '../site/editor/app.js'), 'utf8');
 const button = id => (html.match(new RegExp(`<button[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</button>`)) || [''])[0];
@@ -238,7 +239,9 @@ test('word-tap buttons retain desktop text and hide only the shortcut on phones'
   assert.match(rules[0][2], /display: none/);
   assert.ok(app.includes("t(root.dataset.phone ? 'editor.wordTap.waitPhone' : 'editor.wordTap.waitDesktop')"));
   assert.ok(app.includes("t(root.dataset.phone ? 'editor.wordTap.saveEarly' : 'editor.wordTap.saveEarlyWithKey')"));
-  assert.ok(app.split('\n').some(line => line.includes("root.dataset.phone ? '") && line.includes(" : '听到“嘀”就按一下空格或这个按钮（共 8 下）…'")));
+  assert.ok(app.includes("t(root.dataset.phone ? 'editor.calibrate.phoneHint' : 'editor.calibrate.desktopHint', { count })"));
+  assert.equal(t('editor.calibrate.phoneHint', { count: 8 }), '听到“嘀”就点一下这个按钮，共 8 下。');
+  assert.equal(t('editor.calibrate.desktopHint', { count: 8 }), '听到“嘀”就按一下空格或这个按钮（共 8 下）…');
   assert.match(app, /row\.kind === 'gap' \? gapLabel\(row\) : formatTime\(row\.start\)/);
 });
 

@@ -260,3 +260,17 @@ test('a new submission with videos goes through like any other; their content is
     assert.ok(!v.state.calls.some(call => call.startsWith('api.github.com')));
   }
 });
+
+test('a submission may name its content language; it is published as written, and a bad tag stops before GitHub', async () => {
+  const { handle } = await worker;
+  const u = upstream();
+  const r = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), language: 'zh-Hans' }) }), env(), u.fetcher);
+  assert.equal(r.status, 201, JSON.stringify(await r.clone().json()));
+  assert.equal(u.state.content.language, 'zh-Hans');
+  for (const bad of ['zh_Hans', '中文', 7]) {
+    const v = upstream();
+    const response = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), language: bad }) }), env(), v.fetcher);
+    assert.equal(response.status, 422, JSON.stringify(bad));
+    assert.ok(!v.state.calls.some(call => call.startsWith('api.github.com')));
+  }
+});

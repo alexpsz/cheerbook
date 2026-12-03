@@ -62,7 +62,17 @@
 | `credits` | 对象 | 是 | 署名、来源与授权，§3.5 |
 | `submittedBy` | 对象 | 否 | 投稿者公开署名。与作者条目使用相同的 `name`、可选 `url` 及校验规则。原作者仍列在 `credits.authors`；此署名不授予修改权。旧文件可以省略。 |
 | `generator` | 字符串 | 否 | 制作工具名称，最多 64 字 |
+| `language` | 字符串 | 否 | 内容语言：文件里应援文字（事件的 `text` 与 `name`）主要用的语言，写成 BCP 47 语言标签，§3.1.1；缺省为未标明 |
 | `videos` | 数组 | 否 | 播放时可以对照的视频，最多 4 条（含不认识的平台），§3.6；缺省为空 |
+
+#### 3.1.1 内容语言 `language`
+
+- 说的是**应援文字**用哪种语言写，不是歌曲的语言，也不是播放端界面的语言：同一首日语歌，用日语写口号的文件写 `ja`，用中文写的写 `zh-Hans`。混用时写主要的一种。
+- 取值是格式正确（well-formed）的 [BCP 47](https://www.rfc-editor.org/info/bcp47) 语言标签：RFC 5646 的 `langtag`，或只有私用部分的 `x-…`；只用 ASCII 字母、数字和连字符 `-`，不区分大小写，最多 64 字。不收 RFC 5646 中不规则的旧式标签（如 `i-klingon`），也不核对子标签是否在 IANA 注册表里。`cheer.schema.json` 里的 `pattern` 就是这条规则（ECMA-262 语义）：**整个字符串**须与它匹配，前后不能多任何字符，包括结尾的换行；用 ICU、Python 等 `$` 会在末尾换行前匹配的正则引擎时，改用 `\z` 或另查结尾。常用：`ja`、`ko`、`zh-Hans`、`zh-Hant`、`en`。
+- 写错（如 `ja_JP`、`日本語`、空字符串）→ `language`；不是字符串 → `malformed`。
+- 读取成功后标签按 RFC 5646 §2.1.1 的习惯大小写给出（§6 第 10 步）：全部小写，但在第一个单字符子标签（如 `u`、`x`）之前，首个以外的两字母子标签（地区）大写、四字母子标签（文字）首字母大写，如 `ZH-hant-tw` → `zh-Hant-TW`。比较两个标签时按这个结果比较。
+- 不写或写 `null`：未标明。读取方不得据此猜测语言，也不当作任何一种语言。按语言筛选时建议用 RFC 4647 的基本过滤：选 `zh` 也包含 `zh-Hans`、`zh-Hant`；未标明的文件不归入任何语言。
+- 除上面的格式检查外，它不参与任何规则：时间轴、名字空位、拆词、歌曲匹配与授权都与它无关。
 
 ### 3.2 `song`：时间轴对应的录音
 
@@ -216,7 +226,7 @@
 7. 按 §3 检查结构与类型：缺必填字段、类型不对、枚举值不在列表中（`permission`、`sources[].kind`、`references[].kind`）→ `malformed`（只报第一个）。`videos[].platform` 与 `videos[].kind` 在这一步只检查是字符串。
 8. 跳过不认识种类的事件（§4.4，警告）与不认识平台的视频（§3.6，警告）。
 9. 按 §3–§5 检查其余规则，列出全部错误与警告。有任何错误即拒绝。
-10. 读取成功：丢弃对不上的读音，事件排序，`isrc` 归一化。
+10. 读取成功：丢弃对不上的读音，事件排序，`isrc` 归一化，`language` 改为习惯大小写（§3.1.1）。
 
 只存在本机的副本（读取方自己保存的文件）除“至少一位作者”外规则相同。
 
@@ -244,6 +254,7 @@
 | `appleMusicID` | | `song.appleMusicID` | 不是 1–20 位数字 |
 | `offset` | | `offset` | 超过 ±10 |
 | `generator` | | `generator` | 超过 64 字 |
+| `language` | | `language` | 不是格式正确的 BCP 47 语言标签，或超过 64 字 |
 | `tooManyMembers` | | `members` | 超过 64 位 |
 | `memberID` | | `members[i].id` | id 格式不对 |
 | `duplicateMember` | | `members[i].id` | id 与前面的成员重复 |
@@ -324,10 +335,11 @@
 ## 11. 版本规则
 
 - `version` 是整数。读取方只认自己支持的版本；遇到更高的版本拒绝读取并提示更新（`unsupportedVersion`），不尝试猜测。
-- 第 1 版之内**只增加可选字段**（`steps`、`readings`、`tapped`、`name`，以及 2026-12 加入的顶层 `videos` 都是这样加入的）：新字段缺省时的行为必须与没有它的旧读取方一致；不改变已有字段的含义，不收紧已有限制，不新增必填字段。新的事件种类也可以在第 1 版内加入，旧读取方会跳过它（§4.4）。
+- 第 1 版之内**只增加可选字段**（`steps`、`readings`、`tapped`、`name`，以及 2026-12 加入的顶层 `videos` 与 `language` 都是这样加入的）：新字段缺省时的行为必须与没有它的旧读取方一致；不改变已有字段的含义，不收紧已有限制，不新增必填字段。新的事件种类也可以在第 1 版内加入，旧读取方会跳过它（§4.4）。
 - 旧文件永远照常读取：没有新字段的文件按缺省行为显示。
 - 未知字段：读取时忽略，但仍受歌词键、重复键与嵌套深度检查。**重新保存或导出时原样保留**（§14 第 7 条），让新文件经旧版播放端保存也不丢内容。新增字段不得使用歌词键作名称。
 - 旧读取方遇到 `videos`：把它当未知字段忽略。不保留未知字段的旧版映场（2026-12 以前的版本）重新保存时会丢掉它，时间轴本身不受影响。
+- 旧读取方遇到 `language`：同样当未知字段忽略，读到的时间轴与没有它时完全相同；保留未知字段的读取方重新保存时原样写回（§14 第 7 条）。`language` 不是歌词键。
 - 需要改变含义、收紧限制或增加必填项时，升为第 2 版；第 2 版的说明须写明如何读取第 1 版文件。
 
 ## 12. 对照样例
@@ -344,9 +356,10 @@
 | `sharing` | 成功时能否分享：`shareable` 或 `localOnly` |
 | `eventStarts` | 成功时读入的事件（已跳过不认识的种类、已排序）的 `start` |
 | `isrc` | 成功时归一化后的 ISRC（只在相关样例中给出） |
+| `language` | 成功时按习惯大小写给出的内容语言（§3.1.1）；文件没有内容语言时不给出 |
 | `schema` | 只用 `cheer.schema.json` 校验是否通过；`null` 表示文件不是 JSON。用于检查 Schema 本身，不代替第 6 节的完整规则 |
 
-`errors` 与 `warnings` 按集合比较，不比较顺序。实现须让每个样例的 `valid`、`errors` / `warnings`、`sharing` 与 `eventStarts` 都与清单一致；对照测试为映场的 [`CheerSpecTests.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Tests/MiraStageHostTests/CheerSpecTests.swift)（Swift 读取器）与 [`tests/cheer-spec.test.js`](https://github.com/alexpsz/liveglow/blob/main/tests/cheer-spec.test.js)（Schema），以及 CheerBook 的 [`tests/cheer.test.js`](https://github.com/alexpsz/cheerbook/blob/main/tests/cheer.test.js)（JavaScript 读取器）。
+`errors` 与 `warnings` 按集合比较，不比较顺序。实现须让每个样例的 `valid`、`errors` / `warnings`、`sharing`、`eventStarts`，以及给出时的 `isrc` 与 `language` 都与清单一致；对照测试为映场的 [`CheerSpecTests.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Tests/MiraStageHostTests/CheerSpecTests.swift)（Swift 读取器）与 [`tests/cheer-spec.test.js`](https://github.com/alexpsz/liveglow/blob/main/tests/cheer-spec.test.js)（Schema），以及 CheerBook 的 [`tests/cheer.test.js`](https://github.com/alexpsz/cheerbook/blob/main/tests/cheer.test.js)（JavaScript 读取器）。
 
 样例只用合成内容：曲名、组合、成员、作者与口号都是编造的，链接只用 `example.com`，不含任何真实歌词或账号数据。
 

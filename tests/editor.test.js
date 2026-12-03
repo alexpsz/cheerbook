@@ -1118,3 +1118,13 @@ test('leaving asks only when unsaved work could not be kept in this browser', ()
   // Nothing written yet (a change still waiting to be flushed is written before this is asked).
   assert.equal(asksBeforeLeaving({ dirty: true, draftKept: null }), false);
 });
+
+test('serialize keeps the content language of a file that names one, and writes nothing when it has none', () => {
+  const plain = cheer.parse(fs.readFileSync(SAMPLE)).chart;
+  for (const language of [undefined, null]) assert.equal(serialize({ ...plain, language }), fs.readFileSync(SAMPLE, 'utf8'));
+  const text = serialize({ ...plain, language: 'zh-Hans' });
+  assert.ok(text.includes('\n  "language" : "zh-Hans",\n'));
+  const again = cheer.parse(Buffer.from(text));
+  assert.equal(again.valid, true);
+  assert.equal(again.chart.language, 'zh-Hans');
+});

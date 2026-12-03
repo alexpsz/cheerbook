@@ -1,7 +1,7 @@
 {
   "format": "liveglow-cheer-expected",
   "version": 1,
-  "description": "Expected result of reading each sample as a shared file (README §7). \"errors\" and \"warnings\" compare as unordered sets of {code, path, detail}; \"schema\" says whether cheer.schema.json alone accepts the file (null: not JSON); \"eventStarts\" are the starts of the loaded events, known kinds only, in reading order; \"sharing\" is shareable or localOnly.",
+  "description": "Expected result of reading each sample as a shared file (README §7). \"errors\" and \"warnings\" compare as unordered sets of {code, path, detail}; \"schema\" says whether cheer.schema.json alone accepts the file (null: not JSON); \"eventStarts\" are the starts of the loaded events, known kinds only, in reading order; \"sharing\" is shareable or localOnly; \"isrc\" and \"language\", where given, are the normalized values read (a valid sample without \"language\" reads without one).",
   "samples": [
     {
       "file": "valid/fan-edition-references.cheer.json",
@@ -615,6 +615,80 @@
       "description": "An offset beyond ±10 seconds.",
       "valid": false,
       "errors": [{ "code": "offset", "path": "offset" }],
+      "schema": false
+    },
+    {
+      "file": "valid/language.cheer.json",
+      "description": "The content language, a BCP 47 tag.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [10],
+      "language": "ja",
+      "schema": true
+    },
+    {
+      "file": "valid/language-case.cheer.json",
+      "description": "A language tag in any case reads in the conventional case: region upper, script title case.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [10],
+      "language": "zh-Hant-TW",
+      "schema": true
+    },
+    {
+      "file": "valid/language-extension.cheer.json",
+      "description": "Extension and private-use subtags after a singleton stay lower case.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [10],
+      "language": "ja-JP-u-ca-japanese-x-synth",
+      "schema": true
+    },
+    {
+      "file": "valid/language-null.cheer.json",
+      "description": "A null language reads as absent.",
+      "valid": true,
+      "warnings": [],
+      "sharing": "shareable",
+      "eventStarts": [10],
+      "schema": true
+    },
+    {
+      "file": "invalid/language-underscore.cheer.json",
+      "description": "A language tag written with an underscore is not BCP 47.",
+      "valid": false,
+      "errors": [{ "code": "language", "path": "language" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/language-name.cheer.json",
+      "description": "A language name instead of a tag.",
+      "valid": false,
+      "errors": [{ "code": "language", "path": "language" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/language-blank.cheer.json",
+      "description": "An empty language tag.",
+      "valid": false,
+      "errors": [{ "code": "language", "path": "language" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/language-trailing-newline.cheer.json",
+      "description": "The whole string must be the tag: a trailing line break is not allowed (a $ that also matches before a final newline accepts it).",
+      "valid": false,
+      "errors": [{ "code": "language", "path": "language" }],
+      "schema": false
+    },
+    {
+      "file": "invalid/language-not-string.cheer.json",
+      "description": "A language that is not a string.",
+      "valid": false,
+      "errors": [{ "code": "malformed", "path": "language" }],
       "schema": false
     },
     {

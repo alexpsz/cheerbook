@@ -31,6 +31,8 @@ for (const sample of expected.samples) {
     assert.equal(result.sharing, sample.sharing);
     assert.deepEqual(result.chart.events.map(event => event.start), sample.eventStarts);
     if (sample.isrc !== undefined) assert.equal(result.chart.song.isrc, sample.isrc);
+    // §12: "language" is given for the samples that name one; every other valid file reads without one.
+    assert.equal(result.chart.language, sample.language);
   });
 }
 
@@ -90,4 +92,33 @@ test('dates before the Gregorian reform follow the Julian calendar, as the Swift
   assert.equal(cheer.isDay('1500-02-29'), true);
   assert.equal(cheer.isDay('1900-02-29'), false);
   assert.equal(cheer.isDay('2024-02-29'), true);
+});
+
+// §3.1: the content language is a well-formed BCP 47 tag, read in its conventional case.
+test('language tags: well-formed BCP 47 only, read in the conventional case', () => {
+  const wellFormed = ['ja', 'ko', 'en', 'zh-Hans', 'zh-Hant-TW', 'es-419', 'sr-Latn-RS', 'zh-yue-HK', 'de-CH-1996', 'sl-rozaj-biske',
+    'en-a-bbb-x-a-ccc', 'x-synth', 'X-Fan-Chant', 'und', 'zxx', 'abcdefgh', 'ja-Latn-JP-hepburn-u-ca-japanese'];
+  for (const tag of wellFormed) assert.ok(cheer.isLanguageTag(tag), tag);
+  const malformed = ['', ' ja', 'ja ', 'ja_JP', 'j', 'japanese1', 'abcdefghi', 'ja-', '-ja', 'ja--JP', 'en-x', 'en-a', 'en-a-b',
+    'ja-JP-x-abcdefghi', 'i-klingon', 'en-GB-oed', '日本語', 'ｊａ', 'ja\n', 'zh-Hans-' + 'abcde-'.repeat(10) + 'abcde', 1, null];
+  for (const tag of malformed) assert.ok(!cheer.isLanguageTag(tag), JSON.stringify(tag));
+  const cases = [['JA', 'ja'], ['zh-hans', 'zh-Hans'], ['ZH-HANT-tw', 'zh-Hant-TW'], ['es-419', 'es-419'], ['SR-latn-rs', 'sr-Latn-RS'],
+    ['ABCD', 'abcd'], ['en-US-x-Synth-AB', 'en-US-x-synth-ab'], ['en-a-Latn-US', 'en-a-latn-us'], ['X-AB-Abcd', 'x-ab-abcd'],
+    ['de-CH-1996', 'de-CH-1996'], ['sl-ROZAJ', 'sl-rozaj']];
+  for (const [tag, normal] of cases) assert.equal(cheer.normalizedLanguage(tag), normal, tag);
+});
+
+test('a file without language, or with language null, reads without one; the field is optional', () => {
+  const file = language => Buffer.from(JSON.stringify({
+    format: 'liveglow-cheer', version: 1, song: { title: '合成曲目', artist: '合成组合', duration: 180 }, events: [],
+    credits: { authors: [{ name: '合成作者' }], permission: 'original' }, ...(language === undefined ? {} : { language }),
+  }));
+  for (const value of [undefined, null]) {
+    const result = cheer.parse(file(value));
+    assert.equal(result.valid, true);
+    assert.ok(!Object.hasOwn(result.chart, 'language'));
+  }
+  assert.equal(cheer.parse(file('ko')).chart.language, 'ko');
+  assert.deepEqual(cheer.parse(file('ko_KR')).errors, [{ code: 'language', path: 'language' }]);
+  assert.deepEqual(cheer.parse(file(7)).errors, [{ code: 'malformed', path: 'language' }]);
 });

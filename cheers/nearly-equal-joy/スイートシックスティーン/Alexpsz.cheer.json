@@ -1,0 +1,463 @@
+{
+  "credits": {
+    "authors": [
+      {
+        "name": "Alexpsz"
+      }
+    ],
+    "note": "批量草稿，时间锚定在歌词行，待按音频微调",
+    "permission": "original",
+    "references": [
+      {
+        "kind": "call-sheet",
+        "title": "イコノイジョイ ファンサイト · スイートシックスティーン",
+        "url": "https://www.ikonoijoy.jp/joy/3%E3%82%B9%E3%82%A4%E3%83%BC%E3%83%88%E3%82%B7%E3%83%83%E3%82%AF%E3%82%B9%E3%83%86%E3%82%A3%E3%83%BC%E3%83%B3.html"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "オシカツ · スイートシックスティーン",
+        "url": "https://oshikatsu.co.jp/nearly-equal-joy/call/suiitoshikkusuteiin/"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "南 翔太 · スイートシックスティーン",
+        "url": "https://note.com/qshu_u/n/n450920da6b02"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "の · スイートシックスティーン",
+        "url": "https://note.com/sy_tk_jap/n/n229fd8da0dc7"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "ねこぱん · スイートシックスティーン",
+        "url": "https://note.com/juicy_hare8343/n/n3d75dd496e82"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "イコノイジョイ ファンサイト · スイートシックスティーン",
+        "url": "https://www.ikonoijoy.jp/joy/3%E3%82%B9%E3%82%A4%E3%83%BC%E3%83%88%E3%82%B7%E3%83%83%E3%82%AF%E3%82%B9%E3%83%86%E3%82%A3%E3%83%BC%E3%83%B3.html"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "オシカツ · スイートシックスティーン",
+        "url": "https://oshikatsu.co.jp/nearly-equal-joy/call/suiitoshikkusuteiin/"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "南 翔太 · スイートシックスティーン",
+        "url": "https://note.com/qshu_u/n/n450920da6b02"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "の · スイートシックスティーン",
+        "url": "https://note.com/sy_tk_jap/n/n229fd8da0dc7"
+      },
+      {
+        "kind": "call-sheet",
+        "title": "ねこぱん · スイートシックスティーン",
+        "url": "https://note.com/juicy_hare8343/n/n3d75dd496e82"
+      }
+    ],
+    "sources": [
+      {
+        "kind": "self"
+      }
+    ]
+  },
+  "events": [
+    {
+      "end": 2.07,
+      "kind": "call",
+      "name": "前奏 · HEY 二连",
+      "start": 1.12,
+      "text": "ヘイ！ヘイ！"
+    },
+    {
+      "end": 4.68,
+      "kind": "call",
+      "name": "前奏 · HEY 二连",
+      "start": 3.8,
+      "text": "ヘイ！ヘイ！"
+    },
+    {
+      "end": 7.35,
+      "kind": "call",
+      "name": "前奏 · HEY 二连",
+      "start": 6.45,
+      "text": "ヘイ！ヘイ！"
+    },
+    {
+      "echo": true,
+      "end": 10.51,
+      "kind": "call",
+      "name": "前奏 · 齐声祝贺",
+      "start": 8.85
+    },
+    {
+      "end": 15.72,
+      "kind": "mix",
+      "mixRef": "tradition:standard",
+      "name": "前奏 · 倍速スタンダードMIX",
+      "start": 10.51,
+      "text": "タイガー！ファイヤー！サイバー！ファイバー！ダイバー！バイバー！ジャージャー！"
+    },
+    {
+      "end": 17.5,
+      "kind": "call",
+      "name": "前奏 · フッフー",
+      "start": 16.55,
+      "text": "フッフー！"
+    },
+    {
+      "end": 26.35,
+      "kind": "call",
+      "members": [
+        "m2"
+      ],
+      "name": "1A · 喊名 · コノア",
+      "start": 24.35,
+      "text": "ア、ア、アーコノア！"
+    },
+    {
+      "end": 37.85,
+      "kind": "call",
+      "members": [
+        "m3"
+      ],
+      "name": "1B · 喊名 · アユミン",
+      "start": 32.96,
+      "text": "アユミン！アユミン！アユミン！アユミン！"
+    },
+    {
+      "end": 48.48,
+      "kind": "call",
+      "name": "1B · Let's go 跳",
+      "start": 46.18,
+      "text": "Let's go！（跳）"
+    },
+    {
+      "end": 51.51,
+      "kind": "call",
+      "name": "1サビ · フッフー",
+      "start": 50.18,
+      "text": "あーフッフー！"
+    },
+    {
+      "end": 52.78,
+      "kind": "call",
+      "name": "1サビ · 两次拍手",
+      "start": 52.05,
+      "text": "👏！👏！"
+    },
+    {
+      "end": 53.68,
+      "kind": "call",
+      "name": "1サビ · フゥフゥ",
+      "start": 52.78,
+      "text": "フゥフゥ！"
+    },
+    {
+      "end": 59.67,
+      "kind": "call",
+      "name": "1サビ · イェイ",
+      "start": 59.18,
+      "text": "イェイ！"
+    },
+    {
+      "end": 62.74,
+      "kind": "call",
+      "name": "1サビ · フッフー",
+      "start": 61.69,
+      "text": "あーフッフー！"
+    },
+    {
+      "end": 64.1,
+      "kind": "call",
+      "name": "1サビ · 两次拍手",
+      "start": 63.51,
+      "text": "👏！👏！"
+    },
+    {
+      "end": 65.1,
+      "kind": "call",
+      "name": "1サビ · フゥフゥ",
+      "start": 64.1,
+      "text": "フゥフゥ！"
+    },
+    {
+      "end": 77.7,
+      "kind": "mix",
+      "mixRef": "tradition:japanese",
+      "name": "間奏 · 倍速日本語MIX",
+      "start": 72.47,
+      "text": "虎！火！人造！繊維！海女！振動！化繊！"
+    },
+    {
+      "end": 78.72,
+      "kind": "call",
+      "name": "間奏 · フッフー",
+      "start": 77.7,
+      "text": "フッフー！"
+    },
+    {
+      "end": 87.84,
+      "kind": "call",
+      "members": [
+        "m10"
+      ],
+      "name": "2A · 喊名 · ユウカ",
+      "start": 85.68,
+      "text": "ア、ア、アーユウカ！"
+    },
+    {
+      "end": 99.18,
+      "kind": "call",
+      "members": [
+        "m9"
+      ],
+      "name": "2B · 喊名 · リコチャン",
+      "start": 94.18,
+      "text": "リコチャン！リコチャン！リコチャン！リコチャン！"
+    },
+    {
+      "end": 109.78,
+      "kind": "call",
+      "name": "2B · Let's go 比 V",
+      "start": 107.51,
+      "text": "Let's go！（比 V）"
+    },
+    {
+      "end": 112.85,
+      "kind": "call",
+      "name": "2サビ · フッフー",
+      "start": 111.37,
+      "text": "あーフッフー！"
+    },
+    {
+      "end": 114.8,
+      "kind": "call",
+      "name": "2サビ · 两次拍手",
+      "start": 114.11,
+      "text": "👏！👏！"
+    },
+    {
+      "end": 116.16,
+      "kind": "call",
+      "name": "2サビ · フゥフゥ",
+      "start": 114.8,
+      "text": "フゥフゥ！"
+    },
+    {
+      "end": 120.85,
+      "kind": "call",
+      "name": "2サビ · イェイ",
+      "start": 120.5,
+      "text": "イェイ！"
+    },
+    {
+      "end": 123.51,
+      "kind": "call",
+      "name": "2サビ · フッフー",
+      "start": 122.7,
+      "text": "あーフッフー！"
+    },
+    {
+      "end": 125.16,
+      "kind": "call",
+      "name": "2サビ · 两次拍手",
+      "start": 124.51,
+      "text": "👏！👏！"
+    },
+    {
+      "end": 126.16,
+      "kind": "call",
+      "name": "2サビ · フゥフゥ",
+      "start": 125.16,
+      "text": "フゥフゥ！"
+    },
+    {
+      "end": 139.48,
+      "kind": "call",
+      "members": [
+        "m2"
+      ],
+      "name": "Cメロ · 喊名 · コノア",
+      "start": 135.1,
+      "text": "コノア！コノア！コノア！コノア！"
+    },
+    {
+      "end": 143.82,
+      "kind": "call",
+      "members": [
+        "m2",
+        "m12"
+      ],
+      "name": "Cメロ · 喊名任选",
+      "start": 140.18,
+      "text": "コノア！コノア！コノア！コノア！ ／ アリス！アリス！アリス！アリス！"
+    },
+    {
+      "end": 158.18,
+      "kind": "call",
+      "members": [
+        "m2"
+      ],
+      "name": "落ちサビ前 · コノタン落ちサビ応援",
+      "start": 154.52,
+      "text": "コノタン落ちサビ頑張って！"
+    },
+    {
+      "end": 171.51,
+      "kind": "call",
+      "name": "ラスサビ · フッフー",
+      "start": 170.18,
+      "text": "あーフッフー！"
+    },
+    {
+      "end": 172.78,
+      "kind": "call",
+      "name": "ラスサビ · 两次拍手",
+      "start": 172.05,
+      "text": "👏！👏！"
+    },
+    {
+      "end": 173.68,
+      "kind": "call",
+      "name": "ラスサビ · フゥフゥ",
+      "start": 172.78,
+      "text": "フゥフゥ！"
+    },
+    {
+      "end": 179.67,
+      "kind": "call",
+      "name": "ラスサビ · イェイ",
+      "start": 179.17,
+      "text": "イェイ！"
+    },
+    {
+      "end": 182.18,
+      "kind": "call",
+      "name": "ラスサビ · フッフー",
+      "start": 180.75,
+      "text": "あーフッフー！"
+    },
+    {
+      "end": 184.1,
+      "kind": "call",
+      "name": "ラスサビ · 两次拍手",
+      "start": 183.51,
+      "text": "👏！👏！"
+    },
+    {
+      "end": 185.1,
+      "kind": "call",
+      "name": "ラスサビ · フゥフゥ",
+      "start": 184.1,
+      "text": "フゥフゥ！"
+    },
+    {
+      "end": 197.5,
+      "kind": "mix",
+      "mixRef": "tradition:ainu",
+      "name": "アウトロ · 倍速アイヌMIX",
+      "start": 192.5,
+      "text": "チャペ！アペ！カラ！キナ！ララ！トゥスケ！ミョーホントゥスケ！"
+    },
+    {
+      "end": 198.7,
+      "kind": "call",
+      "name": "アウトロ · フッフー",
+      "start": 197.7,
+      "text": "フッフー！"
+    },
+    {
+      "end": 203.8,
+      "kind": "call",
+      "name": "アウトロ · イェーイ",
+      "start": 202.7,
+      "text": "イェーイ！"
+    }
+  ],
+  "format": "liveglow-cheer",
+  "generator": "Codex · ≒JOY 批量草稿",
+  "members": [
+    {
+      "color": "#7E2E2D",
+      "id": "m1",
+      "name": "逢田 珠里依"
+    },
+    {
+      "color": "#F79AB9",
+      "id": "m2",
+      "name": "天野 香乃愛"
+    },
+    {
+      "color": "#83438D",
+      "id": "m3",
+      "name": "市原 愛弓"
+    },
+    {
+      "color": "#014A8F",
+      "id": "m4",
+      "name": "江角 怜音"
+    },
+    {
+      "color": "#1D9ADD",
+      "id": "m5",
+      "name": "大信田 美月"
+    },
+    {
+      "color": "#FFFFFF",
+      "id": "m6",
+      "name": "大西 葵"
+    },
+    {
+      "color": "#E7BD19",
+      "id": "m7",
+      "name": "小澤 愛実"
+    },
+    {
+      "color": "#E19D54",
+      "id": "m8",
+      "name": "髙橋 舞"
+    },
+    {
+      "color": "#08843C",
+      "id": "m9",
+      "name": "藤沢 莉子"
+    },
+    {
+      "color": "#C0292E",
+      "id": "m10",
+      "name": "村山 結香"
+    },
+    {
+      "color": "#D4447F",
+      "id": "m11",
+      "name": "山田 杏佳"
+    },
+    {
+      "color": "#76BFB4",
+      "id": "m12",
+      "name": "山野 愛月"
+    }
+  ],
+  "offset": 0,
+  "song": {
+    "artist": "nearly-equal-joy",
+    "duration": 209,
+    "title": "スイートシックスティーン"
+  },
+  "version": 1,
+  "videos": [
+    {
+      "id": "GuvkL9Gz9P0",
+      "platform": "youtube",
+      "start": 8.2
+    }
+  ],
+  "submittedBy": {
+    "name": "Alexpsz"
+  }
+}

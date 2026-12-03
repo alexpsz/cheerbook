@@ -3087,8 +3087,8 @@
       "src": "97f18dbc"
     },
     "editor.video.dialog.linkPlaceholder": {
-      "text": "YouTube, Bilibili 또는 niconico 페이지의 전체 링크를 붙여 넣어 주세요",
-      "src": "679691e3"
+      "text": "YouTube, Bilibili 또는 niconico 링크",
+      "src": "aabef7ac"
     },
     "editor.video.dialog.start": {
       "text": "영상 속 곡 시작점(선택)",
@@ -3203,8 +3203,8 @@
       "src": "fd2d1312"
     },
     "editor.video.dialog.unknownLink": {
-      "text": "이 링크를 인식할 수 없어요. 지금은 YouTube, Bilibili, niconico 링크만 지원하며, b23.tv 같은 단축 링크는 지원하지 않아요. 먼저 브라우저에서 영상을 연 다음, 주소창의 전체 링크를 복사해 주세요. 다른 출처라면 아래의 '수동 싱크로 전환'을 눌러 주세요.",
-      "src": "1ac328b8"
+      "text": "이 링크를 인식할 수 없어요. YouTube, Bilibili, niconico 영상 페이지의 전체 링크를 붙여 넣어 주세요. 다른 출처라면 아래의 '수동 싱크로 전환'을 눌러 주세요.",
+      "src": "98f4a4c8"
     },
     "editor.video.dialog.invalidStart": {
       "text": "곡 시작점은 분:초 형식으로 입력해 주세요(예: 1:23). 비워 두면 이 응원법에 첨부된 같은 영상은 맞춰 둔 시작점에서, 다른 영상은 처음부터 불러와요.",

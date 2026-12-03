@@ -44,14 +44,14 @@
     const pending = new Promise(resolve => {
       const el = document.createElement('script');
       const end = () => {
-        el.onload = el.onerror = null;
         clearTimeout(timeout);
         loading.delete(locale);
-        el.remove();
         resolve(packs.get(locale));
       };
+      // a pack that is only slow is not given up on: the page goes on in English after five
+      // seconds, the script stays, and `register` puts the language in when it arrives (see `late`).
       const timeout = setTimeout(end, 5000);
-      el.onload = el.onerror = end;
+      el.onload = el.onerror = () => { el.onload = el.onerror = null; el.remove(); end(); };
       el.src = assets.get(locale);
       document.head.append(el);
     });
@@ -105,7 +105,13 @@
     await ready;
     return change(value, true);
   }
-  globalThis.CBLocale = { ready, register: pack => packs.set(pack.locale, pack), start, choose };
+  // The language the first paint wanted and did not get in time; forgotten once the reader chooses one.
+  let late = null, settled = false;
+  function register(pack) {
+    packs.set(pack.locale, pack);
+    if (settled && late === pack.locale && generation === 0) { late = null; apply(pack); }
+  }
+  globalThis.CBLocale = { ready, register, start, choose };
   const first = load(initial);
   async function start(fallback) {
     if (started) return ready;
@@ -115,7 +121,7 @@
       let pack = await first;
       if (!pack) {
         root.removeAttribute('data-locale-pending');
-        if (initial !== 'en') pack = await load('en');
+        if (initial !== 'en') { late = initial; pack = await load('en'); }
       }
       if (pack) apply(pack);
       else if (fallback) await fallback();
@@ -123,6 +129,9 @@
       root.removeAttribute('data-locale-pending');
       if (menu) menu.hidden = assets.size < 2;
       finish();
+      settled = true;
+      // It may have arrived while English was being put in.
+      if (late && packs.has(late) && generation === 0) { const pack = packs.get(late); late = null; apply(pack); }
     }
     let returnFocus = null;
     menu?.addEventListener('pointerdown', event => {

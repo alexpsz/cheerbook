@@ -3087,8 +3087,8 @@
       "src": "97f18dbc"
     },
     "editor.video.dialog.linkPlaceholder": {
-      "text": "YouTube、Bilibili、niconicoのページURLをそのまま貼り付け",
-      "src": "679691e3"
+      "text": "YouTube、Bilibili、niconicoのURL",
+      "src": "aabef7ac"
     },
     "editor.video.dialog.start": {
       "text": "動画内の曲の開始位置（任意）",
@@ -3203,8 +3203,8 @@
       "src": "fd2d1312"
     },
     "editor.video.dialog.unknownLink": {
-      "text": "このリンクを認識できません。今はYouTube、Bilibili、niconicoのリンクだけに対応していて、b23.tvのような短縮URLは使えません。先にブラウザで動画を開き、アドレスバーの完全なURLをコピーしてください。ほかのサイトの動画は、下の「手動同期に切り替える」を使ってください。",
-      "src": "1ac328b8"
+      "text": "このリンクを認識できません。YouTube、Bilibili、niconicoの動画ページのURLを貼り付けてください。ほかのサイトの動画は、下の「手動同期に切り替え」を使ってください。",
+      "src": "98f4a4c8"
     },
     "editor.video.dialog.invalidStart": {
       "text": "曲の開始位置は「分:秒」で入力してください（例：1:23）。空欄の場合、このコール表に添付された同じ動画は合わせ済みの開始位置で、ほかの動画は頭から読み込みます。",

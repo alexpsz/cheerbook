@@ -93,6 +93,17 @@ async function acceptance(browser, origin) {
   await p.waitForFunction(() => !document.documentElement.hasAttribute('data-locale-pending') && !!document.querySelector('#song-title'));
   assert.equal(await p.locator('html').getAttribute('lang'),'en');
   assert.equal(await p.locator('#mode-edit').textContent(),message('en','editor','editor.toolbar.modeEdit'));
+  // A pack that is only slow: English after five seconds, then the chosen language once it arrives.
+  await p.unroute(/\.ja\.js$/);
+  await p.route(/\.ja\.js$/,async route => { await new Promise(resolve=>setTimeout(resolve,6500)); await route.continue(); });
+  // The page's load event waits for the slow pack, so the test must not.
+  await p.goto(origin + '/editor/', { waitUntil: 'commit' });
+  await p.waitForFunction(() => document.readyState !== 'loading' && !document.documentElement.hasAttribute('data-locale-pending') && !!document.querySelector('#song-title'));
+  assert.equal(await p.locator('html').getAttribute('lang'),'en');
+  await p.waitForFunction(() => document.documentElement.lang === 'ja', null, { timeout: 12000 });
+  assert.equal(await p.locator('#mode-edit').textContent(),message('ja','editor','editor.toolbar.modeEdit'));
+  await p.unroute(/\.ja\.js$/);
+  await p.route(/\.ja\.js$/,route=>route.abort());
   for (const [blocked, expected] of [['locale.js','en'],['locale-ready.js','ja']]) {
     const recovery = await denied.newPage();
     await recovery.route(url => url.pathname === '/' + blocked, route => route.abort());

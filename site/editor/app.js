@@ -709,7 +709,16 @@ function changeBilibiliStart() {
 }
 
 /** Reads the pasted link and says what it is; returns it when it is one this page can load. */
-function renderVideoDialog() {
+// a link is not judged while it is still being typed: a half-typed address is not a mistake.
+// The complaint waits for a pause (or for the field to be left); a recognised link shows at once.
+let videoLinkPause = 0;
+function typedVideoLink() {
+  clearTimeout(videoLinkPause);
+  renderVideoDialog({ typing: true });
+  videoLinkPause = setTimeout(renderVideoDialog, 900);
+}
+function renderVideoDialog({ typing = false } = {}) {
+  if (typing !== true) clearTimeout(videoLinkPause);
   const text = $('video-link').value.trim();
   const found = text ? VD.parseVideoLink(text) : null;
   const ok = !!found && found.ok;
@@ -722,7 +731,7 @@ function renderVideoDialog() {
   $('video-start-note').hidden = !bilibili;
   if (!bilibili) $('video-start').value = '';
   else if (!$('video-start').value && found.start) $('video-start').value = formatClock(found.start);
-  $('video-recognized').textContent = !text ? ''
+  $('video-recognized').textContent = !text || (!ok && typing === true) ? ''
     : !ok ? t(found.reason === 'shortLink' ? 'editor.video.dialog.shortLink' : 'editor.video.dialog.unknownLink')
       : bilibili ? t(bilibiliUnlocked() ? 'editor.video.dialog.bilibiliAuto' : 'editor.video.dialog.bilibiliManual')
         : t(found.platform === 'niconico' ? 'editor.niconico.recognized' : 'editor.video.dialog.youtube');
@@ -4851,7 +4860,8 @@ function wire() {
   $('notice-external').addEventListener('click', startExternal);
   $('open-video').addEventListener('click', openVideoDialog);
   $('video-restart').addEventListener('click', changeBilibiliStart);
-  $('video-link').addEventListener('input', renderVideoDialog);
+  $('video-link').addEventListener('input', typedVideoLink);
+  $('video-link').addEventListener('change', () => renderVideoDialog());
   $('video-link').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); loadFromDialog(); } });
   $('video-load').addEventListener('click', loadFromDialog);
   $('video-external').addEventListener('click', () => { $('video-dialog').close('external'); startExternal(); });

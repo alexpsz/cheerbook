@@ -3155,8 +3155,8 @@
       "src": "97f18dbc"
     },
     "editor.video.dialog.linkPlaceholder": {
-      "text": "Paste the full YouTube, Bilibili, or niconico page URL",
-      "src": "679691e3"
+      "text": "YouTube, Bilibili, or niconico link",
+      "src": "aabef7ac"
     },
     "editor.video.dialog.start": {
       "text": "Song start in the video (optional)",
@@ -3271,8 +3271,8 @@
       "src": "fd2d1312"
     },
     "editor.video.dialog.unknownLink": {
-      "text": "Can't recognize this link. Only YouTube, Bilibili, and niconico links work for now, not short links like b23.tv. Open the video in your browser first, then copy the full link from the address bar. For other sources, click \"Sync manually instead\" below.",
-      "src": "1ac328b8"
+      "text": "Can't recognize this link. Paste the full link to a YouTube, Bilibili, or niconico video page. For other sources, use \"Sync manually instead\" below.",
+      "src": "98f4a4c8"
     },
     "editor.video.dialog.invalidStart": {
       "text": "Enter the song start as min:sec, e.g. 1:23. If you leave it blank, a video already attached to this call guide loads at its synced start, and other videos load from the beginning.",

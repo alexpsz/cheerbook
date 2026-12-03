@@ -467,16 +467,32 @@ const platformName = link => (link.platform === 'youtube' ? 'YouTube' : 'Bilibil
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
 const fileVideos = () => (Array.isArray(chart().videos) ? chart().videos : []).filter(entry => VD.linkFromFile(entry));
-const VIDEO_KINDS = { mv: 'MV', audio: '音频', performance: '表演版', live: '现场', other: '其他视频' };
+const VIDEO_KINDS = {
+  mv: t('editor.video.kind.mv'),
+  audio: t('editor.video.kind.audio'),
+  performance: t('editor.video.kind.performance'),
+  live: t('editor.video.kind.live'),
+  other: t('editor.video.kind.other'),
+};
 /** Where the song's 0 s is in the video now loaded: one value for what is shown, remembered and written (lib/video.js). */
 const songStartOf = video => VD.loadedSongStart(video, transport.videoOffset);
 // A start in a sentence: "视频 0:12.3", or for a video that begins mid-song "−0:01.2（视频从歌曲 0:01.2 开始）".
-const startWords = start => (start < 0 ? ` ${formatSignedStart(start)}（视频从歌曲 ${formatSignedStart(-start)} 开始）` : `视频 ${formatSignedStart(start)}`);
-const describeStart = start => (start < 0 ? `视频从歌曲 ${formatTime(-start)} 开始` : `歌曲起点在视频 ${formatTime(start)}`);
-function describeFileVideo(entry) {
-  const link = VD.linkFromFile(entry);
-  const site = platformName(link) + (link.platform === 'bilibili' && link.page > 1 ? ` P${link.page}` : '');
-  return [site, VIDEO_KINDS[entry.kind], describeStart(VD.fileStart(entry))].filter(Boolean).join(' · ');
+const startWords = start => start < 0
+  ? t('editor.timing.signedMidSong', { offset: formatSignedStart(start), start: formatSignedStart(-start) })
+  : t('editor.timing.signedStart', { start: formatSignedStart(start) });
+const describeStart = start => start < 0
+  ? t('editor.timing.videoStartsAt', { start: formatTime(-start) })
+  : t('editor.timing.songStartsAt', { start: formatTime(start) });
+
+function describeFileVideo(entry, compact = false) {
+  const link = VD.linkFromFile(entry), offset = VD.fileStart(entry);
+  const platform = platformName(link);
+  const site = link.platform === 'bilibili' && link.page > 1 ? t('editor.video.platformPage', { platform, page: link.page }) : platform;
+  const start = compact
+    ? t(offset < 0 ? 'editor.timing.shortMidSong' : 'editor.timing.shortStart', { start: formatTime(Math.abs(offset)) })
+    : describeStart(offset);
+  const kind = VIDEO_KINDS[entry.kind];
+  return t(kind ? 'editor.video.descriptionWithKind' : 'editor.video.description', { site, kind, start });
 }
 /** Loads one of the file's videos at the file's start. */
 function loadFileVideo(entry) {
@@ -548,7 +564,7 @@ function renderVideoOffer() {
   $('video-offer-shortcut').hidden = hideShortcut;
   $('toolbar-video-options').hidden = hideShortcut;
   $('video-offer').hidden = !offer;
-  if (offer) $('video-offer-text').textContent = `上次用的是 ${platformName(offer.link)} 视频；为保护隐私，点“加载视频”后才会连接 ${platformName(offer.link)}。`;
+  if (offer) $('video-offer-text').textContent = t('editor.video.offer.remembered', { platform: platformName(offer.link) });
   $('video-offer-terms').hidden = !(offer && offer.link.platform === 'youtube');
   $('video-offer-file').hidden = !(offer && fileVideos().length) || state.fileOffer;
   renderFileOffer();
@@ -558,35 +574,29 @@ function renderVideoOffer() {
 // A phone watching shows one video to load where the player goes (the stylesheet shows it only there): the
 // one the editor offers first, as the cards below do; still nothing is loaded until "加载视频".
 let pendingChoice = null;
-/** A file's video in a phone's one line: "YouTube · MV · 起点 0:02.0". */
-function shortFileVideo(entry) {
-  const link = VD.linkFromFile(entry), start = VD.fileStart(entry);
-  const site = platformName(link) + (link.platform === 'bilibili' && link.page > 1 ? ` P${link.page}` : '');
-  return [site, VIDEO_KINDS[entry.kind], start < 0 ? `从歌曲 ${formatTime(-start)} 开始` : `起点 ${formatTime(start)}`].filter(Boolean).join(' · ');
-}
 function renderPendingVideo() {
   const files = state.fileOffer && !state.offersCollapsed && !state.video ? fileVideos() : [];
   const offer = !state.video && !state.offersCollapsed && state.videoOffer;
   pendingChoice = null;
   if (offer) {
     const start = offer.link.platform === 'youtube' ? offer.offset : offer.songStart ?? offer.start;
-    pendingChoice = { what: `上次用的 ${platformName(offer.link)} 视频`, link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
+    pendingChoice = { what: t('editor.video.offer.lastPlatform', { platform: platformName(offer.link) }), link: offer.link, start, load: loadVideoOffer, again: false, others: fileVideos().length };
   } else if (files.length) {
     const key = chartKey();
     const last = key ? VD.lastFileVideo(videoHistory()[key], files) : -1;
     const entry = files[last >= 0 ? last : 0];
-    pendingChoice = { what: shortFileVideo(entry), link: VD.linkFromFile(entry), start: VD.fileStart(entry),
+    pendingChoice = { what: describeFileVideo(entry, true), link: VD.linkFromFile(entry), start: VD.fileStart(entry),
       load: () => loadFileVideo(entry), again: last >= 0, others: files.length - 1 };
   }
   $('video-pending').hidden = !pendingChoice;
   if (!pendingChoice) { delete root.dataset.offerList; return; }
   const { what, link, again, others } = pendingChoice;
   syncPendingTitle();
-  const load = again ? '加载上次视频' : '加载视频';
+  const load = t(again ? 'editor.video.offer.loadLast' : 'editor.video.load');
   $('video-pending-load').textContent = load;
-  $('video-pending-load').setAttribute('aria-label', `${load}：${what}`);
+  $('video-pending-load').setAttribute('aria-label', t(again ? 'editor.video.offer.loadLastNamed' : 'editor.video.offer.loadNamed', { what }));
   $('video-pending-open').href = VD.videoWatchURL(link);
-  $('video-pending-open').setAttribute('aria-label', `原站打开：${what}`);
+  $('video-pending-open').setAttribute('aria-label', t('editor.video.offer.openNamed', { what }));
   $('video-pending-more').hidden = !(others > 0);
   $('video-pending-terms').hidden = link.platform !== 'youtube';
 }
@@ -595,7 +605,7 @@ function syncPendingTitle() {
   if (!pendingChoice) return;
   const { what, link, start } = pendingChoice;
   $('video-pending-what').textContent = root.dataset.phone && root.dataset.phSeg && Number.isFinite(start)
-    ? platformName(link) + ' · 起点 ' + formatSignedStart(start) : what;
+    ? t('editor.video.offer.platformStart', { platform: platformName(link), start: formatSignedStart(start) }) : what;
 }
 
 /** The file's videos, before any is loaded: what and where, a plain link to the site, and "加载视频". */
@@ -612,12 +622,14 @@ function renderFileOffer() {
   clear($('file-videos-list')).append(...ordered.map(entry => {
     const link = VD.linkFromFile(entry);
     const again = entry === files[last], what = describeFileVideo(entry);
-    const open = `去 ${platformName(link)} 打开`, load = again ? '加载上次视频' : '加载视频';
+    const platform = platformName(link);
+    const open = t('editor.video.offer.openPlatform', { platform });
+    const load = t(again ? 'editor.video.offer.loadLast' : 'editor.video.load');
     // Read aloud apart: each control names its video, starting with the words on it.
     return h('li', {},
       h('span', {}, what),
-      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer', 'aria-label': `${open}：${what}` }, open),
-      h('button', { type: 'button', class: again ? 'primary' : null, 'aria-label': `${load}：${what}`, onclick: () => loadFileVideo(entry) }, load));
+      h('a', { href: VD.videoWatchURL(link), target: '_blank', rel: 'noopener noreferrer', 'aria-label': t('editor.video.offer.openPlatformNamed', { platform, what }) }, open),
+      h('button', { type: 'button', class: again ? 'primary' : null, 'aria-label': t(again ? 'editor.video.offer.loadLastNamed' : 'editor.video.offer.loadNamed', { what }), onclick: () => loadFileVideo(entry) }, load));
   }));
 }
 
@@ -667,9 +679,9 @@ function renderVideoDialog() {
   if (!bilibili) $('video-start').value = '';
   else if (!$('video-start').value && found.start) $('video-start').value = formatClock(found.start);
   $('video-recognized').textContent = !text ? ''
-    : ok ? (bilibili ? (bilibiliUnlocked() ? '已识别：Bilibili 视频（自动跟随；没连上时用底部播放键对时）。' : '已识别：Bilibili 视频（页面读不到播放进度，加载后用底部播放键开始对时，再用按钮微调）。') : '已识别：YouTube 视频（页面会自动跟随视频进度）。')
-      : found.reason === 'shortLink' ? '这是短链，页面认不出它指向哪个视频。请先在浏览器打开视频，再复制地址栏的完整链接。'
-        : '认不出这个链接。目前只支持 YouTube 和 Bilibili 的链接，不支持 b23.tv 这类短链——请先在浏览器打开视频，再复制地址栏的完整链接。其他来源请点下方“改用手动对时”。';
+    : !ok ? t(found.reason === 'shortLink' ? 'editor.video.dialog.shortLink' : 'editor.video.dialog.unknownLink')
+      : bilibili ? t(bilibiliUnlocked() ? 'editor.video.dialog.bilibiliAuto' : 'editor.video.dialog.bilibiliManual')
+        : t('editor.video.dialog.youtube');
   return ok ? found : null;
 }
 
@@ -689,7 +701,10 @@ function loadFromDialog() {
   let start = null;
   if (link.platform === 'bilibili' && $('video-start').value.trim()) {
     start = parseStartClock($('video-start').value);
-    if (start === null) { $('video-recognized').textContent = (state.changingStart ? '歌曲起点请按 分:秒 填写，例如 1:23；不填就从头加载。' : '歌曲起点请按 分:秒 填写，例如 1:23；不填时，这份应援附带的同一视频按对好的起点加载，其他视频从头加载。'); return; }
+    if (start === null) {
+      $('video-recognized').textContent = t(state.changingStart ? 'editor.video.dialog.invalidRestart' : 'editor.video.dialog.invalidStart');
+      return;
+    }
   }
   $('video-dialog').close('load');
   // 新贴的正是这份应援用过或附带的视频、又没给起点时，沿用对好的起点，不从 0 开始；
@@ -725,7 +740,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     if (!src) return;
     // The frame may run its player and open Bilibili in a new tab, but can never navigate this page away.
     const player = h('iframe', {
-      src, title: 'Bilibili 视频', allow: 'fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true,
+      src, title: t('editor.video.bilibiliFrame'), allow: 'fullscreen; encrypted-media; picture-in-picture', allowfullscreen: true,
       sandbox: 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation',
     });
     clear($('video-frame')).append(player);
@@ -988,7 +1003,7 @@ const playRate = () => Number($('rate').value) || 1;
 /** The first sung line of the synced lyrics (lib/video.js firstSungLine), the anchor for "对齐首句"; null without one. */
 const firstLine = () => VD.firstSungLine(state.lyrics);
 /** The main timing action's name, as the status messages refer to it. */
-const markName = () => (firstLine() ? '对齐首句' : '设为起点');
+const markName = () => t(firstLine() ? 'editor.timing.alignFirstLine' : 'editor.timing.markStart');
 
 /**
  * One press of "设为起点" (`line` null: the song's 0 s is where the video is) or "对齐首句" (`line`: the
@@ -1097,7 +1112,7 @@ function pastEnd(seconds) {
   const late = chart().events.filter(event => event.end > seconds + 5);
   if (!late.length) return '';
   const last = Math.max(...late.map(event => event.end));
-  return `有 ${late.length} 条应援在这之后（最晚到 ${formatTime(playbackTime(last))}）。先删掉或移动它们，再改时长。`;
+  return t('editor.timing.pastEnd', { count: late.length, end: formatTime(playbackTime(last)) });
 }
 
 /** YouTube, while making a cheer: the song ends where the video is now. */
@@ -1114,8 +1129,8 @@ function markEnd() {
 }
 
 const VIDEO_FAILURES = {
-  embedDisabled: '上传者禁止在其他网站播放这个视频。可以换一个视频，或在原网站打开它，再在这里用“手动对时”。',
-  gone: '这个视频不存在，或者已被删除、设为不公开。可以换一个视频。',
+  embedDisabled: t('editor.video.failure.embedDisabled'),
+  gone: t('editor.video.failure.gone'),
 };
 
 function renderVideo() {
@@ -1138,12 +1153,15 @@ function renderVideo() {
   $('video-open').hidden = !video.link;
   if (video.link) $('video-open').href = VD.videoWatchURL(video.link);
   for (const id of ['video-change', 'video-retry', 'video-to-external']) $(id).hidden = !failed;
-  $('video-close').textContent = video.mode === 'external' ? '结束手动对时' : video.mode === 'failed' ? '返回视频选择' : '关闭视频';
-  $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || `连不上 ${platformName(video.link)}，视频没能加载。可以重试、换其他来源，或改用无声计时。`
-    : video.loading ? '正在连接 YouTube…'
-      : youtube ? `${platformName(video.link)} 视频：应援跟着视频走。在视频上播放、暂停、拖动都可以。`
-        : hand.phase === 'standby' ? `${video.ended ? '本首应援已结束。再来一遍：' : ''}${video.mode === 'bilibili' ? '视频里歌一响，就点底部播放键' : '歌一响，就点底部播放键'}`
-          : transport.paused ? '已暂停' : '正在跟着计时。对不上时用“提前 / 推后 0.1 秒”。';
+  $('video-close').textContent = t(video.mode === 'external' ? 'editor.timing.endManual'
+    : failed ? 'editor.video.returnToOffers' : 'editor.video.close');
+  $('video-status').textContent = failed ? VIDEO_FAILURES[video.failure] || t('editor.video.failure.connection', { platform: platformName(video.link) })
+    : video.loading ? t('editor.video.connectingYoutube')
+      : youtube ? t('editor.video.following', { platform: platformName(video.link) })
+        : hand.phase === 'standby' ? t(video.mode === 'bilibili'
+          ? (video.ended ? 'editor.timing.manual.replayBilibili' : 'editor.timing.manual.standbyBilibili')
+          : (video.ended ? 'editor.timing.manual.replayExternal' : 'editor.timing.manual.standbyExternal'))
+          : t(transport.paused ? 'editor.timing.paused' : 'editor.timing.running');
   // Only what asks for a step (connecting, a failure, "点开始") stays on screen; the rest is still
   // read out (the element keeps aria-live) but no longer sits beside the player.
   $('video-status').classList.toggle('visually-hidden', youtube || (!!hand && hand.phase !== 'standby'));
@@ -1151,7 +1169,7 @@ function renderVideo() {
     // The start and its nudges are there as soon as the video is: no marking first.
     const offset = transport.videoOffset, actions = startActions(offset, fileStartFor(video));
     $('video-mark-at').textContent = formatSignedStart(offset);
-    $('video-mark-at').title = `${describeStart(offset)}，点按修改`;
+    $('video-mark-at').title = t('editor.timing.changeStart', { start: describeStart(offset) });
     $('video-zero').disabled = !actions.zero;
     $('video-file-start').hidden = !actions.fileStart;
     // With synced lyrics the first sung line is the anchor; without, the song's start, and a way to load lyrics.
@@ -1162,16 +1180,17 @@ function renderVideo() {
     $('video-mark-here').hidden = !line;
     $('video-no-anchor').hidden = !!line;
     if (line) {
-      $('video-first-line').textContent = `首句 · ${line.text}`;
+      $('video-first-line').textContent = t('editor.timing.firstLine', { line: line.text });
       $('video-first-line').title = line.text;
-      $('video-align').title = '首句开唱时点按';
+      $('video-align').title = t('editor.timing.alignTitle');
     }
   }
   if (hand) {
     const running = hand.phase === 'running';
     for (const id of ['manual-earlier', 'manual-later', 'manual-reset']) $(id).disabled = !running;
     $('manual-first-line').hidden = running || !firstLine();
-    $('manual-nudge').textContent = hand.nudge > 0.049 ? `已提前 ${hand.nudge.toFixed(1)} 秒` : hand.nudge < -0.049 ? `已推后 ${(-hand.nudge).toFixed(1)} 秒` : '';
+    $('manual-nudge').textContent = hand.nudge > 0.049 ? t('editor.timing.manual.advanced', { count: hand.nudge.toFixed(1) })
+      : hand.nudge < -0.049 ? t('editor.timing.manual.delayed', { count: (-hand.nudge).toFixed(1) }) : '';
     // The page cannot slow a video it does not control, so the clock keeps to 1×.
     if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
@@ -1201,31 +1220,36 @@ function renderFileVideoRow() {
   const attach = $('video-write');
   attach.hidden = written;
   attach.disabled = !writable || full;
-  attach.textContent = present ? '更新附带起点' : '附带到这份应援';
+  attach.textContent = t(present ? 'editor.video.attachment.update' : 'editor.video.attachment.attach');
   $('video-unwrite').hidden = !present;
   hint.hidden = written;
   if (written) prompt.hidden = true;
   else {
-    const limit = `已附带 ${VD.MAX_FILE_VIDEOS} 个视频。要换成当前视频，请先移除一个。`;
-    const unavailable = video.link.aid ? '要附带这个视频，请改贴 BV 号链接。' : '当前起点无法附带，请调整起点。';
+    const limit = t('editor.video.attachment.limit', { count: VD.MAX_FILE_VIDEOS });
+    const unavailable = t(video.link.aid ? 'editor.video.attachment.needBv' : 'editor.video.attachment.invalidStart');
     const blocked = !writable ? unavailable : full ? limit : '';
-    hint.textContent = blocked || (present
-      ? '新起点仅存此浏览器，可在「···」里更新。' : '视频链接仅存此浏览器，可在「···」里附带。');
+    hint.textContent = blocked || t(present ? 'editor.video.attachment.localStartHint' : 'editor.video.attachment.localLinkHint');
     prompt.dataset.key = JSON.stringify([VD.videoWatchURL({ ...video.link, start: null }), Math.round(start * 1000)]);
     prompt.hidden = state.skippedShareVideos.has(prompt.dataset.key);
-    $('share-video-question').textContent = blocked || (present
-      ? '要更新这份应援里的视频起点吗？' : '要一起分享视频链接和起点吗？');
-    const part = video.link.page > 1 ? ` P${video.link.page}` : '';
-    $('share-video-detail').textContent = platformName(video.link) + part + ' · ' + describeStart(start);
+    $('share-video-question').textContent = blocked || t(present ? 'editor.video.attachment.askUpdate' : 'editor.video.attachment.askShare');
+    const platform = platformName(video.link);
+    const site = video.link.page > 1 ? t('editor.video.platformPage', { platform, page: video.link.page }) : platform;
+    $('share-video-detail').textContent = t('editor.video.description', { site, start: describeStart(start) });
     $('share-video-attach').textContent = attach.textContent;
     $('share-video-attach').hidden = attach.disabled;
-    $('share-video-skip').textContent = present ? '暂不更新' : '暂不附带';
+    $('share-video-skip').textContent = t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach');
   }
-  const bilibili = video.mode === 'bilibili' && !video.synced ? ' Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。' : '';
-  $('video-file-state').textContent = (written ? `已附带到这份应援（${describeStart(start)}），分享/投稿时会随文件公开。`
-    : !writable || full ? $('video-local-hint').textContent
-      : present ? `当前起点（${describeStart(start)}）与这份应援里记的不同，仅存在本机浏览器里。`
-        : '目前只存在本机浏览器里；附带后会在分享/投稿时随文件公开。') + (writable ? bilibili : '');
+  const manualBilibili = writable && video.mode === 'bilibili' && !video.synced;
+  const fileState = $('video-file-state');
+  if (written) {
+    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.writtenBilibili' : 'editor.video.attachment.written', { start: describeStart(start) });
+  } else if (!writable || full) {
+    fileState.textContent = manualBilibili ? t('editor.video.attachment.limitBilibili', { count: VD.MAX_FILE_VIDEOS }) : hint.textContent;
+  } else if (present) {
+    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.localStartBilibili' : 'editor.video.attachment.localStart', { start: describeStart(start) });
+  } else {
+    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.localLinkBilibili' : 'editor.video.attachment.localLink');
+  }
 }
 
 /** "附带到这份应援": the loaded video and its start go into the file, as one step that can be undone. */
@@ -1239,7 +1263,7 @@ function writeVideo() {
   changed();
   rememberVideo();
   renderFileVideoRow();
-  const message = next.replaced ? '已更新附带起点，可撤销。' : '已附带视频链接和起点，可撤销。';
+  const message = t(next.replaced ? 'editor.video.attachment.updated' : 'editor.video.attachment.attached');
   if ($('share-dialog').open) $('share-video-result').textContent = message;
   status(message, true, { brief: true });
 }
@@ -1252,7 +1276,7 @@ function removeFileVideo(target) {
   changed();
   if (state.video && state.video.link) rememberVideo();
   renderFileVideoRow();
-  if ($('share-dialog').open) $('share-video-result').textContent = '已移除附带视频，可撤销。';
+  if ($('share-dialog').open) $('share-video-result').textContent = t('editor.video.attachment.removed');
   status(t('editor.status.video.attachmentRemoved'), true, { brief: true });
 }
 
@@ -1262,8 +1286,8 @@ function renderShareVideos() {
   renderFileVideoRow();
   $('share-videos').hidden = !files.length;
   clear($('share-videos-list')).append(...files.map(entry => {
-    const kind = h('select', { class: 'field', 'aria-label': '视频类型' },
-      h('option', { value: '' }, '不标明类型'), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
+    const kind = h('select', { class: 'field', 'aria-label': t('editor.video.kind.label') },
+      h('option', { value: '' }, t('editor.video.kind.unspecified')), ...Object.entries(VIDEO_KINDS).map(([value, name]) => h('option', { value }, name)));
     kind.value = entry.kind || '';
     kind.addEventListener('change', () => {
       state.ed.edit(draft => {
@@ -1274,7 +1298,7 @@ function renderShareVideos() {
       changed();
     });
     return h('li', {}, h('span', {}, describeFileVideo(entry)), kind,
-      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShare(); } }, '移除'));
+      h('button', { type: 'button', onclick: () => { removeFileVideo(entry); renderShare(); } }, t('editor.video.attachment.remove')));
   }));
 }
 
@@ -5376,11 +5400,14 @@ function syncTiming() {
   toggle.setAttribute('aria-expanded', String(open));
   const start = songStartOf(video);
   const value = start === null ? '' : formatSignedStart(start);
-  $('timing-caption').textContent = open && !watching ? '收起' : value ? '对时 ' + value : '对时';
-  toggle.title = open ? '收起对时' : '展开对时';
-  toggle.setAttribute('aria-label', '对时' + (value ? '，起点 ' + value : '') + (open ? '，已展开' : '，已收起'));
+  const caption = value ? t('editor.timing.captionWithStart', { start: value }) : t('editor.timing.label');
+  $('timing-caption').textContent = open && !watching ? t('editor.timing.fold') : caption;
+  toggle.title = t(open ? 'editor.timing.collapse' : 'editor.timing.expand');
+  toggle.setAttribute('aria-label', value
+    ? t(open ? 'editor.timing.expandedFrom' : 'editor.timing.collapsedFrom', { start: value })
+    : t(open ? 'editor.timing.expanded' : 'editor.timing.collapsed'));
   $('phone-menu-timing').hidden = !hasFrame;
-  $('phone-timing').textContent = open ? '收起对时' : value ? '对时 ' + value : '对时';
+  $('phone-timing').textContent = open ? t('editor.timing.collapse') : caption;
   $('phone-timing').setAttribute('aria-expanded', String(open));
 }
 

@@ -99,25 +99,25 @@
   <p class="meta">{{t:editor.welcome.draft}}</p>
 </section>
 
-<section class="ed-notice group" id="notice" aria-label="没有歌曲声音" hidden>
-  <p><span class="notice-full">当前没有歌曲声音，点“播放”按时间看应援。想听着看：</span><span class="notice-short">没有声音</span></p>
-  <button type="button" id="notice-audio">选择本地音频</button>
-  <button type="button" id="notice-video">贴视频链接…</button>
-  <button type="button" id="notice-external">外部播放手动对时</button>
-  <button type="button" id="notice-close" aria-label="关闭这条提示">×</button>
+<section class="ed-notice group" id="notice" aria-label="{{t:editor.video.notice.label}}" hidden>
+  <p><span class="notice-full">{{t:editor.video.notice.description}}</span><span class="notice-short">{{t:editor.video.notice.short}}</span></p>
+  <button type="button" id="notice-audio">{{t:editor.video.notice.chooseAudio}}</button>
+  <button type="button" id="notice-video">{{t:editor.video.notice.pasteLink}}</button>
+  <button type="button" id="notice-external">{{t:editor.video.notice.manual}}</button>
+  <button type="button" id="notice-close" aria-label="{{t:editor.video.notice.dismiss}}">×</button>
 </section>
 
-<section class="ed-notice group" id="video-offer" aria-label="上次用的视频" hidden>
-  <p><span id="video-offer-text"></span><span id="video-offer-terms" hidden> 视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>与本站的<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</span></p>
-  <button type="button" id="video-offer-load">加载视频</button>
-  <button type="button" id="video-offer-skip">暂不加载</button>
-  <button type="button" id="video-offer-file" hidden>查看应援附带的视频</button>
+<section class="ed-notice group" id="video-offer" aria-label="{{t:editor.video.offer.lastVideo}}" hidden>
+  <p><span id="video-offer-text"></span><span id="video-offer-terms" hidden>{{t:editor.video.terms.offerIntro}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.seeAlso}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a>{{t:editor.video.terms.andSite}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</span></p>
+  <button type="button" id="video-offer-load">{{t:editor.video.load}}</button>
+  <button type="button" id="video-offer-skip">{{t:editor.video.skip}}</button>
+  <button type="button" id="video-offer-file" hidden>{{t:editor.video.offer.showAttached}}</button>
 </section>
 
 <section class="ed-notice group" id="file-videos" aria-labelledby="file-videos-title" hidden>
-  <p><strong id="file-videos-title">这份应援附带了对好时的视频</strong> <span class="meta">视频由投稿者提供，未经核对。为保护隐私，没有自动加载；点“加载视频”后才会连接视频网站。</span><span id="file-videos-terms" hidden> YouTube 视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>与本站的<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</span></p>
+  <p><strong id="file-videos-title">{{t:editor.video.offer.attachedTitle}}</strong> <span class="meta">{{t:editor.video.offer.attachedHint}}</span><span id="file-videos-terms" hidden>{{t:editor.video.terms.fileIntro}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.seeAlso}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a>{{t:editor.video.terms.andSite}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</span></p>
   <ul id="file-videos-list" class="file-videos ph-list"></ul>
-  <button type="button" id="file-videos-skip">暂不加载</button>
+  <button type="button" id="file-videos-skip">{{t:editor.video.skip}}</button>
 </section>
 
 <section class="ed-notice group phone-empty" id="phone-empty" aria-labelledby="phone-empty-title" hidden>
@@ -126,96 +126,96 @@
   <button type="button" id="phone-empty-make">{{t:editor.phone.emptyMake}}</button>
 </section>
 
-<section class="ed-notice group video-pending" id="video-pending" aria-label="视频" hidden>
+<section class="ed-notice group video-pending" id="video-pending" aria-label="{{t:editor.video.label}}" hidden>
   <p id="video-pending-what" class="video-pending-what"></p>
   <div class="video-pending-actions">
-    <button type="button" id="video-pending-load" class="button primary">加载视频</button>
-    <a id="video-pending-open" target="_blank" rel="noopener noreferrer">原站打开</a>
-    <button type="button" id="video-pending-more" hidden>其他视频</button>
-    <button type="button" id="video-pending-skip">暂不加载</button>
+    <button type="button" id="video-pending-load" class="button primary">{{t:editor.video.load}}</button>
+    <a id="video-pending-open" target="_blank" rel="noopener noreferrer">{{t:editor.video.openOriginal}}</a>
+    <button type="button" id="video-pending-more" hidden>{{t:editor.video.offer.otherVideos}}</button>
+    <button type="button" id="video-pending-skip">{{t:editor.video.skip}}</button>
   </div>
-  <p id="video-pending-terms" class="video-pending-terms" hidden>加载即同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>，另见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a></p>
+  <p id="video-pending-terms" class="video-pending-terms" hidden>{{t:editor.video.terms.shortIntro}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.shortSeeAlso}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a></p>
 </section>
 
-<div id="video-offer-shortcut" hidden><button type="button" id="video-show-options">查看可用视频</button></div>
+<div id="video-offer-shortcut" hidden><button type="button" id="video-show-options">{{t:editor.video.offer.showAvailable}}</button></div>
 
 <div class="ed-work" id="workarea">
   <div class="ed-left" id="left-column">
     <section class="ed-video" id="video-panel" aria-labelledby="video-title" hidden>
-      <h2 id="video-title" class="visually-hidden">视频与对时</h2>
+      <h2 id="video-title" class="visually-hidden">{{t:editor.video.panelTitle}}</h2>
       <div id="video-frame" class="video-frame"></div>
       <div class="timing-bar" id="timing-bar">
         <button type="button" id="timing-toggle" aria-expanded="true" aria-controls="video-timing" hidden>
-          <span id="timing-caption">对时</span><span class="chevron" aria-hidden="true">▾</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+          <span id="timing-caption">{{t:editor.timing.label}}</span><span class="chevron" aria-hidden="true">▾</span><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="video-timing" id="video-timing">
           <p id="video-status" class="video-status" role="status" aria-live="polite"></p>
           <div id="video-mark" class="timing-row" hidden>
-            <div class="start-stepper" role="group" aria-label="微调歌曲起点">
-              <button type="button" id="video-mark-earlier" aria-label="起点提前 0.1 秒" title="起点提前 0.1 秒，应援早 0.1 秒出现">−0.1</button>
-              <button type="button" id="video-mark-at" class="start-value" aria-describedby="video-start-value-hint" title="点按直接输入起点"></button>
-              <span id="video-start-value-hint" class="visually-hidden">歌曲起点，点按修改</span>
-              <input id="video-start-edit" class="field start-edit" autocomplete="off" inputmode="decimal" maxlength="12" aria-label="歌曲起点，按分:秒或秒数填写，如 1:23.4，负数表示视频从歌曲中途开始" hidden>
-              <button type="button" id="video-mark-later" aria-label="起点推后 0.1 秒" title="起点推后 0.1 秒，应援晚 0.1 秒出现">+0.1</button>
+            <div class="start-stepper" role="group" aria-label="{{t:editor.timing.adjustStart}}">
+              <button type="button" id="video-mark-earlier" aria-label="{{t:editor.timing.earlier}}" title="{{t:editor.timing.earlierHint}}">−0.1</button>
+              <button type="button" id="video-mark-at" class="start-value" aria-describedby="video-start-value-hint" title="{{t:editor.timing.enterStart}}"></button>
+              <span id="video-start-value-hint" class="visually-hidden">{{t:editor.timing.editStart}}</span>
+              <input id="video-start-edit" class="field start-edit" autocomplete="off" inputmode="decimal" maxlength="12" aria-label="{{t:editor.timing.startFormat}}" hidden>
+              <button type="button" id="video-mark-later" aria-label="{{t:editor.timing.later}}" title="{{t:editor.timing.laterHint}}">+0.1</button>
             </div>
-            <div class="timing-actions" role="group" aria-label="标记与试听">
-              <span id="video-mark-hint" class="visually-hidden">歌响起时点按，将当前位置设为起点；播放中会扣掉反应时间，可反复点按。</span>
-              <span id="video-align-hint" class="visually-hidden">首句开唱时点按，播放中或暂停时都可以，可反复重对。</span>
-              <button type="button" id="video-align" aria-describedby="video-align-hint video-first-line" hidden>对齐首句</button>
-              <button type="button" id="video-mark-start" aria-describedby="video-mark-hint" title="歌曲开头响起时点按，将视频当前位置设为歌曲 0:00">设为起点</button>
-              <button type="button" id="video-preview" aria-label="试听起点" title="从起点前 2 秒开始播放，检查歌响起时是否正好过 0:00">试听</button>
+            <div class="timing-actions" role="group" aria-label="{{t:editor.timing.markAndPreview}}">
+              <span id="video-mark-hint" class="visually-hidden">{{t:editor.timing.markHint}}</span>
+              <span id="video-align-hint" class="visually-hidden">{{t:editor.timing.alignHint}}</span>
+              <button type="button" id="video-align" aria-describedby="video-align-hint video-first-line" hidden>{{t:editor.timing.alignFirstLine}}</button>
+              <button type="button" id="video-mark-start" aria-describedby="video-mark-hint" title="{{t:editor.timing.markStartTitle}}">{{t:editor.timing.markStart}}</button>
+              <button type="button" id="video-preview" aria-label="{{t:editor.timing.previewStart}}" title="{{t:editor.timing.previewHint}}">{{t:editor.timing.preview}}</button>
             </div>
             <p id="video-first-line" class="first-line" hidden></p>
-            <p id="video-no-anchor" class="first-line" hidden><button type="button" id="video-align-lyrics" title="载入带时间的歌词后，可按首句对齐">载入同步歌词…</button></p>
+            <p id="video-no-anchor" class="first-line" hidden><button type="button" id="video-align-lyrics" title="{{t:editor.timing.loadLyricsHint}}">{{t:editor.timing.loadLyrics}}</button></p>
           </div>
           <div id="video-manual" class="timing-row" hidden>
             <span id="video-manual-hint"></span>
-            <button type="button" id="manual-first-line" hidden title="首句开唱时点按，计时从首句开始">首句起跑</button>
-            <button type="button" id="manual-earlier" title="应援早 0.1 秒出现">提前 0.1 秒</button>
-            <button type="button" id="manual-later" title="应援晚 0.1 秒出现">推后 0.1 秒</button>
-            <button type="button" id="manual-reset" title="在视频上暂停或拖动后，点这里从歌的开头重新对时">从头对齐</button>
+            <button type="button" id="manual-first-line" hidden title="{{t:editor.timing.manual.firstLineHint}}">{{t:editor.timing.manual.firstLine}}</button>
+            <button type="button" id="manual-earlier" title="{{t:editor.timing.manual.earlierHint}}">{{t:editor.timing.manual.earlier}}</button>
+            <button type="button" id="manual-later" title="{{t:editor.timing.manual.laterHint}}">{{t:editor.timing.manual.later}}</button>
+            <button type="button" id="manual-reset" title="{{t:editor.timing.manual.resetHint}}">{{t:editor.timing.manual.reset}}</button>
             <span id="manual-nudge" class="meta"></span>
           </div>
           <div class="timing-row">
-            <button type="button" id="video-change" hidden>换一个视频</button>
-            <button type="button" id="video-retry" hidden>重试</button>
-            <button type="button" id="video-to-external" hidden>改用手动对时</button>
-            <button type="button" id="video-more-button" class="video-more-button" popovertarget="video-more" aria-label="更多视频操作与说明" title="更多视频操作与说明">⋯</button>
+            <button type="button" id="video-change" hidden>{{t:editor.video.change}}</button>
+            <button type="button" id="video-retry" hidden>{{t:editor.video.retry}}</button>
+            <button type="button" id="video-to-external" hidden>{{t:editor.timing.switchToManual}}</button>
+            <button type="button" id="video-more-button" class="video-more-button" popovertarget="video-more" aria-label="{{t:editor.video.moreActions}}" title="{{t:editor.video.moreActions}}">⋯</button>
           </div>
           <p class="meta" id="video-local-hint" hidden></p>
           <!-- Less frequent: a menu kept clear of the player and playback controls. -->
-          <div id="video-more" class="menu video-menu" popover aria-label="视频操作与说明">
-            <div class="menu-group" id="video-mark-more" role="group" aria-label="起点">
-              <button type="button" id="video-mark-here" title="把视频当前位置当作歌曲 0:00" hidden>将当前位置设为起点</button>
-              <button type="button" id="video-zero" data-edit-only title="起点回到 0:00（视频开头即歌曲开头）">将歌曲起点设为 0:00</button>
-              <button type="button" id="video-file-start" title="恢复这份应援文件里记录的起点" hidden>恢复文件起点</button>
-              <button type="button" id="video-mark-end" title="将视频当前位置设为歌曲结尾，并更新歌曲时长">设为结尾</button>
+          <div id="video-more" class="menu video-menu" popover aria-label="{{t:editor.video.actions}}">
+            <div class="menu-group" id="video-mark-more" role="group" aria-label="{{t:editor.timing.start}}">
+              <button type="button" id="video-mark-here" title="{{t:editor.timing.markHereHint}}" hidden>{{t:editor.timing.markHere}}</button>
+              <button type="button" id="video-zero" data-edit-only title="{{t:editor.timing.zeroHint}}">{{t:editor.timing.zero}}</button>
+              <button type="button" id="video-file-start" title="{{t:editor.timing.restoreHint}}" hidden>{{t:editor.timing.restore}}</button>
+              <button type="button" id="video-mark-end" title="{{t:editor.timing.markEndHint}}">{{t:editor.timing.markEnd}}</button>
             </div>
-            <div class="menu-group" id="video-file-row" role="group" aria-label="附带到应援" hidden>
-              <button type="button" id="video-write">附带到这份应援</button>
-              <button type="button" id="video-unwrite" hidden>取消附带</button>
+            <div class="menu-group" id="video-file-row" role="group" aria-label="{{t:editor.video.attachment.group}}" hidden>
+              <button type="button" id="video-write">{{t:editor.video.attachment.attach}}</button>
+              <button type="button" id="video-unwrite" hidden>{{t:editor.video.attachment.detach}}</button>
               <p id="video-file-state" class="menu-note"></p>
             </div>
-            <div class="menu-group" role="group" aria-label="视频">
-              <button type="button" id="video-restart" hidden title="Bilibili 的播放器不能从这里拖动：从视频里的另一个时间点重新加载">改起点…</button>
-              <button type="button" id="video-unsync" hidden>切回手动对时</button>
-              <a id="video-open" target="_blank" rel="noopener" aria-label="在原网站打开视频" hidden>原站打开</a>
-              <button type="button" id="video-close">关闭视频</button>
+            <div class="menu-group" role="group" aria-label="{{t:editor.video.label}}">
+              <button type="button" id="video-restart" hidden title="{{t:editor.video.restartHint}}">{{t:editor.video.restart}}</button>
+              <button type="button" id="video-unsync" hidden>{{t:editor.timing.returnToManual}}</button>
+              <a id="video-open" target="_blank" rel="noopener" aria-label="{{t:editor.video.openOriginalHint}}" hidden>{{t:editor.video.openOriginal}}</a>
+              <button type="button" id="video-close">{{t:editor.video.close}}</button>
             </div>
-            <div class="menu-group video-help-body" id="video-help" role="group" aria-label="说明">
-              <p class="menu-note" data-for="youtube">应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。</p>
-              <p class="menu-note" id="video-manual-note" hidden>页面读不到 Bilibili 的进度：在视频上暂停或拖动后，应援不会跟着变，点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。</p>
-              <p class="menu-note" data-for="sync">已自动跟随 Bilibili：进度由本机脚本读取，不离开浏览器。</p>
+            <div class="menu-group video-help-body" id="video-help" role="group" aria-label="{{t:editor.video.help.label}}">
+              <p class="menu-note" data-for="youtube">{{t:editor.video.help.youtube}}</p>
+              <p class="menu-note" id="video-manual-note" hidden>{{t:editor.video.help.bilibiliManual}}</p>
+              <p class="menu-note" data-for="sync">{{t:editor.video.help.bilibiliSynced}}</p>
               <div id="bili-egg" class="bili-egg" hidden>
-                <button type="button" id="bili-egg-tap" class="bili-egg-tap" data-keep-open aria-label="挥一挥应援棒" aria-expanded="false" aria-controls="bili-egg-body" title="挥一挥"><span aria-hidden="true">✦</span></button>
+                <button type="button" id="bili-egg-tap" class="bili-egg-tap" data-keep-open aria-label="{{t:editor.video.help.waveLightStick}}" aria-expanded="false" aria-controls="bili-egg-body" title="{{t:editor.video.help.wave}}"><span aria-hidden="true">✦</span></button>
                 <span id="bili-egg-hint" class="menu-note" role="status" aria-live="polite"></span>
                 <div id="bili-egg-body" class="bili-egg-body" hidden>
-                  <p class="menu-note"><strong>Bilibili 自动跟随</strong>：用本站的用户脚本让应援跟着视频走，需先装 Tampermonkey 或 Violentmonkey。</p>
-                  <p class="menu-note">不靠官方接口，只在本机读进度、不联网；Bilibili 改版时自动退回手动对时。</p>
-                  <p class="bili-egg-links"><a id="bili-egg-install" href="/extras/bilibili-sync.user.js" target="_blank" rel="noopener">安装脚本</a> <a href="https://github.com/alexpsz/cheerbook/blob/main/site/extras/bilibili-sync.user.js" target="_blank" rel="noopener">看源码</a></p>
+                  <p class="menu-note"><strong>{{t:editor.video.help.bilibiliHeading}}</strong>{{t:editor.video.help.bilibiliSetup}}</p>
+                  <p class="menu-note">{{t:editor.video.help.bilibiliPrivacy}}</p>
+                  <p class="bili-egg-links"><a id="bili-egg-install" href="/extras/bilibili-sync.user.js" target="_blank" rel="noopener">{{t:editor.video.help.installScript}}</a> <a href="https://github.com/alexpsz/cheerbook/blob/main/site/extras/bilibili-sync.user.js" target="_blank" rel="noopener">{{t:editor.video.help.viewSource}}</a></p>
                 </div>
               </div>
-              <a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>
+              <a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>
             </div>
           </div>
         </div>
@@ -362,20 +362,20 @@
 
 <dialog class="dialog" id="video-dialog" aria-labelledby="video-dialog-title">
   <div class="dialog-body">
-    <h2 id="video-dialog-title">贴视频链接</h2>
+    <h2 id="video-dialog-title">{{t:editor.video.dialog.title}}</h2>
     <div class="dialog-scroll">
-      <label class="ed-field block"><span>视频链接</span><input id="video-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="粘贴 YouTube 或 Bilibili 的完整网页链接" class="field"></label>
+      <label class="ed-field block"><span>{{t:editor.video.dialog.link}}</span><input id="video-link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="{{t:editor.video.dialog.linkPlaceholder}}" class="field"></label>
       <p id="video-recognized" role="status" aria-live="polite"></p>
-      <label class="ed-field" id="video-start-row" hidden><span>视频里歌曲起点（选填）</span><input id="video-start" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="如 1:23" aria-describedby="video-start-note" class="field"></label>
-      <p class="meta" id="video-start-note" hidden>播放器会停在这里加载，不会自动播放。</p>
-      <p class="meta" id="video-consent-youtube" hidden>点“加载视频”后会连接 YouTube，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。视频通过 YouTube API 服务播放：加载即表示你同意 <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 服务条款</a>；YouTube 如何处理你的信息见 <a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">Google 隐私权政策</a>，本站的做法见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
-      <p class="meta" id="video-consent-bilibili" hidden>点“加载视频”后会连接 Bilibili，对方能看到你的网络地址和正在看的视频。CheerBook 不会向对方发送应援内容；视频链接和起点默认只保存在这个浏览器里；点“附带到这份应援”后才会在分享/投稿时随文件公开。详见<a href="/privacy/" target="_blank" rel="noopener">隐私说明</a>。</p>
+      <label class="ed-field" id="video-start-row" hidden><span>{{t:editor.video.dialog.start}}</span><input id="video-start" autocomplete="off" inputmode="numeric" maxlength="12" placeholder="{{t:editor.video.dialog.startPlaceholder}}" aria-describedby="video-start-note" class="field"></label>
+      <p class="meta" id="video-start-note" hidden>{{t:editor.video.dialog.startNote}}</p>
+      <p class="meta" id="video-consent-youtube" hidden>{{t:editor.video.terms.youtubeConsent}}<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{{t:editor.video.terms.youtube}}</a>{{t:editor.video.terms.youtubePrivacyIntro}}<a href="http://www.google.com/policies/privacy" target="_blank" rel="noopener">{{t:editor.video.terms.googlePrivacy}}</a>{{t:editor.video.terms.sitePrivacyIntro}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</p>
+      <p class="meta" id="video-consent-bilibili" hidden>{{t:editor.video.terms.bilibiliConsent}}<a href="/privacy/" target="_blank" rel="noopener">{{t:editor.video.terms.sitePrivacy}}</a>{{t:editor.video.terms.end}}</p>
     </div>
     <div class="dialog-row end">
-      <button type="button" data-close>取消</button>
-      <button type="button" id="video-load" class="button primary" disabled>加载视频</button>
+      <button type="button" data-close>{{t:editor.dialog.cancel}}</button>
+      <button type="button" id="video-load" class="button primary" disabled>{{t:editor.video.load}}</button>
     </div>
-    <p class="meta dialog-alternative"><button type="button" id="video-external">视频在别的网站或设备上播放？改用手动对时</button></p>
+    <p class="meta dialog-alternative"><button type="button" id="video-external">{{t:editor.video.dialog.manualAlternative}}</button></p>
   </div>
 </dialog>
 

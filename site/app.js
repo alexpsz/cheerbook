@@ -111,4 +111,5 @@ function filterCatalog() {
 
 // Keep the geometry used by the classic browser script directly testable without another asset.
 if (typeof module !== 'undefined' && module.exports) module.exports = { nearbyCards, durationMs };
-else filterCatalog();
+// Not while /locale.js is moving the visitor to this page in their language.
+else if (globalThis.__cbRedirecting !== true) filterCatalog();

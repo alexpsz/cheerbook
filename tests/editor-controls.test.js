@@ -587,7 +587,7 @@ test('MIX on a blank draft shows the timed toast only when the toolbar is clippe
       run('expire()');
       assert.equal(toast.hidden, true);
     }
-    run("status('已完成。', true); status('稍后处理。', true, { brief: true });");
+    run("status('已完成。', true, { kind: 'done' }); status('稍后处理。', true, { brief: true });");
     assert.equal(toast.hidden, true);
     run("status('已完成，注意核对。', true)");
     assert.equal(toast.hidden, !expected);

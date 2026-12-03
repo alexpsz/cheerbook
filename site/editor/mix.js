@@ -956,4 +956,5 @@ async function start() {
   loadLibrary();
 }
 
-start();
+// Not while /locale.js is moving the visitor to this page in their language (the draft stays as it is).
+if (globalThis.__cbRedirecting !== true) start();

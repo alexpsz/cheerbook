@@ -14,10 +14,15 @@ import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/
 
 const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
+// /locale.js runs before this and may already be moving the visitor to this page in their
+// language. Then the page they land on does everything, and this one must not: it leaves the draft in
+// the address, the home page's video choice in session storage, and the saved draft untouched.
+const redirecting = globalThis.__cbRedirecting === true;
+
 // A draft handed over from Liveglow (docs/draft-handoff.md) is in the address after `#`, which the
 // browser never sends to the server. It is taken out of the address before anything else runs, so
 // a reload does not load it again and a copied address does not carry it on.
-const incomingHash = HO.fromHash(location.hash);
+const incomingHash = redirecting ? null : HO.fromHash(location.hash);
 // A library link beside it (`?cheer=`) goes too: one address opens one thing, even after a reload.
 if (incomingHash) {
   const query = new URLSearchParams(location.search);
@@ -29,6 +34,7 @@ if (incomingHash) {
 // once, whatever it says, so it is used at most once. It is never in the address: a shared, copied or
 // reloaded `?cheer=` link still asks before loading a video.
 const playIntent = (() => {
+  if (redirecting) return null;
   try {
     const raw = sessionStorage.getItem(lib.browse.PLAY_KEY);
     sessionStorage.removeItem(lib.browse.PLAY_KEY);
@@ -221,9 +227,12 @@ const spans = () => (lyricLines().length ? S.spans(state.lyrics) : []);
 // A message that only confirms something done, needing nothing from the maker (`brief`), is read out
 // and shown for a few seconds, then fades from the toolbar: a confirmation like "已加载 YouTube 视频"
 // left standing there says nothing. Errors and messages that ask for a step stay until the next one.
+// `kind` says what a message is, never its wording (the words change with the page's language):
+// 'done' reports something finished and is not repeated as a toast where the toolbar is clipped;
+// 'action' (the default) asks for a step, warns, or reports a problem.
 const BRIEF_SHOWN = 4000;
 let statusTimer = 0;
-function status(text, flash = false, { brief = false } = {}) {
+function status(text, flash = false, { brief = false, kind = 'action' } = {}) {
   const node = $('status');
   clearTimeout(statusTimer);
   node.classList.remove('fading');
@@ -232,7 +241,7 @@ function status(text, flash = false, { brief = false } = {}) {
   node.title = text;
   node.classList.toggle('flash', flash);
   // A clipped toolbar still announces the status. Also show actionable messages on screen.
-  if (flash && !brief && (!text.startsWith('已') || text.includes('注意'))
+  if (flash && !brief && kind !== 'done'
       && (root.dataset.phone || getComputedStyle(node).clipPath !== 'none')) phoneToast(text);
   if (!brief) return;
   statusTimer = setTimeout(() => {
@@ -364,7 +373,7 @@ function pickAudio() { $('audio-file').click(); }
 
 async function loadAudio(file) {
   if (!file) return;
-  cancelWordTap('换了时间来源，已取消逐词跟拍，这一条没有改动。');
+  cancelWordTap('换了时间来源，已取消逐词跟拍，这一条没有改动。', 'action');
   closeVideo({ quiet: true });
   if (state.audioURL) URL.revokeObjectURL(state.audioURL);
   state.audioURL = URL.createObjectURL(file);
@@ -707,7 +716,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
     renderVideo();
     const lead = formatTime(-state.video.songStart);
     const midSong = state.video.songStart < 0 ? `视频从歌曲 ${lead} 开始：开播时直接点底部播放键，时间轴会从 ${lead} 起算。` : '在视频里播放，歌一响就点底部播放键。';
-    status(transport.ready ? `已加载 Bilibili 视频。${midSong}` : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true);
+    status(transport.ready ? `已加载 Bilibili 视频。${midSong}` : '已加载 Bilibili 视频。先在上方填写歌曲时长，才能对时。', true, { kind: 'done' });
     return;
   }
   // `again` is what a retry needs, so a start marked earlier survives a failed load.
@@ -744,7 +753,7 @@ async function loadVideo(link, { start = null, offset = null, marked = false, so
       ? `（比打轴用的录音长约 ${Math.round(extra)} 秒，可能有前奏画面）` : '';
     status(video.marked ? `已加载 YouTube 视频（${describeStart(from)}）。`
       : longer ? `已加载 YouTube 视频${longer}：${firstLine() ? '首句开唱时' : '播到歌响起的地方，'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`
-        : `已加载 YouTube 视频。${firstLine() ? '首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked });
+        : `已加载 YouTube 视频。${firstLine() ? '首句开唱时' : '开头不是歌时，播到歌响起的地方'}点${root.dataset.timing === 'collapsed' ? '视频下方起点开关里的' : ''}“${markName()}”。`, true, { brief: !!video.marked, kind: 'done' });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }
@@ -794,11 +803,11 @@ function bilibiliSynced(video, source) {
   const first = !bilibiliUnlocked();
   markBilibiliUnlocked();
   if (stale) { status(`记住的歌曲起点超出了这个视频的长度，已从头开始；请重新“${markName()}”。${dropped}`, true); return; }
-  status((first ? '已解锁 Bilibili 自动跟随。' : video.marked ? '应援已跟上视频。' : `应援已跟上视频。${firstLine() ? '首句开唱时' : '歌响起时'}点“${markName()}”。`) + dropped, true, { brief: !first && video.marked && !dropped });
+  status((first ? '已解锁 Bilibili 自动跟随。' : video.marked ? '应援已跟上视频。' : `应援已跟上视频。${firstLine() ? '首句开唱时' : '歌响起时'}点“${markName()}”。`) + dropped, true, { brief: !first && video.marked && !dropped, kind: first ? 'done' : 'action' });
 }
 
 /** Back to hand timing (the script stopped answering, or the visitor chose it); the start found so far is kept for it. */
-function bilibiliLost(video, message) {
+function bilibiliLost(video, message, kind = 'action') {
   if (state.video !== video || !video.synced) return;
   // What was being recorded on the video's clock would end on the hand clock: it is let go, and said so.
   const dropped = letGoRecording();
@@ -817,7 +826,7 @@ function bilibiliLost(video, message) {
   syncSource();
   renderVideo();
   frame(true);
-  status(message + dropped, true);
+  status(message + dropped, true, { kind });
 }
 
 /**
@@ -1025,7 +1034,7 @@ function wireStartEdit() {
 }
 
 function afterOffset() {
-  cancelWordTap('歌曲起点变了，已取消逐词跟拍，这一条没有改动。');
+  cancelWordTap('歌曲起点变了，已取消逐词跟拍，这一条没有改动。', 'action');
   rememberVideo();
   syncSource();
   renderVideo();
@@ -1278,7 +1287,7 @@ function syncSource() {
 }
 
 function setMode(watching) {
-  dropHeld('已取消正在记录的这一下。');
+  dropHeld('已取消正在记录的这一下。', 'done');
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
   if (!watching) setLoop(null);
@@ -1541,8 +1550,8 @@ async function analyseBeat(file) {
     }
     // A grid guessed from word taps stays when the analysis finds none.
     const guessed = state.grid && state.grid.source === 'words' ? state.grid : null;
-    if (!found && guessed) { setGrid(guessed, handNote(guessed, '（自动分析没找到稳定的节拍）')); status('已载入音频。自动分析没找到稳定的节拍，先按逐词跟拍估出的速度对齐。', true); return; }
-    if (!found) { setGrid(null, '节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。'); status('已载入音频。没找到稳定的节拍：MIX 会插到当前位置，推荐只标出空位。', true); return; }
+    if (!found && guessed) { setGrid(guessed, handNote(guessed, '（自动分析没找到稳定的节拍）')); status('已载入音频。自动分析没找到稳定的节拍，先按逐词跟拍估出的速度对齐。', true, { kind: 'done' }); return; }
+    if (!found) { setGrid(null, '节拍：没找到稳定的节拍，可以跟拍 8 下，或点“BPM 与起拍偏移…”直接填写。'); status('已载入音频。没找到稳定的节拍：MIX 会插到当前位置，推荐只标出空位。', true, { kind: 'done' }); return; }
     const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
     setGrid(state.autoGrid, state.autoNote);
     status(`已载入音频，节拍 ${Math.round(found.bpm)} BPM。${lyricLines().length ? '可以边听边点了。' : '可以加载歌词，然后边听边点。'}`, false, { brief: true });
@@ -1737,6 +1746,8 @@ function syncPlayLabel() {
   const label = !transport.paused ? '暂停' : hand ? (hand.phase === 'standby' ? '开始' : '继续') : '播放';
   $('play').setAttribute('aria-label', label);
   $('play').title = label;
+  // The phone's icon follows this, not the label's words (editor.css).
+  $('play').dataset.playing = String(!transport.paused);
   $('play-icon').textContent = transport.paused ? '▶' : 'Ⅱ';
 }
 
@@ -1940,7 +1951,7 @@ function placeAt(kind, start, end, { member = null, echo = false, focusText = fa
   state.adding = null;
   const event = chart().events[index];
   const fill = event.kind === 'part' || event.echo ? '' : '在“这一条”里填写内容。';
-  status(`已添加 ${describe(event)} · ${formatTime(playbackTime(event.start))}。${fill}`, true);
+  status(`已添加 ${describe(event)} · ${formatTime(playbackTime(event.start))}。${fill}`, true, { kind: 'done' });
   changed();
   if (focusText) {
     $('issues-bar').open = false;
@@ -1951,6 +1962,8 @@ function placeAt(kind, start, end, { member = null, echo = false, focusText = fa
 
 /** Notes offered with one click in "这一条": things the audience does without shouting. */
 const QUICK_NOTES = ['ケチャ', 'クラップ', 'ジャンプ', '振りコピ', '举灯'];
+/** What a new note says until the maker writes something: the usual silent move. */
+const DEFAULT_NOTE = '举灯';
 
 /** The member a name call on this lyric line is for, and whether the line's own singer said so. */
 function singerOf(row) {
@@ -2013,7 +2026,7 @@ function insertNameCall(pattern, row, member, sung, shout) {
   const to = playbackTime(event.end);
   const length = pattern === 'four' ? (state.grid ? '' : `没有拍子，暂放到 ${formatTime(to)}，可逐词跟拍。`)
     : result.fit === 'tail' ? '后面没有空档，放在了这一句的结尾，请按实际调整时间。' : '';
-  status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true);
+  status(`已添加${N.NAMES[pattern]}“${event.text}” · ${formatTime(playbackTime(event.start))}：${who}。${length}写法和成员可以在“这一条”里改。`, true, { kind: 'done' });
   changed();
   $('issues-bar').open = false;
   revealSelectedTab({ focus: true });
@@ -2046,7 +2059,7 @@ function rowActions(row) {
       seek(start);
       renderTimeline();
       $('mix-title').scrollIntoView({ block: 'nearest' });
-      status('已定位到这段空位：在“MIX”栏点一条插入。', true);
+      status('已定位到这段空位：在“MIX”栏点一条插入。', true, { kind: 'done' });
     }),
     act('加 Call', () => placeAt('call', start, start + 1)),
     act('加提示', () => placeAt('note', start, start + 1, { focusText: true })),
@@ -2054,13 +2067,13 @@ function rowActions(row) {
 }
 
 /** Drops every hold without recording it (Escape, or the window losing focus mid-hold). */
-function dropHeld(reason) {
+function dropHeld(reason, kind = 'action') {
   if (!state.held.size) return;
   state.ed.cancelRecordings();
   for (const node of document.querySelectorAll('.stick.down')) node.classList.remove('down', 'cancelling');
   for (const node of document.querySelectorAll('.tag.recording')) node.remove();
   state.held.clear();
-  if (reason) status(reason, true);
+  if (reason) status(reason, true, { kind });
 }
 
 function describe(event) {
@@ -2649,7 +2662,7 @@ function renderSelected() {
     const kind = e.target.value;
     const patch = { kind };
     if (kind === 'part') { patch.text = undefined; patch.echo = undefined; patch.mixRef = undefined; patch.name = undefined; patch.steps = undefined; patch.readings = undefined; if (!(event.members || []).length && chart().members[0]) patch.members = [chart().members[0].id]; }
-    else if (!event.text && !(kind === 'call' && event.echo)) patch.text = kind === 'note' ? '举灯' : '';
+    else if (!event.text && !(kind === 'call' && event.echo)) patch.text = kind === 'note' ? DEFAULT_NOTE : '';
     if (kind !== 'mix') patch.mixRef = undefined;
     if (kind !== 'call') patch.echo = undefined;
     update(patch);
@@ -2757,8 +2770,8 @@ function renderSelected() {
     } }, '也移动起点…') : null,
     tapped ? null : h('p', { class: 'meta' }, E.wordTappable(event) ? '用“逐词跟拍”对准每个词最准。' : '填好口号或文字后，就可以逐词跟拍。')) : null;
   // Moves the audience makes without shouting are notes; these are the usual ones, one click each.
-  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': '常用提示，点一个填入文字' }, QUICK_NOTES.map(text =>
-    h('button', { type: 'button', dataset: { focus: 'quick:' + text }, onclick: () => update({ text }) }, text))) : null;
+  const quick = event.kind === 'note' ? h('div', { class: 'quick-notes', role: 'group', 'aria-label': '常用提示，点一个填入文字' }, QUICK_NOTES.map((text, i) =>
+    h('button', { type: 'button', dataset: { focus: 'quick:' + i }, onclick: () => update({ text }) }, text))) : null;
   box.append(h('div', { class: 'selected-grid' },
     h('div', { class: 'row2' }, h('label', { class: 'ed-field' }, h('span', {}, '种类'), kindSelect), name),
     textField, wordBox, quick, echo, chart().members.length ? picks : h('p', { class: 'meta' }, '还没有成员，可以在下方添加。'),
@@ -2797,7 +2810,7 @@ function addGroup() {
   if (!state.member) state.member = state.ed.currentMember;
   changed();
   // The workbench shows the status on one line: the names come first.
-  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员，名字用现场喊法，两种写法的请“改名”留一种${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}。`, true);
+  status(`已添加 ${plan.group} 的 ${plan.add.length} 位成员，名字用现场喊法，两种写法的请“改名”留一种${plan.skipped ? `（${plan.skipped} 位已在列表里）` : ''}。`, true, { kind: 'done' });
 }
 
 /** The current member's penlight carries a mark (what P records for). */
@@ -3557,7 +3570,7 @@ function applyLyrics(text, { restoring = false, owned = true } = {}) {
   const count = state.lyrics ? state.lyrics.lines.length : 0;
   // Without audio or a video, say that the play button now runs the lyrics on the page's own clock.
   const silentNote = lyricLines().length && transport.kind === 'silent' && transport.ready && !manual() ? '点“播放”，歌词和应援就跟着页面计时走（没有声音）。' : '';
-  status(count ? (lyricLines().length ? `已加载 ${count} 行歌词。${lengthNote}${silentNote}` : `已加载 ${count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。`) : '已清除歌词。', true, { brief: !count || (lyricLines().length > 0 && !lengthNote && !silentNote) });
+  status(count ? (lyricLines().length ? `已加载 ${count} 行歌词。${lengthNote}${silentNote}` : `已加载 ${count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。`) : '已清除歌词。', true, { brief: !count || (lyricLines().length > 0 && !lengthNote && !silentNote), kind: 'done' });
 }
 
 /** The records an online search found when the song's length is not known yet; picking one fills the box. */
@@ -3703,7 +3716,7 @@ function openParsed(result, source, { path = null, sha256 = null, grid = null } 
     saveDraft();
   }
   const tempo = grid ? useHandedGrid(grid) : '';
-  status(`已打开${source}（${chart().events.length} 条应援）。${lyricsNote}${tempo}${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true);
+  status(`已打开${source}（${chart().events.length} 条应援）。${lyricsNote}${tempo}${mismatch ? '注意：时长和当前音频对不上，可能不是同一个录音版本。' : ''}${notes}`, true, { kind: mismatch ? 'action' : 'done' });
   return true;
 }
 
@@ -3821,7 +3834,7 @@ function saveLocal() {
   if (saved.text === null) { status(`没有保存：${saved.errors.map(M.issueMessage).join(' ')}草稿仍保存在这个浏览器里，删掉一些应援后再保存。`, true); return; }
   download(fileName(chart().song), saved.text);
   markExported();
-  if (saved.errors.length) { status(`已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：${saved.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true); return; }
+  if (saved.errors.length) { status(`已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：${saved.errors.slice(0, 2).map(M.issueMessage).join(' ')}`, true, { kind: 'done' }); return; }
   status('本地已保存', true, { brief: true });
 }
 
@@ -3976,7 +3989,7 @@ async function submitShareOnGitHub() {
     try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, ' (分享)'), content); }
     window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
-    status(`${copied ? '修改后的内容已复制到剪贴板' : '已下载修改后的文件'}，并打开了 GitHub 上原文件的编辑页面：全选、粘贴后按页面提示提交。修改已有文件需要原作者或维护者批准，由维护者合并。`, true);
+    status(`${copied ? '修改后的内容已复制到剪贴板' : '已下载修改后的文件'}，并打开了 GitHub 上原文件的编辑页面：全选、粘贴后按页面提示提交。修改已有文件需要原作者或维护者批准，由维护者合并。`, true, { kind: copied ? 'action' : 'done' });
     $('share-dialog').close();
     return;
   }
@@ -3987,7 +4000,7 @@ async function submitShareOnGitHub() {
   markExported();
   if (full.length <= 7500) {
     window.open(full, '_blank', 'noopener');
-    status('已打开 GitHub 的新建文件页面（内容已填好）。登录后按页面提示提交 Pull Request。', true);
+    status('已打开 GitHub 的新建文件页面（内容已填好）。登录后按页面提示提交 Pull Request。', true, { kind: 'done' });
   } else {
     let copied = false;
     try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, ' (分享)'), content); }
@@ -4020,7 +4033,7 @@ function startWordTap() {
   // Hand sync follows a player elsewhere: the clock cannot be moved back for the run-up.
   const hand = manual();
   if (hand && hand.phase !== 'running') { status('先开始播放、点底部播放键对上时间，再逐词跟拍。', true); return; }
-  dropHeld('已取消正在记录的这一下。');
+  dropHeld('已取消正在记录的这一下。', 'done');
   pointerPressed = false;
   // Tempo taps left unfinished are dropped, so a later T does not finish them by surprise.
   state.taps = null;
@@ -4090,18 +4103,18 @@ function finishWordTap() {
   state.selected = tap.index;
   state.fresh = tap.index;
   // Words left off the beat or filled in are worth a look: that summary stays.
-  status(result.summary + '。可以撤销。', true, { brief: !(result.unsnapped > 0 || result.filled > 0) });
+  status(result.summary + '。可以撤销。', true, { brief: !(result.unsnapped > 0 || result.filled > 0), kind: 'done' });
   changed();
 }
 
 /** Esc, or anything that takes the event away (undo, a new chart, watching): the event stays as it was. */
-function cancelWordTap(reason = '已取消逐词跟拍，这一条没有改动。') {
+function cancelWordTap(reason = '已取消逐词跟拍，这一条没有改动。', kind = 'done') {
   const tap = state.wordTap;
   if (!tap) return;
   state.wordTap = null;
   returnFocus(tap);
   renderWordTap(true);
-  if (reason) status(reason, true);
+  if (reason) status(reason, true, { kind });
 }
 
 /**
@@ -4243,7 +4256,7 @@ function tapTempo() {
   if (!grid) { status('跟拍不太稳，没能估出速度，再试一次。', true); return; }
   rememberManualGrid(grid);
   setGrid(grid, `节拍：${bpmText(grid)} BPM · 跟拍`);
-  status(`已按跟拍设为 ${bpmText(grid)} BPM。小节线暂时对在${first ? '第一句歌词' : ' 0:00'}，可以在“BPM 与起拍偏移…”里改。`, true);
+  status(`已按跟拍设为 ${bpmText(grid)} BPM。小节线暂时对在${first ? '第一句歌词' : ' 0:00'}，可以在“BPM 与起拍偏移…”里改。`, true, { kind: 'done' });
 }
 
 async function calibrate() {
@@ -4319,7 +4332,7 @@ window.addEventListener('keydown', event => {
   if (code === 'Space') { if (editorSurface(event.target)) { event.preventDefault(); togglePlay(); } return; }
   if (key === 'ArrowLeft' || key === 'ArrowRight') { if (event.target.closest('input, select')) return; event.preventDefault(); seek(position() + (key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 1 : 5)); return; }
   if (key === 'Escape') {
-    if (state.held.size) { dropHeld('已取消正在记录的这一下。'); return; }
+    if (state.held.size) { dropHeld('已取消正在记录的这一下。', 'done'); return; }
     state.selected = null; renderTimeline(); renderSelected(); return;
   }
   if (watching) return;
@@ -4486,7 +4499,7 @@ function wire() {
   });
   $('video-unwrite').addEventListener('click', () => { if (state.video && state.video.link) removeFileVideo(state.video.link); });
   $('video-close').addEventListener('click', () => closeVideo());
-  $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, '已切回手动对时。'); });
+  $('video-unsync').addEventListener('click', () => { const video = state.video; if (video) bilibiliLost(video, '已切回手动对时。', 'done'); });
   setupBilibiliEgg($);
   $('video-change').addEventListener('click', openVideoDialog);
   $('video-retry').addEventListener('click', () => { const failed = state.video; if (failed && failed.link) loadVideo(failed.link, failed.again || {}); });
@@ -5088,7 +5101,7 @@ const phoneHomes = new Map();
 function syncPhoneMaking({ layoutChanged = false } = {}) {
   const making = !!root.dataset.phone && root.dataset.mode === 'edit' && !root.dataset.empty;
   const moveControls = making !== !!root.dataset.phSeg;
-  if ((layoutChanged || moveControls) && state.held.size) dropHeld('已取消正在记录的这一下。');
+  if ((layoutChanged || moveControls) && state.held.size) dropHeld('已取消正在记录的这一下。', 'done');
   if (layoutChanged || moveControls) finishPhoneFold();
   if (!moveControls) {
     if (making && layoutChanged) syncPhoneFold();
@@ -5525,6 +5538,7 @@ function readDraft() {
 }
 
 async function start() {
+  if (redirecting) return;
   wire();
   const fetchJSON = async url => {
     try {

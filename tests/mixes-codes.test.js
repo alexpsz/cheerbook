@@ -97,3 +97,8 @@ test('the MIX form page writes no language of its own on the chant field and tak
   const script = fs.readFileSync(path.join(ROOT, 'site/editor/mix.js'), 'utf8');
   assert.doesNotMatch(script, /problem\.message/, 'problems are shown by code, in the page’s language');
 });
+
+test('a word that happens to read like a marker is not replaced a second time', () => {
+  const t = I.translator({ messages: { 'mixForm.a': '<code>{{{{t:mixForm.b}}}}</code>', 'mixForm.b': 'B' }, strict: true });
+  assert.equal(C.renderTemplate('{{rich:mixForm.a}} {{t:mixForm.b}}', t), '<code>{{t:mixForm.b}}</code> B');
+});

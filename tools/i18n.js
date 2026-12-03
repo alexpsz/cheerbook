@@ -85,14 +85,15 @@ function buildTranslator(catalogs, locale) {
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const MARKER = /\{\{t:([A-Za-z0-9_.-]+)\}\}/g;
 // `{{rich:key}}`: a word with the page's own inline tags, <code> and <strong>, kept; everything else escaped.
-const RICH_MARKER = /\{\{rich:([A-Za-z0-9_.-]+)\}\}/g;
 const RICH_TAGS = Object.freeze({ code: inner => `<code>${inner}</code>`, strong: inner => `<strong>${inner}</strong>` });
 /** A page template (site/editor/page.html, mix.html) with every `{{t:key}}` replaced by the escaped word,
  *  and every `{{rich:key}}` by the word with its RICH_TAGS. A template word has no parameters, so its
  *  braces, already read once by `t`, are doubled again for `richHTML`, which reads them a second time. */
-const renderTemplate = (markup, t) => markup
-  .replace(RICH_MARKER, (whole, key) => I.richHTML(t(key).replace(/[{}]/g, brace => brace + brace), RICH_TAGS))
-  .replace(MARKER, (whole, key) => escapeHTML(t(key)));
+// One pass over the template, so a word's own text is never read again as a marker.
+const ANY_MARKER = /\{\{(t|rich):([A-Za-z0-9_.-]+)\}\}/g;
+const renderTemplate = (markup, t) => markup.replace(ANY_MARKER, (whole, kind, key) => (kind === 'rich'
+  ? I.richHTML(t(key).replace(/[{}]/g, brace => brace + brace), RICH_TAGS)
+  : escapeHTML(t(key))));
 
 /** The classic script that gives a page's own scripts their words: `globalThis.CB_MESSAGES`. */
 function bundleScript(catalogs, bundle, locale) {

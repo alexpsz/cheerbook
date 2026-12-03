@@ -247,6 +247,23 @@ test('a change keeps the original file’s credit exactly, and never takes one f
   assert.deepEqual(u.state.content.submittedBy, { name: '投稿昵称', url: 'https://example.com/profile' });
 });
 
+test('two people sending the same change each get their own branch and pull request', async () => {
+  const { handle } = await worker;
+  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+  const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
+  const branches = [];
+  for (const nickname of ['甲投稿者', '乙投稿者', '甲投稿者']) {
+    const u = upstream({ original });
+    const r = await handle(request({ ...input('合成口号'), nickname, chart: JSON.stringify(chart('合成口号')), target }), env(), u.fetcher);
+    assert.deepEqual(u.state.errors, []);
+    assert.equal(r.status, 201);
+    assert.match(u.state.pr.body, new RegExp(nickname));
+    branches.push(u.state.pr.head.ref);
+  }
+  assert.notEqual(branches[0], branches[1]);
+  assert.equal(branches[0], branches[2]);
+});
+
 test('a retried change finds the same branch, so it is not sent twice', async () => {
   const { handle } = await worker;
   const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });

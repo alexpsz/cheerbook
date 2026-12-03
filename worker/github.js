@@ -49,7 +49,9 @@ const validNumber = n => Number.isSafeInteger(n) && n > 0;
 export async function openPull(sub, lyricStatus, env, fetcher) {
   const token = await installationToken(env, fetcher);
   const call = github(fetcher, token);
-  const id = sha256(JSON.stringify([sub.path, sub.expected, sub.content]));
+  // A change carries no credit of its own, so its sender is part of its name: two people sending
+  // the same change each get their own pull request, and a new file keeps the name it always had.
+  const id = sha256(JSON.stringify(sub.expected ? [sub.path, sub.expected, sub.content, sub.submittedBy] : [sub.path, sub.expected, sub.content]));
   const branch = 'submission/' + id;
   const list = REPO + '/pulls?state=all&base=main&head=' + encodeURIComponent('alexpsz:' + branch);
   async function existingPR() {

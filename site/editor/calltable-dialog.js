@@ -7,6 +7,7 @@ import { h, clear, debounce, formatTime } from '/editor/dom.js';
 
 const PREVIEW_LIMIT = 300;
 const LINES_LISTED = 8;
+const PROBLEMS_LISTED = 50;
 
 // Message keys by code, written out so the catalog check sees every key in use.
 const ISSUE_KEYS = {
@@ -16,6 +17,7 @@ const ISSUE_KEYS = {
   echoWithoutLyric: 'editor.calltable.issue.echoWithoutLyric',
   badTime: 'editor.calltable.issue.badTime',
   lineTooLong: 'editor.calltable.issue.lineTooLong',
+  repeatCapped: 'editor.calltable.issue.repeatCapped',
 };
 const NOTE_KEYS = {
   standardMix: 'editor.calltable.note.standardMix',
@@ -25,6 +27,7 @@ const NOTE_KEYS = {
   needsMember: 'editor.calltable.note.needsMember',
   tooLong: 'editor.calltable.note.tooLong',
   pastEnd: 'editor.calltable.note.pastEnd',
+  noRoom: 'editor.calltable.note.noRoom',
 };
 const KIND_KEYS = {
   mix: 'editor.calltable.kind.mix',
@@ -37,8 +40,8 @@ const KIND_KEYS = {
 /**
  * Builds the dialog inside `host` (the editor, whose dialog and phone styles it needs) and wires
  * `opener` to it. `context()` → { chart, lyrics (timed lines only, or null), library, entries,
- * maxEvents }. Previewed times are playback times, as the editor's time fields show them; the
- * imported events carry the chart's offset. `loadLyrics()` opens the page's lyrics dialog; `returnFocus` takes the
+ * maxEvents }. Previewed times are the playback times the events will have once written, as the
+ * editor's time fields show them; the imported events carry the chart's offset. `loadLyrics()` opens the page's lyrics dialog; `returnFocus` takes the
  * focus back when this one closes (the opener sits in a menu that is gone by then).
  */
 export function setupCalltableDialog({ t, lib, host, opener, returnFocus, context, onImport, loadLyrics }) {
@@ -86,16 +89,30 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     const duration = chart.song && chart.song.duration > 0 ? chart.song.duration : undefined;
     const table = CT.parse(field.value, { library, entries, members: chart.members });
     const drafted = CT.draft(table, { lyrics, lengthOf });
-    const items = CT.arrange(drafted.items, { lengthOf, duration, songEnd: duration === undefined ? undefined : duration + 5 - offset });
-    const events = CT.events(items, { offset });
-    return { table, drafted, items, events, members: chart.members, existing: chart.events.length, room: maxEvents - chart.events.length, limit: maxEvents };
+    // The times shown and the times written are the same finalized ones (rounded file times).
+    const items = CT.finalize(CT.arrange(drafted.items, { lengthOf, duration }), { offset, songDuration: duration });
+    const events = CT.events(items);
+    return {
+      table, drafted, items, events, members: chart.members, existing: chart.events.length, room: maxEvents - chart.events.length, limit: maxEvents,
+      tooBig: events.length > 0 && overSize(chart, events),
+    };
+  }
+
+  /** Whether the draft with these events added would be over the reader's file limit, as the editor writes it. */
+  function overSize(chart, events) {
+    let text;
+    try { text = lib.editor.serialize({ ...chart, events: chart.events.concat(events) }); }
+    catch { return false; } // a value with no JSON form: the editor's own save says so
+    return new TextEncoder().encode(text).length > lib.cheer.MAX_BYTES;
   }
 
   function where(item, anyPlaced) {
     if (item.reason) return t('editor.calltable.where.skipped');
-    if (!item.arranged) return formatTime(item.event.start);
+    // The playback time the event will have once written (offset and rounding applied).
+    const time = formatTime(item.played ? item.played.start : item.event.start);
+    if (!item.arranged) return time;
     // With nothing to go by, a provisional time is only an order: do not show it as a time.
-    return anyPlaced ? t('editor.calltable.where.arranged', { time: formatTime(item.event.start) }) : t('editor.calltable.where.arrangedOnly');
+    return anyPlaced ? t('editor.calltable.where.arranged', { time }) : t('editor.calltable.where.arrangedOnly');
   }
 
   function what(item, table, members) {
@@ -115,6 +132,7 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     if (row.lyric && !item.event.echo) parts.push(row.lyric);
     const note = item.reason || (cue && cue.guess);
     if (note && NOTE_KEYS[note]) parts.push(t(NOTE_KEYS[note], { limit: CT.LIMITS[item.event.kind] || 0 }));
+    if (item.shifted) parts.push(t('editor.calltable.note.moved'));
     return parts.join(' · ');
   }
 
@@ -130,13 +148,20 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
 
   function renderProblems(table, drafted) {
     clear(problemList);
-    let count = 0, misread = 0;
-    for (const issue of table.issues) {
+    let count = 0, misread = 0, omitted = 0;
+    // One entry per line and kind of problem, and only so many nodes: a huge paste stays quick.
+    const seen = new Set();
+    for (const issue of table.issues.concat(drafted.issues)) {
       if (!ISSUE_KEYS[issue.code]) continue;
-      problemList.append(h('li', { class: 'error' }, t(ISSUE_KEYS[issue.code], { line: issue.line })));
+      const id = issue.line + ':' + issue.code;
+      if (seen.has(id)) continue;
+      seen.add(id);
       count += 1;
       misread += 1;
+      if (seen.size > PROBLEMS_LISTED) { omitted += 1; continue; }
+      problemList.append(h('li', { class: 'error' }, t(ISSUE_KEYS[issue.code], { line: issue.line, limit: issue.limit || 0 })));
     }
+    if (omitted) problemList.append(h('li', { class: 'error' }, t('editor.calltable.problemsMore', { count: omitted })));
     // Lines missing from the lyrics only fall back to the table's order: one plain item, not a red dot each.
     const missing = drafted.issues.filter(issue => issue.code === 'lyricNotFound').map(issue => issue.line);
     if (missing.length) {
@@ -166,15 +191,16 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
       return;
     }
     result = read();
-    const { table, drafted, items, events, members, existing, room } = result;
+    const { table, drafted, items, events, members, existing, room, tooBig } = result;
     const tooLarge = table.issues.some(issue => issue.code === 'tooLarge');
     const tooMany = events.length > room;
     if (tooLarge) summary.textContent = t('editor.calltable.tooLarge');
     else if (!items.length) summary.textContent = t('editor.calltable.empty');
     else if (tooMany && room <= 0) summary.textContent = t('editor.calltable.full', { limit: result.limit });
     else if (tooMany) summary.textContent = t('editor.calltable.tooMany', { count: events.length, room, limit: result.limit });
+    else if (tooBig) summary.textContent = t('editor.calltable.tooBig');
     else summary.textContent = counts(items, events);
-    append.hidden = !(existing && events.length && !tooMany);
+    append.hidden = !(existing && events.length && !tooMany && !tooBig);
     append.textContent = append.hidden ? '' : t('editor.calltable.append', { count: existing });
 
     renderProblems(table, drafted);
@@ -192,7 +218,7 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     more.hidden = items.length <= PREVIEW_LIMIT;
     more.textContent = more.hidden ? '' : t('editor.calltable.more', { count: items.length - PREVIEW_LIMIT });
     preview.hidden = !items.length;
-    apply.disabled = !events.length || tooMany || tooLarge;
+    apply.disabled = !events.length || tooMany || tooLarge || tooBig;
     apply.textContent = events.length && !apply.disabled ? t('editor.calltable.importCount', { count: events.length }) : t('editor.calltable.import');
   }
 

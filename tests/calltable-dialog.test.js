@@ -10,6 +10,7 @@ const { loadCatalogs, buildTranslator } = require('../tools/i18n');
 const lib = {
   calltable: require('../lib/calltable'),
   editor: require('../lib/editor'),
+  cheer: require('../lib/cheer'),
 };
 const library = require('../spec/mix-library.json');
 
@@ -64,7 +65,7 @@ function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, son
     .replace('export function setupCalltableDialog', 'function setupCalltableDialog');
   const context = {
     h, clear: node => { node.children = []; node.ownText = ''; return node; },
-    debounce: fn => fn, formatTime: seconds => seconds.toFixed(1),
+    debounce: fn => fn, formatTime: seconds => seconds.toFixed(1), TextEncoder,
   };
   vm.runInNewContext(source + '\nthis.setupCalltableDialog = setupCalltableDialog;', context);
   const chart = { members, events, song, offset };
@@ -164,6 +165,54 @@ test('imported times carry the chart offset; lines past the song end are not imp
   assert.match(rows[1], /^不导入Call · ハイ第 2 行 · 超出了歌曲时长/);
   ui.apply.dispatch('click');
   assert.deepEqual(ui.imported[0].list.map(event => [event.start, event.end]), [[11, 12]]);
+});
+
+test('an offset that would put an event before 0 shows where it ends up, marked as moved', () => {
+  const ui = setup({ offset: -10 });
+  ui.opener.dispatch('click');
+  ui.type('[00:03.00]（ハイ）\n[00:20.00]（オイ）');
+  const rows = ui.preview.children.map(item => item.textContent);
+  assert.match(rows[0], /^10\.0Call · ハイ第 1 行 · 偏移会让它早于 0 秒，已挪到开头$/);
+  assert.match(rows[1], /^20\.0Call · オイ第 2 行$/);
+  ui.apply.dispatch('click');
+  assert.deepEqual(ui.imported[0].list.map(event => [event.start, event.end]), [[0, 1], [10, 11]]);
+});
+
+test('the draft plus the new events over the 512 KiB file limit cannot be imported', () => {
+  // Synthetic notes, enough to bring the existing draft just under the limit.
+  const note = i => ({ kind: 'note', start: i, end: i + 1, text: '合成'.repeat(29) + String(i % 10) });
+  const bytes = list => Buffer.byteLength(lib.editor.serialize({ members: [], song: { duration: 60 }, offset: 0, events: list }));
+  const events = [];
+  for (let i = 0; bytes(events) < lib.cheer.MAX_BYTES - 600; i += 1) events.push(note(i));
+  const ui = setup({ events, maxEvents: 100000 });
+  ui.opener.dispatch('click');
+  ui.type('（ハイ）');
+  assert.equal(ui.apply.disabled, false); // one more still fits
+  ui.type(new Array(20).fill('（ハイ）').join('\n'));
+  assert.match(ui.summary.textContent, /超过 512 KiB/);
+  assert.equal(ui.apply.disabled, true);
+  ui.apply.dispatch('click');
+  assert.equal(ui.imported.length, 0);
+});
+
+test('problems are listed once per line and kind, and a long list is cut short with a count', () => {
+  const ui = setup();
+  ui.opener.dispatch('click');
+  ui.type(new Array(80).fill('あ（ハイ（オイ').join('\n'));
+  const items = ui.problems.children.map(item => item.textContent);
+  assert.equal(items.length, 51);
+  assert.equal(items[0], '第 1 行：括号没有闭合，未闭合的部分按歌词处理。');
+  assert.equal(items[50], '另有 30 处没有列出。');
+  assert.match(ui.details.textContent, /^需要留意的行（80）/);
+});
+
+test('a repeated MIX is imported once per repeat', () => {
+  const ui = setup();
+  ui.opener.dispatch('click');
+  ui.type('（MIX）×2');
+  assert.equal(ui.apply.textContent, '导入 2 条');
+  ui.apply.dispatch('click');
+  assert.deepEqual(ui.imported[0].list.map(event => [event.kind, event.start, event.end]), [['mix', 0, 4], ['mix', 4, 8]]);
 });
 
 test('Esc after "加载歌词…" still gives the focus back, and the problem list keeps the reader\'s choice', () => {

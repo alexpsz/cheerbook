@@ -44,6 +44,7 @@
     },
     "editor.calltable.empty": "没有识别到应援内容。请把喊法写在括号里，如“歌词（ハイ！）”，或单独一行写 MIX 名称，如“【間奏】MIX”。",
     "editor.calltable.tooLarge": "文字表超出长度上限，请分批导入。",
+    "editor.calltable.tooBig": "加上这些条目后，应援文件会超过 512 KiB 的上限，保存后无法再打开。请分批导入，或先删减已有条目。",
     "editor.calltable.tooMany": {
       "other": "可导入 {count} 条，但这份应援最多还能加 {room} 条（上限 {limit} 条）。请删减后再导入。"
     },
@@ -75,6 +76,10 @@
     "editor.calltable.issue.echoWithoutLyric": "第 {line} 行：跟唱需要和歌词写在同一行，单独一行已跳过。",
     "editor.calltable.issue.badTime": "第 {line} 行：时间写法不对，已忽略这个时间。",
     "editor.calltable.issue.lineTooLong": "第 {line} 行：这一行太长，已跳过。",
+    "editor.calltable.issue.repeatCapped": "第 {line} 行：重复次数太多，只导入前 {limit} 次。",
+    "editor.calltable.problemsMore": {
+      "other": "另有 {count} 处没有列出。"
+    },
     "editor.calltable.issue.lyricNotFound": {
       "other": "{count} 行在已加载的歌词里没找到，会按顺序暂排。行号：{lines}"
     },
@@ -92,6 +97,8 @@
       "other": "已导入 {count} 条，请播放核对，可撤销。"
     },
     "editor.calltable.note.pastEnd": "超出了歌曲时长，不会导入；请先核对歌曲时长或这一行的时间",
+    "editor.calltable.note.noRoom": "歌曲末尾放不下了，不会导入；请先核对歌曲时长",
+    "editor.calltable.note.moved": "偏移会让它早于 0 秒，已挪到开头",
     "editor.calltable.withMembers": "{text}（{names}）",
     "editor.calltable.nameSeparator": "・"
   }

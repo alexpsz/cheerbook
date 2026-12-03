@@ -340,19 +340,29 @@ test('arrange gives unplaced events provisional times in table order', () => {
     { placed: true, event: { kind: 'call', text: 'エ', start: 3, end: 4 } },
   ]);
   assert.deepEqual(squeezed.map(item => [item.event.start, item.event.end]), [[1, 2], [2, 2.5], [2.5, 3], [3, 4]]);
-  // Kept inside the song when a duration is given; items left out for a reason stay out.
+  // At the song's end an arranged event is shortened to fit; one with no room is left out
+  // ('noRoom'); items left out for a reason stay out.
   const end = calltable.arrange([
     { placed: true, event: { kind: 'call', text: 'ア', start: 58, end: 59.5 } },
     { placed: false, event: { kind: 'mix', text: 'イ', start: null, end: null } },
+    { placed: false, event: { kind: 'call', text: 'エ', start: null, end: null } },
     { placed: false, reason: 'tooLong', event: { kind: 'call', text: 'ウ', start: null, end: null } },
   ], { duration: 60 });
-  assert.deepEqual(end.map(item => [item.event.start, item.placed]), [[58, true], [56, true], [null, false]]);
-  assert.equal(calltable.events(end).length, 2);
+  assert.deepEqual(end.map(item => [item.event.start, item.event.end, item.placed, item.reason]),
+    [[58, 59.5, true, undefined], [59.5, 60, true, undefined], [null, null, false, 'noRoom'], [null, null, false, 'tooLong']]);
+  assert.equal(calltable.events(calltable.finalize(end)).length, 2);
+  // A tiny song: three lone calls, only what fits is kept.
+  const tiny = calltable.arrange(calltable.draft(parse('（ハイ）\n（オイ）\n（ソレ）')).items, { duration: 1.02 });
+  assert.deepEqual(tiny.map(item => [item.event.start, item.event.end, item.reason]),
+    [[0, 1, undefined], [null, null, 'noRoom'], [null, null, 'noRoom']]);
+  // A row's own start is a lower bound for the events after it, even with no lyrics.
+  const bound = calltable.arrange(calltable.draft(parse('[00:12.50]晴空（嗨）\n[00:23.00]海边（哈）')).items);
+  assert.deepEqual(bound.map(item => item.event.start), [12.5, 23]);
 });
 
 test('imported events from a whole table pass the reader', () => {
   const table = parse(TABLE + '\n（ソラー！）\nうみ（一緒に）');
-  const events = calltable.events(calltable.arrange(calltable.draft(table, { lyrics }).items, { duration: 60 }));
+  const events = calltable.events(calltable.finalize(calltable.arrange(calltable.draft(table, { lyrics }).items, { duration: 60 }), { songDuration: 60 }));
   const chart = {
     song: { title: '合成の曲', artist: '合成ユニット', duration: 60 }, offset: 0, members: MEMBERS, events,
     credits: { authors: [], sources: [], permission: 'original' },
@@ -360,15 +370,47 @@ test('imported events from a whole table pass the reader', () => {
   assert.deepEqual(validateChart(chart).errors, []);
 });
 
-test('events carry the chart offset; events past the song end are left out', () => {
+test('finalize works out the written times: offset, rounding, the song end, moved events', () => {
   const items = [
     { placed: true, event: { kind: 'call', text: 'ア', start: 1, end: 2 } },
     { placed: true, event: { kind: 'call', text: 'イ', start: 10, end: 11 } },
   ];
-  assert.deepEqual(calltable.events(items, { offset: 2 }).map(e => [e.start, e.end]), [[3, 4], [12, 13]]);
-  assert.deepEqual(calltable.events(items, { offset: -1.5 }).map(e => [e.start, e.end]), [[0, 0.5], [8.5, 9.5]]);
-  const late = calltable.arrange(calltable.draft(parse('[04:00.00] （せーの）あ\n[00:10.00] あ（ハイ）')).items, { duration: 60, songEnd: 65 });
+  const at = (list, options) => calltable.events(calltable.finalize(list, options)).map(e => [e.start, e.end]);
+  assert.deepEqual(at(items, { offset: 2 }), [[3, 4], [12, 13]]);
+  assert.deepEqual(at(items, { offset: -1.5 }), [[0, 1], [8.5, 9.5]]); // moved to 0, same length
+  // An offset that pushes a start below 0 moves it; the item says so and shows its new playback time.
+  const moved = calltable.finalize(items, { offset: -10 });
+  assert.deepEqual(moved.map(item => item.shifted), [true, undefined]);
+  assert.deepEqual(moved[1].file, { start: 0, end: 1 });
+  assert.deepEqual(moved[1].played, { start: 10, end: 11 });
+  assert.deepEqual(moved[0].file, { start: 0, end: 1 });
+  assert.deepEqual(moved[0].played, { start: 10, end: 11 });
+  // The song-end check uses the rounded file times.
+  const late = calltable.finalize(calltable.arrange(calltable.draft(parse('[04:00.00] （せーの）あ\n[00:10.00] （ハイ）')).items), { songDuration: 60 });
   assert.deepEqual(late.map(item => [item.reason, item.placed]), [['pastEnd', false], [undefined, true]]);
+  const edge = calltable.finalize(calltable.arrange(calltable.draft(parse('[01:04]（嗨）')).items), { offset: 0.0006, songDuration: 60.0006 });
+  assert.deepEqual([edge[0].reason, edge[0].placed], ['pastEnd', false]);
+  // A repeated MIX becomes one event per repeat.
+  const twice = calltable.finalize(calltable.arrange(calltable.draft(parse('（MIX）×2')).items));
+  assert.deepEqual(calltable.events(twice).map(e => [e.kind, e.start, e.end]), [['mix', 0, 4], ['mix', 4, 8]]);
+});
+
+test('a large table against long lyrics stays quick (anchors, far search budget)', () => {
+  // Synthetic kana; a loose bound that only catches quadratic work coming back.
+  const kana = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
+  let seed = 7;
+  const word = n => Array.from({ length: n }, () => kana[(seed = (seed * 1103515245 + 12345) % 2147483648) % kana.length]).join('');
+  const lyricsLong = { lines: Array.from({ length: 2000 }, (_, i) => ({ start: i * 2, text: word(12) })) };
+  const dense = { lines: Array.from({ length: 2000 }, (_, i) => ({ start: i * 2, text: 'あいあいあいあいあい' + (i % 7) })) };
+  const started = Date.now();
+  // None of these lines is in the lyrics: every one searches far ahead.
+  calltable.draft(parse(Array.from({ length: 3900 }, () => word(12) + '（ハイ）').join('\n')), { lyrics: lyricsLong });
+  // Lines that share most pairs with every lyric line.
+  calltable.draft(parse(Array.from({ length: 3900 }, (_, i) => 'あいあいあいうえ' + (i % 5) + '（ハイ）').join('\n')), { lyrics: dense });
+  // No times at all: every row looks for its nearest anchors.
+  const loose = calltable.draft(parse(Array.from({ length: 3900 }, () => '（オイ）').join('\n')));
+  calltable.finalize(calltable.arrange(loose.items, { duration: 600 }), { songDuration: 600 });
+  assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
 });
 
 test('the module is pure: only lib modules, no DOM, files or Node API', () => {

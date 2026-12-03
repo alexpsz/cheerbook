@@ -250,3 +250,30 @@ test('a menu choice followed in this tab stills the page; this page’s own lang
   assert.equal(menu.lastEvent.defaultPrevented, false);
   assert.equal(page.window.__cbRedirecting, true);
 });
+
+test('a link to the Chinese original (data-locale-stay) opens it once without moving back; the choice stays', () => {
+  const session = new Map();
+  // On the English guide, following the link asks the Chinese page not to move once.
+  const english = run({ stored: 'en', pathname: '/en/guide/', locale: 'en', session });
+  assert.deepEqual(english.replaced, []);
+  const link = { pathname: '/guide/', closest: () => link };
+  const click = new Event('click');
+  Object.defineProperty(click, 'target', { value: link });
+  english.document.dispatchEvent(click);
+  assert.equal(session.get('cheerbook.locale.stay.v1'), '/guide/');
+  // The Chinese guide stays, once; the stored choice is untouched and the request is used up.
+  const original = run({ stored: 'en', pathname: '/guide/', session });
+  assert.deepEqual(original.replaced, []);
+  assert.equal(original.store.get('cheerbook.locale.v1'), 'en');
+  assert.equal(session.has('cheerbook.locale.stay.v1'), false);
+  assert.deepEqual(run({ stored: 'en', pathname: '/guide/', session }).replaced, ['/en/guide/']);
+  // A request for another page never holds this one; a modified click asks nothing.
+  session.set('cheerbook.locale.stay.v1', '/takedown/');
+  assert.deepEqual(run({ stored: 'en', pathname: '/guide/', session }).replaced, ['/en/guide/']);
+  const page = run({ stored: 'en', pathname: '/en/guide/', locale: 'en', session });
+  const modified = new Event('click');
+  Object.defineProperty(modified, 'target', { value: link });
+  Object.defineProperty(modified, 'metaKey', { value: true });
+  page.document.dispatchEvent(modified);
+  assert.equal(session.has('cheerbook.locale.stay.v1'), false);
+});

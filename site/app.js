@@ -28,20 +28,13 @@ function durationMs(token) {
   return value ? Number(value[1]) * (value[2] === 's' ? 1000 : 1) : 0;
 }
 
-// The page's words (/i18n/site.<locale>.js, loaded before this script). A plural message is chosen
-// by `count` the way lib/i18n.js chooses it; this classic script has only `{name}` and `{{`/`}}` to fill.
-function word(key, params = {}, words = globalThis.CB_MESSAGES) {
+// The page's words (/i18n/site.<locale>.js, loaded before this script), formatted by lib/i18n.js
+// (/i18n-lib.js, also loaded before it): plural forms by `count`, Korean particles, {{ and }}. A missing word
+// shows its key, as lib/i18n.js does.
+function word(key, params = {}, words = globalThis.CB_MESSAGES, format = globalThis.CB_I18N && globalThis.CB_I18N.format) {
   const messages = (words && words.messages) || {};
-  let text = Object.prototype.hasOwnProperty.call(messages, key) ? messages[key] : key;
-  if (text && typeof text === 'object') {
-    const form = new Intl.PluralRules(words.locale || 'zh-Hans').select(Number(params.count));
-    text = typeof text[form] === 'string' ? text[form] : text.other;
-  }
-  return String(text).replace(/\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, name) => {
-    if (whole === '{{') return '{';
-    if (whole === '}}') return '}';
-    return Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : whole;
-  });
+  if (typeof format !== 'function') return Object.prototype.hasOwnProperty.call(messages, key) && typeof messages[key] === 'string' ? messages[key] : key;
+  return format(messages, key, params, { locale: (words && words.locale) || 'zh-Hans' });
 }
 
 function filterCatalog() {

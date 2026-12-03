@@ -79,6 +79,7 @@ function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = nu
   const listed = indexable && pathname !== null;
   blocking = [{ src: '/locale.js', data: { locale, locales: (listed ? locales : [locale]).join(' ') } }, ...blocking];
   head = (listed ? alternateLinks(pathname, locale, locales) + socialCard({ t, title, description, pathname, locale, locales }) : '') + head;
+  if (scripts.some(script => script.src === '/app.js')) scripts = [{ src: '/i18n-lib.js' }, ...scripts];
   if (bundle && scripts.length) scripts = [{ src: `/i18n/${bundle}.${locale}.js` }, ...scripts];
   const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [to('/guide/'), t('common.nav.contribute'), 'guide'], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
@@ -380,7 +381,7 @@ ${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.pr
 // links the Chinese page, which decides.
 function referenceNote(site) {
   if (site.locale === I.SOURCE_LOCALE) return '';
-  return `<p class="meta doc-note">${site.rich('site.doc.referenceNote', { source: anchor(site.pathname, ` hreflang="${I.SOURCE_LOCALE}" lang="${I.SOURCE_LOCALE}"`) })}</p>`;
+  return `<p class="meta doc-note">${site.rich('site.doc.referenceNote', { source: anchor(site.pathname, ` hreflang="${I.SOURCE_LOCALE}" lang="${I.SOURCE_LOCALE}" data-locale-stay`) })}</p>`;
 }
 /** A page of rules (guide, takedown): sections of a heading and paragraphs or a list, each item a word with tags. */
 function rulesPage(site, { keys, current = '', sections, tags = {} }) {
@@ -468,7 +469,7 @@ const PAGES = [
 ];
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|locale)\.(?:js|css)/.source;
+const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|i18n-lib|locale)\.(?:js|css)/.source;
 const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
@@ -674,8 +675,9 @@ function scriptCatalogs(catalogs, name) {
  */
 function pageWords(catalogs, locale) {
   const messages = T.flatten(catalogs, locale);
+  const chinese = T.flatten(catalogs, I.SOURCE_LOCALE);
   const base = T.buildTranslator(catalogs, locale);
-  const need = key => { if (!Object.hasOwn(messages, key) || messages[key] === '') throw new MissingWord(locale, key); };
+  const need = key => { if (!usableWord(chinese[key], messages[key], locale)) throw new MissingWord(locale, key); };
   // In another language, a word that cannot be filled in (a parameter the Chinese does not have) keeps the page out
   // of that language like a missing one, rather than stopping the build for every language (tools/i18n.js
   // checkCatalogs reports it in npm test; the host builds without the tests).
@@ -695,7 +697,20 @@ function pageWords(catalogs, locale) {
     if (I.isPlural(template)) template = template[I.plural(locale, params.count)] ?? template.other;
     return guard(key, () => I.richHTML(template, renderers, params, { strict: true }));
   };
-  return { t, rich, messages };
+  return { t, rich, messages, usable: key => usableWord(chinese[key], messages[key], locale) };
+}
+/**
+ * Whether `value` (a word as the catalog of `locale` gives it, translations reduced to their text) can stand for
+ * the Chinese `source`: the same shape (text, plural forms with every category `locale` uses, or a list of texts),
+ * nothing empty. A translation kept as `{ src }` without its text, or of another shape, is missing: the page that
+ * needs it, or whose scripts read it, is not written in that language, and no script ever shows a key.
+ */
+function usableWord(source, value, locale) {
+  const text = item => typeof item === 'string' && item.trim() !== '';
+  if (typeof source === 'string') return text(value);
+  if (Array.isArray(source)) return Array.isArray(value) && value.length > 0 && value.every(text);
+  if (I.isPlural(source)) return I.isPlural(value) && I.pluralCategories(locale).every(category => text(value[category]));
+  return value !== undefined && value !== '';
 }
 /** The built-in entries' translated notes in `locale` (i18n/<locale>/mix-library.json): the text for the
  *  Chinese as it is now, else null (missing, or written for a Chinese note that has changed since). */
@@ -728,9 +743,8 @@ function writePages(pages, catalogs, catalogLocales, data, write) {
   const exists = new Map(pages.map(page => [page.pathname, new Set([I.SOURCE_LOCALE])]));
   const skipped = [];
   for (const locale of catalogLocales.filter(other => other !== I.SOURCE_LOCALE)) {
-    const messages = words[locale].messages;
     for (const page of pages) {
-      const absent = page.bundle ? bundleKeys(page.bundle).find(key => !Object.hasOwn(messages, key) || messages[key] === '') : undefined;
+      const absent = page.bundle ? bundleKeys(page.bundle).find(key => !words[locale].usable(key)) : undefined;
       let missing = absent === undefined ? undefined : `缺少 ${absent}`;
       if (missing === undefined) {
         try { page.render(site(page, locale, [I.SOURCE_LOCALE, locale]), data); }
@@ -796,6 +810,10 @@ function buildSite(root, output) {
   // The home page's script gets only the modules it uses (its words through lib/i18n.js), not the editor's whole bundle.
   const browseBundle = bundleLib(read, ['browse.js', 'video.js', 'i18n.js']);
   hash.update('\0browse-lib.js\0').update(browseBundle);
+  // lib/i18n.js as a classic script for site/app.js, which is not a module: its words are formatted exactly as
+  // the module scripts' are (plural forms, Korean particles, {{ }}), from the one implementation.
+  const i18nLib = `// Generated by tools/build-site.js from lib/i18n.js (GPL-3.0-only); do not edit.\n(function () {\nconst module = { exports: {} };\n${read('lib/i18n.js').toString('utf8')}\nglobalThis.CB_I18N = Object.freeze(module.exports);\n})();\n`;
+  hash.update('\0i18n-lib.js\0').update(i18nLib);
   for (const [file, text] of wordFiles) hash.update('\0' + file + '\0').update(text);
   const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js'];
   for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
@@ -809,6 +827,7 @@ function buildSite(root, output) {
   for (const [file, text] of wordFiles) write(file, text);
   write('editor/lib.js', bundle);
   write('browse-lib.js', browseBundle);
+  write('i18n-lib.js', i18nLib);
   const templates = new Set(['page.html', 'mix.html']);
   for (const entry of fs.readdirSync(path.join(root, 'site', 'editor'), { withFileTypes: true })) {
     if (!templates.has(entry.name)) write('editor/' + entry.name, read('site/editor/' + entry.name));

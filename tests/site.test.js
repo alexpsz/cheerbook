@@ -13,7 +13,8 @@ const ROOT = path.join(__dirname, '..');
 
 function makeRepo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-site-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  // Chinese only: each test adds the languages it is about, so the repository's own translations change nothing here.
+  for (const dir of ['spec', 'site', 'lib', 'i18n/zh-Hans']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.mkdirSync(path.join(root, 'cheers'));
   for (const [file, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -184,9 +185,10 @@ test('pages load only this site’s own script and style, with no inline code', 
   for (const page of ['index.html', 'mix/index.html', '404.html']) {
     const html = fs.readFileSync(path.join(out, page), 'utf8');
     // /locale.js first, blocking; then the page's words, then its own scripts.
-    const [locale, words, ...scripts] = html.match(/<script[^>]*>/g) || [];
+    const [locale, words, formatter, ...scripts] = html.match(/<script[^>]*>/g) || [];
     assert.match(locale, /^<script src="\/locale\.js\?v=[0-9a-f]{10}" data-locale="zh-Hans" data-locales="zh-Hans">$/, page);
     assert.match(words, /^<script src="\/i18n\/site\.zh-Hans\.js\?v=[0-9a-f]{10}" defer>$/, page);
+    assert.match(formatter, /^<script src="\/i18n-lib\.js\?v=[0-9a-f]{10}" defer>$/, page);
     assert.equal(scripts.length, page === 'index.html' ? 2 : 1, page);
     assert.match(scripts[0], /^<script src="\/app\.js\?v=[0-9a-f]{10}" defer>$/, page);
     if (page === 'index.html') assert.match(scripts[1], /^<script type="module" src="\/browse\.js\?v=[0-9a-f]{10}">$/);
@@ -442,7 +444,7 @@ test('every page and script asks for the scripts and styles of its own build, by
       }
     }
     // The generated scripts can refer to other versioned resources as well.
-    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|components|home|information|mix-library|app|browse|browse-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
+    for (const [, address, version] of text.matchAll(/["'](\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|i18n-lib)\.(?:js|css))(\?v=[0-9a-f]{10})?["']/g)) {
       assert.ok(version, `${file} names ${address} without a version`);
       versions.add(version);
       named++;

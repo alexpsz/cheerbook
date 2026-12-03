@@ -33,7 +33,8 @@ function pseudoCatalog(zh, locale) {
 /** A repository with the fixture library and pseudo-translated catalogs; `drop(locale, namespace, messages)` may remove words. */
 function build({ drop = () => {}, extra = () => {} } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-locales-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  // Chinese only: each test adds the languages it is about, so the repository's own translations change nothing here.
+  for (const dir of ['spec', 'site', 'lib', 'i18n/zh-Hans']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.cpSync(FIXTURE, root, { recursive: true });
   for (const locale of OTHERS) {
     fs.mkdirSync(path.join(root, 'i18n', locale), { recursive: true });
@@ -139,6 +140,24 @@ test('a translation that cannot be filled in costs its page in that language, ne
   assert.doesNotMatch(read('guide/index.html'), /hreflang="ko"/);
 });
 
+test('a word only the scripts read, kept without its text or in the wrong shape, keeps its pages out', () => {
+  const { has, result } = build({ extra: (locale, namespace, messages) => {
+    if (namespace !== 'site') return;
+    if (locale === 'en') delete messages['site.tile.chipLast'].text;
+    // English plurals need "one" too.
+    if (locale === 'ko') messages['site.filter.foundCheers'].text = 'x {count}';
+  } });
+  for (const locale of ['en', 'ko']) {
+    for (const name of ['index.html', 'mix/index.html', '404.html']) assert.ok(!has(`${locale}/${name}`), `${locale}/${name}`);
+    assert.ok(has(`${locale}/guide/index.html`));
+  }
+  assert.ok(has('ja/index.html'));
+  assert.ok(result.skipped.some(line => line === '/en/（缺少 site.tile.chipLast）'));
+  assert.ok(result.skipped.some(line => line === '/ko/（缺少 site.filter.foundCheers）'));
+  const plural = build({ extra: (locale, namespace, messages) => { if (locale === 'en' && namespace === 'site') messages['site.tile.marks'].text = { other: '{count} marks' }; } });
+  assert.ok(!plural.has('en/index.html'));
+});
+
 test('the home page’s scripts get only the words they read', () => {
   const { read } = build();
   const context = {};
@@ -152,7 +171,7 @@ test('rules pages in another language say they are a reference translation and l
   const { read } = build();
   for (const name of ['guide/index.html', 'takedown/index.html', 'privacy/index.html']) {
     assert.doesNotMatch(read(name), /doc-note/);
-    assert.match(read(`en/${name}`), new RegExp(`class="meta doc-note">[^<]*<a href="/${name.replace('index.html', '')}" hreflang="zh-Hans" lang="zh-Hans">`));
+    assert.match(read(`en/${name}`), new RegExp(`class="meta doc-note">[^<]*<a href="/${name.replace('index.html', '')}" hreflang="zh-Hans" lang="zh-Hans" data-locale-stay>`));
   }
   assert.match(read('ja/takedown/index.html'), /href="https:\/\/github\.com\/alexpsz\/cheerbook\/issues\/new\?template=takedown\.yml"/);
 });

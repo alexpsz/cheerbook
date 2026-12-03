@@ -20,54 +20,76 @@
     "editor.calltable.open": "导入文字表…",
     "editor.calltable.title": "导入文字表",
     "editor.calltable.intro": "粘贴“歌词＋括号 call”的文字表，例如“歌词（ハイ！）”“【間奏】MIX”。歌词只用来找位置，不会写进应援文件，也不会上传。",
-    "editor.calltable.lyricsReady": "已加载带时间的歌词：会按歌词估出大部分位置。",
-    "editor.calltable.lyricsMissing": "还没有带时间的歌词：先“加载歌词…”能自动估出大部分位置；现在导入的话，没有时间的条目会按顺序暂排。",
+    "editor.calltable.lyricsReady": "已加载带时间的歌词，会按歌词估出对应位置。",
+    "editor.calltable.lyricsMissing": "还没有带时间的歌词：现在导入的话，条目会按顺序暂排，导入后再调时间。先加载歌词能自动估时间，已贴的内容不会丢。",
+    "editor.calltable.loadLyrics": "加载歌词…",
     "editor.calltable.field": "文字表",
     "editor.calltable.placeholder": "【イントロ】MIX\n歌词（ハイ！）\n（せーの）歌词\n歌词（一緒に）",
     "editor.calltable.previewLabel": "识别结果",
-    "editor.calltable.problemsLabel": "需要留意的行",
     "editor.calltable.summary": {
-      "other": "识别到 {count} 条：{placed} 条估出了时间，{arranged} 条按顺序暂排，{skipped} 条不会导入。"
+      "other": "识别到 {count} 条：{parts}。"
     },
-    "editor.calltable.empty": "还没有识别到 call。括号里的内容才算 call，例如“歌词（ハイ！）”。",
-    "editor.calltable.tooLarge": "文字表太长了，请分几次导入。",
+    "editor.calltable.separator": "，",
+    "editor.calltable.count.placed": {
+      "other": "{count} 条已估出时间"
+    },
+    "editor.calltable.count.arranged": {
+      "other": "{count} 条按顺序暂排"
+    },
+    "editor.calltable.count.skipped": {
+      "other": "{count} 条不导入"
+    },
+    "editor.calltable.append": {
+      "other": "会加在现有的 {count} 条之后，不会清除已有内容，可以撤销。"
+    },
+    "editor.calltable.empty": "没有识别到应援内容。请把喊法写在括号里，如“歌词（ハイ！）”，或单独一行写 MIX 名称，如“【間奏】MIX”。",
+    "editor.calltable.tooLarge": "文字表超出长度上限，请分批导入。",
     "editor.calltable.tooMany": {
-      "other": "要导入 {count} 条，但这份应援最多还能加 {room} 条（上限 2000 条）。请删掉一部分再导入。"
+      "other": "可导入 {count} 条，但这份应援最多还能加 {room} 条（上限 2000 条）。请删减后再导入。"
     },
+    "editor.calltable.full": "这份应援已经有 2000 条，不能再加了。请先删掉一些已有条目。",
     "editor.calltable.more": {
-      "other": "还有 {count} 条没有列出，导入时会一起加上。"
+      "other": "另有 {count} 条没有列出，其中可导入的会一并导入。"
     },
     "editor.calltable.line": "第 {line} 行",
-    "editor.calltable.where.arranged": "暂排 {time}",
+    "editor.calltable.where.arranged": "暂排至 {time}",
+    "editor.calltable.where.arrangedOnly": "暂排",
     "editor.calltable.where.skipped": "不导入",
     "editor.calltable.kind.mix": "MIX",
     "editor.calltable.kind.call": "Call",
     "editor.calltable.kind.note": "提示",
     "editor.calltable.kind.part": "演唱",
     "editor.calltable.kind.echo": "跟唱",
-    "editor.calltable.note.standardMix": "只写了“MIX”，按スタンダードMIX导入，请核对",
+    "editor.calltable.note.standardMix": "只写了“MIX”，按 スタンダードMIX 导入，请核对",
     "editor.calltable.note.unknownMix": "MIX 库里没有这个名称，按原文导入",
-    "editor.calltable.note.namePlaceholder": "写的是名字占位，导入后请换成成员的名字",
-    "editor.calltable.note.note": "当作动作提示导入，不用喊",
-    "editor.calltable.note.needsMember": "带 {{name}} 名字空位，要先指定成员，不会导入",
+    "editor.calltable.note.namePlaceholder": "含名字占位，导入后请改成成员的名字",
+    "editor.calltable.note.note": "按“提示”导入，请核对",
+    "editor.calltable.note.needsMember": "含 {{name}} 名字空位，不会导入；可以在“MIX”列表里选好成员后插入",
     "editor.calltable.note.tooLong": "超过 {limit} 字上限，不会导入",
-    "editor.calltable.issue.unclosedBracket": "第 {line} 行：括号没有闭合，这一行按歌词处理。",
+    "editor.calltable.problemsTitle": {
+      "other": "需要留意的行（{count}）"
+    },
+    "editor.calltable.issue.unclosedBracket": "第 {line} 行：括号没有闭合，未闭合的部分按歌词处理。",
     "editor.calltable.issue.unmatchedClose": "第 {line} 行：多了一个右括号。",
     "editor.calltable.issue.emptyCue": "第 {line} 行：括号里是空的，已跳过。",
-    "editor.calltable.issue.echoWithoutLyric": "第 {line} 行：跟唱要写在歌词后面，单独一行无法跟唱，已跳过。",
+    "editor.calltable.issue.echoWithoutLyric": "第 {line} 行：跟唱需要和歌词写在同一行，单独一行已跳过。",
     "editor.calltable.issue.badTime": "第 {line} 行：时间写法不对，已忽略这个时间。",
-    "editor.calltable.issue.lineTooLong": "第 {line} 行太长，已跳过。",
-    "editor.calltable.issue.lyricNotFound": "第 {line} 行：已加载的歌词里没有找到这一句。",
+    "editor.calltable.issue.lineTooLong": "第 {line} 行：这一行太长，已跳过。",
+    "editor.calltable.issue.lyricNotFound": {
+      "other": "{count} 行在已加载的歌词里没找到，会按顺序暂排。行号：{lines}"
+    },
+    "editor.calltable.lineSeparator": "、",
+    "editor.calltable.linesMore": "{lines} 等",
     "editor.calltable.cancel": "取消",
-    "editor.calltable.import": "导入为草稿",
+    "editor.calltable.import": "导入",
     "editor.calltable.importCount": {
       "other": "导入 {count} 条"
     },
     "editor.calltable.imported": {
-      "other": "已从文字表导入 {count} 条，其中 {arranged} 条按顺序暂排。请播放核对，也可以撤销。"
+      "other": "已导入 {count} 条（{arranged} 条暂排），请播放核对，可撤销。"
     },
     "editor.calltable.importedAll": {
-      "other": "已从文字表导入 {count} 条。请播放核对，也可以撤销。"
+      "other": "已导入 {count} 条，请播放核对，可撤销。"
     }
   }
 }

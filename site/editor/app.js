@@ -4636,7 +4636,7 @@ function wire() {
   $('open-import').addEventListener('click', () => $('cheer-file').click());
   // 文字表导入（cb-calltable）：对话框在 calltable-dialog.js；这里只交出当前状态，并把导入记为一步可撤销的修改。
   setupCalltableDialog({
-    t, lib, opener: $('open-calltable'),
+    t, lib, host: root, opener: $('open-calltable'), returnFocus: $('more-button'), loadLyrics: () => $('open-lyrics').click(),
     context: () => ({
       chart: chart(), lyrics: lyricLines().length ? { ...state.lyrics, lines: lyricLines() } : null,
       library: state.library, entries: artistEntries(), duration: duration(), maxEvents: 2000,

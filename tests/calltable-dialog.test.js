@@ -18,9 +18,10 @@ const t = buildTranslator(loadCatalogs(ROOT), 'zh-Hans');
 
 class Element {
   constructor(tag) {
-    Object.assign(this, { tag, attributes: {}, children: [], listeners: {}, hidden: false, disabled: false, value: '', open: false });
+    Object.assign(this, { tag, attributes: {}, children: [], listeners: {}, hidden: false, disabled: false, value: '', open: false, dataset: {}, focused: 0 });
     this.ownText = '';
   }
+  removeAttribute(key) { delete this.attributes[key]; }
   setAttribute(key, value) { this.attributes[key] = value; if (key === 'hidden') this.hidden = true; if (key === 'disabled') this.disabled = true; }
   append(...nodes) { for (const node of nodes) this.children.push(typeof node === 'string' ? Object.assign(new Element('#text'), { ownText: node }) : node); }
   addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
@@ -29,8 +30,8 @@ class Element {
   get textContent() { return this.ownText + this.children.map(child => child.textContent).join(''); }
   set textContent(value) { this.ownText = String(value); this.children = []; }
   showModal() { this.open = true; }
-  close(value) { this.open = false; this.returnValue = value; }
-  focus() {}
+  close(value) { this.open = false; this.returnValue = value; this.dispatch('close'); }
+  focus() { this.focused += 1; }
   getBoundingClientRect() { return { left: 0, right: 100, top: 0, bottom: 100 }; }
   find(predicate) {
     if (predicate(this)) return this;
@@ -51,92 +52,126 @@ function h(tag, props = {}, ...children) {
   return node;
 }
 
-function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, duration = 60 } = {}) {
-  const body = new Element('body');
+function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, duration = 60, phone = false } = {}) {
+  const host = new Element('div');
+  if (phone) host.dataset.phone = 'narrow';
   const opener = new Element('button');
+  const back = new Element('button');
   const imported = [];
+  let lyricsOpened = 0;
   const source = fs.readFileSync(path.join(ROOT, 'site', 'editor', 'calltable-dialog.js'), 'utf8')
     .replace(/^import .*$/m, '')
     .replace('export function setupCalltableDialog', 'function setupCalltableDialog');
   const context = {
-    document: { body },
     h, clear: node => { node.children = []; node.ownText = ''; return node; },
     debounce: fn => fn, formatTime: seconds => seconds.toFixed(1),
   };
   vm.runInNewContext(source + '\nthis.setupCalltableDialog = setupCalltableDialog;', context);
   const chart = { members, events };
   const api = context.setupCalltableDialog({
-    t, lib, opener,
+    t, lib, host, opener, returnFocus: back, loadLyrics: () => { lyricsOpened += 1; },
     context: () => ({ chart, lyrics, library, entries: [], duration, maxEvents }),
     onImport: (list, message) => imported.push({ list, message }),
   });
-  const dialog = body.children[0];
+  const dialog = host.children[0];
   const field = dialog.find(node => node.tag === 'textarea');
   const buttons = dialog.all(node => node.tag === 'button');
-  const [cancel, apply] = buttons;
+  const [lyricsButton, cancel, apply] = buttons;
   const summary = dialog.find(node => node.attributes.id === 'calltable-summary');
   const lists = dialog.all(node => node.tag === 'ul');
   const type = text => { field.value = text; field.dispatch('input'); };
-  return { api, dialog, opener, field, cancel, apply, summary, problems: lists[0], preview: lists[1], imported, type };
+  const details = dialog.find(node => node.tag === 'details');
+  return { api, dialog, opener, field, lyricsButton, cancel, apply, summary, details, back, problems: lists[0], preview: lists[1], imported, type, lyricsOpened: () => lyricsOpened };
 }
 
-test('the dialog opens from its menu item and says whether timed lyrics will help', () => {
+test('the dialog opens inside the editor and says whether timed lyrics will help', () => {
   const ui = setup();
   ui.opener.dispatch('click');
   assert.equal(ui.dialog.open, true);
   assert.equal(ui.dialog.attributes['aria-labelledby'], 'calltable-title');
   assert.match(ui.dialog.textContent, /还没有带时间的歌词/);
+  assert.equal(ui.lyricsButton.hidden, false);
+  assert.equal(ui.field.focused, 1);
   assert.equal(ui.apply.disabled, true);
+  // "加载歌词…" closes this dialog (keeping the text) without taking the focus back.
+  ui.type('あ（ハイ）');
+  ui.lyricsButton.dispatch('click');
+  assert.deepEqual([ui.dialog.open, ui.lyricsOpened(), ui.back.focused, ui.field.value], [false, 1, 0, 'あ（ハイ）']);
   const withLyrics = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
   withLyrics.opener.dispatch('click');
   assert.match(withLyrics.dialog.textContent, /已加载带时间的歌词/);
+  assert.equal(withLyrics.lyricsButton.hidden, true);
+});
+
+test('on a phone the sheet takes the focus, not the text field', () => {
+  const ui = setup({ phone: true });
+  ui.opener.dispatch('click');
+  assert.deepEqual([ui.dialog.focused, ui.field.focused, ui.dialog.tabIndex], [1, 0, -1]);
 });
 
 test('typing a table previews what it reads and enables the import with its count', () => {
   const ui = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }, { start: 14, text: 'あおいうみ' }] } });
   ui.opener.dispatch('click');
-  ui.type('（MIX）\nあかいそら（ハイ！）\nないしょ（オイ！）\nあおい（ハイ！そら\n（ガチ恋口上）');
-  assert.equal(ui.summary.textContent, '识别到 4 条：2 条估出了时间，1 条按顺序暂排，1 条不会导入。');
+  ui.type('（MIX）\nあかいそら（ハイ！）\nないしょ（オイ！）\nあおい（ハイ！そら\n（ガチ恋口上）\nあおいうみ（一緒に）');
+  assert.equal(ui.summary.textContent, '识别到 5 条：3 条已估出时间，1 条按顺序暂排，1 条不导入。');
   assert.equal(ui.apply.disabled, false);
-  assert.equal(ui.apply.textContent, '导入 3 条');
-  assert.deepEqual(ui.problems.children.map(item => item.textContent), [
-    '第 4 行：括号没有闭合，这一行按歌词处理。',
-    '第 3 行：已加载的歌词里没有找到这一句。',
-    '第 4 行：已加载的歌词里没有找到这一句。',
+  assert.equal(ui.apply.textContent, '导入 4 条');
+  assert.deepEqual(ui.problems.children.map(item => [item.attributes.class, item.textContent]), [
+    ['error', '第 4 行：括号没有闭合，未闭合的部分按歌词处理。'],
+    [undefined, '2 行在已加载的歌词里没找到，会按顺序暂排。行号：3、4'],
   ]);
+  assert.equal(ui.details.open, true);
+  assert.match(ui.details.textContent, /^需要留意的行（3）/);
   const rows = ui.preview.children.map(item => item.textContent);
   assert.match(rows[0], /^6\.0MIX · /);
   assert.match(rows[0], /只写了“MIX”/);
-  assert.match(rows[2], /^暂排 /);
+  assert.match(rows[2], /^暂排至 14\.0Call · オイ！/);
   assert.match(rows[3], /^不导入MIX · .*\{name\}/);
-  assert.match(rows[3], /要先指定成员/);
+  assert.match(rows[3], /选好成员后插入/);
+  assert.match(rows[4], /^14\.0跟唱 · あおいうみ第 6 行$/);
 });
 
-test('importing hands over the events and a message, then closes and clears', () => {
-  const ui = setup();
+test('lines only missing from the lyrics leave the list folded; times are not shown when nothing has one', () => {
+  const ui = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
+  ui.opener.dispatch('click');
+  ui.type('ないしょ（オイ！）');
+  assert.equal(ui.details.hidden, false);
+  assert.equal(ui.details.open, false);
+  assert.equal(ui.summary.textContent, '识别到 1 条：1 条按顺序暂排。');
+  assert.match(ui.preview.children[0].textContent, /^暂排Call/);
+});
+
+test('importing hands over the events and a message, then closes, clears and gives the focus back', () => {
+  const ui = setup({ events: [{}, {}] });
   ui.opener.dispatch('click');
   ui.type('（MIX）\nあかい（ハイ！）');
+  assert.equal(ui.dialog.textContent.includes('会加在现有的 2 条之后'), true);
   ui.apply.dispatch('click');
   assert.equal(ui.imported.length, 1);
   assert.deepEqual(ui.imported[0].list.map(event => [event.kind, event.start, event.end]), [['mix', 0, 4], ['call', 4, 5]]);
-  assert.equal(ui.imported[0].message, '已从文字表导入 2 条，其中 2 条按顺序暂排。请播放核对，也可以撤销。');
+  assert.equal(ui.imported[0].message, '已导入 2 条（2 条暂排），请播放核对，可撤销。');
   assert.equal(ui.dialog.open, false);
   assert.equal(ui.field.value, '');
+  assert.equal(ui.back.focused, 1);
 });
 
 test('nothing to import, too many events, or cancel never call onImport', () => {
   const ui = setup({ events: new Array(1999).fill({}) });
   ui.opener.dispatch('click');
   ui.type('ただのうた');
-  assert.match(ui.summary.textContent, /还没有识别到 call/);
+  assert.match(ui.summary.textContent, /没有识别到应援内容/);
   assert.equal(ui.apply.disabled, true);
   ui.type('あ（ハイ）\nい（ハイ）');
-  assert.equal(ui.summary.textContent, '要导入 2 条，但这份应援最多还能加 1 条（上限 2000 条）。请删掉一部分再导入。');
+  assert.equal(ui.summary.textContent, '可导入 2 条，但这份应援最多还能加 1 条（上限 2000 条）。请删减后再导入。');
   assert.equal(ui.apply.disabled, true);
   ui.apply.dispatch('click');
   ui.cancel.dispatch('click');
   assert.equal(ui.dialog.open, false);
   assert.equal(ui.imported.length, 0);
+  const full = setup({ events: new Array(2000).fill({}) });
+  full.opener.dispatch('click');
+  full.type('あ（ハイ）');
+  assert.equal(full.summary.textContent, '这份应援已经有 2000 条，不能再加了。请先删掉一些已有条目。');
 });
 
 test('the editor page and app.js hook the dialog up with one menu item and one call', () => {

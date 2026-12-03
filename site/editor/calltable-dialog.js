@@ -1,4 +1,4 @@
-// "导入文字表…": paste a lyrics-and-brackets call table, see what it reads as, import it as a draft.
+// "导入文字表…": paste a lyrics-and-brackets call table, see what it reads as, add it to the draft.
 // The reading and the times are lib/calltable.js; this file only builds the dialog and shows the
 // result. app.js hands over the editor's state through `context()` and adds the events through
 // `onImport(events, message)`. The pasted text stays in the page: nothing is sent or stored, and
@@ -6,6 +6,7 @@
 import { h, clear, debounce, formatTime } from '/editor/dom.js';
 
 const PREVIEW_LIMIT = 300;
+const LINES_LISTED = 8;
 
 // Message keys by code, written out so the catalog check sees every key in use.
 const ISSUE_KEYS = {
@@ -15,7 +16,6 @@ const ISSUE_KEYS = {
   echoWithoutLyric: 'editor.calltable.issue.echoWithoutLyric',
   badTime: 'editor.calltable.issue.badTime',
   lineTooLong: 'editor.calltable.issue.lineTooLong',
-  lyricNotFound: 'editor.calltable.issue.lyricNotFound',
 };
 const NOTE_KEYS = {
   standardMix: 'editor.calltable.note.standardMix',
@@ -34,21 +34,28 @@ const KIND_KEYS = {
 };
 
 /**
- * Builds the dialog (appended to the page) and wires `opener` to it.
- * `context()` → { chart, lyrics (timed lines only, or null), library, entries, duration, maxEvents }.
+ * Builds the dialog inside `host` (the editor, whose dialog and phone styles it needs) and wires
+ * `opener` to it. `context()` → { chart, lyrics (timed lines only, or null), library, entries,
+ * duration, maxEvents }. `loadLyrics()` opens the page's lyrics dialog; `returnFocus` takes the
+ * focus back when this one closes (the opener sits in a menu that is gone by then).
  */
-export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
+export function setupCalltableDialog({ t, lib, host, opener, returnFocus, context, onImport, loadLyrics }) {
   const CT = lib.calltable;
-  const ids = { title: 'calltable-title', intro: 'calltable-intro', text: 'calltable-text', summary: 'calltable-summary' };
-  const lyricsNote = h('p', { class: 'meta', id: 'calltable-lyrics' });
+  const ids = { title: 'calltable-title', intro: 'calltable-intro', lyrics: 'calltable-lyrics', text: 'calltable-text', summary: 'calltable-summary' };
+  const lyricsText = h('span', { id: ids.lyrics });
+  const lyricsButton = h('button', { type: 'button', hidden: true }, t('editor.calltable.loadLyrics'));
+  const lyricsNote = h('p', { class: 'meta' }, lyricsText, ' ', lyricsButton);
   const field = h('textarea', {
     id: ids.text, rows: 8, spellcheck: 'false', autocomplete: 'off', class: 'field',
-    placeholder: t('editor.calltable.placeholder'), 'aria-describedby': ids.summary,
+    placeholder: t('editor.calltable.placeholder'), 'aria-describedby': ids.lyrics,
   });
   const summary = h('p', { id: ids.summary, role: 'status', 'aria-live': 'polite' });
+  const append = h('p', { class: 'meta', hidden: true });
+  const problemList = h('ul', { class: 'issues' });
+  const problemTitle = h('summary', {});
+  const problems = h('details', { hidden: true }, problemTitle, problemList);
   const list = h('ul', { class: 'issues', 'aria-label': t('editor.calltable.previewLabel') });
   const more = h('p', { class: 'meta', hidden: true });
-  const problems = h('ul', { class: 'issues', 'aria-label': t('editor.calltable.problemsLabel'), hidden: true });
   const preview = h('div', { class: 'callnames', hidden: true }, list, more);
   const cancel = h('button', { type: 'button' }, t('editor.calltable.cancel'));
   const apply = h('button', { type: 'button', class: 'button primary', disabled: true }, t('editor.calltable.import'));
@@ -60,10 +67,11 @@ export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
         lyricsNote,
         h('label', { class: 'ed-field block' }, h('span', {}, t('editor.calltable.field')), field),
         summary,
+        append,
         problems,
         preview),
       h('div', { class: 'dialog-row end' }, cancel, apply)));
-  document.body.append(dialog);
+  host.append(dialog);
 
   let result = null;
 
@@ -75,20 +83,23 @@ export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
     const drafted = CT.draft(table, { lyrics, lengthOf });
     const items = CT.arrange(drafted.items, { lengthOf, duration: duration > 0 ? duration : undefined });
     const events = CT.events(items);
-    return { table, drafted, items, events, members: chart.members, room: maxEvents - chart.events.length };
+    return { table, drafted, items, events, members: chart.members, existing: chart.events.length, room: maxEvents - chart.events.length };
   }
 
-  function where(item) {
+  function where(item, anyPlaced) {
     if (item.reason) return t('editor.calltable.where.skipped');
-    const time = formatTime(item.event.start);
-    return item.arranged ? t('editor.calltable.where.arranged', { time }) : time;
+    if (!item.arranged) return formatTime(item.event.start);
+    // With nothing to go by, a provisional time is only an order: do not show it as a time.
+    return anyPlaced ? t('editor.calltable.where.arranged', { time: formatTime(item.event.start) }) : t('editor.calltable.where.arrangedOnly');
   }
 
-  function what(item, members) {
+  function what(item, table, members) {
     const { event } = item;
     const kind = t(KIND_KEYS[event.echo ? 'echo' : event.kind]);
     const names = (event.members || []).map(id => (members.find(member => member.id === id) || { name: id }).name).join('・');
-    const text = event.kind === 'part' || event.echo ? names : [event.text, names && `（${names}）`].filter(Boolean).join(' ');
+    const text = event.echo ? table.rows[item.row].lyric
+      : event.kind === 'part' ? names
+        : [event.text, names && `（${names}）`].filter(Boolean).join(' ');
     return text ? `${kind} · ${text}` : kind;
   }
 
@@ -96,10 +107,43 @@ export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
     const row = table.rows[item.row];
     const cue = item.cue >= 0 ? row.cues[item.cue] : null;
     const parts = [t('editor.calltable.line', { line: row.line })];
-    if (row.lyric) parts.push(row.lyric);
+    if (row.lyric && !item.event.echo) parts.push(row.lyric);
     const note = item.reason || (cue && cue.guess);
     if (note && NOTE_KEYS[note]) parts.push(t(NOTE_KEYS[note], { limit: CT.LIMITS[item.event.kind] || 0 }));
     return parts.join(' · ');
+  }
+
+  function counts(items, events) {
+    const arranged = items.filter(item => item.arranged).length;
+    const skipped = items.filter(item => item.reason).length;
+    const parts = [];
+    if (events.length - arranged) parts.push(t('editor.calltable.count.placed', { count: events.length - arranged }));
+    if (arranged) parts.push(t('editor.calltable.count.arranged', { count: arranged }));
+    if (skipped) parts.push(t('editor.calltable.count.skipped', { count: skipped }));
+    return t('editor.calltable.summary', { count: items.length, parts: parts.join(t('editor.calltable.separator')) });
+  }
+
+  function renderProblems(table, drafted) {
+    clear(problemList);
+    let count = 0, misread = 0;
+    for (const issue of table.issues) {
+      if (!ISSUE_KEYS[issue.code]) continue;
+      problemList.append(h('li', { class: 'error' }, t(ISSUE_KEYS[issue.code], { line: issue.line })));
+      count += 1;
+      misread += 1;
+    }
+    // Lines missing from the lyrics only fall back to the table's order: one plain item, not a red dot each.
+    const missing = drafted.issues.filter(issue => issue.code === 'lyricNotFound').map(issue => issue.line);
+    if (missing.length) {
+      const shown = missing.slice(0, LINES_LISTED).join(t('editor.calltable.lineSeparator'));
+      const lines = missing.length > LINES_LISTED ? t('editor.calltable.linesMore', { lines: shown }) : shown;
+      problemList.append(h('li', {}, t('editor.calltable.issue.lyricNotFound', { count: missing.length, lines })));
+      count += missing.length;
+    }
+    problemTitle.textContent = t('editor.calltable.problemsTitle', { count });
+    problems.hidden = !problemList.childElementCount;
+    // Open when something was skipped or misread; lines only placed by order can stay folded.
+    problems.open = misread > 0;
   }
 
   function render() {
@@ -107,6 +151,7 @@ export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
     if (!text.trim()) {
       result = null;
       summary.textContent = '';
+      append.hidden = true;
       preview.hidden = true;
       problems.hidden = true;
       apply.disabled = true;
@@ -114,30 +159,27 @@ export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
       return;
     }
     result = read();
-    const { table, drafted, items, events, members, room } = result;
-    const skipped = items.filter(item => item.reason).length;
-    const arranged = items.filter(item => item.arranged).length;
+    const { table, drafted, items, events, members, existing, room } = result;
     const tooLarge = table.issues.some(issue => issue.code === 'tooLarge');
     const tooMany = events.length > room;
     if (tooLarge) summary.textContent = t('editor.calltable.tooLarge');
     else if (!items.length) summary.textContent = t('editor.calltable.empty');
-    else if (tooMany) summary.textContent = t('editor.calltable.tooMany', { count: events.length, room: Math.max(0, room) });
-    else summary.textContent = t('editor.calltable.summary', { count: items.length, placed: events.length - arranged, arranged, skipped });
+    else if (tooMany && room <= 0) summary.textContent = t('editor.calltable.full');
+    else if (tooMany) summary.textContent = t('editor.calltable.tooMany', { count: events.length, room });
+    else summary.textContent = counts(items, events);
+    append.hidden = !(existing && events.length && !tooMany);
+    append.textContent = append.hidden ? '' : t('editor.calltable.append', { count: existing });
 
-    clear(problems);
-    for (const issue of [...table.issues, ...drafted.issues]) {
-      if (!ISSUE_KEYS[issue.code]) continue;
-      problems.append(h('li', { class: 'error' }, t(ISSUE_KEYS[issue.code], { line: issue.line })));
-    }
-    problems.hidden = !problems.childElementCount;
+    renderProblems(table, drafted);
 
     clear(list);
+    const anyPlaced = items.some(item => item.placed && !item.arranged && !item.reason);
     for (const item of items.slice(0, PREVIEW_LIMIT)) {
       const cue = item.cue >= 0 ? table.rows[item.row].cues[item.cue] : null;
       const flagged = item.reason || item.arranged || (cue && cue.guess);
       list.append(h('li', { class: item.reason ? 'error' : flagged ? '' : 'ok' },
-        h('span', { class: 'issue-where' }, where(item)),
-        h('span', { class: 'issue-what' }, what(item, members)),
+        h('span', { class: 'issue-where' }, where(item, anyPlaced)),
+        h('span', { class: 'issue-what' }, what(item, table, members)),
         h('span', { class: 'issue-detail' }, detail(item, table))));
     }
     more.hidden = items.length <= PREVIEW_LIMIT;
@@ -152,10 +194,14 @@ export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
 
   function open() {
     const { lyrics } = context();
-    lyricsNote.textContent = t(lyrics ? 'editor.calltable.lyricsReady' : 'editor.calltable.lyricsMissing');
+    lyricsText.textContent = t(lyrics ? 'editor.calltable.lyricsReady' : 'editor.calltable.lyricsMissing');
+    lyricsButton.hidden = !!lyrics || !loadLyrics;
     render();
+    // On a phone the sheet opens with focus on itself, so the keyboard does not cover it at once.
+    const phone = !!host.dataset.phone;
+    if (phone) dialog.tabIndex = -1; else dialog.removeAttribute('tabindex');
     dialog.showModal();
-    field.focus();
+    if (phone) dialog.focus({ preventScroll: true }); else field.focus();
   }
 
   function importNow() {
@@ -175,6 +221,11 @@ export function setupCalltableDialog({ t, lib, opener, context, onImport }) {
   opener.addEventListener('click', open);
   cancel.addEventListener('click', () => dialog.close('cancel'));
   apply.addEventListener('click', importNow);
+  lyricsButton.addEventListener('click', () => { dialog.close('lyrics'); loadLyrics(); });
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'lyrics') return;
+    if (returnFocus && !returnFocus.hidden) returnFocus.focus({ preventScroll: true });
+  });
   // A press and a release both on the backdrop close it, as the page's other dialogs do.
   let pressedOutside = false;
   const outside = event => {

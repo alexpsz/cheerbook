@@ -208,6 +208,11 @@ test('a lyric line with nothing to place is not reported as missing', () => {
   assert.deepEqual(result.issues, []);
 });
 
+test('cues before a far-off placed row follow the previous line instead', () => {
+  const result = calltable.draft(parse('あかいそら\nジャパニーズMIX\n[09:00.00] （オイ！）'), { lyrics: { lines: [{ start: 10, end: 13, text: 'あかいそら' }] } });
+  assert.deepEqual(placedAt(result), [[1, 0, 'mix', 13, 17], [2, 0, 'call', 540, 541]]);
+});
+
 test('without lyrics only timestamped rows are placed', () => {
   const table = parse('[00:05.00] （MIX）\n[00:20.00] あかいそら（ハイ！）\n（せーの）あおいうみ\nみどり（ハイ！）');
   const result = calltable.draft(table);

@@ -16,6 +16,8 @@ const I = require('../lib/i18n');
 
 const NAMESPACES = Object.freeze({
   common: 'common', site: 'site', editor: 'editor', 'mix-form': 'mixForm', messages: 'messages', 'mix-library': 'mixLibrary',
+  // Song and author pages (tools/build-pages.js), written into their HTML only; no script reads them.
+  pages: 'pages',
 });
 const STATUSES = ['machine', 'partial', 'reviewed'];
 // The scripts of each bundle and the namespaces they read at run time. Words only a page's HTML uses
@@ -189,7 +191,7 @@ const PREFIXES = Object.values(NAMESPACES).join('|');
 const USED = new RegExp(`(['"\`])((?:${PREFIXES})\\.[A-Za-z0-9_.-]*[A-Za-z0-9_-])\\1|\\{\\{t:([A-Za-z0-9_.-]+)\\}\\}`, 'g');
 /** The keys named in the files that use catalogs (pages, scripts, the build). */
 function usedKeys(root) {
-  const files = ['tools/build-site.js'];
+  const files = ['tools/build-site.js', 'tools/build-pages.js', 'tools/make-og.cjs'].filter(file => fs.existsSync(path.join(root, file)));
   const walk = dir => {
     for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const relative = dir + '/' + entry.name;

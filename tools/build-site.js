@@ -16,6 +16,7 @@ const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
 const B = require('../lib/browse');
 const T = require('./i18n');
 const I = require('../lib/i18n');
+const P = require('./build-pages');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
 // The site's own address, for canonical links, hreflang and the sitemap (lib/handoff.js and worker/index.js name the same).
@@ -342,7 +343,7 @@ function mixFormPage(site, markup) {
 }
 
 /** The site's own scripts and styles, wherever a page or a script names one in quotes: `"/editor/app.js"` → `"/editor/app.js?v=…"`. */
-const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|app|browse|browse-lib|locale)\.(?:js|css)/.source;
+const ASSET_PATH = /\/(?:(?:editor|submit)\/[A-Za-z0-9._-]+|i18n\/[a-z-]+\.[A-Za-z-]+|tokens|components|home|information|mix-library|works|app|browse|browse-lib|locale)\.(?:js|css)/.source;
 const ASSET = new RegExp(`(["'])(${ASSET_PATH})\\1`, 'g');
 const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) => `${quote}${file}?v=${version}${quote}`);
 
@@ -562,7 +563,7 @@ function buildSite(root, output) {
   const browseBundle = bundleLib(read, ['browse.js', 'video.js']);
   hash.update('\0browse-lib.js\0').update(browseBundle);
   for (const [file, text] of wordFiles) hash.update('\0' + file + '\0').update(text);
-  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js'];
+  const sharedAssets = ['tokens.css', 'components.css', 'home.css', 'information.css', 'mix-library.css', 'app.js', 'browse.js', 'locale.js', ...P.ASSETS];
   for (const file of [...sharedAssets, ...editorFiles.map(name => 'editor/' + name), 'submit/embed.js', 'submit/embed.css']) hash.update('\0' + file + '\0').update(read('site/' + file));
   const version = hash.digest('hex').slice(0, 10);
   const stamped = file => file.endsWith('.html') || file === 'browse.js' || (/^(?:editor|submit)\/[^/]+\.js$/.test(file) && file !== 'editor/lib.js');
@@ -588,7 +589,11 @@ function buildSite(root, output) {
   write('submit/index.html', submitPage());
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
   write('_headers', headersFor(locales));
-  write('sitemap.xml', sitemap(['/', '/mix/', '/editor/', '/editor/mix/', '/privacy/'], locales));
+  // Song and author pages (tools/build-pages.js), from the files the site publishes.
+  const works = P.catalog(entries, new Map(entries.map(entry => [entry.path, JSON.parse(read(entry.path).toString('utf8'))])));
+  for (const [file, html] of P.pages(site, works, { escapeHTML, href, layout, REPO, SITE_ORIGIN })) write(file, html);
+  for (const [file, bytes] of P.socialImages(read)) write(file, bytes);
+  write('sitemap.xml', sitemap(['/', '/mix/', '/editor/', '/editor/mix/', '/privacy/', ...P.pagePaths(works)], locales));
   write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
   const publishFile = record => {
     const bytes = read(record.path);
@@ -628,4 +633,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };
+module.exports = { REPO, buildSite, bundleLib, escapeHTML, href, clock, layout, headersFor, alternateLinks, sitemap, EDITOR_CSP, EMBED_CSP, SITE_CSP, HOME_CSP, SUBMISSION_CSP, HEADERS, MAX_HEADER_RULES, MAX_HEADER_LINE, SITE_ORIGIN, USER_SCRIPT, ASSET_PATH };

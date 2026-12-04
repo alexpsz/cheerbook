@@ -15,6 +15,7 @@ import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
+import { setupVideoChoices } from '/editor/video-choices.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -109,7 +110,7 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
-let relatedId = null, relatedDraft = null;
+let relatedId = null, relatedDraft = null, videoChoices = null;
 let draftError = null;
 let incomingError = null;
 let failedImportIdentity = null;
@@ -757,24 +758,6 @@ function openChartVideo(explicitEntry) {
   else state.deferredVideo = choice;
 }
 
-function renderVideoChoices() {
-  const video = state.video, files = fileVideos();
-  const menu = $(video ? 'video-alternatives' : 'source-videos');
-  $(video ? 'source-videos' : 'video-alternatives').hidden = true;
-  const first = video ? null : state.resumeVideo || state.deferredVideo || preferredVideo(files);
-  const choices = [];
-  if (first) choices.push({ ...first, label: t('editor.video.offer.loadNamed', { what: platformName(first.link) }) });
-  for (const entry of files) {
-    if (!VD.sameVideo(entry, video?.link || first?.link)) choices.push({ ...fileVideoChoice(entry), label: describeFileVideo(entry) });
-  }
-  clear(menu).append(...choices.map(choice => h('button', { type: 'button',
-    onclick: () => loadVideo(choice.link, choice) }, choice.label)));
-  if (video?.fromFile && files.some(entry => VD.sameVideo(entry, video.link))) {
-    menu.append(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
-  }
-  menu.hidden = !menu.childElementCount;
-}
-
 function openVideoDialog() {
   state.changingStart = false;
   $('video-link').value = '';
@@ -1309,7 +1292,7 @@ function renderVideo() {
   const covered = cover.track(video);
   $('video-panel').hidden = !video && !covered;
   renderFileVideoRow();
-  renderVideoChoices();
+  videoChoices?.render();
   root.dataset.video = covered || (video && ['youtube', 'bilibili', 'niconico'].includes(video.mode)) ? 'frame' : 'none';
   if (!video) { $('timing-toggle').hidden = true; requestAnimationFrame(sizeVideo); return; }
   // `youtube`: the video is the time (YouTube, or Bilibili followed through the visitor's script).
@@ -1564,7 +1547,7 @@ function syncSource() {
   }
   const ready = transport.ready;
   const video = state.video;
-  const key = [transport.kind, ready, duration(), state.notice, !!state.lyrics, video && video.mode, video && video.phase, video && video.synced].join(':');
+  const key = [transport.kind, ready, duration(), state.notice, !!state.lyrics, video && video.mode, video && video.phase, video && video.synced, videoChoices?.key(transport.kind)].join(':');
   if (key === sourceKey) return;
   sourceKey = key;
   for (const id of ['play', 'seek']) $(id).disabled = !ready;
@@ -1573,6 +1556,7 @@ function syncSource() {
   $('total-time').textContent = formatClock(duration());
   $('grid-set').hidden = !ready;
   $('source').hidden = !ready;
+  videoChoices?.label(ready, transport.kind);
   $('source').textContent = hasAudio() ? t('editor.transport.sourceAudio') : transport.kind === 'video' ? platformName(video.link)
     : video && video.mode === 'bilibili' ? t('editor.transport.sourceBilibili') : video && video.mode === 'external' ? t('editor.transport.sourceExternal') : t('editor.transport.sourceSilent');
   $('source-silent').hidden = !hasAudio();
@@ -4856,7 +4840,7 @@ function renderAll({ panel = true } = {}) {
   $('undo').disabled = !state.ed.canUndo;
   $('redo').disabled = !state.ed.canRedo;
   renderFileVideoRow();
-  renderVideoChoices();
+  videoChoices?.render();
   syncShareLink();
 }
 
@@ -5715,6 +5699,8 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
+  wireMenu($('source-menu'), $('source-pick'), { up: true });
+  videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
   wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();

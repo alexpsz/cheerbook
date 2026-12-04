@@ -512,3 +512,36 @@ for (const sync of [false, true]) test('title typing never overwrites a differen
   assert.equal(await (await player(page, 'Synth0Video')).getAttribute('data-start'), '2');
   for (const prefix of ['S','St','Sta']) assert.equal(history['Group\n' + prefix], undefined);
 });
+
+test('带两个视频的应援可以从播放条的来源标签换视频，只有一个时标签不可点', async t => {
+  const page = await editorPage(t);
+  const two = [{ platform: 'youtube', id: 'Synth0Video' }, { platform: 'youtube', id: 'SynthCover1', start: 1 }];
+  await seed(page, { ...chart, videos: two });
+  await page.goto(origin + '/editor/');
+  const pick = page.locator('#source-pick'), frame = page.locator('#video-frame iframe');
+  await pick.waitFor();
+  assert.match(await pick.textContent(), /1\/2$/);
+  assert.equal(await page.locator('#source').isVisible(), false);
+  assert.match(await frame.getAttribute('src'), /Synth0Video/);
+  await pick.click();
+  const items = page.locator('#source-menu [role="menuitemradio"]');
+  assert.deepEqual(await items.evaluateAll(list => list.map(item => item.getAttribute('aria-checked'))), ['true', 'false']);
+  assert.deepEqual(await items.allTextContents(), ['YouTube 1', 'YouTube 2']);
+  await items.nth(1).click();
+  await page.waitForFunction(() => /2\/2$/.test(document.querySelector('#source-pick').textContent));
+  assert.match(await frame.getAttribute('src'), /SynthCover1/);
+  // The type the maker gave each video is what tells them apart; numbers only stand in where it is missing.
+  await seed(page, { ...chart, videos: [{ ...two[0], kind: 'mv' }, { ...two[1], kind: 'live' }] });
+  await page.goto(origin + '/editor/');
+  await pick.waitFor();
+  assert.equal(await pick.textContent(), 'YouTube · MV');
+  await pick.click();
+  assert.deepEqual(await items.allTextContents(), ['YouTube · MV', 'YouTube · 现场']);
+  await items.nth(1).click();
+  await page.waitForFunction(() => document.querySelector('#source-pick').textContent === 'YouTube · 现场');
+  assert.match(await frame.getAttribute('src'), /SynthCover1/);
+  await seed(page, { ...chart, videos: two.slice(0, 1) });
+  await page.goto(origin + '/editor/');
+  await page.locator('#source').waitFor();
+  assert.equal(await pick.isVisible(), false);
+});

@@ -116,6 +116,19 @@ test('editor app imports use single lines and absolute editor paths', () => {
   }
 });
 
+// The build stamps its version only into absolute paths (tools/build-site.js ASSET): a relative import
+// would load a second, unversioned copy of the module that can lag behind the page for hours.
+test('no page script imports by a relative path', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const site = path.join(__dirname, '..', 'site');
+  const scripts = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory() ? scripts(path.join(dir, entry.name)) : entry.name.endsWith('.js') ? [path.join(dir, entry.name)] : []);
+  for (const file of scripts(site)) {
+    const relative = fs.readFileSync(file, 'utf8').match(/^\s*(?:import|export)\b[^'"\n]*['"]\.{1,2}\/[^'"\n]*['"]|\bimport\(\s*['"]\.{1,2}\//m);
+    assert.equal(relative, null, `${path.relative(site, file)}: ${relative && relative[0]}`);
+  }
+});
+
 test('editor app names have one owner and cross-module references use their exported bindings', () => {
   const modules = new Map();
   const owners = new Map();

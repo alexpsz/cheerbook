@@ -365,7 +365,7 @@ function privacyPage(site) {
   const list = keys => `<ul>\n${keys.map(([key, tags]) => `<li>${rich(key, { strong, ...tags })}</li>`).join('\n')}\n</ul>`;
   const body = `<div class="hero"><h1>${escapeHTML(t('site.privacy.heading'))}</h1>${referenceNote(site)}<p>${escapeHTML(t('site.privacy.intro'))}</p></div>
 <section aria-labelledby="privacy-local"><h2 id="privacy-local">${escapeHTML(t('site.privacy.localHeading'))}</h2>
-${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localEditKey'], ['site.privacy.localVideoChoice'], ['site.privacy.localHandoff']])}</section>
+${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privacy.localDrafts'], ['site.privacy.localEditKey'], ['site.privacy.localSubmission'], ['site.privacy.localVideoChoice'], ['site.privacy.localHandoff']])}</section>
 <section aria-labelledby="privacy-third"><h2 id="privacy-third">${escapeHTML(t('site.privacy.thirdHeading'))}</h2>
 <p>${escapeHTML(t('site.privacy.thirdIntro'))}</p>
 ${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('https://policies.google.com/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdNiconico'], ['site.privacy.thirdCovers']])}

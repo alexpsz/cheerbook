@@ -9,10 +9,12 @@ const I18N = require('../tools/i18n');
 
 const ROOT = path.join(__dirname, '..');
 const lib = { i18n: require('../lib/i18n'), messages: require('../lib/messages') };
+const storageKey = 'cheerbook.editor.submission.v1';
 // The words the editor page loads before its scripts (/i18n/editor.<locale>.js).
 const zhWords = () => ({ locale: 'zh-Hans', messages: I18N.flatten(I18N.loadCatalogs(ROOT), 'zh-Hans', I18N.BUNDLES.editor) });
 
-function form({ configured = true, replies = [], indexes = [], lang = 'zh-Hans', words = zhWords() } = {}) {
+function form({ configured = true, replies = [], indexes = [], lang = 'zh-Hans', words = zhWords(),
+  stored = new Map(), blockStorage = false } = {}) {
   const elements = new Map(), requests = [], widgets = [], removed = [];
   function $(id) {
     if (!elements.has(id)) elements.set(id, {
@@ -25,6 +27,10 @@ function form({ configured = true, replies = [], indexes = [], lang = 'zh-Hans',
     return elements.get(id);
   }
   const context = {
+    get localStorage() {
+      if (blockStorage) throw new DOMException('Storage blocked', 'SecurityError');
+      return { getItem: key => stored.get(key), setItem: (key, value) => stored.set(key, value) };
+    },
     document: { documentElement: { lang }, createElement: () => ({ replaceChildren(...items) { this.items = items; } }) },
     window: { turnstile: {
       render(_element, options) { widgets.push(options); return widgets.length - 1; },
@@ -37,9 +43,13 @@ function form({ configured = true, replies = [], indexes = [], lang = 'zh-Hans',
       return replies.shift();
     },
   };
+  $('submission-name').maxLength = 64;
+  $('submission-contact').maxLength = 300;
+  const dom = fs.readFileSync(path.join(__dirname, '../site/editor/dom.js'), 'utf8');
+  vm.runInNewContext(dom.replace(/^export /gm, ''), context);
   const source = fs.readFileSync(path.join(__dirname, '../site/editor/submission.js'), 'utf8');
   assert.ok(source.includes("import lib from '/editor/lib.js';"));
-  vm.runInNewContext(source.replace("import lib from '/editor/lib.js';", '').replace('export function setupSubmission', 'function setupSubmission').replace('export const FALLBACK', 'var FALLBACK'), context);
+  vm.runInNewContext(source.replace(/^import .*;$/gm, '').replace('export function setupSubmission', 'function setupSubmission').replace('export const FALLBACK', 'var FALLBACK'), context);
   const target = { path: 'cheers/组合/合成曲/署名.cheer.json', sha256: 'a'.repeat(64) };
   const prepared = { chart: '{"events":[]}', target };
   return { $, requests, widgets, removed, prepared, FALLBACK: context.FALLBACK, ...context.setupSubmission($, match => match ? { ...prepared, target: match } : prepared) };
@@ -47,6 +57,87 @@ function form({ configured = true, replies = [], indexes = [], lang = 'zh-Hans',
 
 const settled = () => new Promise(resolve => setImmediate(resolve));
 const success = { ok: true, json: async () => ({ url: 'https://github.com/alexpsz/cheerbook/pull/17' }) };
+const savedSubmitter = { nickname: '记住的昵称', contact: 'https://example.com/fixture' };
+const formValues = f => [f.$('submission-name').value, f.$('submission-contact').value];
+
+test('prefills remembered submission fields before the new-file default and leaves revisions without a default', () => {
+  for (const defaultName of ['新文件作者', '']) {
+    const empty = form();
+    empty.open(defaultName);
+    assert.deepEqual(formValues(empty), [defaultName, '']);
+
+    const remembered = form({ stored: new Map([[storageKey, JSON.stringify(savedSubmitter)]]) });
+    remembered.open(defaultName);
+    assert.deepEqual(formValues(remembered), [savedSubmitter.nickname, savedSubmitter.contact]);
+  }
+});
+
+test('validates stored nickname and contact independently before prefilling', () => {
+  const maxNickname = '𠮷'.repeat(64);
+  const maxContact = 'https://example.com/'.padEnd(300, 'a');
+  for (const [record, expected] of [
+    [null, ['默认昵称', '']],
+    [{ nickname: false, contact: ['https://example.com'] }, ['默认昵称', '']],
+    [{ nickname: '字'.repeat(65), contact: savedSubmitter.contact }, ['默认昵称', savedSubmitter.contact]],
+    [{ nickname: savedSubmitter.nickname, contact: maxContact + 'a' }, [savedSubmitter.nickname, '']],
+    [{ nickname: '   ', contact: 7 }, ['默认昵称', '']],
+    ['记住的昵称', ['默认昵称', '']],
+    [[savedSubmitter.nickname], ['默认昵称', '']],
+    [{ nickname: maxNickname, contact: maxContact }, [maxNickname, maxContact]],
+  ]) {
+    const f = form({ stored: new Map([[storageKey, JSON.stringify(record)]]) });
+    f.open('默认昵称');
+    assert.deepEqual(formValues(f), expected);
+  }
+});
+
+async function enableSend(f) {
+  await settled();
+  f.$('submission-rights').checked = true;
+  f.widgets.at(-1).callback('fixture-token');
+}
+
+test('remembers only the fields sent with a valid receipt and clears the old contact after a successful blank', async () => {
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  const stored = new Map([[storageKey, JSON.stringify(savedSubmitter)]]);
+  const read = () => JSON.parse(stored.get(storageKey));
+  const f = form({ stored, replies: [
+    { ok: false, json: async () => ({ error: '合成拒绝' }) },
+    { ok: true, json: async () => ({ url: 'https://example.com/pull/17' }) },
+    pending,
+  ] });
+  f.open('默认昵称');
+  f.$('submission-name').value = ' 新昵称 ';
+  f.$('submission-contact').value = '';
+  assert.deepEqual(read(), savedSubmitter);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await enableSend(f);
+    await f.$('submission-send').click();
+    assert.deepEqual(read(), savedSubmitter);
+    await f.$('submission-retry').click();
+  }
+  await enableSend(f);
+  const submitting = f.$('submission-send').click();
+  f.$('submission-name').value = '发送后输入的昵称';
+  f.$('submission-contact').value = 'https://example.com/unsent';
+  assert.deepEqual(read(), savedSubmitter);
+  finish(success);
+  await submitting;
+  assert.deepEqual(read(), { nickname: '新昵称', contact: '' });
+  f.close();
+  f.open('默认昵称');
+  assert.deepEqual(formValues(f), ['新昵称', '']);
+});
+
+test('blocked local storage still allows prefilling the new-file default and receiving a successful receipt', async () => {
+  const f = form({ blockStorage: true, replies: [success] });
+  f.open('默认昵称');
+  assert.deepEqual(formValues(f), ['默认昵称', '']);
+  await enableSend(f);
+  await f.$('submission-send').click();
+  assert.equal(f.$('submission-receipt').href, 'https://github.com/alexpsz/cheerbook/pull/17');
+});
 
 test('accountless submission is opt-in; unavailable service keeps a retry and creates no PR', async () => {
   const f = form({ configured: false });

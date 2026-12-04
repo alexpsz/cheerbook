@@ -16,8 +16,8 @@ import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/edito
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
-import { setupCueFill } from '/editor/cue-fill.js';
-import { splitInk, paintInk, settleInk } from '/editor/app-ink.js';
+import { setupCueFill } from '/editor/app-cue-fill.js';
+import { graphemes, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { setupSubtitleExport } from '/editor/subtitle-export.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
@@ -114,7 +114,7 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
-let relatedId = null, relatedDraft = null, videoChoices = null, cueFill = null;
+let relatedId = null, relatedDraft = null, videoChoices = null;
 let draftError = null;
 let incomingError = null;
 let failedImportIdentity = null;
@@ -305,6 +305,10 @@ const position = () => transport.position();
 const chart = () => state.ed.chart;
 const cheerTime = pos => pos + (chart().offset || 0);
 const playbackTime = time => time - (chart().offset || 0);
+// Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset.
+const songBegun = pos => !(pos < 0);
+// The cheers in the list fill as they are shouted (app-cue-fill.js), on the time and by the rule the band is drawn with.
+const cueFill = setupCueFill({ tint: memberColor, cheerAt: cheerTime, begun: songBegun });
 // With a video the song's own length comes first: the video usually runs on past the song.
 const duration = () => (transport.kind === 'video' ? chart().song.duration || transport.duration() : transport.duration() || chart().song.duration || 0);
 const hasAudio = () => transport.kind === 'audio';
@@ -2117,7 +2121,7 @@ function frame(force = false, { reposition = true } = {}) {
   click.tick(pos);
   syncFocus(pos, { force, reposition });
   updateFill(pos);
-  cueFill?.update(song);
+  cueFill.update(song);
   if (state.held.size) renderHeldTags(pos);
   if (state.wordTap) renderWordTap();
 }
@@ -2547,24 +2551,26 @@ function renderTimeline(list = $('timeline')) {
   const box = lyricsBox();
   const keep = box ? box.scrollTop : 0;
   clear(list);
-  cueFill?.reset();
+  const onPage = list === $('timeline');
+  cueFill.redraw(onPage);
   rows = buildRows();
   $('timeline-empty').hidden = rows.length > 0;
   const watching = root.dataset.mode === 'watch';
   root.dataset.lyrics = lyricLines().length ? 'timed' : 'none';
   $('watch-note').hidden = !(watching && !lyricLines().length && rows.length > 0);
   const singers = singersByLine();
-  const cuesBelow = watching && state.cues.below;
   rows.forEach((row, i) => {
+    // Watching, a row's cheers with their words: a line under a lyric, or (no lyrics: a row per cheer) what the row itself says.
+    const said = watching && (row.kind === 'event' || state.cues.below) ? E.watchCues(row.events, chart(), { library: state.library }) : [];
+    const cues = row.kind === 'event' ? [] : said;
     const tags = h('div', { class: 'tags' },
-      row.events.map(item => eventTag(item)),
+      row.events.map(item => eventTag(item, row.kind === 'event' ? cueFill.say(said[0], onPage) : null)),
       row.ghosts.map(ghost => ghostTag(ghost)));
-    const cues = cuesBelow && row.kind !== 'event' ? E.watchCues(row.events, chart(), { library: state.library }) : [];
     const addKey = `${row.kind}:${row.start}`;
     const canAdd = !watching && row.kind !== 'event' && transport.ready;
     const open = canAdd && state.adding === addKey;
     const actions = open ? actionGroup(row) : null;
-    const cueLine = cues.length ? cueFill.line(cues) : null;
+    const cueLine = cues.length ? cueFill.line(cues, onPage) : null;
     const body = row.kind === 'line'
       ? h('div', { class: 'body' }, lineText(row.line), cueLine, tags, actions)
       : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, cueLine, tags, actions);
@@ -2583,7 +2589,7 @@ function renderTimeline(list = $('timeline')) {
     // 编辑模式多一层包裹是为了让位移动画不碰歌词跟随的 transform；名称放在列表项上，读屏照旧能读到。
     list.append(watching ? content : h('li', { 'aria-label': label }, content));
   });
-  if (list !== $('timeline')) return;
+  if (!onPage) return;
   if (box) box.scrollTop = keep;
   follow.focus = null;
   frame(true, { reposition: false });
@@ -2638,7 +2644,7 @@ function singersByLine() {
   return map;
 }
 
-function eventTag({ event, index }) {
+function eventTag({ event, index }, said = null) {
   const color = memberColor(event.members);
   const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
   const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : describe(event);
@@ -2646,7 +2652,7 @@ function eventTag({ event, index }) {
     style: color ? { '--member': color } : undefined,
     'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
     onclick: () => select(index) },
-  h('span', { class: 'kind' }, kind), h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
+  h('span', { class: 'kind' }, kind), said || h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
   const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text }), title: t('editor.timeline.removeTitle'),
     onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');
@@ -2688,9 +2694,6 @@ const SPRING = (() => {
   return supported ? spring : { easing: 'cubic-bezier(0.22, 1, 0.36, 1)', duration: spring.duration };
 })();
 const lyricsBox = () => document.querySelector('.ed-lyrics');
-const graphemes = text => (typeof Intl !== 'undefined' && Intl.Segmenter
-  ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(part => part.segment)
-  : [...text]);
 
 /** The row a time falls in, without the lead (for recording marks). */
 function rowAt(pos) {
@@ -2793,8 +2796,6 @@ function noteManualScroll() {
 
 let bandKey = '';
 const increasedContrast = () => matchMedia('(prefers-contrast: more)').matches;
-// Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset.
-const songBegun = pos => !(pos < 0);
 function renderBand(pos) {
   const band = $('band');
   if (!state.ed) return;
@@ -5617,7 +5618,6 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
-  cueFill = setupCueFill({ E, V, graphemes, memberColor, cheerTime, songBegun });
   videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
   wireMenu($('source-menu'), $('source-pick'), { up: true, start: true });
   wireTabSlider();

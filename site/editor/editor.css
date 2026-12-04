@@ -440,9 +440,12 @@ dialog::backdrop { background: var(--cb-scrim); }
 /* Watching, the cheers can also sit under each lyric line (更多 → 观看时 → 歌词下方): one compact line
    per row, and the stretches nobody sings that hold a cheer come back as rows of their own. */
 .row .cues { display: none; }
-/* The words are the lyric's dim ink and fill to the full ink as they are shouted (cue-fill.js); the dot
-   and the kind beside them stay quiet until the row is the one being sung. */
-.editor[data-mode="watch"][data-cues="below"] .row .cues { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; margin: 0.3125rem 0 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.4; color: var(--cb-text); --cue-rest: 0.72; }
+/* The words fill to the full ink as they are shouted (app-cue-fill.js). A watcher reads the next cheer before
+   its time, so the words still to come are never fainter than the line was before they filled (--cue-ink,
+   and never under the lyric's own dim ink); the dot and the kind beside them stay quiet until the row is
+   the one being sung (--cue-rest). */
+.editor[data-mode="watch"][data-cues="below"] .row .cues { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; margin: 0.3125rem 0 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.4; color: var(--cb-text); --cue-rest: 0.72; --cue-ink: 0.72; }
+.editor[data-mode="watch"][data-cues="below"] .row .cues .say { --dim-ink: max(var(--cue-ink), var(--cb-lyric-rest-opacity)); }
 .editor[data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
 .editor[data-mode="watch"][data-cues="below"] .row .cues .cue::before, .editor[data-mode="watch"][data-cues="below"] .row .cues .kind { opacity: var(--cue-rest); }
 .editor[data-mode="watch"][data-cues="below"] .row.gap.cued { display: grid; }
@@ -566,6 +569,14 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor[data-mode="watch"][data-lyrics="none"] .tag .when { display: none; }
 .editor[data-mode="watch"][data-lyrics="none"] .tag > span:nth-child(2) { word-break: auto-phrase; }
 .editor[data-mode="watch"][data-lyrics="none"] .row.focus .tag { opacity: 1; }
+/* A cheer with words says them in full, and they fill as it is shouted (app-cue-fill.js): the words carry the
+   ink, never fainter at rest than the row was (0.78); the kind beside them keeps the row's quiet look. */
+#editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) { opacity: 1; }
+#editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) .kind { opacity: 0.78; }
+#editor[data-mode="watch"][data-lyrics="none"] .row:is(.focus, :hover) .tag:has(.say) .kind { opacity: 1; }
+#editor[data-mode="watch"][data-lyrics="none"] .row .tag .say { --dim-ink: max(0.78, var(--cb-lyric-rest-opacity)); }
+#editor:not([data-phone])[data-mode="watch"][data-lyrics="none"] .row .tag:hover .say :is(.ink, .ch) { opacity: 1; }
+@media (prefers-contrast: more) { #editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) .kind { opacity: 1; } }
 
 /* A pasted video. YouTube's terms: the player is at least 200 by 200, nothing is drawn over
    any part of it (no menu, frame or rounded corner clipping it), and it stays in view while it plays.
@@ -1122,7 +1133,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .row { padding: 0.4375rem var(--cb-space-4); margin: 0; border-radius: var(--cb-radius-square); -webkit-tap-highlight-color: transparent; }
 #editor[data-phone][data-mode="watch"] .row:hover { background: none; }
 #editor[data-phone][data-mode="watch"] .row .text { font-size: var(--cb-type-title); line-height: 1.36; letter-spacing: -0.015em; }
-#editor[data-phone][data-mode="watch"][data-cues="below"] .row .cues { font-size: var(--cb-type-body); gap: 0 0.75rem; margin-top: 0.25rem; --cue-rest: 0.6; }
+#editor[data-phone][data-mode="watch"][data-cues="below"] .row .cues { font-size: var(--cb-type-body); gap: 0 0.75rem; margin-top: 0.25rem; --cue-rest: 0.6; --cue-ink: 0.62; }
 #editor[data-phone][data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
 #editor[data-phone][data-mode="watch"][data-cues="below"] .cue .kind { font-size: var(--cb-type-caption); }
 #editor[data-phone][data-mode="watch"] .timeline-empty { padding: 1rem var(--cb-space-4); font-size: var(--cb-type-body); }

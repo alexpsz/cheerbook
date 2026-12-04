@@ -4,6 +4,11 @@
 import { h, clear } from '/editor/dom.js';
 import { reducedMotion } from '/editor/app-motion.js';
 
+/** A text as the characters a reader sees (a flag, a letter with its accent), which is what gets its own ink. */
+export const graphemes = text => (typeof Intl !== 'undefined' && Intl.Segmenter
+  ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(part => part.segment)
+  : [...text]);
+
 /** Splits `node`'s text into `chars` and measures them, once: `{ spans, widths, along, size, last }`. */
 export function splitInk(node, chars) {
   clear(node);

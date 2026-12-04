@@ -156,7 +156,8 @@ test('editor app names have one owner and cross-module references use their expo
         assert.equal(imported.get(name), owner, file + ' uses ' + name + ' without importing it from ' + owner);
       }
       if (imported.has(name)) {
-        const assigned = ASSIGNMENTS.has(after) || before === '++' || before === '--';
+        // A prefix ++ or -- before `name.field` or `name[key]` changes that member, not the binding.
+        const assigned = ASSIGNMENTS.has(after) || ((before === '++' || before === '--') && after !== '.' && after !== '[');
         assert.ok(!assigned, file + ' assigns to imported binding ' + name);
       }
     }

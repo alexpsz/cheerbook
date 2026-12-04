@@ -28,6 +28,14 @@
       "text": "説明",
       "src": "4262c45d"
     },
+    "pages.song.mypick": {
+      "text": "MyPickでこの曲の情報を見る",
+      "src": "ae18270c"
+    },
+    "pages.song.mypickNote": {
+      "text": "非公式ファンサイト",
+      "src": "1d8ed437"
+    },
     "pages.author.title": {
       "text": "{name}のコール表 · CheerBook",
       "src": "fb5e89a4"

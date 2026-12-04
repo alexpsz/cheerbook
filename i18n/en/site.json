@@ -615,6 +615,10 @@
     "site.home.footer.about": {
       "text": "About and help",
       "src": "7f965120"
+    },
+    "site.home.mypick": {
+      "text": "MyPick is an unofficial fan site by the same maintainer, with song info for these groups.",
+      "src": "71115e59"
     }
   }
 }

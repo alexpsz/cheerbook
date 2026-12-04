@@ -5699,8 +5699,8 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
-  wireMenu($('source-menu'), $('source-pick'), { up: true });
   videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
+  wireMenu($('source-menu'), $('source-pick'), { up: true });
   wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();

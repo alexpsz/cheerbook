@@ -750,7 +750,9 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
             #beat-button, #sticks-toggle, .sticks-page) { background: transparent; border-color: transparent; }
 #editor .history-actions button:disabled { color: var(--cb-muted); background: transparent; }
 .rate-menu { width: min(8rem, calc(100vw - 1rem)); }
-.source-menu { width: min(22rem, calc(100vw - 1rem)); }
+/* As wide as its longest name, so the check sits beside the name instead of across an empty box. */
+.source-menu { width: max-content; min-width: 8rem; max-width: min(22rem, calc(100vw - 1rem)); }
+#editor .source-menu [role="menuitemradio"] { gap: var(--cb-space-3); }
 .transport .source.picked { display: none; }
 .transport .source-pick { color: var(--cb-text); cursor: pointer; }
 .transport .source-pick::after { content: ""; display: inline-block; margin-inline-start: 0.375rem; width: 0.3125rem; height: 0.3125rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-0.125rem) rotate(45deg); }

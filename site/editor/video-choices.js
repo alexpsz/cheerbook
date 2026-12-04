@@ -58,16 +58,25 @@ export function setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo,
       : named.alone ? named.name : `${named.name} ${at + 1}/${files.length}`;
   }
 
+  // Registered before app.js wires the menu, so the names are in and measured when the menu is placed.
   $('source-menu').addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
-    const files = fileVideos(), video = state.video, named = names(files);
-    clear($('source-menu').firstElementChild).append(...files.map((entry, at) => {
+    const menu = $('source-menu'), files = fileVideos(), video = state.video, named = names(files);
+    clear(menu.firstElementChild).append(...files.map((entry, at) => {
       const current = !!video?.link && VD.sameVideo(entry, video.link);
       return h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(current), onclick: () => {
         $('source-menu').hidePopover();
         if (!current) { const choice = fileVideoChoice(entry); loadVideo(choice.link, choice); }
       } }, named[at].text);
     }));
+    // The menu is as wide as its longest name, so the check sits beside the name. Placing a menu reads its
+    // width as a length, which a closed popover does not have: measure it once shown-but-hidden and pin it.
+    menu.style.width = '';
+    menu.style.visibility = 'hidden';
+    menu.style.display = 'block';
+    const wide = menu.offsetWidth + 1; // the layout width: a closed menu is scaled down for its opening motion
+    menu.style.display = menu.style.visibility = '';
+    menu.style.width = wide + 'px';
   });
 
   return { render, key, label };

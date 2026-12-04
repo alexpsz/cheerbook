@@ -1,11 +1,12 @@
 // Lyric loading and display, the following list and the band of current cheers.
 import { rows } from '/editor/app-timeline.js';
-import { V, $, root, transport, SPRING, lyricLines, duration, state, E, chart, cheerTime, songBegun, memberColor, t, L, drafts, LYRICS_KEY, updateSong, hasAudio, changed, renderVideo, manual } from '/editor/app.js';
+import { V, $, root, transport, SPRING, lyricLines, duration, state, E, chart, cheerTime, songBegun, t, L, drafts, LYRICS_KEY, updateSong, hasAudio, changed, renderVideo, manual } from '/editor/app.js';
 import { reducedMotion } from '/editor/app-motion.js';
 import { graphemes, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { clear, h, formatClock } from '/editor/dom.js';
 import { status, statusWord } from '/editor/app-status.js';
 import lib from '/editor/lib.js';
+import { memberColor } from '/editor/app-members.js';
 
 const BAND_LEAD = 5;
 

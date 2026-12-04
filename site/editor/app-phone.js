@@ -1,5 +1,5 @@
 // Phone and desktop layout, tabs, timing controls and the stick row.
-import { root, $, t, state, videoFits, hasAudio, loadVideo, currentVideoChoice, transport, closeVideo, W, dropHeld, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, songStartOf, setMode } from '/editor/app.js';
+import { root, $, t, state, videoFits, hasAudio, loadVideo, currentVideoChoice, transport, closeVideo, W, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, songStartOf, setMode } from '/editor/app.js';
 import { syncMixHint } from '/editor/app-beat.js';
 import { storage } from '/editor/dom.js';
 import { clamp, px, motionOptions, motionLib, closeMenu } from '/editor/app-motion.js';
@@ -8,6 +8,7 @@ import { wireMenu } from '/editor/app-menus.js';
 import { setupWatchToolbar } from '/editor/watch-toolbar.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { formatSignedStart } from '/editor/videostart.js';
+import { dropHeld } from '/editor/app-members.js';
 
 export let videoChoices = null;
 export let watchToolbar = null;

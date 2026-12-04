@@ -9,8 +9,7 @@ const EXPORT_LIST = /^export \{([^}]*)\};$/gm;
 const LOCAL_ONLY = {
   'app.js': [
     'fileName', // start.
-    'select', // syncGroupPreset and openMemberOrder.
-    'rows', // wireMemberOrder and refreshDraftList.
+    'rows', // refreshDraftList.
   ],
   'app-timeline.js': [
     'moves', // renderSelected.
@@ -21,6 +20,13 @@ const LOCAL_ONLY = {
     'rows', // sticksFitRows.
     'select', // focusField and wirePhoneLanguage.
     'start', // syncTiming.
+  ],
+  'app-members.js': [
+    'commit', // wireMemberOrder's nested finish.
+    'position', // insertNameCall.
+    'rows', // wireMemberOrder.
+    'select', // syncGroupPreset and openMemberOrder.
+    'start', // placeAt, rowActions and cancelHeld.
   ],
   'app-motion.js': ['duration'], // closeMenu's destructuring.
   'app-menus.js': ['frame', 'start'], // The player's box in syncModal, videoMenuPosition and wireMenu; wireMenu's `start` option.

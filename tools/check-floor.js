@@ -129,8 +129,9 @@ function check(run, changes) {
   const modified = changes.find(c => c.file === exceptionsFile || c.oldFile === exceptionsFile);
   const old = !modified ? entries : modified.oldFile === exceptionsFile ? readExceptions(blob(modified.oldId) || '[]') : [];
   const same = (a, b) => a.file === b.file && a.kind === b.kind && a.reason === b.reason;
-  // An exception covers only the change that registers it. Once it is in the base it is
-  // spent; otherwise it would wave through every later weakening of the same file.
+  // An exception holds until it reaches the base (origin/main): the changes of one unpushed batch share
+  // it. Once it is in the base it is spent; otherwise it would wave through every later weakening of the
+  // same file. A spent entry also stands in the way of registering the same words again, so it is to be deleted.
   const added = entries.filter(e => !old.some(o => same(e, o)));
   for (const e of entries.filter(e => !added.includes(e))) {
     console.log(`已失效 ${quote(e.file)} [${e.kind}] 基准版本已有这条例外，不再放宽，请从 ${exceptionsFile} 删除。`);
@@ -189,9 +190,9 @@ function check(run, changes) {
     for (const d of delays.filter(d => d.delta > 0)) report(d.file, d.line, 'wait',
       `浏览器回归的固定等待总量净增加，此文件增加了 ${d.delta} 毫秒，请等待实际页面状态。`);
   }
+  // Pointed out, not failed: it loosens nothing, and it is spent as soon as it reaches the base.
   for (const e of added.filter(e => !used.has(e))) {
-    console.log(`违规 ${quote(exceptionsFile)}:1 [${e.kind}] 为 ${quote(e.file)} 新增的例外没有用到，请删除。`);
-    failed++;
+    console.log(`提示 ${quote(exceptionsFile)}:1 [${e.kind}] 为 ${quote(e.file)} 新增的例外没有用到，请删除。`);
   }
   console.log(failed ? `守底线检查失败：${failed} 处违规。` : '守底线检查通过。');
   return failed ? 1 : 0;

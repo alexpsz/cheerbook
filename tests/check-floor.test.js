@@ -131,7 +131,7 @@ test('default uses the merge base, explicit base uses that commit, missing base 
   assert.match(check(2), /无法取得基准提交/);
 });
 
-test('an exception already in the base is spent; a new one must be used', t => {
+test('an exception already in the base is spent; a new one left unused is only pointed out', t => {
   const spent = { file: testFile, kind: 'assert', reason: '合成：上一次改动' };
   const { write, check } = repository(t, { [exceptions]: [spent] });
   assert.match(check(0), /已失效 .*sample\.test\.js.*\[assert\]/);
@@ -143,8 +143,10 @@ test('an exception already in the base is spent; a new one must be used', t => {
   write(exceptions, [spent, fresh]);
   output = check(0);
   assert.match(output, /已放宽 .*\[assert\].*这一次改动/);
+  // Unused, it loosens nothing, and it is spent once it reaches the base: failing here would only get in the
+  // way of a batch whose later change no longer needs it.
   write(testFile, assertions);
-  assert.match(check(1), /违规 "floor-exceptions\.json":1 \[assert\] .*没有用到/);
+  assert.match(check(0), /提示 "floor-exceptions\.json":1 \[assert\] .*没有用到/);
   write(exceptions, []);
   assert.doesNotMatch(check(0), /已失效/);
 });

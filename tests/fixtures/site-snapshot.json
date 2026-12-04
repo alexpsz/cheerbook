@@ -12,6 +12,7 @@
     "editor/analysis-worker.js": true,
     "editor/app-beat.js": true,
     "editor/app-cue-fill.js": true,
+    "editor/app-drafts.js": true,
     "editor/app-ink.js": true,
     "editor/app-lyrics.js": true,
     "editor/app-members.js": true,

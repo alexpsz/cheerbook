@@ -7,10 +7,7 @@ const { editorAppFiles, editorSource } = require('./fixtures/editor-words');
 const IMPORT = /^import ([\w$]+|\{[^}]*\}) from '\/editor\/([\w.-]+\.js)';$/;
 const EXPORT_LIST = /^export \{([^}]*)\};$/gm;
 const LOCAL_ONLY = {
-  'app.js': [
-    'fileName', // start.
-    'rows', // refreshDraftList.
-  ],
+  'app.js': ['fileName'], // start.
   'app-timeline.js': [
     'moves', // renderSelected.
     'start', // buildRows, renderHeldTags and ghostTag.
@@ -33,6 +30,7 @@ const LOCAL_ONLY = {
     // bilibiliLost, pressStart, renderFileVideoRow and writeVideo.
     'start',
   ],
+  'app-drafts.js': ['rows'], // refreshDraftList.
   'app-motion.js': ['duration'], // closeMenu's destructuring.
   'app-menus.js': ['frame', 'start'], // The player's box in syncModal, videoMenuPosition and wireMenu; wireMenu's `start` option.
 };

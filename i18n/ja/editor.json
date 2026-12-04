@@ -2720,10 +2720,6 @@
       "text": "動画は投稿者が指定したもので、確認されていません。",
       "src": "c93e81e3"
     },
-    "editor.video.offer.otherVideos": {
-      "text": "ほかの動画",
-      "src": "27121b07"
-    },
     "editor.video.panelTitle": {
       "text": "動画と同期",
       "src": "a0e1acbb"

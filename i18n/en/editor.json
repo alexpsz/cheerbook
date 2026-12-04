@@ -2787,10 +2787,6 @@
       "text": "Videos are provided by the submitter and haven't been checked.",
       "src": "c93e81e3"
     },
-    "editor.video.offer.otherVideos": {
-      "text": "Other videos",
-      "src": "27121b07"
-    },
     "editor.video.panelTitle": {
       "text": "Video & sync",
       "src": "a0e1acbb"

@@ -221,7 +221,8 @@ test.after(async () => {
 });
 
 async function editorPage(t, viewport = desktop[0]) {
-  const context = await browser.newContext({ viewport, isMobile: viewport === phone.portrait, hasTouch: viewport === phone.portrait, locale: locales[0], reducedMotion: reducedMotion[1] });
+  const mobile = Object.values(phone).includes(viewport);
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: locales[0], reducedMotion: reducedMotion[1] });
   t.after(() => context.close());
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await youtube(context);
@@ -572,6 +573,12 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   assert.equal(await pick.textContent(), 'YouTube · MV');
   await pick.click();
   assert.deepEqual(await items.allTextContents(), ['YouTube · MV', 'YouTube · 现场']);
+  const lefts = await items.evaluateAll(list => list.map(item => {
+    const range = document.createRange();
+    range.selectNodeContents(item);
+    return Math.round(range.getBoundingClientRect().left);
+  }));
+  assert.equal(lefts[0], lefts[1], 'names of different lengths start at the same place: ' + lefts);
   await items.nth(1).click();
   await page.waitForFunction(() => document.querySelector('#source-pick').textContent === 'YouTube · 现场');
   assert.match(await frame.getAttribute('src'), /SynthCover1/);
@@ -580,3 +587,34 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   await page.locator('#source').waitFor();
   assert.equal(await pick.isVisible(), false);
 });
+
+for (const viewport of Object.values(phone)) {
+  test('手机观看时“⋯”最先列出文件带的全部视频并标出正在放的，点另一个就换 ' + viewport.width, async t => {
+    const page = await editorPage(t, viewport);
+    await page.goto(origin + shortLink(SONG_A));
+    await player(page, 'Synth0Video');
+    assert.equal(await page.locator('#source-pick').isVisible(), false, 'the dock has no room for the picker here');
+    await page.locator('#more-button').click();
+    const sheet = page.locator('#more-menu[data-sheet]:popover-open');
+    const rows = page.locator('#video-alternatives button');
+    const listed = () => rows.evaluateAll(list => list.map(row => [row.textContent, row.getAttribute('aria-current'),
+      getComputedStyle(row, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)']));
+    await sheet.locator('#video-alternatives').waitFor();
+    assert.deepEqual(await listed(), [['YouTube · MV', 'true', true], ['Bilibili P2 · 现场', null, false]]);
+    assert.equal(await page.locator('#video-alternatives').getAttribute('aria-label'), '视频');
+    const placed = await sheet.evaluate(menu => {
+      const first = [...menu.querySelectorAll('button, a')].find(item => item.checkVisibility());
+      const other = menu.querySelectorAll('#video-alternatives button')[1].getBoundingClientRect();
+      return { first: first.textContent, focus: document.activeElement.textContent, scrolled: menu.scrollTop, room: Math.round(menu.getBoundingClientRect().bottom - other.bottom) };
+    });
+    assert.equal(placed.first, 'YouTube · MV', 'which video comes before the materials');
+    assert.equal(placed.focus, 'YouTube · MV');
+    assert.equal(placed.scrolled, 0);
+    assert.ok(placed.room >= 0, 'the video to change to is on the first screen of the sheet: ' + placed.room);
+    await rows.nth(1).click();
+    await page.locator('iframe[src*="player.bilibili.com"]').waitFor();
+    assert.equal(await page.locator('#more-menu').evaluate(menu => menu.matches(':popover-open')), false);
+    await videoMenu(page);
+    assert.deepEqual(await listed(), [['YouTube · MV', null, false], ['Bilibili P2 · 现场', 'true', true]]);
+  });
+}

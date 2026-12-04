@@ -2720,10 +2720,6 @@
       "text": "영상은 제출자가 제공했으며, 별도로 확인하지 않았어요.",
       "src": "c93e81e3"
     },
-    "editor.video.offer.otherVideos": {
-      "text": "다른 영상",
-      "src": "27121b07"
-    },
     "editor.video.panelTitle": {
       "text": "영상과 싱크",
       "src": "a0e1acbb"

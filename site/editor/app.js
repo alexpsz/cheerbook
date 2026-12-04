@@ -5639,7 +5639,7 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
-  videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
+  videoChoices = setupVideoChoices({ $, t, root, state, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo });
   wireMenu($('source-menu'), $('source-pick'), { up: true, start: true });
   wireTabSlider();
   wireSticksRow();
@@ -5701,10 +5701,7 @@ function syncTiming() {
     : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('video-timing').hidden = !open;
-  // When the timing bar is folded, its video choices are reachable in the toolbar menu.
-  const alternatives = $('video-alternatives');
-  const slot = $(open ? 'video-mark-more' : 'source-videos');
-  if (alternatives.nextElementSibling !== slot) slot.before(alternatives);
+  videoChoices?.place(open);
   const toggle = $('timing-toggle');
   const timingBar = $('timing-bar');
   const nextControl = watching ? $('more-button') : $('video-timing');

@@ -1,10 +1,12 @@
-// Choosing among the videos a cheer file carries: the "other videos" group of the video menu (and of the
-// source menu before any video is loaded), and the picker on the dock's source label, shown only when the
-// file carries two or more. app.js hands over what it knows through the names below and calls `render()`
-// when the choices may have changed, `key()` and `label()` from its source label's own refresh.
+// Choosing among the videos a cheer file carries: the group of them in the menus (the video's own while its
+// timing bar is open, "⋯" otherwise, and "⋯" before any video is loaded), and the picker on the dock's source
+// label, shown only when the file carries two or more. Both list the videos by the same names and mark the
+// one now playing. app.js hands over what it knows through the names below and calls `render()` when the
+// choices may have changed, `place()` when the timing bar opens or folds or the layout changes, `key()` and
+// `label()` from its source label's own refresh.
 import { h, clear } from '/editor/dom.js';
 
-export function setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo }) {
+export function setupVideoChoices({ $, t, root, state, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo }) {
   const loaded = kind => kind === 'video' ? fileVideos() : [];
   const index = files => files.findIndex(entry => VD.sameVideo(entry, state.video.link));
   // What tells the file's videos apart for someone choosing one: the type its maker gave it ("YouTube · MV").
@@ -23,22 +25,46 @@ export function setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo,
     });
   }
 
+  // One button for each of the file's videos; `mark` gives each what says whether it is the one now playing.
+  function rows(mark, close) {
+    const files = fileVideos(), named = names(files);
+    return files.map((entry, at) => {
+      const current = !!state.video?.link && VD.sameVideo(entry, state.video.link);
+      return h('button', { type: 'button', ...mark(current), onclick: () => {
+        close?.();
+        if (!current) { const choice = fileVideoChoice(entry); loadVideo(choice.link, choice); }
+      } }, named[at].text);
+    });
+  }
+
   function render() {
     const video = state.video, files = fileVideos();
-    const menu = $(video ? 'video-alternatives' : 'source-videos');
+    const menu = clear($(video ? 'video-alternatives' : 'source-videos'));
     $(video ? 'source-videos' : 'video-alternatives').hidden = true;
-    const first = video ? null : state.resumeVideo || state.deferredVideo || preferredVideo(files);
-    const choices = [];
-    if (first) choices.push({ ...first, label: t('editor.video.offer.loadNamed', { what: platformName(first.link) }) });
-    for (const entry of files) {
-      if (!VD.sameVideo(entry, video?.link || first?.link)) choices.push({ ...fileVideoChoice(entry), label: describeFileVideo(entry) });
+    if (!video) {
+      // Nothing is loaded: the video that would be, by what loading it does, then the file's others by name.
+      const first = state.resumeVideo || state.deferredVideo || preferredVideo(files);
+      if (first) menu.append(h('button', { type: 'button', onclick: () => loadVideo(first.link, first) },
+        t('editor.video.offer.loadNamed', { what: platformName(first.link) })));
+      menu.append(...rows(() => ({})).filter((row, at) => !VD.sameVideo(files[at], first?.link)));
+    } else if (files.some(entry => !VD.sameVideo(entry, video.link))) {
+      menu.append(...rows(current => ({ class: 'video-choice', 'aria-current': current ? 'true' : null })));
     }
-    clear(menu).append(...choices.map(choice => h('button', { type: 'button',
-      onclick: () => loadVideo(choice.link, choice) }, choice.label)));
     if (video?.fromFile && files.some(entry => VD.sameVideo(entry, video.link))) {
       menu.append(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
     }
     menu.hidden = !menu.childElementCount;
+  }
+
+  /** Where the group sits: in the video's own menu while its timing bar is open, in "⋯" once that is folded.
+      A phone that is watching has no picker on its dock, so there "⋯" opens with the videos; elsewhere they
+      follow the materials. */
+  function place(open) {
+    const own = $('source-videos'), others = $('video-alternatives');
+    const home = root.dataset.phone && root.dataset.mode === 'watch' ? $('pick-audio').parentElement : $('save-local').parentElement;
+    if (own.nextElementSibling !== home) home.before(own);
+    const slot = open ? $('video-mark-more') : own;
+    if (others.nextElementSibling !== slot) slot.before(others);
   }
 
   /** What the dock's label depends on here: the videos the file carries, their types, and which one is loaded. */
@@ -61,14 +87,9 @@ export function setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo,
   // Registered before app.js wires the menu, so the names are in and measured when the menu is placed.
   $('source-menu').addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
-    const menu = $('source-menu'), files = fileVideos(), video = state.video, named = names(files);
-    clear(menu.firstElementChild).append(...files.map((entry, at) => {
-      const current = !!video?.link && VD.sameVideo(entry, video.link);
-      return h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(current), onclick: () => {
-        $('source-menu').hidePopover();
-        if (!current) { const choice = fileVideoChoice(entry); loadVideo(choice.link, choice); }
-      } }, named[at].text);
-    }));
+    const menu = $('source-menu');
+    clear(menu.firstElementChild).append(...rows(current => ({ class: 'video-choice', role: 'menuitemradio', 'aria-checked': String(current) }),
+      () => menu.hidePopover()));
     // The menu is as wide as its longest name, so the check sits beside the name. Placing a menu reads its
     // width as a length, which a closed popover does not have: measure it once shown-but-hidden and pin it.
     menu.style.width = '';
@@ -79,5 +100,5 @@ export function setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo,
     menu.style.width = wide + 'px';
   });
 
-  return { render, key, label };
+  return { render, place, key, label };
 }

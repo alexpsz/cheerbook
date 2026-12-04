@@ -29,7 +29,7 @@ const REPO = 'https://github.com/alexpsz/cheerbook';
 const SITE_ORIGIN = 'https://cheerbook.kozueginko.com';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
-const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
+const { licenseName } = require('../lib/paths');
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Text contributors wrote: bidirectional controls removed (they could make one name look like
@@ -133,7 +133,7 @@ const permissionLabel = ({ t }, permission) => (PERMISSION_KEYS[permission] ? t(
 /** The names of the video kinds in the page's language, for lib/browse.js videoLabels. */
 const videoKinds = ({ t }) => Object.fromEntries(Object.entries(VIDEO_KIND_KEYS).map(([kind, key]) => [kind, t(key)]));
 function licenseLabel({ t }, entry) {
-  if (entry.license) return LICENSE_NAMES[entry.license] || entry.license;
+  if (entry.license) return licenseName(entry.license);
   return t('site.license.consented');
 }
 /**

@@ -26,7 +26,7 @@ const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
 // Literal keys, so the catalog check (tools/i18n.js usedKeys) sees every word this page uses.
 const KIND_KEYS = { mix: 'embed.kind.mix', call: 'embed.kind.call', part: 'embed.kind.part', note: 'embed.kind.note' };
 const PERMISSION_KEYS = { original: 'embed.permission.original', 'open-license': 'embed.permission.open-license', consented: 'embed.permission.consented' };
-const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
+const { licenseName } = require('../lib/paths');
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
@@ -121,7 +121,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
   const separator = t('embed.listSeparator');
   const authors = entry.authors.map(userText).join(separator);
   const permission = Object.hasOwn(PERMISSION_KEYS, entry.permission) ? t(PERMISSION_KEYS[entry.permission]) : entry.permission;
-  const license = entry.license ? LICENSE_NAMES[entry.license] || entry.license : t('embed.license.consented');
+  const license = entry.license ? licenseName(entry.license) : t('embed.license.consented');
   const open = encodePath(I.localePath(locale, '/editor/')) + editorSearch(entry.path);
   const download = '/' + encodePath(entry.path);
   const src = embedHref(entry.path, locale, origin);

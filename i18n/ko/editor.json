@@ -288,6 +288,128 @@
       "text": "·",
       "src": "2a21905f"
     },
+    "editor.export.open": {
+      "text": "자막 내보내기…",
+      "src": "b6f9cdce"
+    },
+    "editor.export.title": {
+      "text": "자막 내보내기",
+      "src": "1a7fcc34"
+    },
+    "editor.export.intro": {
+      "text": "응원 문구만 담기고 가사는 들어가지 않아요. 파일은 브라우저에서 만들어지며 업로드되지 않아요.",
+      "src": "34c9fcfa"
+    },
+    "editor.export.clock": {
+      "text": "시간 기준",
+      "src": "75dbd035"
+    },
+    "editor.export.clockVideo": {
+      "text": "영상 시간",
+      "src": "40294c2c"
+    },
+    "editor.export.clockSong": {
+      "text": "곡 시간",
+      "src": "a2a4e2ff"
+    },
+    "editor.export.clockVideoNote": {
+      "text": "{start}. 자막을 이 영상에 그대로 얹을 수 있어요.",
+      "src": "838d5481"
+    },
+    "editor.export.clockSongNote": {
+      "text": "곡의 처음을 0초로 계산해요.",
+      "src": "8f344de1"
+    },
+    "editor.export.songOnly": {
+      "text": "곡의 처음을 0초로 계산해요. 영상을 불러오면 영상 시간으로도 내보낼 수 있어요.",
+      "src": "e6306201"
+    },
+    "editor.export.skipped": {
+      "text": {
+        "other": "{count}개는 시작보다 앞에 있어 내보내지 않아요."
+      },
+      "src": "a5e94ac2"
+    },
+    "editor.export.empty": {
+      "text": "내보낼 응원이 아직 없어요.",
+      "src": "3f668289"
+    },
+    "editor.export.parts": {
+      "text": "부르는 멤버도 넣기",
+      "src": "315d5d66"
+    },
+    "editor.export.ass": {
+      "text": "ASS 자막",
+      "src": "b2333133"
+    },
+    "editor.export.assNote": {
+      "text": "단어별 강조, 멤버 컬러 포함",
+      "src": "21badf44"
+    },
+    "editor.export.srt": {
+      "text": "SRT 자막",
+      "src": "ac0fb1b8"
+    },
+    "editor.export.srtNote": {
+      "text": "텍스트만. 편집 프로그램과 영상 사이트에서 두루 쓸 수 있어요",
+      "src": "6d41bb6c"
+    },
+    "editor.export.stamps": {
+      "text": "타임스탬프 목록",
+      "src": "6896dc8b"
+    },
+    "editor.export.stampsNote": {
+      "text": "영상 설명란에 붙여 넣기",
+      "src": "9f6d663b"
+    },
+    "editor.export.download": {
+      "text": "다운로드",
+      "src": "4673a230"
+    },
+    "editor.export.copy": {
+      "text": "복사",
+      "src": "63d90d97"
+    },
+    "editor.export.downloaded": {
+      "text": "{name} 파일을 다운로드했어요.",
+      "src": "6466d656"
+    },
+    "editor.export.copied": {
+      "text": "복사했어요.",
+      "src": "591b281e"
+    },
+    "editor.export.copyFailedDownload": {
+      "text": "복사하지 못했어요. 다운로드를 이용해 주세요.",
+      "src": "cd7b42bd"
+    },
+    "editor.export.copyFailedManual": {
+      "text": "복사하지 못했어요. 선택된 글을 직접 복사해 주세요.",
+      "src": "a1c91f7d"
+    },
+    "editor.export.credit": {
+      "text": "크레딧",
+      "src": "5bdb7e3a"
+    },
+    "editor.export.creditBy": {
+      "text": "응원법 타임라인: {names}",
+      "src": "0b27bf40"
+    },
+    "editor.export.creditNote.attribution": {
+      "text": "이 응원법은 {license} 라이선스예요. 공개적으로 쓸 때는 이 크레딧을 함께 적어 주세요.",
+      "src": "c28d7b6b"
+    },
+    "editor.export.creditNote.free": {
+      "text": "이 응원법은 CC0으로 공개되어 있어요. 크레딧은 생략해도 돼요.",
+      "src": "f5bb5bc4"
+    },
+    "editor.export.creditNote.consented": {
+      "text": "이 응원법은 작성자 허락을 받아 게시된 것이에요. 공개적으로 쓸 때는 이 크레딧을 함께 적어 주세요.",
+      "src": "ec3bf077"
+    },
+    "editor.export.creditNote.restricted": {
+      "text": "이 응원법은 다시 게시해도 되는지 밝혀져 있지 않아요. 공개적으로 쓰기 전에 작성자의 허락을 받아 주세요.",
+      "src": "42c4f320"
+    },
     "editor.toolbar.label": {
       "text": "도구 모음",
       "src": "3166d8af"

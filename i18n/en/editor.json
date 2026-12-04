@@ -301,6 +301,129 @@
       "text": ", ",
       "src": "2a21905f"
     },
+    "editor.export.open": {
+      "text": "Export subtitles…",
+      "src": "b6f9cdce"
+    },
+    "editor.export.title": {
+      "text": "Export subtitles",
+      "src": "1a7fcc34"
+    },
+    "editor.export.intro": {
+      "text": "Calls only, no lyrics. Files are made in your browser and never uploaded.",
+      "src": "34c9fcfa"
+    },
+    "editor.export.clock": {
+      "text": "Times follow",
+      "src": "75dbd035"
+    },
+    "editor.export.clockVideo": {
+      "text": "Video time",
+      "src": "40294c2c"
+    },
+    "editor.export.clockSong": {
+      "text": "Song time",
+      "src": "a2a4e2ff"
+    },
+    "editor.export.clockVideoNote": {
+      "text": "{start}, so the subtitles line up with this video.",
+      "src": "838d5481"
+    },
+    "editor.export.clockSongNote": {
+      "text": "0:00 is the start of the song.",
+      "src": "8f344de1"
+    },
+    "editor.export.songOnly": {
+      "text": "0:00 is the start of the song. Load a video to export in video time.",
+      "src": "e6306201"
+    },
+    "editor.export.skipped": {
+      "text": {
+        "one": "{count} item falls before the start and won't be exported.",
+        "other": "{count} items fall before the start and won't be exported."
+      },
+      "src": "a5e94ac2"
+    },
+    "editor.export.empty": {
+      "text": "Nothing to export yet.",
+      "src": "3f668289"
+    },
+    "editor.export.parts": {
+      "text": "Include who's singing",
+      "src": "315d5d66"
+    },
+    "editor.export.ass": {
+      "text": "ASS subtitles",
+      "src": "b2333133"
+    },
+    "editor.export.assNote": {
+      "text": "Word-by-word highlight, member colors",
+      "src": "21badf44"
+    },
+    "editor.export.srt": {
+      "text": "SRT subtitles",
+      "src": "ac0fb1b8"
+    },
+    "editor.export.srtNote": {
+      "text": "Plain text; works in most editors and video sites",
+      "src": "6d41bb6c"
+    },
+    "editor.export.stamps": {
+      "text": "Timestamp list",
+      "src": "6896dc8b"
+    },
+    "editor.export.stampsNote": {
+      "text": "Paste into a video description",
+      "src": "9f6d663b"
+    },
+    "editor.export.download": {
+      "text": "Download",
+      "src": "4673a230"
+    },
+    "editor.export.copy": {
+      "text": "Copy",
+      "src": "63d90d97"
+    },
+    "editor.export.downloaded": {
+      "text": "Downloaded {name}.",
+      "src": "6466d656"
+    },
+    "editor.export.copied": {
+      "text": "Copied.",
+      "src": "591b281e"
+    },
+    "editor.export.copyFailedDownload": {
+      "text": "Couldn't copy. Use Download instead.",
+      "src": "cd7b42bd"
+    },
+    "editor.export.copyFailedManual": {
+      "text": "Couldn't copy. The text is selected; copy it yourself.",
+      "src": "a1c91f7d"
+    },
+    "editor.export.credit": {
+      "text": "Credit",
+      "src": "5bdb7e3a"
+    },
+    "editor.export.creditBy": {
+      "text": "Call timeline: {names}",
+      "src": "0b27bf40"
+    },
+    "editor.export.creditNote.attribution": {
+      "text": "This call guide is under {license}: include this credit when you use it in public.",
+      "src": "c28d7b6b"
+    },
+    "editor.export.creditNote.free": {
+      "text": "This call guide is released under CC0: credit is optional.",
+      "src": "f5bb5bc4"
+    },
+    "editor.export.creditNote.consented": {
+      "text": "This call guide is reposted with permission: include this credit when you use it in public.",
+      "src": "ec3bf077"
+    },
+    "editor.export.creditNote.restricted": {
+      "text": "This call guide doesn't say it can be reposted: ask the author before using it in public.",
+      "src": "42c4f320"
+    },
     "editor.toolbar.label": {
       "text": "Toolbar",
       "src": "3166d8af"

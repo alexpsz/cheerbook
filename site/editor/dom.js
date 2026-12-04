@@ -70,6 +70,14 @@ export function download(name, content, type = 'application/json') {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+/**
+ * A dialog opened from a menu gives the focus to `target` (the menu's button) when it closes: the
+ * menu item it was opened from is hidden by then. Not when `target` is hidden, or `wanted()` says no.
+ */
+export function focusOnClose(dialog, target, wanted = () => true) {
+  dialog.addEventListener('close', () => { if (target && !target.hidden && wanted()) target.focus({ preventScroll: true }); });
+}
+
 /** Browser storage that never throws: private windows and blocked storage just remember nothing. */
 export const storage = {
   get(key) { try { const text = localStorage.getItem(key); return text ? JSON.parse(text) : null; } catch { return null; } },

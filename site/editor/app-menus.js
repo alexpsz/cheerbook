@@ -1,6 +1,6 @@
 // Popover menus: where one opens by its button (never over the player), how it closes, and what a modal does to the page.
 import { $, root, state, follow, syncFocus, position, transport, cancelWordTap, V, W } from '/editor/app.js';
-import { closeMenu, clamp, menuClosings, motionLib, menuSize, px, closeOnChoice } from '/editor/app-motion.js';
+import { closeMenu, finishClosing, clamp, motionLib, menuSize, px, closeOnChoice } from '/editor/app-motion.js';
 
 function overlaps(a, b) {
   return b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -47,20 +47,12 @@ export function wireMenu(menu, button, { up = false, start = false, stay = false
   button.setAttribute('aria-expanded', 'false');
   // Safari keeps the closing menu in the top layer until its animation finishes.
   // Finish that close before the button's native toggle decides which way to go.
-  const finishClosing = () => {
-    const closing = menuClosings.get(menu);
-    if (!closing) return;
-    menuClosings.delete(menu);
-    closing.cancel();
-    menu.style.removeProperty('pointer-events');
-    menu.hidePopover();
-  };
-  button.addEventListener('click', finishClosing);
+  button.addEventListener('click', () => finishClosing(menu));
   button.addEventListener('keydown', event => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     event.stopPropagation();
-    finishClosing();
+    finishClosing(menu);
     menu.showPopover();
   });
   menu.addEventListener('beforetoggle', event => {

@@ -14,7 +14,7 @@ export function motionOptions(speed = 'enter') {
 // Safari 支持开合用的离散过渡，却不支持 overlay，弹出层一隐藏就离开顶层，CSS 的收起过渡播不出来。
 // 在这类浏览器里，页面自己发起的关闭（选项、Esc、滚动、避让）先用脚本播放收起再真正隐藏；
 // 点外面的原生关闭拦不住，仍是瞬间消失。减少动态效果时令牌为 0，直接隐藏。
-export const menuClosings = new WeakMap();
+const menuClosings = new WeakMap();
 const scriptedMenuClose = typeof CSS !== 'undefined' && CSS.supports('transition-behavior: allow-discrete') && !CSS.supports('overlay: auto');
 export function closeMenu(menu) {
   if (menuClosings.has(menu)) return;
@@ -26,14 +26,30 @@ export function closeMenu(menu) {
   const closing = menu.animate([{ transform: 'none', opacity: 1 }, { transform: closed, opacity: 0 }], { duration, easing, fill: 'forwards' });
   menuClosings.set(menu, closing);
   closing.finished.then(() => { if (menuClosings.get(menu) === closing && menu.matches(':popover-open')) menu.hidePopover(); }, () => {})
-    .finally(() => { if (menuClosings.get(menu) === closing) { menuClosings.delete(menu); closing.cancel(); menu.style.removeProperty('pointer-events'); } });
+    .finally(() => { if (menuClosings.get(menu) === closing) endClosing(menu, closing); });
+}
+// Undo what closeMenu set up for one closing. Taken out of menuClosings before it is cancelled, so the
+// cancelled closing's own clean-up above finds it is no longer the current one and leaves the menu alone.
+function endClosing(menu, closing) {
+  menuClosings.delete(menu);
+  closing.cancel();
+  menu.style.removeProperty('pointer-events');
+}
+// Take back a closing closeMenu is still playing (Safari only, see above), at once and with no motion:
+// for a menu whose button is pressed again meanwhile. Only that closing: a closing played by the
+// stylesheet's transition is left to the button's native toggle, which turns it round.
+export function finishClosing(menu) {
+  const closing = menuClosings.get(menu);
+  if (!closing) return;
+  endClosing(menu, closing);
+  if (menu.matches(':popover-open')) menu.hidePopover();
 }
 
 // Close a menu with no motion at all: for one whose content is about to change under it. Whichever
-// closing is being played ends here too: the stylesheet's transition (transition-behavior: allow-discrete),
-// or closeMenu's scripted one above. Finishing that one settles its `finished`, and closeMenu's own
-// clean-up then takes it out of menuClosings; a closeMenu that follows finds the menu closed and does nothing.
+// closing is being played ends here too: closeMenu's scripted one is taken back, the stylesheet's
+// transition (transition-behavior: allow-discrete) is finished. A closeMenu that follows finds the menu closed.
 export function closeMenuAtOnce(menu) {
+  finishClosing(menu);
   if (menu.matches(':popover-open')) menu.hidePopover();
   for (const motion of menu.getAnimations()) motion.finish();
 }

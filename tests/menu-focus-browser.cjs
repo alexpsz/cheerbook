@@ -85,6 +85,29 @@ async function main() {
         await page.keyboard.press('Escape');
         await dialogClosed(page);
         assert.equal(await focused(page), 'song-summary', `${where}: a click passed on to a hidden menu item`);
+        // Pressing the button again while the menu is still closing reopens it, and it stays open: the
+        // closing that was taken back does not hide it or leave it unclickable when its time is up.
+        // In Safari the page plays that closing itself (app-motion.js closeMenu); check the press came during it.
+        await page.locator('#rate').click();
+        await page.evaluate(() => {
+          const menu = document.getElementById('rate-menu');
+          menu.addEventListener('click', () => { window.closingFrom = performance.now(); }, { capture: true, once: true });
+          document.getElementById('rate').addEventListener('click', () => {
+            window.pressedWhileClosing = menu.matches(':popover-open') && getComputedStyle(menu).pointerEvents === 'none';
+          }, { capture: true, once: true });
+        });
+        await page.locator('#rate-menu button[value="1"]').click();
+        await page.locator('#rate').click();
+        // Past the time the first closing would have ended (the motion token), with nothing left playing.
+        await page.waitForFunction(() => {
+          const menu = document.getElementById('rate-menu');
+          const enter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cb-motion-enter')) || 0;
+          return performance.now() > window.closingFrom + enter + 50 && !menu.getAnimations().length;
+        });
+        assert.ok(await page.evaluate(() => document.getElementById('rate-menu').matches(':popover-open')), `${where}: reopened while closing`);
+        assert.notEqual(await page.evaluate(() => getComputedStyle(document.getElementById('rate-menu')).pointerEvents), 'none', `${where}: reopened menu takes clicks`);
+        if (process.env.BROWSER === 'webkit') assert.ok(await page.evaluate(() => window.pressedWhileClosing), `${where}: the press came while Safari played the closing`);
+        await page.keyboard.press('Escape');
       }
       await context.close();
       assertNoErrors();

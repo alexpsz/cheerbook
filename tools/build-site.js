@@ -793,7 +793,7 @@ function buildSite(root, output, { onVersion = null } = {}) {
   for (const entry of fs.readdirSync(path.join(root, 'site', 'editor'), { withFileTypes: true })) {
     if (templates.has(entry.name)) continue;
     let script = read('site/editor/' + entry.name);
-    if (entry.name === 'cover-sync.js') script = '(function () {\n' + B.editorLocation.toString() + '\n' + B.quietTransition.toString() + '\n' + script + '\n})();';
+    if (entry.name === 'cover-sync.js') script = '(function () {\n' + [B.editorLocation, B.quietTransition, B.skipTransition].join('\n') + '\n' + script + '\n})();';
     write('editor/' + entry.name, script);
   }
   // The user script a visitor may install for "Bilibili 自动跟随", as it is in the

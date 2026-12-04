@@ -74,7 +74,7 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   };
   if (redirecting) window.__cbRedirecting = true;
   const context = vm.createContext({
-    editorLocation: B.editorLocation, quietTransition: B.quietTransition, window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
+    editorLocation: B.editorLocation, quietTransition: B.quietTransition, skipTransition: B.skipTransition, window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
     MutationObserver: class { constructor(fn) { observer = fn; } observe() {} disconnect() { observer = null; } },
     Date: { now: () => now },
   });
@@ -311,7 +311,7 @@ test('the home page names only the clicked cover, and drops it with the choice',
   assert.match(source, /intent\.explicit \|\| \(onCover && leaveByCover\(link, tile, intent\)\)/);
   assert.match(source, /const dropIntent = \(\) => \{[^\n]*B\.COVER_KEY[^\n]*unname\(\);/);
   // The clicked cover's transition is left to run, with its interruption taken; any other is skipped.
-  assert.match(source, /addEventListener\('pageswap', event => \{ if \(named\) B\.quietTransition\(event\.viewTransition\); else skip\(event\.viewTransition\); \}\)/);
+  assert.match(source, /addEventListener\('pageswap', event => \{ if \(named\) B\.quietTransition\(event\.viewTransition\); else B\.skipTransition\(event\.viewTransition\); \}\)/);
   // Under reduced motion neither page opts in to the transition.
   for (const file of ['site/home.css', 'site/editor/editor.css']) {
     assert.match(read(file), /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{ navigation: auto; \}\s*\}/, file);

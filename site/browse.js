@@ -93,9 +93,8 @@ function leaveByCover(cover, tile, intent) {
   }, true);
   // Only a cover's click goes to the editor by a transition; this page is never one's destination.
   // The clicked cover's transition runs on; it is interrupted too when this page is put away mid-way.
-  const skip = transition => { B.quietTransition(transition); transition?.skipTransition(); };
-  window.addEventListener('pageswap', event => { if (named) B.quietTransition(event.viewTransition); else skip(event.viewTransition); });
-  window.addEventListener('pagereveal', event => skip(event.viewTransition));
+  window.addEventListener('pageswap', event => { if (named) B.quietTransition(event.viewTransition); else B.skipTransition(event.viewTransition); });
+  window.addEventListener('pagereveal', event => B.skipTransition(event.viewTransition));
   // Middle clicks open new tabs, which may copy this tab's session storage.
   document.addEventListener('auxclick', dropIntent, true);
   // Coming back to this page (Back, or a stopped navigation) drops a choice the editor did not take,

@@ -3745,6 +3745,10 @@
       "text": "Videos published with the file (others can load them manually to compare):",
       "src": "e96feb7e"
     },
+    "editor.share.videoKindHint": {
+      "text": "Videos without a type are hard to tell apart when switching videos. Pick a type to make them easier to recognize.",
+      "src": "30a0e17d"
+    },
     "editor.share.unheardHint": {
       "text": "This call guide hasn't been checked against audio or video yet, so timings may be off. Consider mentioning it in the author's note so people can fine-tune the offset in Liveglow.",
       "src": "a5d4aaf4"

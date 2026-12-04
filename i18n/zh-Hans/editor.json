@@ -1035,6 +1035,7 @@
     "editor.share.newFile": "另投一份新文件",
     "editor.share.editApproval": "修改已有投稿需要原作者或维护者批准，由维护者合并。",
     "editor.share.attachedVideos": "随文件公开的附带视频（他人打开时可手动加载对照）：",
+    "editor.share.videoKindHint": "没标明类型的视频，换视频时不容易分清。标明类型后更好认。",
     "editor.share.unheardHint": "这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。",
     "editor.share.fillNote": "填入制作说明",
     "editor.share.makingNote": "制作说明（选填，最多 200 字）",

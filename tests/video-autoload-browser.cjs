@@ -588,6 +588,45 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   assert.equal(await pick.isVisible(), false);
 });
 
+test('同一平台有没标明类型的视频时，分享对话框在列表下提示一句；标明后消失，不拦分享', async t => {
+  const page = await editorPage(t);
+  const two = [{ platform: 'youtube', id: 'Synth0Video' }, { platform: 'youtube', id: 'SynthCover1', start: 1 }];
+  const hint = page.locator('#share-videos-kind'), kinds = page.locator('#share-videos-list select');
+  const open = async videos => {
+    // Leave the editor first: on its way out it saves the draft it holds, over a seed written while it is open.
+    await page.goto(origin + '/privacy/');
+    await seed(page, { ...chart, videos });
+    await page.evaluate(() => sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit'));
+    await page.goto(origin + '/editor/');
+    await page.locator('#open-share').click();
+    await page.locator('#share-dialog[open]').waitFor();
+  };
+  await open(two);
+  await hint.waitFor();
+  const said = await hint.textContent();
+  assert.match(said, /类型/);
+  assert.equal(await page.locator('#share-submit').isEnabled(), true, 'a hint, not a check');
+  assert.equal(await page.locator('#share-download').isEnabled(), true);
+  // One still without a type beside another on the same site keeps the hint; both typed, it goes; undone, it is back.
+  await kinds.nth(0).selectOption('mv');
+  assert.equal(await hint.isVisible(), true);
+  await kinds.nth(1).selectOption('live');
+  await hint.waitFor({ state: 'hidden' });
+  await kinds.nth(1).selectOption('');
+  await hint.waitFor();
+  await page.evaluate(() => CBLocale.choose('en'));
+  await page.waitForFunction(before => { const text = document.querySelector('#share-videos-kind').textContent; return text && text !== before; }, said);
+  assert.match(await hint.textContent(), /type/);
+  // Told apart by the site alone, or the only video: nothing to say.
+  await page.evaluate(() => CBLocale.choose('zh-Hans'));
+  await open([two[0], { platform: 'bilibili', id: 'BV1Fa4y1z7Qx' }]);
+  await page.locator('#share-videos-list li').first().waitFor();
+  assert.equal(await hint.isVisible(), false);
+  await open(two.slice(0, 1));
+  await page.locator('#share-videos-list li').first().waitFor();
+  assert.equal(await hint.isVisible(), false);
+});
+
 for (const viewport of Object.values(phone)) {
   test('手机观看时“⋯”最先列出文件带的全部视频并标出正在放的，点另一个就换 ' + viewport.width, async t => {
     const page = await editorPage(t, viewport);

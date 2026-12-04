@@ -1,10 +1,10 @@
 // Choosing among the videos a cheer file carries: the group of them in the menus (the video's own while its
 // timing bar is open, "⋯" otherwise, and "⋯" before any video is loaded), and the picker on the dock's source
 // label, shown only when the file carries two or more. Both list the videos by the same names and mark the
-// one now playing. app.js hands over what it knows through the names below and calls `render()` when the
+// one now playing; the share dialog says when those names cannot tell two videos apart. app.js hands over what it knows through the names below and calls `render()` when the
 // choices may have changed, `place()` when the timing bar opens or folds or the layout changes, `key()` and
 // `label()` from its source label's own refresh.
-import { h, clear } from '/editor/dom.js';
+import { h, clear, setText } from '/editor/dom.js';
 
 export function setupVideoChoices({ $, t, root, state, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo }) {
   const loaded = kind => kind === 'video' ? fileVideos() : [];
@@ -21,8 +21,17 @@ export function setupVideoChoices({ $, t, root, state, VD, fileVideos, preferred
     return plain.map(({ site, kind }, at) => {
       const name = kind ? `${site} · ${kind}` : site;
       const alone = plain.filter(other => other.site === site && other.kind === kind).length === 1;
-      return { name, alone, text: alone ? name : `${name} ${at + 1}` };
+      return { name, alone, site, typed: !!kind, text: alone ? name : `${name} ${at + 1}` };
     });
+  }
+
+  // The share dialog's one line under its list of videos, where their types are chosen: a video left without
+  // a type beside another on the same site has only a number, or nothing, to be told from it. It stops nothing.
+  function hint() {
+    const named = names(fileVideos());
+    const bare = named.some(entry => !entry.typed && named.some(other => other !== entry && other.site === entry.site));
+    $('share-videos-kind').hidden = !bare;
+    setText($('share-videos-kind'), bare ? t('editor.share.videoKindHint') : '');
   }
 
   // One button for each of the file's videos; `mark` gives each what says whether it is the one now playing.
@@ -38,6 +47,7 @@ export function setupVideoChoices({ $, t, root, state, VD, fileVideos, preferred
   }
 
   function render() {
+    hint();
     const video = state.video, files = fileVideos();
     const menu = clear($(video ? 'video-alternatives' : 'source-videos'));
     $(video ? 'source-videos' : 'video-alternatives').hidden = true;

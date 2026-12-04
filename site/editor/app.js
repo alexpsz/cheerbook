@@ -16,6 +16,8 @@ import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/edito
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
+import { setupCueFill } from '/editor/cue-fill.js';
+import { splitInk, writeInk, settleInk } from '/editor/app-ink.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
@@ -111,7 +113,7 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
-let relatedId = null, relatedDraft = null, videoChoices = null;
+let relatedId = null, relatedDraft = null, videoChoices = null, cueFill = null;
 let draftError = null;
 let incomingError = null;
 let failedImportIdentity = null;
@@ -2110,11 +2112,13 @@ function frame(force = false, { reposition = true } = {}) {
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
   seekFill();
   // Before the song starts in a video its time is negative: cheers at 0 s wait, the countdown runs.
-  renderBand(transport.kind === 'video' ? transport.shownSongTime() : pos);
+  const song = transport.kind === 'video' ? transport.shownSongTime() : pos;
+  renderBand(song);
   renderBeatDot(pos);
   click.tick(pos);
   syncFocus(pos, { force, reposition });
   updateFill(pos);
+  cueFill?.update(song);
   if (state.held.size) renderHeldTags(pos);
   if (state.wordTap) renderWordTap();
 }
@@ -2544,6 +2548,7 @@ function renderTimeline(list = $('timeline')) {
   const box = lyricsBox();
   const keep = box ? box.scrollTop : 0;
   clear(list);
+  cueFill?.reset();
   rows = buildRows();
   $('timeline-empty').hidden = rows.length > 0;
   const watching = root.dataset.mode === 'watch';
@@ -2560,7 +2565,7 @@ function renderTimeline(list = $('timeline')) {
     const canAdd = !watching && row.kind !== 'event' && transport.ready;
     const open = canAdd && state.adding === addKey;
     const actions = open ? actionGroup(row) : null;
-    const cueLine = cues.length ? cueText(cues) : null;
+    const cueLine = cues.length ? cueFill.line(cues) : null;
     const body = row.kind === 'line'
       ? h('div', { class: 'body' }, lineText(row.line), cueLine, tags, actions)
       : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, cueLine, tags, actions);
@@ -2588,15 +2593,6 @@ function renderTimeline(list = $('timeline')) {
     if (node) node.classList.add('fresh');
     state.fresh = null;
   }
-}
-
-/** The cheers under a row while watching, on one compact line: "MIX いち！にー！ · Call ハイ！". */
-function cueText(cues) {
-  return h('p', { class: 'cues', 'aria-hidden': 'true' }, cues.map(cue => {
-    const color = memberColor(cue.members);
-    return h('span', { class: 'cue', dataset: { kind: cue.kind }, style: color ? { '--member': color } : undefined },
-      h('span', { class: 'kind' }, cue.label), cue.text ? h('span', { class: 'say', lang: 'ja' }, cue.text) : null);
-  }));
 }
 
 function lineText(line) {
@@ -2763,13 +2759,7 @@ function prepareFill(index) {
   const node = index >= 0 ? $('timeline').querySelector(`[data-row="${index}"] .text`) : null;
   if (!row || row.kind !== 'line' || !node) return;
   const chars = graphemes(row.line.text);
-  clear(node);
-  const spans = chars.map(c => h('span', { class: 'ch' }, c));
-  node.append(...spans);
-  const widths = spans.map(span => span.getBoundingClientRect().width);
-  // Wrapped rows count in reading order: a character's position is its offset along the text.
-  const along = []; let sum = 0;
-  for (const width of widths) { along.push(sum); sum += width; }
+  const ink = splitInk(node, chars);
   let words = null;
   if (row.line.words && row.line.words.length) {
     let at = 0;
@@ -2784,32 +2774,21 @@ function prepareFill(index) {
   }
   const lines = lyricLines();
   const lineSweep = words ? null : V.sweep(lines, row.lineIndex, duration());
-  const fontSize = parseFloat(getComputedStyle(node).fontSize) || 16;
-  follow.fill = { index, spans, along, widths, words, lineSweep, feather: fontSize * 0.9, last: [] };
+  follow.fill = { index, ...ink, words, lineSweep, feather: ink.size * V.FILL_FEATHER };
 }
 
 /** Sets each character's ink for the current time; only changed values touch the page. */
 function updateFill(pos) {
   const fill = follow.fill;
   if (!fill) return;
-  if (reducedMotion()) {
-    const on = pos >= rows[fill.index].start - 0.02 ? 1 : 0;
-    for (let i = 0; i < fill.spans.length; i++) if (fill.last[i] !== on) { fill.last[i] = on; fill.spans[i].style.setProperty('--b', String(on)); }
-    return;
-  }
-  const lit = V.litWidth(fill.widths, pos, { words: fill.words, lineSweep: fill.lineSweep });
-  for (let i = 0; i < fill.spans.length; i++) {
-    const b = Math.round(V.brightness(fill.along[i], lit, fill.feather) * 50) / 50;
-    if (fill.last[i] !== b) { fill.last[i] = b; fill.spans[i].style.setProperty('--b', String(b)); }
-  }
+  // Reduce Motion: no sweep, the whole line lights at once.
+  writeInk(fill, reducedMotion() ? (pos >= rows[fill.index].start - 0.02 ? 1 : 0) : V.fillInks(fill, pos));
 }
 
 /** The line just sung eases back to the dim ink. */
 function settleFill(index) {
   const node = $('timeline').querySelector(`[data-row="${index}"] .text`);
-  if (!node) return;
-  node.classList.add('settling');
-  for (const span of node.querySelectorAll('.ch')) span.style.setProperty('--b', '0');
+  if (node) settleInk(node);
 }
 
 /** A manual scroll of the list holds it where the listener left it for a while. */
@@ -5646,6 +5625,7 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
+  cueFill = setupCueFill({ E, V, graphemes, memberColor, cheerTime });
   videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
   wireMenu($('source-menu'), $('source-pick'), { up: true, start: true });
   wireTabSlider();

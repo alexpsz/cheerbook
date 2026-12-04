@@ -171,8 +171,8 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .row .body { min-width: 0; overflow-wrap: anywhere; }
 /* Every lyric is one dim ink; the focus line's characters fill to full ink (--b, 0–1). */
 .row .text { font-size: var(--cb-type-title); line-height: 1.38; letter-spacing: -0.01em; font-weight: var(--cb-weight-emphasis); color: var(--cb-text); transform: scale(0.98); transform-origin: left center; transition: transform var(--cb-motion-enter) var(--cb-ease); }
-:where(.ed-lyrics) .row .text .ink, :where(.ed-lyrics) .row .text .ch { opacity: calc(var(--dim-ink) + (1 - var(--dim-ink)) * var(--b, 0)); }
-.row .text.settling .ch { transition: opacity var(--cb-motion-enter) var(--cb-ease); }
+:where(.ed-lyrics) .row :is(.text, .say) :is(.ink, .ch) { opacity: calc(var(--dim-ink) + (1 - var(--dim-ink)) * var(--b, 0)); }
+.row .text.settling .ch, .row .say.settling :is(.ink, .ch) { transition: opacity var(--cb-motion-enter) var(--cb-ease); }
 .row:hover .text .ink, .row:hover .text .ch { opacity: 1; }
 .row { border-inline-start: 2px solid transparent; }
 .row.focus { border-inline-start-color: var(--cb-accent); }
@@ -418,8 +418,11 @@ dialog::backdrop { background: var(--cb-scrim); }
 /* Watching, the cheers can also sit under each lyric line (更多 → 观看时 → 歌词下方): one compact line
    per row, and the stretches nobody sings that hold a cheer come back as rows of their own. */
 .row .cues { display: none; }
-.editor[data-mode="watch"][data-cues="below"] .row .cues { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; margin: 0.3125rem 0 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.4; color: var(--cb-text); opacity: 0.72; }
-.editor[data-mode="watch"][data-cues="below"] .row.focus .cues { opacity: 1; }
+/* The words are the lyric's dim ink and fill to the full ink as they are shouted (cue-fill.js); the dot
+   and the kind beside them stay quiet until the row is the one being sung. */
+.editor[data-mode="watch"][data-cues="below"] .row .cues { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; margin: 0.3125rem 0 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.4; color: var(--cb-text); --cue-rest: 0.72; }
+.editor[data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
+.editor[data-mode="watch"][data-cues="below"] .row .cues .cue::before, .editor[data-mode="watch"][data-cues="below"] .row .cues .kind { opacity: var(--cue-rest); }
 .editor[data-mode="watch"][data-cues="below"] .row.gap.cued { display: grid; }
 #editor[data-mode="watch"][data-cues="below"] .row.gap.cued .text { font-size: var(--cb-type-body); line-height: 1.5; }
 .cue { --tint: var(--member, var(--cb-accent-fill)); display: inline-flex; align-items: baseline; gap: 0.4375rem; min-width: 0; }
@@ -429,7 +432,7 @@ dialog::backdrop { background: var(--cb-scrim); }
 .cue::before { content: ""; flex: none; width: 0.5em; height: 0.5em; border-radius: var(--cb-radius-circle); background: var(--tint); align-self: flex-start; margin-top: 0.45em; }
 .cue .kind { font-size: var(--cb-type-caption); font-weight: var(--cb-weight-emphasis); letter-spacing: 0.04em; color: var(--cb-muted); white-space: nowrap; }
 .editor[data-mode="watch"][data-band="off"] .band { display: none; }
-@media (prefers-contrast: more) { .editor[data-mode="watch"][data-cues="below"] .row .cues { opacity: 1; } }
+@media (prefers-contrast: more) { .editor[data-mode="watch"][data-cues="below"] .row .cues { --cue-rest: 1; } }
 @media (forced-colors: active) { .cue::before { forced-color-adjust: none; } }
 /* Watching: one fixed height (words with their readings on one row), so the player and lyrics never
    jump as cheers come and go; what comes next waits while something is under way. */
@@ -443,7 +446,7 @@ dialog::backdrop { background: var(--cb-scrim); }
 @media (prefers-reduced-motion: reduce) {
   .editor .tag.fresh { animation: none; }
   .row .text { transform: none; transition: none; }
-  .row .text.settling .ch { transition: none; }
+  .row .text.settling .ch, .row .say.settling :is(.ink, .ch) { transition: none; }
   .editor button { transition: none; }
   .editor button:active:not(:disabled), .editor .stick.down { transform: none; }
 }
@@ -1097,8 +1100,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .row { padding: 0.4375rem var(--cb-space-4); margin: 0; border-radius: var(--cb-radius-square); -webkit-tap-highlight-color: transparent; }
 #editor[data-phone][data-mode="watch"] .row:hover { background: none; }
 #editor[data-phone][data-mode="watch"] .row .text { font-size: var(--cb-type-title); line-height: 1.36; letter-spacing: -0.015em; }
-#editor[data-phone][data-mode="watch"][data-cues="below"] .row .cues { font-size: var(--cb-type-body); gap: 0 0.75rem; margin-top: 0.25rem; opacity: 0.6; }
-#editor[data-phone][data-mode="watch"][data-cues="below"] .row.focus .cues { opacity: 1; }
+#editor[data-phone][data-mode="watch"][data-cues="below"] .row .cues { font-size: var(--cb-type-body); gap: 0 0.75rem; margin-top: 0.25rem; --cue-rest: 0.6; }
+#editor[data-phone][data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
 #editor[data-phone][data-mode="watch"][data-cues="below"] .cue .kind { font-size: var(--cb-type-caption); }
 #editor[data-phone][data-mode="watch"] .timeline-empty { padding: 1rem var(--cb-space-4); font-size: var(--cb-type-body); }
 /* A chart without lyrics: the cheers as a plain list, the time quiet in tabular figures, the kind a small

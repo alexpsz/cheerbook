@@ -1,0 +1,232 @@
+// Offline browser regression: the cheers under a lyric fill word by word while watching (site/editor/cue-fill.js).
+// Run with PLAYWRIGHT_PATH pointing to the installed playwright-core. Synthetic data only.
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { build, serve } = require('./cover-morph-browser.cjs');
+const { common, desktop, watchPageErrors } = require('./browser-matrix.cjs');
+const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+
+const DRAFT = 'cheerbook.editor.draft.v2.fixture';
+const MIX = 'あか！しろ！きい！みど！';
+const chart = {
+  format: 'liveglow-cheer', version: 1,
+  song: { title: 'Synthetic Fill Song', artist: 'Synthetic Group', duration: 30 },
+  members: [{ id: 'a', name: '合成甲', color: '#E4007F' }],
+  events: [
+    // Before the first line: a row of its own while cheers show under the lines. Four words, one second each.
+    { start: 2, end: 6, kind: 'mix', text: MIX },
+    // Two under the first line, each on its own time; the second with its own word times and a name to fill in.
+    { start: 11, end: 12, kind: 'call', text: 'はい！' },
+    { start: 12, end: 14, kind: 'call', text: 'せーの！ {name}！', members: ['a'], steps: [0, 1.5] },
+    // A sing-along has no words of its own.
+    { start: 15, end: 16, kind: 'call', echo: true },
+  ],
+  credits: { authors: [{ name: 'Synthetic Author' }], permission: 'original' },
+};
+const LYRICS = '[00:10.00]Synthetic first line\n[00:14.00]Synthetic second line\n[00:20.00]Synthetic third line\n';
+
+// Thirty seconds of silent mono PCM, taken by the editor's ordinary audio file input.
+function silentWave(seconds = 30) {
+  const size = seconds * 8000 * 2, wav = Buffer.alloc(44 + size);
+  wav.write('RIFF'); wav.writeUInt32LE(36 + size, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(size, 40);
+  return wav;
+}
+
+/** Every cheer under the lines as drawn: its words' pieces with the ink each was given and the ink it shows. */
+const cues = page => page.evaluate(() => [...document.querySelectorAll('#timeline .cue')].map(cue => {
+  const say = cue.querySelector('.say');
+  if (!say) return null;
+  // What a reader sees is the product of every opacity from the piece up to the list.
+  const shown = node => { let o = 1; for (let n = node; n && n.id !== 'timeline'; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return Math.round(o * 1000) / 1000; };
+  return { text: say.textContent, settling: say.classList.contains('settling'),
+    pieces: [...say.children].map(node => ({ kind: node.className, b: node.style.getPropertyValue('--b'), ink: shown(node) })),
+    box: (({ width, height }) => [Math.round(width), Math.round(height)])(cue.closest('.cues').getBoundingClientRect()) };
+}));
+/** The lyric's own dim ink here (a line not being sung), which the cheers must not go under. */
+const lyricDim = page => page.evaluate(() => Number(getComputedStyle(document.querySelector('#timeline .row.line:not(.focus) .text .ink')).opacity));
+async function seek(page, time) {
+  await page.evaluate(time => {
+    const node = document.querySelector('#seek');
+    node.value = String(time);
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  }, time);
+  await page.waitForFunction(time => Math.abs(Number(document.querySelector('#seek').value) - time) < 0.05, time);
+  // A frame after the seek has landed, so what is read is what is drawn.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+const whole = (cue, ink) => cue.pieces.length === 1 && cue.pieces[0].kind === 'ink' && cue.pieces[0].ink === ink && !cue.settling;
+/** A cheer that is over is one piece of text in the dim ink again, once it has eased back. */
+async function rested(page, index, dim) {
+  await page.waitForFunction(([index, dim]) => {
+    const say = document.querySelectorAll('#timeline .cue')[index].querySelector('.say');
+    return say.children.length === 1 && say.firstElementChild.className === 'ink' && !say.classList.contains('settling')
+      && Math.abs(Number(getComputedStyle(say.firstElementChild).opacity) - dim) < 0.001;
+  }, [index, dim]);
+}
+
+async function open(browser, origin, options) {
+  const context = await browser.newContext(options);
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const noErrors = watchPageErrors(page);
+  await page.goto(origin + '/guide/');
+  await page.evaluate(([key, chart, lyricsText]) => {
+    localStorage.setItem(key, JSON.stringify({ chart, lyricsText, lyricsOwned: true, version: 2, id: 'fixture', updatedAt: 1 }));
+    localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify({ band: true, below: true }));
+  }, [DRAFT, chart, LYRICS]);
+  await page.goto(origin + '/editor/?draft=fixture');
+  await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Fill Song');
+  await page.locator('#audio-file').setInputFiles({ name: 'synthetic.wav', mimeType: 'audio/wav', buffer: silentWave() });
+  await page.waitForFunction(() => !document.querySelector('#seek').disabled && Number(document.querySelector('#seek').max) >= 29);
+  return { context, page, noErrors };
+}
+const watching = page => page.evaluate(() => document.querySelector('#editor').dataset.mode === 'watch');
+
+async function scenario(browser, origin, options, label) {
+  const { context, page, noErrors } = await open(browser, origin, options);
+  const still = options.reducedMotion === 'reduce';
+  try {
+    // Making: no cheers are written under the lines, so nothing is filled.
+    if (!await watching(page)) {
+      await seek(page, 4);
+      assert.equal(await page.locator('#timeline .cues').count(), 0, '制作模式不画歌词下方的应援');
+      assert.equal(await page.locator('#timeline .say .ch').count(), 0);
+      await page.locator('#mode-watch').click();
+    }
+    await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .cue').length === 4);
+    const dim = await lyricDim(page);
+    assert.ok(dim > 0.3 && dim < 1, '歌词行的暗墨：' + dim);
+
+    // Screen readers: the line of cheers stays hidden and the row keeps its one name.
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#timeline .cues')].map(node => node.getAttribute('aria-hidden'))), ['true', 'true', 'true']);
+    const names = () => page.evaluate(() => [...document.querySelectorAll('#timeline > li')].map(node => node.getAttribute('aria-label')));
+    const named = await names();
+    assert.ok(named[0].includes(MIX) && named[1].includes('せーの！ 合成甲！'), named.join(' | '));
+
+    // Before anything starts every cheer is one piece of text in the lyric's dim ink.
+    await seek(page, 1);
+    await rested(page, 0, dim);
+    let drawn = await cues(page);
+    assert.deepEqual(drawn.map(cue => cue && cue.text), [MIX, 'はい！', 'せーの！ 合成甲！', null]);
+    for (const cue of drawn.filter(Boolean)) assert.ok(whole(cue, dim), '开始前是暗墨的一整块：' + JSON.stringify(cue));
+    const restBox = drawn[0].box;
+
+    // Halfway through the MIX (a jump into its middle): its first two words are full ink, the fourth still dim.
+    await seek(page, 4.02);
+    drawn = await cues(page);
+    assert.equal(drawn[0].text, MIX);
+    assert.deepEqual(drawn[0].box, restBox, '拆成逐字后这一行的大小不变');
+    if (still) {
+      // Reduce Motion: no sweep. The cheer stays one piece and is lit at once.
+      assert.ok(whole(drawn[0], 1), '减少动态时整条一次点亮：' + JSON.stringify(drawn[0]));
+    } else {
+      assert.deepEqual(drawn[0].pieces.map(piece => piece.kind), Array(12).fill('ch'));
+      assert.deepEqual(drawn[0].pieces.slice(0, 6).map(piece => [piece.b, piece.ink]), Array(6).fill(['1', 1]), '前两个词满墨');
+      assert.deepEqual(drawn[0].pieces.slice(9).map(piece => [piece.b, piece.ink]), Array(3).fill(['0', dim]), '第四个词还是暗墨');
+      assert.ok(drawn[0].pieces[8].ink < 1, '第三个词正在填');
+    }
+    for (const cue of drawn.slice(1).filter(Boolean)) assert.ok(whole(cue, dim), '别的应援不受影响：' + JSON.stringify(cue));
+    assert.equal(await page.locator('#timeline .say .ch').count(), still ? 0 : 12, '只有进行中的应援拆成逐字');
+    // The band along the bottom marks the same word at the same moment.
+    assert.equal(await page.locator('#band .item .w.on').textContent(), 'きい！');
+    assert.deepEqual(await names(), named);
+
+    // The list drawn again in the middle of a cheer (the display choice) is right at once.
+    for (const checked of [false, true]) {
+      await page.evaluate(checked => { const box = document.querySelector('#show-below'); box.checked = checked; box.dispatchEvent(new Event('change', { bubbles: true })); }, checked);
+      if (!checked) assert.equal(await page.locator('#timeline .say .ch').count(), 0);
+    }
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    drawn = await cues(page);
+    if (still) assert.ok(whole(drawn[0], 1));
+    else assert.deepEqual([drawn[0].pieces.length, drawn[0].pieces[0].ink, drawn[0].pieces[11].ink], [12, 1, dim], '重画后立刻对上');
+
+    // After it ends it eases back to the dim ink and is one piece of text again.
+    await seek(page, 7);
+    await rested(page, 0, dim);
+    assert.equal(await page.locator('#timeline .say .ch').count(), 0);
+
+    // Two cheers under one line each keep their own time.
+    await seek(page, 11.5);
+    drawn = await cues(page);
+    if (still) assert.ok(whole(drawn[1], 1));
+    else assert.deepEqual([drawn[1].pieces.length, drawn[1].pieces[0].ink, drawn[1].pieces[2].ink], [3, 1, dim]);
+    assert.ok(whole(drawn[0], dim) && whole(drawn[2], dim));
+
+    // Its own word times: 1.6 s in, the first word (three quarters of the time) is done, the name after it just begun.
+    await seek(page, 13.6);
+    await rested(page, 1, dim);
+    drawn = await cues(page);
+    if (still) assert.ok(whole(drawn[2], 1));
+    else {
+      assert.equal(drawn[2].pieces.length, 9);
+      assert.deepEqual(drawn[2].pieces.slice(0, 4).map(piece => piece.ink), [1, 1, 1, 1]);
+      assert.deepEqual(drawn[2].pieces.slice(7).map(piece => piece.ink), [dim, dim]);
+    }
+    assert.equal(await page.locator('#band .item .w.on').textContent(), '合成甲！');
+
+    // Back before everything: dark again.
+    await seek(page, 1);
+    await rested(page, 2, dim);
+    for (const cue of (await cues(page)).filter(Boolean)) assert.ok(whole(cue, dim));
+
+    // Playing: the fill runs on by itself.
+    if (!still) {
+      await seek(page, 1.8);
+      await page.locator('#play').click();
+      await page.waitForFunction(() => {
+        const marks = [...document.querySelectorAll('#timeline .cue:first-child .say .ch')].map(node => node.style.getPropertyValue('--b'));
+        return marks.length === 12 && marks[0] === '1' && marks[11] === '0';
+      });
+      await page.locator('#play').click();
+    }
+    noErrors();
+    console.log('PASS', label);
+  } finally {
+    await context.close();
+  }
+}
+
+// Increase Contrast: the dim ink is the lyric's stronger one, never weaker than the line above.
+async function contrast(browser, origin) {
+  const { context, page, noErrors } = await open(browser, origin, { viewport: desktop[0], contrast: 'more', colorScheme: 'dark', locale: 'zh-Hans' });
+  try {
+    await page.locator('#mode-watch').click();
+    await page.waitForFunction(() => document.querySelectorAll('#timeline .cue').length === 4);
+    const dim = await lyricDim(page);
+    assert.ok(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches));
+    await seek(page, 4.02);
+    const drawn = await cues(page);
+    assert.ok(dim >= 0.75, '增强对比度下的暗墨：' + dim);
+    assert.deepEqual([drawn[0].pieces[0].ink, drawn[0].pieces[11].ink], [1, dim]);
+    assert.ok(whole(drawn[1], dim));
+    noErrors();
+    console.log('PASS increased contrast');
+  } finally {
+    await context.close();
+  }
+}
+
+async function main() {
+  const { work, out } = build();
+  let browser, server;
+  try {
+    server = await serve(out);
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    for (const options of common) {
+      await scenario(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.locale, options.reducedMotion].join(' '));
+    }
+    await contrast(browser, origin);
+  } finally {
+    await browser?.close();
+    server?.close();
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -230,6 +230,8 @@ function covers(chain, required, orientation) {
 }
 
 function scan(files, scripts = {}, markup = {}) {
+  const parts = Object.keys(scripts).filter(f => /^site\/editor\/app-[a-z0-9-]+\.js$/.test(f)).sort();
+  if (parts.length) scripts = { ...scripts, 'site/editor/app.js': [scripts['site/editor/app.js'] || '', ...parts.map(f => scripts[f])].join('\n') };
   const insideEditor = editorMarkers(scripts, markup);
   const writers = Object.fromEntries(Object.entries(scripts).map(([file, text]) => [
     file, text.replace(/"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, part => part.startsWith('/') ? '' : part),

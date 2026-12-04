@@ -10,6 +10,8 @@ const { pageLinks } = require('./site-links.cjs');
 const { buildSite, escapeHTML, href, clock } = require('../tools/build-site');
 
 const ROOT = path.join(__dirname, '..');
+const builtEditorAppFiles = out => ['app.js', ...fs.readdirSync(path.join(out, 'editor')).filter(n => /^app-[a-z0-9-]+\.js$/.test(n)).sort()];
+const builtEditorApp = out => builtEditorAppFiles(out).map(n => fs.readFileSync(path.join(out, 'editor', n), 'utf8')).join('\n');
 
 function makeRepo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-site-'));
@@ -411,7 +413,7 @@ test('the editor HTML defers platform requests until the chart and video have be
   // The only address of YouTube's script is in the module that loads it on request.
   const loader = fs.readFileSync(path.join(out, 'editor', 'youtube.js'), 'utf8');
   assert.match(loader, /const API_SRC = 'https:\/\/www\.youtube\.com\/iframe_api';/);
-  for (const file of ['app.js', 'timesource.js', 'dom.js', 'submission.js']) {
+  for (const file of [...builtEditorAppFiles(out), 'timesource.js', 'dom.js', 'submission.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(out, 'editor', file), 'utf8'), /https:\/\/(?:www\.)?youtube\.com\/(?:embed|iframe_api)|https:\/\/player\.bilibili\.com/, file);
   }
 });
@@ -421,7 +423,7 @@ test('a click on a card reaches the editor only through this tab’s session sto
   const out = path.join(root, '_site');
   buildSite(root, out);
   const browse = fs.readFileSync(path.join(out, 'browse.js'), 'utf8');
-  const app = fs.readFileSync(path.join(out, 'editor', 'app.js'), 'utf8');
+  const app = builtEditorApp(out);
   // The home page writes the intent to session storage only, and builds no address of its own.
   assert.match(browse, /sessionStorage\.setItem\(B\.PLAY_KEY, /);
   // Every other click first drops a choice an earlier click left behind.
@@ -533,7 +535,7 @@ test('every page and script asks for the scripts and styles of its own build, by
   assert.ok(named >= 12, String(named));
   assert.equal(versions.size, 1);
   // The scripts import each other and start the analysis worker by versioned addresses too.
-  const app = fs.readFileSync(path.join(out, 'editor', 'app.js'), 'utf8');
+  const app = builtEditorApp(out);
   const [version] = versions;
   for (const name of ['lib', 'dom', 'submission', 'timesource', 'youtube']) assert.ok(app.includes(`from '/editor/${name}.js${version}'`), name);
   assert.ok(app.includes(`new Worker('/editor/analysis-worker.js${version}'`));

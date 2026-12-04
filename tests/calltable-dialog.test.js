@@ -3,6 +3,7 @@
 // and the Chinese catalog (strict: a missing word fails). All table text is synthetic.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { editorAppSource } = require('./fixtures/editor-words');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -270,7 +271,7 @@ test('nothing to import, too many events, or cancel never call onImport', () => 
 
 test('the editor page and app.js hook the dialog up with one menu item and one call', () => {
   const page = fs.readFileSync(path.join(ROOT, 'site', 'editor', 'page.html'), 'utf8');
-  const app = fs.readFileSync(path.join(ROOT, 'site', 'editor', 'app.js'), 'utf8');
+  const app = editorAppSource();
   assert.match(page, /<button type="button" id="open-calltable" data-edit-only>\{\{t:editor\.calltable\.open\}\}<\/button>/);
   assert.match(app, /import \{ setupCalltableDialog \} from '\/editor\/calltable-dialog\.js';/);
   assert.equal(app.match(/setupCalltableDialog\(/g).length, 1);

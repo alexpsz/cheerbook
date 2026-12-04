@@ -353,3 +353,8 @@ test('all three fresh-ID paths preserve an occupied key', async () => {
   assert.equal((await store.migrate()).error, 'changed');
   assert.deepEqual([...raw.map.keys()], [D.LEGACY[0]]);
 });
+
+test('the drafts list shows an artist by the one display-name rule, never the directory slug', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site/editor/app.js'), 'utf8');
+  assert.match(app, /const name = \[title, d\.chart\?\.song\.artist && G\.artistName\(d\.chart\.song\.artist\)\]/);
+});

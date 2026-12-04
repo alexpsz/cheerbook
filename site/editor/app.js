@@ -6108,7 +6108,8 @@ function refreshDraftList(focus = null) {
   const rows = items.map(d => {
     const selected = documentDraft.viewed?.id === d.id;
     const title = d.corrupt ? t('editor.drafts.corrupt') : d.chart.song.title || t('editor.drafts.untitled');
-    const name = [title, d.chart?.song.artist].filter(Boolean).join(' · ');
+    // One display name for an artist everywhere (lib/groups.js): the list never shows the directory slug.
+    const name = [title, d.chart?.song.artist && G.artistName(d.chart.song.artist)].filter(Boolean).join(' · ');
     const time = Number.isFinite(d.updatedAt) && new Date(d.updatedAt);
     const open = h(d.corrupt ? 'span' : 'a', d.corrupt ? { class: 'draft-unreadable' } : {
       href: draftURL(d), class: 'draft-open', 'aria-current': selected ? 'true' : null,

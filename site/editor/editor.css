@@ -61,14 +61,26 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .quick-actions { display: inline-flex; align-items: center; gap: 0.125rem; }
 .editor .quick-actions button { border-color: transparent; background: transparent; color: var(--cb-muted); }
 .editor .quick-actions button:hover:not(:disabled) { color: var(--cb-text); }
-/* 窄窗口放不下时只留在“更多”里，不挤压歌名与状态；手机版式不显示。 */
+/* 窄窗口放不下时只留在“更多”里，不挤压歌名与状态；手机版式不显示。电脑上观看时这一行只留歌名与“更多”
+   （watch-toolbar.js 在根上写 data-folded，折没折叠只由它定）：常用入口在“更多”里本来就有；切换、对时、
+   “看原版”由它搬进去。 */
 @container toolbar (max-width: 62rem) { .quick-actions { display: none; } }
-#editor[data-phone] .quick-actions { display: none; }
+#editor:is([data-phone], [data-folded]) .quick-actions { display: none; }
 .mode-switch { padding: 0.25rem; border-radius: var(--cb-radius-group); background: var(--cb-canvas); }
 .ed-actions { display: flex; flex: none; flex-wrap: nowrap; white-space: nowrap; align-items: center; justify-content: flex-end; gap: 0.25rem 0.75rem; max-width: 100%; margin-left: auto; }
 /* Messages share the toolbar's line, cut short when long (the whole text on hover, and read out). */
 .ed-topline .ed-status { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; }
 .editor button.icon { width: 2.25rem; padding: 0.375rem 0; font-size: var(--cb-type-title); line-height: 1.2; }
+/* "更多" is a mark in every layout and mode, so not one of the phone's own drawings; its name is the
+   label and the tooltip. On a computer it is round, and its press area is the full --cb-hit whatever it
+   measures on screen; a phone sizes its own. The dot says the menu holds the song's other version, which
+   the line showed before watching folded it (watch-toolbar.js sets data-noted). */
+.more-icon { display: block; width: 1.25rem; height: 1.25rem; fill: currentColor; }
+#editor #more-button { position: relative; display: inline-grid; place-items: center; padding: 0; }
+#editor:not([data-phone]) #more-button { width: 2.25rem; height: 2.25rem; border-radius: var(--cb-radius-circle); }
+#editor:not([data-phone]) #more-button::before { content: ""; position: absolute; top: 50%; left: 50%; width: var(--cb-hit); height: var(--cb-hit); transform: translate(-50%, -50%); }
+#editor:not([data-phone]) #more-button[aria-expanded="true"] { background-color: var(--cb-hover); }
+#more-button[data-noted]::after { content: ""; position: absolute; top: 0.25rem; right: 0.25rem; width: 0.375rem; height: 0.375rem; border-radius: var(--cb-radius-circle); background: var(--cb-accent); }
 /* "更多": a menu under its button (a popover in the top layer; app.js places it). */
 .menu { margin: 0; inset: auto; position: fixed; width: min(18rem, calc(100vw - 1rem)); max-height: calc(100vh - 5rem); overflow: auto; padding: 0.375rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-control); background: var(--cb-paper); color: var(--cb-text); box-shadow: var(--cb-shadow-sheet); }
 @supports (transition-behavior: allow-discrete) {
@@ -91,7 +103,19 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   }
 }
 .menu-group { display: grid; padding: 0.25rem 0; }
-.menu-group + .menu-group { border-top: 1px solid var(--cb-line); }
+/* Watching on a computer the menu opens with what the song's line gave up: the switch back to making
+   (the same control, as wide as the menu), then timing, each above a line; so is what the menu held before
+   (the group after the phone's own, which a computer never shows, would otherwise have no line). */
+.menu-group + .menu-group, .menu-mode:not(:empty) + .menu-group, #editor[data-folded] .phone-share-group + .menu-group { border-top: 1px solid var(--cb-line); }
+.menu-mode { padding: 0.25rem 0.375rem 0.5rem; }
+.menu-mode:empty { display: none; }
+.menu-mode .mode-switch { display: grid; grid-template-columns: 1fr 1fr; }
+#editor .menu-mode .mode-switch button { text-align: center; }
+/* The menu's timing entry stands in for the timing button wherever that is not on screen: watching
+   (the bar is folded away, or the phone has no room for the button) and making on a phone. Elsewhere
+   the button itself is there, so the entry is not. Without a video picture app.js hides it ([hidden]). */
+#editor:not([data-mode="watch"], [data-phone][data-ph-seg]) .phone-menu-timing { display: none; }
+#phone-timing { display: flex; align-items: center; }
 .menu button, .menu a { font: inherit; text-align: left; padding: 0.4375rem 0.75rem; border: 0; border-radius: var(--cb-radius-control); background: transparent; color: var(--cb-text); cursor: pointer; text-decoration: none; }
 .menu button:hover, .menu a:hover, .menu button:focus-visible, .menu a:focus-visible { background: var(--cb-hover); }
 .menu button:focus-visible, .menu a:focus-visible { outline: var(--cb-focus-width) solid var(--cb-focus); outline-offset: -0.1875rem; }
@@ -122,7 +146,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   .ed-topline { flex-wrap: wrap; }
   .ed-actions { flex-basis: 100%; justify-content: flex-start; margin: 0; }
   .editor .song-summary { max-width: 85%; }
-
+  /* Watching, the one button left stays on the song's line. */
+  #editor[data-folded] .ed-topline { flex-wrap: nowrap; }
+  #editor[data-folded] .ed-actions { flex-basis: auto; margin-left: auto; }
 }
 @container toolbar (max-width: 38rem) {
 }
@@ -130,10 +156,8 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   .ed-actions { gap: .25rem; }
   #editor .ed-actions button { padding-inline: .375rem; }
   #editor .ed-actions .icon { width: 1.75rem; }
-  #more-button > span, #open-share .label-full { display: none; }
+  #open-share .label-full { display: none; }
   #open-share .label-short { display: inline; }
-  /* The short name is a mark, the same in every language. */
-  #more-button::after { content: "⋯"; }
 }
 @container toolbar (max-width: 22rem) {
   .ed-actions { display: grid; grid-template-columns: auto auto minmax(0, 1fr); justify-items: start; }
@@ -552,8 +576,8 @@ dialog::backdrop { background: var(--cb-scrim); }
 .ed-video .video-frame > :is(iframe, div) { position: absolute; inset: 0; width: 100%; height: 100%; }
 #editor[data-mode="watch"] .video-frame { max-width: 1152px; }
 #editor[data-mode="watch"] .ed-work { column-gap: 1rem; }
+/* Opened while watching, the bar is under the player: "收起" (on a computer) above its tools. */
 #editor[data-mode="watch"][data-timing="open"] .timing-bar { flex-direction: column-reverse; align-items: stretch; }
-#editor[data-mode="watch"] .ed-actions #timing-toggle { order: 0; margin: 0; }
 #editor[data-layout="bench"][data-mode="watch"] .timing-bar { align-self: flex-end; }
 /* Keep adjacent panel and popover shadows off the player, too. */
 .ed-video { position: relative; z-index: var(--cb-layer-sticky); }
@@ -775,6 +799,8 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
   #editor :is(.mode-switch [aria-checked="true"], [role="tab"][aria-selected="true"]) { color: HighlightText; background-color: Highlight; }
   #editor .word-tap-line::before { background: CanvasText; }
   #editor .source-menu [aria-checked="true"]::before { background: CanvasText; forced-color-adjust: none; }
+  .more-icon { fill: ButtonText; }
+  #more-button[data-noted]::after { background: ButtonText; forced-color-adjust: none; }
 }
 
 #phone-timing::after { content: ""; width: .5rem; height: .5rem; margin-inline-start: auto;
@@ -907,10 +933,11 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
    540px wide or a touch screen up to 500px tall). Watching is one screen of its own: a line of tools,
    the player edge to edge, what is shouted now, the lyrics (the only part that scrolls) and a bar of
    large buttons. Nothing is ever drawn over the player, which stays at least 200 by 200. Computers keep
-   their layout: everything below is either inside [data-phone] or hidden without it.
+   their layout: everything below is either inside [data-phone] or hidden without it (the menu's timing
+   entry and the menu's share group carry phone names but have their own rules beside the menu's).
    The look is MyPick's: neutral ground, 1px hairlines, 12 / 16 / 22 radii, light neutral shadows,
    translucent bars that turn solid when transparency is reduced; icons are drawn here (stroke 1.8). */
-#editor :is(.phone-back, .phone-edit, .phone-language, .phone-nav, .notice-short, .line-step, .phone-toast, .phone-menu-timing, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
+#editor :is(.phone-back, .phone-edit, .phone-language, .phone-nav, .notice-short, .line-step, .phone-toast, .phone-lyrics, .ph-icon, .ph-check, .phone-watch, .phone-share-group, .phone-share, .phone-mix-tools, .ph-seg-row, .ph-seg, .ph-fold, .phone-audio-note) { display: none; }
 #editor :is(button:not(.stick), a, input[type="range"], .row) { touch-action: manipulation; }
 body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
 /* 次级动作和文字输入共享一层纸面。复选、单选、色盘、进度条各自保有原生输入语义。 */
@@ -972,10 +999,7 @@ body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, en
 
 /* 顶栏是一组安静操作，共用按下底色；只在展开期间标出菜单来源。 */
 #editor[data-phone] .ed-actions :is(button, .phone-edit) { min-height: 2.75rem; min-width: 2.75rem; padding-inline: 0.625rem; }
-#editor[data-phone] #more-button { position: relative; display: inline-grid; place-items: center; padding: 0; color: var(--cb-text); }
-#editor[data-phone] #more-button > span { display: none; }
-#editor[data-phone] #more-button::after { content: none; }
-#editor[data-phone] #more-button .ph-icon { position: relative; width: 1.25rem; height: 1.25rem; }
+#editor[data-phone] #more-button { color: var(--cb-text); }
 #editor[data-phone] .ed-topline :is(a, button):active:not(:disabled) { background-color: var(--cb-press); }
 
 #editor[data-phone] #phone-language {
@@ -1006,7 +1030,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) > * { flex: none; margin: 0; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) :is(.ed-work, .ed-left, .ed-dock) { display: contents; }
 #editor[data-phone][data-mode="watch"] :is(.ed-welcome, .ed-tabs, .ed-splitter, .ed-vsplitter, .stick-row, #mode-switch, #timing-toggle, #source, #source-silent, .beat-dot, #beat-button, #sticks-toggle, #watch-note) { display: none; }
-#editor[data-phone][data-mode="watch"] .phone-menu-timing { display: grid; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-toolbar { order: 0; padding: 0 0.5rem 0 0.75rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-topline { flex-wrap: nowrap; align-items: center; gap: 0.125rem; min-height: 3rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary {
@@ -1467,7 +1490,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 }
 #editor[data-phone][data-ph-seg] .phone-share-group { display: grid; padding: .25rem .5rem; border-bottom: 1px solid var(--cb-line); }
 #editor[data-phone][data-ph-seg] #phone-share { display: flex; font-weight: var(--cb-weight-emphasis); }
-#editor[data-phone][data-ph-seg] #phone-menu-timing:not([hidden]) { display: grid; }
 #editor[data-phone][data-ph-seg] .ed-video { flex: none; }
 #editor[data-phone][data-ph-seg] .timing-bar { gap: 0; padding-inline: .25rem; align-items: end; }
 #editor[data-phone][data-ph-seg] .video-timing { gap: 0; }

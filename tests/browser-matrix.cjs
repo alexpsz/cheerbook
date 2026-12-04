@@ -7,6 +7,8 @@ const desktop = [
 ];
 // Short windows: menus have little room below their buttons.
 const short = [{ width: 1512, height: 600 }, { width: 1280, height: 560 }];
+// A narrow window that is still a computer's: the editor's toolbar has no room for one line while making.
+const narrow = [{ width: 700, height: 800 }];
 const phone = { portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } };
 const colorSchemes = ['light', 'dark'];
 const locales = ['zh-Hans', 'ja', 'en', 'ko'];
@@ -19,9 +21,11 @@ const common = [
 ];
 
 // Attach before navigation. Call the returned assertion after the last interaction.
-function watchPageErrors(page) {
+// `ignore` names, one by one, page errors an engine is known to report by itself; the regression that
+// meets one passes its exact message and says where it comes from.
+function watchPageErrors(page, { ignore = [] } = {}) {
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', error => { if (!ignore.includes(error.message)) errors.push(error.message); });
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text() + ' ' + message.location().url);
   });
@@ -43,4 +47,4 @@ async function assertAccessibleNames(page) {
   assert.deepEqual(missing, [], '可见控件缺少读屏名称：' + missing.join('\n'));
 }
 
-module.exports = { desktop, short, phone, colorSchemes, locales, reducedMotion, common, watchPageErrors, assertAccessibleNames };
+module.exports = { desktop, short, narrow, phone, colorSchemes, locales, reducedMotion, common, watchPageErrors, assertAccessibleNames };

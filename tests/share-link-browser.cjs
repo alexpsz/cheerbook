@@ -245,6 +245,8 @@ async function publishedDespiteLocalCopies(browser, origin) {
     assert.equal(await page.locator('#song-title').inputValue(), SONG_A.title);
     assert.equal(new URL(page.url()).searchParams.has('from'), false);
     assert.deepEqual(await page.evaluate(() => [1,2].map(i => localStorage.getItem('cheerbook.editor.draft.v2.private-' + i))), saved);
+    // A shared link opens to watch, where "回我的草稿" is in the "更多" menu.
+    await page.locator('#more-button').click();
     await page.locator('#draft-toggle').click();
     await page.waitForFunction(() => document.querySelector('#song-title')?.value === 'Private 2');
     assert.equal(new URL(page.url()).searchParams.get('draft'), 'private-2');

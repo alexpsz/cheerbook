@@ -156,6 +156,8 @@ async function acceptance(browser, origin) {
     assert.equal(await recovery.locator('html').getAttribute('lang'), expected);
     await recovery.locator('#mode-watch').click();
     assert.equal(await recovery.locator('#mode-watch').getAttribute('aria-checked'), 'true');
+    // Watching, the switch is in the "更多" menu.
+    await recovery.locator('#more-button').click();
     await recovery.locator('#mode-edit').click();
     assert.equal(await recovery.locator('#mode-edit').getAttribute('aria-checked'), 'true');
     assert.equal(await recovery.locator('#mode-edit').textContent(), message(expected,'editor','editor.toolbar.modeEdit'));

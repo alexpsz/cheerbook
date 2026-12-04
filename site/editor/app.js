@@ -16,6 +16,7 @@ import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/edito
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
+import { setupWatchToolbar } from '/editor/watch-toolbar.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
@@ -111,7 +112,7 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
-let relatedId = null, relatedDraft = null, videoChoices = null;
+let relatedId = null, relatedDraft = null, videoChoices = null, watchToolbar = null;
 let draftError = null;
 let incomingError = null;
 let failedImportIdentity = null;
@@ -258,7 +259,6 @@ function syncPhone(force = false) {
   if (!force && (root.dataset.phone || null) === value) return false;
   if (value) root.dataset.phone = value;
   else delete root.dataset.phone;
-  (value ? $('my-drafts') : $('song-summary-hint')).before($('draft-toggle'));
   const startInput = $('video-start-edit');
   startInput.inputMode = root.dataset.phone ? 'text' : 'decimal';
   if (value) startInput.enterKeyHint = 'done';
@@ -1576,6 +1576,7 @@ function setMode(watching) {
   dropHeld(t('editor.status.recording.cancelled'), 'done');
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
+  watchToolbar?.sync(); // At once: a choice made in the "更多" menu finds its control back on the line before the menu closes.
   if (!watching) setLoop(null);
   if (root.dataset.phone) syncPhoneMaking();
   // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
@@ -5643,6 +5644,7 @@ function wireLayout() {
 
   wirePhoneLanguage();
   wireMenu($('more-menu'), $('more-button'));
+  watchToolbar = setupWatchToolbar({ $, root });
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
@@ -5713,16 +5715,14 @@ function syncTiming() {
   const slot = $(open ? 'video-mark-more' : 'source-videos');
   if (alternatives.nextElementSibling !== slot) slot.before(alternatives);
   const toggle = $('timing-toggle');
-  const timingBar = $('timing-bar');
-  const nextControl = watching ? $('more-button') : $('video-timing');
-  if (toggle.nextElementSibling !== nextControl) nextControl.before(toggle);
-  timingBar.hidden = watching && !open;
+  // Watching, a folded bar is gone altogether: the "更多" menu's timing entry (below) opens it again.
+  $('timing-bar').hidden = watching && !open;
   toggle.hidden = !hasFrame;
   toggle.setAttribute('aria-expanded', String(open));
   const start = songStartOf(video);
   const value = start === null ? '' : formatSignedStart(start);
   const caption = value ? t('editor.timing.captionWithStart', { start: value }) : t('editor.timing.label');
-  $('timing-caption').textContent = open && !watching ? t('editor.timing.fold') : caption;
+  $('timing-caption').textContent = open ? t('editor.timing.fold') : caption;
   toggle.title = t(open ? 'editor.timing.collapse' : 'editor.timing.expand');
   toggle.setAttribute('aria-label', value
     ? t(open ? 'editor.timing.expandedFrom' : 'editor.timing.collapsedFrom', { start: value })

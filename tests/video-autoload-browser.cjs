@@ -428,6 +428,8 @@ test('附件与自选视频共存时优先自选，主动关闭后调整窗口�
   await page.locator('#mode-watch').click();
   await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch');
   await page.setViewportSize(desktop[0]);
+  // Watching, the switch is in the "更多" menu.
+  await page.locator('#more-button').click();
   await page.locator('#mode-edit').click();
   await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
   assert.equal(await page.locator('#video-frame iframe').count(), 0);

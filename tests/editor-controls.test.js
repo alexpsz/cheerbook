@@ -805,6 +805,11 @@ test('the player over the list is a choice of the watching page alone, and a ste
     upright.get('timing-toggle').click();
     upright.run('sizeVideo()');
   }
+  // A phone's layout is the stylesheet's: what the page chose before it is forgotten there.
+  assert.equal(upright.root.dataset.stacked, 'true');
+  upright.root.dataset.phone = 'tall';
+  upright.run('sizeVideo()');
+  assert.deepEqual([upright.root.dataset.layout, upright.root.dataset.stacked], ['page', 'false']);
   // A window wider than it is tall gains little from the whole width and would leave the list a strip.
   for (const [width, height] of [[1440, 1200], [1512, 1250], [1300, 1400]]) {
     const { get, run, video, root } = editor({ width, height });

@@ -676,10 +676,23 @@ for (const viewport of Object.values(phone)) {
   test('手机观看时“⋯”最先列出文件带的全部视频并标出正在放的，点另一个就换 ' + viewport.width, async t => {
     const page = await editorPage(t, viewport);
     await page.goto(origin + shortLink(SONG_A));
-    await player(page, 'Synth0Video');
-    assert.equal(await page.locator('#source-pick').isVisible(), false, 'the dock has no room for the picker here');
+    // Opened at once, while the player is still settling (its timing controls are out until it has, and
+    // the videos are with them): nothing arrives in the open sheet to move the rows under the finger.
+    await page.waitForFunction(() => document.querySelector('#editor')?.dataset.mode === 'watch' && !document.getElementById('copy-link').hidden);
     await page.locator('#more-button').click();
     const sheet = page.locator('#more-menu[data-sheet]:popover-open');
+    await sheet.waitFor();
+    const copy = () => page.locator('#copy-link').evaluate(node => Math.round(node.getBoundingClientRect().top + document.querySelector('#more-menu').scrollTop));
+    await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.id === 'more-menu'));
+    const settling = [await page.evaluate(() => document.querySelector('#editor').dataset.timing), await copy()];
+    await player(page, 'Synth0Video');
+    await page.waitForFunction(() => document.querySelector('#editor').dataset.timing === 'collapsed');
+    assert.deepEqual(['open', await copy()], settling, 'opened while settling, and the rows kept their place');
+    assert.equal(await page.locator('#source-pick').isVisible(), false, 'the dock has no room for the picker here');
+    // Closed and opened again, the videos lead the sheet.
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    await page.locator('#more-button').click();
     const rows = page.locator('#video-alternatives button');
     const listed = () => rows.evaluateAll(list => list.map(row => [row.textContent, row.getAttribute('aria-current'),
       getComputedStyle(row, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)']));

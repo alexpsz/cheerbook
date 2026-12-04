@@ -5,6 +5,7 @@
 // choices may have changed, `place()` when the timing bar opens or folds or the layout changes, `key()` and
 // `label()` from its source label's own refresh.
 import { h, clear, setText } from '/editor/dom.js';
+import { menuSize } from '/editor/app-motion.js';
 
 export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo, wireMenu }) {
   const loaded = kind => kind === 'video' ? fileVideos() : [];
@@ -34,48 +35,62 @@ export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, prefer
     setText($('share-videos-kind'), bare ? t('editor.share.videoKindHint') : '');
   }
 
+  const playing = entry => !!state.video?.link && VD.sameVideo(entry, state.video.link);
+  const offered = files => state.resumeVideo || state.deferredVideo || preferredVideo(files);
   // One button for each of the file's videos; `mark` gives each what says whether it is the one now playing.
-  function rows(mark, close) {
+  // A button looks up its video when it is pressed, so it stays right for as long as it reads the same.
+  // The menu a button is in closes on the choice, as for any choice (app-motion.js closeOnChoice).
+  function rows(mark) {
     const files = fileVideos(), named = names(files);
-    return files.map((entry, at) => {
-      const current = !!state.video?.link && VD.sameVideo(entry, state.video.link);
-      return h('button', { type: 'button', ...mark(current), onclick: () => {
-        close?.();
-        if (!current) { const choice = fileVideoChoice(entry); loadVideo(choice.link, choice); }
-      } }, named[at].text);
-    });
+    return files.map((entry, at) => h('button', { type: 'button', ...mark(playing(entry)), onclick: () => {
+      const chosen = fileVideos()[at];
+      if (chosen && !playing(chosen)) { const choice = fileVideoChoice(chosen); loadVideo(choice.link, choice); }
+    } }, named[at].text));
   }
 
   function render() {
     hint();
     const video = state.video, files = fileVideos();
-    const menu = clear($(video ? 'video-alternatives' : 'source-videos'));
+    const menu = $(video ? 'video-alternatives' : 'source-videos');
     $(video ? 'source-videos' : 'video-alternatives').hidden = true;
+    const next = [];
     if (!video) {
       // Nothing is loaded: the video that would be, by what loading it does, then the file's others by name.
-      const first = state.resumeVideo || state.deferredVideo || preferredVideo(files);
-      if (first) menu.append(h('button', { type: 'button', onclick: () => loadVideo(first.link, first) },
+      const first = offered(files);
+      if (first) next.push(h('button', { type: 'button', onclick: () => { const now = offered(fileVideos()); if (now) loadVideo(now.link, now); } },
         t('editor.video.offer.loadNamed', { what: platformName(first.link) })));
-      menu.append(...rows(() => ({})).filter((row, at) => !VD.sameVideo(files[at], first?.link)));
-    } else if (files.some(entry => !VD.sameVideo(entry, video.link))) {
-      menu.append(...rows(current => ({ class: 'video-choice', 'aria-current': current ? 'true' : null })));
+      next.push(...rows(() => ({})).filter((row, at) => !VD.sameVideo(files[at], first?.link)));
+    } else if (files.some(entry => !playing(entry))) {
+      next.push(...rows(current => ({ class: 'video-choice', 'aria-current': current ? 'true' : null })));
     }
-    if (video?.fromFile && files.some(entry => VD.sameVideo(entry, video.link))) {
-      menu.append(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
-    }
+    if (video?.fromFile && files.some(playing)) next.push(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
+    // The same again (the page renders for many reasons) leaves the group as it is: one of its buttons
+    // may hold the focus of an open menu.
+    if (next.map(node => node.outerHTML).join('') !== menu.innerHTML) clear(menu).append(...next);
     menu.hidden = !menu.childElementCount;
   }
 
   /** Where the group sits: in the video's own menu while its timing bar is open, in "⋯" once that is folded.
       A phone that is watching has no picker on its dock, so there "⋯" opens with the videos; elsewhere they
-      follow the materials. */
-  function place(open) {
+      follow the materials. The timing bar opens and folds by itself as the player settles: while either
+      menu is open the group waits, and moves as that menu closes, so no row moves under the finger. */
+  let waiting = null;
+  const menus = [$('more-menu'), $('video-more')];
+  function move(open) {
     const own = $('source-videos'), others = $('video-alternatives');
-    const home = root.dataset.phone && root.dataset.mode === 'watch' ? $('pick-audio').parentElement : $('save-local').parentElement;
+    const home = (root.dataset.phone && root.dataset.mode === 'watch' ? $('pick-audio') : $('save-local')).parentElement;
     if (own.nextElementSibling !== home) home.before(own);
     const slot = open ? $('video-mark-more') : own;
     if (others.nextElementSibling !== slot) slot.before(others);
   }
+  function place(open) {
+    if (menus.some(menu => menu.matches(':popover-open'))) waiting = open; else move(open);
+  }
+  for (const menu of menus) menu.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'closed' || waiting === null) return;
+    move(waiting);
+    waiting = null;
+  });
 
   /** What the dock's label depends on here: the videos the file carries, their types, and which one is loaded. */
   function key(kind) {
@@ -100,24 +115,23 @@ export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, prefer
   const menu = $('source-menu'), pick = $('source-pick'), opens = { up: true, start: true, stay: true };
   menu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
-    clear(menu.firstElementChild).append(...rows(current => ({ class: 'video-choice', role: 'menuitemradio', 'aria-checked': String(current) }),
-      () => menu.hidePopover()));
+    clear(menu.firstElementChild).append(...rows(current => ({ class: 'video-choice', role: 'menuitemradio', 'aria-checked': String(current) })));
     // The menu is as wide as its longest name, so the dot sits beside the name. Placing a menu reads its
-    // width as a length, which a closed popover does not have: measure it shown-but-hidden and pin it.
-    const measure = sideBySide => {
+    // width as a length, which a closed popover does not have: it is measured and pinned (one px over
+    // the layout width: a closed menu is scaled down for its opening motion).
+    const sized = sideBySide => {
       menu.toggleAttribute('data-rows', sideBySide);
-      Object.assign(menu.style, { width: '', maxHeight: 'none', visibility: 'hidden', display: 'block' });
-      const size = { width: menu.offsetWidth + 1, height: menu.offsetHeight }; // the layout size: a closed menu is scaled down for its opening motion
-      Object.assign(menu.style, { maxHeight: '', visibility: '', display: '' });
-      return size;
+      menu.style.width = '';
+      const size = menuSize(menu);
+      return { width: size.width + 1, height: size.height };
     };
-    // Under a player that leaves the names no room in a column (watching with the cue band off: the dock is
-    // all there is below the player), they go side by side instead, over the dock: the menu stays by its
-    // button, never over the player, and does not scroll in a slit.
-    let size = measure(false);
+    // Where the menu will get less height than its names need in a column (watching with the cue band
+    // off: the dock is all there is below the player), they go side by side instead, over the dock: the
+    // menu stays by its button, never over the player, and does not scroll in a slit.
+    let size = sized(false);
     const room = W.menuRoom({ anchor: pick.getBoundingClientRect(), frame: $('video-frame').getBoundingClientRect(),
-      viewport: { width: document.documentElement.clientWidth, height: window.innerHeight }, width: size.width, start: opens.start });
-    if (size.height > room.floor - room.ceiling) size = measure(true);
+      viewport: { width: document.documentElement.clientWidth, height: window.innerHeight }, width: size.width, ...opens });
+    if (size.height > room.height) size = sized(true);
     menu.style.width = size.width + 'px';
   });
   wireMenu(menu, pick, opens);

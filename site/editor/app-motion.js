@@ -29,6 +29,14 @@ export function closeMenu(menu) {
     .finally(() => { if (menuClosings.get(menu) === closing) { menuClosings.delete(menu); closing.cancel(); menu.style.removeProperty('pointer-events'); } });
 }
 
+/** A closed popover has no rendered size: its layout size with its actual visible items, measured before the first paint. */
+export function menuSize(menu) {
+  Object.assign(menu.style, { visibility: 'hidden', display: 'block', maxHeight: 'none' });
+  const size = { width: menu.offsetWidth, height: menu.offsetHeight };
+  Object.assign(menu.style, { visibility: '', display: '' });
+  return size;
+}
+
 // A choice closes the menu; tools used several times in a row (data-keep-open: tapping a tempo)
 // leave it open. Before the choice acts, the focus goes back to the menu's button: a dialog the
 // choice opens remembers where the focus was, and by the time it closes the menu item is hidden

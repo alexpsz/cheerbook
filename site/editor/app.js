@@ -17,7 +17,7 @@ import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { setupVideoMemory } from '/editor/video-memory.js';
-import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, closeOnChoice, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
+import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, closeOnChoice, menuSize, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G, watchview: W } = lib;
 
@@ -1672,7 +1672,7 @@ function sizeVideo() {
   }
   // Phone layouts size the player in the stylesheet.
   if (root.dataset.phone) {
-    root.dataset.layout = 'page';
+    Object.assign(root.dataset, { layout: 'page', stacked: 'false' });
     bar.style.width = '';
     work.style.removeProperty('--left-w');
     panel.style.removeProperty('--video-w');
@@ -5324,13 +5324,8 @@ function wireMenu(menu, button, { up = false, start = false, stay = false } = {}
     const setOrigin = (left, edge) => {
       if (menu.animate) menu.style.setProperty('--menu-origin', motionLib.menuOrigin(at, left, menuWidth, edge));
     };
-    // A closed popover has no rendered height. Measure its actual visible items before the first paint.
-    menu.style.visibility = 'hidden';
-    menu.style.display = 'block';
-    menu.style.maxHeight = 'none';
-    const wanted = menu.offsetHeight;
-    menu.style.display = ''; menu.style.visibility = '';
     if (menu.id === 'video-more') {
+      const wanted = menuSize(menu).height;
       const frame = $('video-frame').getBoundingClientRect();
       const fit = videoMenuPosition(at, frame, { width, height: window.innerHeight }, menuWidth, wanted);
       const chrome = px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth');
@@ -5347,27 +5342,16 @@ function wireMenu(menu, button, { up = false, start = false, stay = false } = {}
       Object.assign(menu.style, { left: sheet.left + 'px', right: sheet.right + 'px', top: 'auto', bottom: '0px', maxHeight: sheet.maxHeight + 'px' });
       return;
     }
-    const { left, ceiling, floor } = W.menuRoom({ anchor: at, frame: $('video-frame').getBoundingClientRect(), viewport: { width, height: window.innerHeight }, width: menuWidth, start, needs: stay ? 0 : wanted });
-    menu.style.left = left + 'px';
-    if (floor - ceiling <= px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth')) {
+    // A sheet is not measured: styling it once as a menu would start its entrance from the wrong place.
+    const room = W.menuRoom({ anchor: at, frame: $('video-frame').getBoundingClientRect(), viewport: { width, height: window.innerHeight }, width: menuWidth, start, up, needs: stay ? 0 : menuSize(menu).height });
+    menu.style.left = room.left + 'px';
+    if (room.floor - room.ceiling <= px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth')) {
       event.preventDefault();
       return;
     }
-    // Prefer the anchor's edge. Near a viewport edge use the remaining safe strip.
-    const minimum = Math.min(120, Math.max(0, floor - ceiling));
-    if (up) {
-      const bottom = Math.min(floor, Math.max(ceiling + minimum, at.top - 6));
-      setOrigin(left, bottom <= at.bottom ? 'bottom' : 'top');
-      menu.style.top = 'auto';
-      menu.style.bottom = (window.innerHeight - bottom) + 'px';
-      menu.style.maxHeight = Math.max(0, bottom - ceiling) + 'px';
-    } else {
-      const top = Math.max(ceiling, Math.min(floor - minimum, at.bottom + 6));
-      setOrigin(left, top >= at.top ? 'top' : 'bottom');
-      menu.style.bottom = 'auto';
-      menu.style.top = top + 'px';
-      menu.style.maxHeight = Math.max(0, floor - top) + 'px';
-    }
+    setOrigin(room.left, up ? (room.bottom <= at.bottom ? 'bottom' : 'top') : room.top >= at.top ? 'top' : 'bottom');
+    Object.assign(menu.style, up ? { top: 'auto', bottom: (window.innerHeight - room.bottom) + 'px' } : { bottom: 'auto', top: room.top + 'px' });
+    menu.style.maxHeight = room.height + 'px';
   });
   const items = () => [...menu.querySelectorAll('button, a[href], input')].filter(node => !node.disabled && node.checkVisibility());
   menu.addEventListener('keydown', event => {

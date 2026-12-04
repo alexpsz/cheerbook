@@ -18,6 +18,7 @@ import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { setupCueFill } from '/editor/app-cue-fill.js';
 import { graphemes, inkText, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
+import { setupWatchToolbar } from '/editor/watch-toolbar.js';
 import { setupSubtitleExport } from '/editor/subtitle-export.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
@@ -114,7 +115,7 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
-let relatedId = null, relatedDraft = null, videoChoices = null;
+let relatedId = null, relatedDraft = null, videoChoices = null, watchToolbar = null;
 let draftError = null;
 let incomingError = null;
 let failedImportIdentity = null;
@@ -261,7 +262,6 @@ function syncPhone(force = false) {
   if (!force && (root.dataset.phone || null) === value) return false;
   if (value) root.dataset.phone = value;
   else delete root.dataset.phone;
-  (value ? $('my-drafts') : $('song-summary-hint')).before($('draft-toggle'));
   const startInput = $('video-start-edit');
   startInput.inputMode = root.dataset.phone ? 'text' : 'decimal';
   if (value) startInput.enterKeyHint = 'done';
@@ -1581,6 +1581,7 @@ function setMode(watching) {
   dropHeld(t('editor.status.recording.cancelled'), 'done');
   if (watching) cancelWordTap(null);
   root.dataset.mode = watching ? 'watch' : 'edit';
+  watchToolbar?.sync(); // At once: a choice made in the "更多" menu takes the menu away and puts its control back on the line, before the menu's own closing starts.
   if (!watching) setLoop(null);
   if (root.dataset.phone) syncPhoneMaking();
   // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
@@ -4993,8 +4994,6 @@ function wire() {
   });
   // Made after the watcher above started: like every dialog, opening it pauses and hides the video.
   watcher.observe(calltable.dialog, { attributes: true, attributeFilter: ['open'] });
-  // 顶栏的常用入口转给“更多”里的同名项，行为只有一处定义。
-  for (const quick of document.querySelectorAll('.quick-actions [data-proxy]')) quick.addEventListener('click', () => $(quick.dataset.proxy).click());
   $('cheer-file').addEventListener('change', event => {
     const file = event.target.files[0];
     event.target.value = '';
@@ -5615,6 +5614,7 @@ function wireLayout() {
 
   wirePhoneLanguage();
   wireMenu($('more-menu'), $('more-button'));
+  watchToolbar = setupWatchToolbar({ $, root });
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
@@ -5685,16 +5685,14 @@ function syncTiming() {
   const slot = $(open ? 'video-mark-more' : 'source-videos');
   if (alternatives.nextElementSibling !== slot) slot.before(alternatives);
   const toggle = $('timing-toggle');
-  const timingBar = $('timing-bar');
-  const nextControl = watching ? $('more-button') : $('video-timing');
-  if (toggle.nextElementSibling !== nextControl) nextControl.before(toggle);
-  timingBar.hidden = watching && !open;
+  // Watching, a folded bar is gone altogether: the "更多" menu's timing entry (below) opens it again.
+  $('timing-bar').hidden = watching && !open;
   toggle.hidden = !hasFrame;
   toggle.setAttribute('aria-expanded', String(open));
   const start = songStartOf(video);
   const value = start === null ? '' : formatSignedStart(start);
   const caption = value ? t('editor.timing.captionWithStart', { start: value }) : t('editor.timing.label');
-  $('timing-caption').textContent = open && !watching ? t('editor.timing.fold') : caption;
+  $('timing-caption').textContent = open ? t('editor.timing.fold') : caption;
   toggle.title = t(open ? 'editor.timing.collapse' : 'editor.timing.expand');
   toggle.setAttribute('aria-label', value
     ? t(open ? 'editor.timing.expandedFrom' : 'editor.timing.collapsedFrom', { start: value })
@@ -5737,7 +5735,8 @@ function wireModeSwitch() {
       if (root.dataset.mode !== mode) setMode(mode === 'watch');
     });
     button.addEventListener('keydown', event => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const keys = root.dataset.folded === undefined ? ['ArrowLeft', 'ArrowRight', 'Home', 'End'] : ['ArrowLeft', 'ArrowRight']; // folded into the "更多" menu, Home and End are the menu's own
+      if (!keys.includes(event.key)) return;
       event.preventDefault();
       event.stopPropagation(); // The same arrows seek from the editor surface.
       const next = event.key === 'Home' ? 'edit' : event.key === 'End' ? 'watch' : mode === 'edit' ? 'watch' : 'edit';

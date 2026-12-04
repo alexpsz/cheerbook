@@ -13,6 +13,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, SONG_A, youtube } = require('./cover-morph-browser.cjs');
+const { withoutEngineErrors } = require('./browser-matrix.cjs');
 const { shareId } = require('../lib/library');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
@@ -179,7 +180,7 @@ async function viewer(browser, origin, phone) {
     await page.waitForFunction(() => document.getElementById('copy-link').hidden);
   }
   // WebKit reports a ResizeObserver loop while the editor lays itself out (as tests/cover-morph-browser.cjs notes); nothing else may be reported.
-  assert.deepEqual(errors.filter(text => engine !== 'webkit' || text !== 'ResizeObserver loop completed with undelivered notifications.'), []);
+  assert.deepEqual(withoutEngineErrors(errors, engine), []);
   await context.close();
 }
 
@@ -245,6 +246,8 @@ async function publishedDespiteLocalCopies(browser, origin) {
     assert.equal(await page.locator('#song-title').inputValue(), SONG_A.title);
     assert.equal(new URL(page.url()).searchParams.has('from'), false);
     assert.deepEqual(await page.evaluate(() => [1,2].map(i => localStorage.getItem('cheerbook.editor.draft.v2.private-' + i))), saved);
+    // A shared link opens to watch, where "回我的草稿" is in the "更多" menu.
+    await page.locator('#more-button').click();
     await page.locator('#draft-toggle').click();
     await page.waitForFunction(() => document.querySelector('#song-title')?.value === 'Private 2');
     assert.equal(new URL(page.url()).searchParams.get('draft'), 'private-2');

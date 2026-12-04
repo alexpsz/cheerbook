@@ -702,6 +702,19 @@ test('mode selection updates both radios, focus and the sole Tab stop without pa
     assert.equal(get('mode-' + from).getAttribute('aria-checked'), 'false');
     assert.equal(get('mode-' + from).tabIndex, -1);
   }
+  // Folded into the "更多" menu (watch-toolbar.js marks the root), Home and End are left to the menu:
+  // not taken here, nothing chosen. On the line they choose the first and the last mode.
+  root.dataset.folded = '';
+  for (const name of ['Home', 'End']) {
+    const event = key('mode-edit', name);
+    assert.ok(!event.defaultPrevented && !event.cancelBubble, name);
+    assert.equal(root.dataset.mode, 'edit');
+  }
+  delete root.dataset.folded;
+  assert.ok(key('mode-edit', 'End').defaultPrevented);
+  assert.equal(root.dataset.mode, 'watch');
+  assert.ok(key('mode-watch', 'Home').defaultPrevented);
+  assert.equal(root.dataset.mode, 'edit');
   assert.equal(key('mode-edit', 'Tab').defaultPrevented, false);
   get('mode-watch').click();
   assert.equal(root.dataset.mode, 'watch');
@@ -714,8 +727,13 @@ test('timing disclosure tracks the signed start and mode preference, Escape fold
   assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   assert.equal(get('timing-caption').textContent, '收起');
   get('mode-watch').click();
-  assert.equal(toggle.nextElementSibling, get('more-button'));
+  // Watching, the folded bar is gone with its button; the "更多" menu's entry carries the start and opens it.
+  // The button is never moved out of the bar (this stand-in DOM records a next sibling only when a node is moved).
+  assert.equal(toggle.nextElementSibling, undefined);
   assert.equal(get('timing-bar').hidden, true);
+  assert.equal(get('phone-menu-timing').hidden, false);
+  assert.equal(get('phone-timing').textContent, '对时 0:02.0');
+  assert.equal(get('phone-timing').getAttribute('aria-expanded'), 'false');
   assert.equal(bar.hidden, true);
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(get('timing-caption').textContent, '对时 0:02.0');
@@ -734,10 +752,16 @@ test('timing disclosure tracks the signed start and mode preference, Escape fold
   const event = key('timing-bar', 'Escape');
   assert.ok(event.defaultPrevented && event.cancelBubble);
   assert.equal(bar.hidden, true);
+  // app.js hands the focus to the button it folded with. Watching on a computer that button has left the
+  // screen with the bar, and watch-toolbar.js (not loaded here) passes the focus on to "更多":
+  // tests/watch-toolbar-browser.cjs holds that.
   assert.equal(document.activeElement, toggle);
   video('bilibili');
   assert.equal(bar.hidden, false);
-  assert.equal(get('timing-caption').textContent, '对时 −0:01.0');
+  // Open, the button is in the bar and folds it, as when making; its label and the bar itself tell the start.
+  assert.equal(get('timing-caption').textContent, '收起');
+  assert.equal(toggle.getAttribute('aria-label'), '对时，起点 −0:01.0，已展开');
+  assert.equal(get('phone-timing').textContent, '收起对时');
   toggle.click();
   run('syncTiming()');
   assert.equal(bar.hidden, true);

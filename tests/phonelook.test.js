@@ -23,7 +23,9 @@ test('the bar\'s keys carry drawn icons, not characters iOS shows as emoji', () 
   assert.match(button('play'), /id="play-icon"[^>]*>▶</);
   assert.match(button('play'), /ph-play/);
   assert.match(button('play'), /ph-pause/);
-  assert.match(button('more-button'), /<span>更多<\/span><svg class="ph-icon/);
+  // "更多" is a drawn mark for computers and phones alike, named for a screen reader; it holds no characters.
+  assert.match(button('more-button'), /aria-label="更多"[^>]*><svg class="more-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">/);
+  assert.doesNotMatch(button('more-button').replace(/<[^>]*>/g, ''), /\S/);
   assert.match(html, /id="phone-back"[^>]*><svg class="ph-icon/);
 });
 

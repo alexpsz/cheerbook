@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { build, serve, youtube, SONG_A } = require('./cover-morph-browser.cjs');
-const { desktop, short, phone, common, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, phone, common, withoutEngineErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { shareId } = require('../lib/library');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
@@ -319,8 +319,7 @@ async function matrix(browser, origin) {
       await page.locator('#export-dialog').waitFor({ state: 'hidden' });
       // 已有的问题，与这个对话框无关：WebKit 横屏手机上只要打开“更多”菜单就会报这一条（不开任何对话框也报）。
       // 只在这一种情况放过这一条，别的错误照常算失败。
-      const known = 'ResizeObserver loop completed with undelivered notifications.';
-      if (engine === 'webkit' && viewport === phone.landscape) assert.deepEqual(thrown.filter(message => message !== known), [], where);
+      if (engine === 'webkit' && viewport === phone.landscape) assert.deepEqual(withoutEngineErrors(thrown, engine), [], where);
       else clean();
     } finally { await context.close(); }
   }

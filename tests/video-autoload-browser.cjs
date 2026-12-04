@@ -6,7 +6,7 @@ const { encode } = require('../lib/handoff');
 const path = require('node:path');
 const { build, serve, SONG_A, SONG_B, youtube } = require('./cover-morph-browser.cjs');
 const { shareId } = require('../lib/library');
-const { desktop, phone, locales, colorSchemes, reducedMotion } = require('./browser-matrix.cjs');
+const { desktop, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 const draftKey = 'cheerbook.editor.draft.v2.fixture';
@@ -172,7 +172,7 @@ async function review(browser, origin, viewport, chart) {
     await page.goto(origin + '/privacy/');
     await page.locator('#privacy-third').waitFor({ state: 'attached' });
     await shot('privacy');
-    assert.deepEqual(errors.filter(e => !/^ResizeObserver loop completed with undelivered notifications\.$/.test(e)), []);
+    assert.deepEqual(withoutEngineErrors(errors, engine), []);
     console.log(engine, viewport, '直接打开、短链接、刷新、草稿、替换、切换与失败回退通过');
   } finally { await context.close(); }
 }
@@ -428,6 +428,8 @@ test('附件与自选视频共存时优先自选，主动关闭后调整窗口�
   await page.locator('#mode-watch').click();
   await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch');
   await page.setViewportSize(desktop[0]);
+  // Watching, the switch is in the "更多" menu.
+  await page.locator('#more-button').click();
   await page.locator('#mode-edit').click();
   await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
   assert.equal(await page.locator('#video-frame iframe').count(), 0);

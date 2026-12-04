@@ -15,6 +15,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { buildSite } = require('../tools/build-site');
+const { withoutEngineErrors } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 
@@ -266,7 +267,7 @@ async function main() {
   }
   // WebKit reports a ResizeObserver loop when the editor lays out a video a home-page click loads, before this
   // feature too: harmless, and not this check's concern.
-  assert.deepEqual(errors.filter(message => !/^ResizeObserver loop completed with undelivered notifications\.$/.test(message)), [], 'no page errors');
+  assert.deepEqual(withoutEngineErrors(errors, engine), [], 'no page errors');
   for (const line of results) console.log(line);
   console.log(`封面变形真实浏览器验收通过（${engine}）。`);
 }

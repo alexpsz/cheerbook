@@ -29,6 +29,15 @@ export function closeMenu(menu) {
     .finally(() => { if (menuClosings.get(menu) === closing) { menuClosings.delete(menu); closing.cancel(); menu.style.removeProperty('pointer-events'); } });
 }
 
+// Close a menu with no motion at all: for one whose content is about to change under it. Whichever
+// closing is being played ends here too: the stylesheet's transition (transition-behavior: allow-discrete),
+// or closeMenu's scripted one above. Finishing that one settles its `finished`, and closeMenu's own
+// clean-up then takes it out of menuClosings; a closeMenu that follows finds the menu closed and does nothing.
+export function closeMenuAtOnce(menu) {
+  if (menu.matches(':popover-open')) menu.hidePopover();
+  for (const motion of menu.getAnimations()) motion.finish();
+}
+
 // Read the painted positions together, including any unfinished move. Cancel only
 // animations owned by this interaction; the lyric-follow spring runs on a separate node.
 export const moves = new WeakMap();

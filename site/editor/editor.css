@@ -445,7 +445,7 @@ dialog::backdrop { background: var(--cb-scrim); }
    and never under the lyric's own dim ink); the dot and the kind beside them stay quiet until the row is
    the one being sung (--cue-rest). */
 .editor[data-mode="watch"][data-cues="below"] .row .cues { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; margin: 0.3125rem 0 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.4; color: var(--cb-text); --cue-rest: 0.72; --cue-ink: 0.72; }
-.editor[data-mode="watch"][data-cues="below"] .row .cues .say { --dim-ink: max(var(--cue-ink), var(--cb-lyric-rest-opacity)); }
+.editor[data-mode="watch"][data-cues="below"] .row .cues .say, .editor[data-mode="watch"][data-lyrics="none"] .row .tag .say { --dim-ink: max(var(--cue-ink), var(--cb-lyric-rest-opacity)); }
 .editor[data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
 .editor[data-mode="watch"][data-cues="below"] .row .cues .cue::before, .editor[data-mode="watch"][data-cues="below"] .row .cues .kind { opacity: var(--cue-rest); }
 .editor[data-mode="watch"][data-cues="below"] .row.gap.cued { display: grid; }
@@ -559,7 +559,7 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor[data-mode="watch"][data-lyrics="none"] .tag-wrap { display: block; }
 .editor[data-mode="watch"][data-lyrics="none"] .tag {
   display: block; width: 100%; padding: 0.3125rem 0; border: 0; border-radius: var(--cb-radius-square); background: none;
-  text-align: start; font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); line-height: 1.4; letter-spacing: -0.01em; color: var(--cb-text); opacity: 0.78;
+  text-align: start; font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); line-height: 1.4; letter-spacing: -0.01em; color: var(--cb-text); --cue-ink: 0.78; opacity: var(--cue-ink);
 }
 .editor[data-mode="watch"][data-lyrics="none"] .tag:hover:not(:disabled) { background: none; opacity: 1; }
 .editor[data-mode="watch"][data-lyrics="none"] .tag .kind {
@@ -570,12 +570,10 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor[data-mode="watch"][data-lyrics="none"] .tag > span:nth-child(2) { word-break: auto-phrase; }
 .editor[data-mode="watch"][data-lyrics="none"] .row.focus .tag { opacity: 1; }
 /* A cheer with words says them in full, and they fill as it is shouted (app-cue-fill.js): the words carry the
-   ink, never fainter at rest than the row was (0.78); the kind beside them keeps the row's quiet look. */
+   ink, never fainter at rest than the row was (--cue-ink); the kind beside them keeps the row's quiet look. */
 #editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) { opacity: 1; }
-#editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) .kind { opacity: 0.78; }
+#editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) .kind { opacity: var(--cue-ink); }
 #editor[data-mode="watch"][data-lyrics="none"] .row:is(.focus, :hover) .tag:has(.say) .kind { opacity: 1; }
-#editor[data-mode="watch"][data-lyrics="none"] .row .tag .say { --dim-ink: max(0.78, var(--cb-lyric-rest-opacity)); }
-#editor:not([data-phone])[data-mode="watch"][data-lyrics="none"] .row .tag:hover .say :is(.ink, .ch) { opacity: 1; }
 @media (prefers-contrast: more) { #editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) .kind { opacity: 1; } }
 
 /* A pasted video. YouTube's terms: the player is at least 200 by 200, nothing is drawn over
@@ -1162,7 +1160,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .tag-wrap { display: block; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag {
   display: block; width: 100%; min-height: 2.75rem; padding: 0.6875rem 0; border: 0; border-radius: var(--cb-radius-square); background: none; box-shadow: none;
-  text-align: left; font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); line-height: 1.4; letter-spacing: -0.01em; color: var(--cb-text); opacity: 0.78;
+  text-align: left; font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); line-height: 1.4; letter-spacing: -0.01em; color: var(--cb-text); --cue-ink: 0.78; opacity: var(--cue-ink);
 }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag:hover:not(:disabled) { background: none; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag .kind {

@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube } = require('./cover-morph-browser.cjs');
-const { common, desktop, phone, colorSchemes, locales, contrast: contrasts, watchPageErrors } = require('./browser-matrix.cjs');
+const { common, desktop, phone, colorSchemes, locales, reducedMotion, contrast: contrasts, watchPageErrors } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
 const DRAFT = 'cheerbook.editor.draft.v2.fixture';
@@ -28,6 +28,8 @@ const chart = {
     at(15, 16, { kind: 'call', echo: true }),
     // Latin letters are narrow: the last of them must still reach the full ink, and splitting them must not move anything.
     at(21, 23, { kind: 'call', text: 'Oi! Oi! Go!' }),
+    // Who sings is not a cheer: no line under a lyric, and without lyrics a row that stays as it was.
+    at(25, 27, { kind: 'part', members: ['a'] }),
   ],
   credits: { authors: [{ name: 'Synthetic Author' }], permission: 'original' },
 };
@@ -127,7 +129,7 @@ const watching = page => page.evaluate(() => document.querySelector('#editor').d
 
 async function scenario(browser, origin, options, label) {
   const { context, page, noErrors } = await open(browser, origin, options);
-  const still = options.reducedMotion === 'reduce';
+  const still = options.reducedMotion === reducedMotion[1];
   try {
     // Making: no cheers are written under the lines, so nothing is filled.
     if (!await watching(page)) {
@@ -232,6 +234,12 @@ async function scenario(browser, origin, options, label) {
     // and every letter is full ink just before the cheer ends.
     await seek(page, 20.5);
     await rested(page, 2, dim);
+    // The language changes back after two lyric lines were sung (each was split into characters to fill):
+    // every line and every cheer still reads as it did.
+    await page.evaluate(locale => CBLocale.choose(locale), options.locale);
+    await page.waitForFunction(locale => document.documentElement.lang === locale, options.locale);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await texts(), written, '唱过的歌词行在切换语言后文字不变');
     const latinRest = await places(page);
     await seek(page, 22);
     drawn = await cues(page);
@@ -291,11 +299,11 @@ async function contrast(browser, origin, colorScheme) {
 // A chart without lyrics: every cheer has a row of its own, which says its words and fills them the same way.
 async function bare(browser, origin, options, label) {
   const { context, page, noErrors } = await open(browser, origin, options, { lyrics: '' });
-  const still = options.reducedMotion === 'reduce';
+  const still = options.reducedMotion === reducedMotion[1];
   const TAG = '.tag';
   try {
     if (!await watching(page)) await page.locator('#mode-watch').click();
-    await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#editor').dataset.lyrics === 'none' && document.querySelectorAll('#timeline .tag').length === 5);
+    await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#editor').dataset.lyrics === 'none' && document.querySelectorAll('#timeline .tag').length === 6);
     assert.equal(await page.locator('#timeline .cues').count(), 0);
     // The words have the row's width (a phone keeps its narrow time column beside them, not around them).
     const [tagWidth, rowWidth] = await page.evaluate(() => { const row = document.querySelector('#timeline .row'); return [row.querySelector('.tag').getBoundingClientRect().width, row.getBoundingClientRect().width]; });
@@ -305,9 +313,8 @@ async function bare(browser, origin, options, label) {
     // Spoken, a row keeps its short name and its times; shown, it says the words in full.
     assert.ok(named.some(name => name && name.includes('あか！しろ！…')), named.join(' | '));
     await seek(page, 1);
-    await rested(page, 0, 0.78, TAG).catch(() => {});
     let drawn = await cues(page, TAG);
-    assert.deepEqual(drawn.map(cue => cue && cue.text), [MIX, 'はい！', 'せーの！ 合成甲！', null, 'Oi! Oi! Go!']);
+    assert.deepEqual(drawn.map(cue => cue && cue.text), [MIX, 'はい！', 'せーの！ 合成甲！', null, 'Oi! Oi! Go!', null]);
     const read = await legibility(page, TAG);
     const dim = read.ink;
     assert.ok(dim >= 0.78, '没有歌词的列表里未填文字不比改动前淡：' + dim);
@@ -337,16 +344,20 @@ async function bare(browser, origin, options, label) {
     drawn = await cues(page, TAG);
     assert.deepEqual([drawn[0].text, drawn[0].pieces.length, drawn[0].pieces[0].ink], [MIX, 12, 1]);
 
-    // A click on a row goes to its cheer, as before; that cheer then fills.
+    // A click on a row goes to its cheer, as before; that cheer then fills (the pointer left elsewhere).
     await page.locator('#timeline .row').nth(1).click();
     await page.waitForFunction(() => Math.abs(Number(document.querySelector('#seek').value) - 11) < 0.05);
+    if (!options.hasTouch) await page.mouse.move(2, 2);
     await seek(page, 11.5);
     await rested(page, 0, dim, TAG);
     drawn = await cues(page, TAG);
     assert.deepEqual([drawn[1].pieces.length, drawn[1].pieces[0].ink, drawn[1].pieces[2].ink], [3, 1, still ? 1 : dim]);
-    // A sing-along has no words of its own: its row is as it was.
-    assert.equal(await page.locator('#timeline .row').nth(3).locator('.say').count(), 0);
-    assert.ok((await page.locator('#timeline .row').nth(3).locator('.tag').innerText()).trim().length > 0);
+    // A sing-along has no words of its own, and who sings is not a cheer: those rows are as they were.
+    for (const index of [3, 5]) {
+      assert.equal(await page.locator('#timeline .row').nth(index).locator('.say').count(), 0);
+      assert.ok((await page.locator('#timeline .row').nth(index).locator('.tag').innerText()).trim().length > 0);
+    }
+    assert.ok((await page.locator('#timeline .row').nth(5).locator('.tag').innerText()).includes('合成甲'));
     await seek(page, 22.97);
     assert.deepEqual((await cues(page, TAG))[4].pieces.map(piece => piece.ink), Array(11).fill(1), '结束前每个字都到满墨');
     await seek(page, 23.5);
@@ -424,7 +435,7 @@ async function main() {
       await scenario(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.locale, options.reducedMotion].join(' '));
     }
     for (const colorScheme of colorSchemes) await contrast(browser, origin, colorScheme);
-    for (const options of [common[0], common[2], { viewport: phone.portrait, colorScheme: colorSchemes[0], locale: locales[0], reducedMotion: 'reduce', isMobile: true, hasTouch: true }]) {
+    for (const options of [common[0], common[2], common[3], { viewport: phone.portrait, colorScheme: colorSchemes[0], locale: locales[0], reducedMotion: reducedMotion[1], isMobile: true, hasTouch: true }]) {
       await bare(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.reducedMotion].join(' '));
     }
     await beforeSong(browser, origin);

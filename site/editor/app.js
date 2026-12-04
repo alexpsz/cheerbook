@@ -17,7 +17,7 @@ import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { setupCueFill } from '/editor/app-cue-fill.js';
-import { graphemes, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
+import { graphemes, inkText, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { setupSubtitleExport } from '/editor/subtitle-export.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
@@ -2601,7 +2601,7 @@ function renderTimeline(list = $('timeline')) {
 }
 
 function lineText(line) {
-  return h('div', { class: 'text' }, h('span', { class: 'ink' }, line.text));
+  return h('div', { class: 'text' }, inkText(line.text));
 }
 
 // Gaps and suggestions in the page's language, from what lib/suggest.js and lib/lyricsview.js know of them
@@ -2769,7 +2769,7 @@ function prepareFill(index) {
   }
   const lines = lyricLines();
   const lineSweep = words ? null : V.sweep(lines, row.lineIndex, duration());
-  follow.fill = { index, ...ink, words, lineSweep, feather: ink.size * V.FILL_FEATHER };
+  follow.fill = { index, ...ink, words, lineSweep, feather: V.feather(ink.size) };
 }
 
 /** Sets each character's ink for the current time; only changed values touch the page. */
@@ -2781,7 +2781,7 @@ function updateFill(pos) {
 /** The line just sung eases back to the dim ink. */
 function settleFill(index) {
   const node = $('timeline').querySelector(`[data-row="${index}"] .text`);
-  if (node) settleInk(node);
+  if (node && rows[index]?.kind === 'line') settleInk(node, rows[index].line.text);
 }
 
 /** A manual scroll of the list holds it where the listener left it for a while. */

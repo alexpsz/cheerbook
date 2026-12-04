@@ -1,16 +1,26 @@
-// The ink fill on the page, shared by the lyric list's focus line and the cheers under a line: a text
-// split into characters measured once, each character's ink (--b: 0 the dim ink, 1 the full ink)
-// written only when it changes. What the ink is at a time is lib/lyricsview.js's to say.
+// The ink fill on the page, shared by the lyric list's focus line and the cheers a watcher reads: a text
+// split into characters measured once, each character's ink (--b: 0 the resting ink, 1 the full ink)
+// written only when it changes, and one piece of text again once it has eased back — only what is being
+// filled stays split. What the ink is at a time is lib/lyricsview.js's to say.
+import lib from '/editor/lib.js';
 import { h, clear } from '/editor/dom.js';
-import { reducedMotion } from '/editor/app-motion.js';
+import { motionOptions, reducedMotion } from '/editor/app-motion.js';
 
 /** A text as the characters a reader sees (a flag, a letter with its accent), which is what gets its own ink. */
-export const graphemes = text => (typeof Intl !== 'undefined' && Intl.Segmenter
-  ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(part => part.segment)
-  : [...text]);
+export const graphemes = lib.editor.characters;
+
+/** A text in its resting ink, one piece. */
+export function inkText(text) {
+  return h('span', { class: 'ink' }, text);
+}
+
+// Texts easing back, each with the timer after which it is one piece again.
+const easingBack = new WeakMap();
 
 /** Splits `node`'s text into `chars` and measures them, once: `{ spans, widths, along, size, last }`. */
 export function splitInk(node, chars) {
+  clearTimeout(easingBack.get(node));
+  node.classList.remove('settling');
   clear(node);
   const marks = chars.map(c => h('span', { class: 'ch' }, c));
   node.append(...marks);
@@ -34,8 +44,20 @@ export function paintInk(fill, on, inksAt, time) {
   }
 }
 
-/** What was just sung or shouted eases back to the dim ink. */
-export function settleInk(node) {
+/** One piece of text again, in its resting ink (as `node` was drawn with `inkText(text)`). */
+export function restInk(node, text) {
+  clearTimeout(easingBack.get(node));
+  easingBack.delete(node);
+  node.classList.remove('settling');
+  if (node.childElementCount !== 1 || !node.firstElementChild.classList.contains('ink')) clear(node).append(inkText(text));
+}
+
+/** What was just sung or shouted eases back to its resting ink, and is then one piece of text again. */
+export function settleInk(node, text) {
   node.classList.add('settling');
   for (const mark of node.querySelectorAll('.ch')) mark.style.setProperty('--b', '0');
+  clearTimeout(easingBack.get(node));
+  const wait = motionOptions('enter').duration;
+  if (wait > 0) easingBack.set(node, setTimeout(restInk, wait + 50, node, text));
+  else restInk(node, text);
 }

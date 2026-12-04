@@ -66,7 +66,7 @@ test('following with the stretch rows shown: the list is placed by the stretch i
   assert.equal(V.anchorRow(2, shown), 2);
 });
 
-// The cheers under a lyric fill word by word (site/editor/cue-fill.js). Each character is 10 wide here and
+// The cheers under a lyric fill word by word (site/editor/app-cue-fill.js). Each character is 10 wide here and
 // the edge is hard (no feather), so a character's ink reads 0 or 1 except inside the word being shouted.
 const inkAt = (cue, time) => {
   const chars = [...cue.text];

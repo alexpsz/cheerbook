@@ -17,7 +17,7 @@ import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { setupVideoMemory } from '/editor/video-memory.js';
-import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
+import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, closeOnChoice, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
@@ -4848,7 +4848,6 @@ function wire() {
     showRate(choice.value);
     transport.setRate(Number(choice.value));
     click.reset();
-    $('rate').focus();
   });
   $('undo').addEventListener('click', undo);
   $('redo').addEventListener('click', redo);
@@ -5410,8 +5409,7 @@ function wireMenu(menu, button, { up = false, start = false } = {}) {
     }
     syncModal();
   });
-  // A choice closes it; tools used several times in a row (data-keep-open: tapping a tempo) leave it open.
-  menu.addEventListener('click', event => { const chosen = event.target.closest('button, a'); if (chosen && !chosen.hasAttribute('data-keep-open')) closeMenu(menu); });
+  closeOnChoice(menu, button);
 }
 
 const TABS = ['selected', 'members', 'mix'];
@@ -6114,7 +6112,7 @@ function wireDrafts() {
   let opener;
   function showList(event) {
     closeMenu($('more-menu'));
-    opener = event.currentTarget === $('my-drafts') ? $('more-button') : event.currentTarget;
+    opener = event.currentTarget;
     deleting = null;
     dialog.showModal();
     refreshDraftList();

@@ -1,7 +1,7 @@
 {
   "default": 1200,
   "over": {
-    "site/editor/app.js": 6280,
+    "site/editor/app.js": 6278,
     "lib/editor.js": 1464
   }
 }

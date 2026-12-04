@@ -29,6 +29,17 @@ export function closeMenu(menu) {
     .finally(() => { if (menuClosings.get(menu) === closing) { menuClosings.delete(menu); closing.cancel(); menu.style.removeProperty('pointer-events'); } });
 }
 
+// A choice closes the menu; tools used several times in a row (data-keep-open: tapping a tempo)
+// leave it open. Before the choice acts, the focus goes back to the menu's button: a dialog the
+// choice opens remembers where the focus was, and by the time it closes the menu item is hidden
+// (in Safari a mouse click leaves the focus on the page instead). Only while the menu is open:
+// a click passed on to a hidden menu item by another control leaves the focus where it is.
+export function closeOnChoice(menu, button) {
+  const chosen = event => { const choice = event.target.closest('button, a'); return choice && !choice.hasAttribute('data-keep-open'); };
+  menu.addEventListener('click', event => { if (chosen(event) && menu.matches(':popover-open')) button.focus({ preventScroll: true }); }, true);
+  menu.addEventListener('click', event => { if (chosen(event)) closeMenu(menu); });
+}
+
 // Read the painted positions together, including any unfinished move. Cancel only
 // animations owned by this interaction; the lyric-follow spring runs on a separate node.
 export const moves = new WeakMap();

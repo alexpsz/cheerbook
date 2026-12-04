@@ -7,7 +7,30 @@ const { editorAppFiles, editorSource } = require('./fixtures/editor-words');
 const IMPORT = /^import ([\w$]+|\{[^}]*\}) from '\/editor\/([\w.-]+\.js)';$/;
 const EXPORT_LIST = /^export \{([^}]*)\};$/gm;
 const LOCAL_ONLY = {
-  'app.js': ['moves'], // renderSelected's local const moves.
+  'app.js': ['fileName'], // start.
+  'app-timeline.js': [
+    'moves', // renderSelected.
+    'start', // buildRows, renderHeldTags and ghostTag.
+  ],
+  'app-phone.js': [
+    'frame', // sizeVideo.
+    'rows', // sticksFitRows.
+    'select', // focusField and wirePhoneLanguage.
+    'start', // syncTiming.
+  ],
+  'app-members.js': [
+    'commit', // wireMemberOrder's nested finish.
+    'position', // insertNameCall.
+    'rows', // wireMemberOrder.
+    'select', // syncGroupPreset and openMemberOrder.
+    'start', // placeAt, rowActions and cancelHeld.
+  ],
+  'app-video.js': [
+    // startWords, describeStart, describeFileVideo, fileVideoChoice, loadFromDialog, loadVideo,
+    // bilibiliLost, pressStart, renderFileVideoRow and writeVideo.
+    'start',
+  ],
+  'app-drafts.js': ['rows'], // refreshDraftList.
   'app-motion.js': ['duration'], // closeMenu's destructuring.
   'app-menus.js': ['frame', 'start'], // The player's box in syncModal, videoMenuPosition and wireMenu; wireMenu's `start` option.
 };

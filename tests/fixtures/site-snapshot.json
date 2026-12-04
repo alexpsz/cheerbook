@@ -15,6 +15,7 @@
     "editor/app-ink.js": true,
     "editor/app-menus.js": true,
     "editor/app-motion.js": true,
+    "editor/app-phone.js": true,
     "editor/app-status.js": true,
     "editor/app-timeline.js": true,
     "editor/app.js": true,

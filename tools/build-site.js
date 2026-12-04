@@ -22,6 +22,7 @@ const P = require('./build-pages');
 const E = require('./embed-page');
 const S = require('./share-page');
 const CL = require('../lib/contentlang');
+const MP = require('./mypick');
 
 const REPO = 'https://github.com/alexpsz/cheerbook';
 // The site's own address, for canonical links and the sitemap (lib/handoff.js and worker/index.js name the same).
@@ -256,6 +257,9 @@ ${browse}
   const helpLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/takedown/'), t('common.footer.takedown')],
     [to('/editor/mix/?type=proposal'), t('site.mix.propose')], [to('/editor/mix/?type=artist'), t('site.mix.submitArtist')],
     [LIVEGLOW, t('common.footer.liveglow')], [REPO, t('common.footer.source')]];
+  // The maintainer's MyPick fan sites, on the home page only (never in every page's footer) and named as
+  // what they are, unofficial fan sites: CheerBook is not affiliated with any group. Plain links, new tab.
+  const sisters = MP.siteList();
   const footer = `<details class="home-help"><summary><span translate="no">CheerBook</span><span class="help-label">${escapeHTML(t('site.home.footer.about'))}</span></summary>
 <nav aria-label="${escapeHTML(t('common.footer.label'))}">${helpLinks.map(([url, label]) => `<a href="${escapeHTML(url)}">${escapeHTML(label)}</a>`).join('')}</nav>
 <div class="help-notes">
@@ -263,7 +267,9 @@ ${browse}
 <p>${escapeHTML(t('common.footer.licenses'))}</p>
 ${withVideos ? `<p>${rich('site.home.videoNote', { terms: anchor(YOUTUBE_TERMS, ' rel="noreferrer"'), privacy: anchor(to('/privacy/')) })}</p>` : ''}
 <p>${rich('site.home.devText', { spec: anchor(`${REPO}/blob/main/spec/README.md`), index: anchor('/index.json'), schema: anchor('/spec/cheer.schema.json'), library: anchor('/spec/mix-library.json'), artists: anchor('/mix/artists.json') })}</p>
+${sisters.length ? `<p>${escapeHTML(t('site.home.mypick'))}</p>` : ''}
 </div>
+${sisters.length ? `<nav class="help-sister" aria-label="MyPick">${sisters.map(sister => `<a href="${escapeHTML(sister.url)}"${MP.LINK_ATTRIBUTES} translate="no">MyPick ${escapeHTML(sister.name)}</a>`).join('')}</nav>` : ''}
 </details>`;
   return layout({ ...site, title: t('site.home.title'), description: t('site.home.description'), current: 'home', body, page: 'home-page', footer,
     scripts: [{ src: '/app.js' }, ...(CL.languageGroups(entries).groups.length ? [{ src: '/langfilter.js' }] : []), { src: '/share.js' }, { src: '/browse.js', module: true }] });
@@ -801,7 +807,6 @@ function buildSite(root, output, { onVersion = null } = {}) {
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
   // checked before anything names a short link (/s/<id>/), so two files can never share one.
   S.shareIds(entries);
-  write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
   const publishFile = record => {
     const bytes = read(record.path);
     write(record.path, bytes);
@@ -816,6 +821,9 @@ function buildSite(root, output, { onVersion = null } = {}) {
     const pages = P.entryPages(works, entry);
     return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos), pages };
   });
+  // The index names each file's song page: another site links to a song by it, never by a made-up address.
+  const songPages = new Map(listedEntries.map(entry => [entry.path, entry.pages.song]));
+  write('index.json', JSON.stringify(buildIndex(entries, mixRecords, songPages), null, 2) + '\n');
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
   const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references, credits: artistMixes[i].credits?.authors }));
   write('mix/artists.json', JSON.stringify({
@@ -847,7 +855,6 @@ function buildSite(root, output, { onVersion = null } = {}) {
     render: site => E.embedPage(site, entry, read(entry.path), SITE_ORIGIN, library) }));
   skipped.push(...writePages(embeds, catalogs, catalogLocales, data, write));
   // The short share links (tools/share-page.js): one small page per file, in every language that has its words.
-  const songPages = new Map(listedEntries.map(entry => [entry.path, entry.pages.song]));
   const shares = entries.map(entry => ({ file: S.shareFile(entry.path), pathname: S.sharePath(entry.path), indexable: false,
     render: site => S.sharePage(site, entry, { origin: SITE_ORIGIN, songPath: songPages.get(entry.path) }) }));
   skipped.push(...writePages(shares, catalogs, catalogLocales, data, write));

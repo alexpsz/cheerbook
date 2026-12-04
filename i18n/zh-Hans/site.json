@@ -162,6 +162,7 @@
     "site.langFilter.all": "全部语言（{count}）",
     "site.langFilter.option": "{language}（{count}）",
     "site.langFilter.unlabeled": "未标注（{count}）",
-    "site.home.footer.about": "关于与帮助"
+    "site.home.footer.about": "关于与帮助",
+    "site.home.mypick": "MyPick 是同一位维护者做的粉丝站（非官方），可以查这些组合的歌曲资料。"
   }
 }

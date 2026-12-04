@@ -30,6 +30,14 @@
       "text": "Notes",
       "src": "4262c45d"
     },
+    "pages.song.mypick": {
+      "text": "See this song's info on MyPick",
+      "src": "ae18270c"
+    },
+    "pages.song.mypickNote": {
+      "text": "Unofficial fan site",
+      "src": "1d8ed437"
+    },
     "pages.author.title": {
       "text": "Calls by {name} · CheerBook",
       "src": "fb5e89a4"

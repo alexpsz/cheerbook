@@ -9,6 +9,8 @@
     "pages.song.versions": { "other": "{count} 份应援" },
     "pages.song.album": "专辑",
     "pages.song.note": "说明",
+    "pages.song.mypick": "在 MyPick 看这首歌的资料",
+    "pages.song.mypickNote": "非官方粉丝站",
     "pages.author.title": "{name} 的应援 · CheerBook 应援本",
     "pages.author.description": { "other": "{name} 制作的 {count} 份偶像歌曲应援，可在网页上观看或下载。" },
     "pages.author.works": { "other": "{count} 份作品" },

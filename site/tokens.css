@@ -24,7 +24,8 @@
   --cb-cover-rose-ink: #784959;
   --cb-cover-blue: #D6E2EA;
   --cb-cover-blue-ink: #3D586B;
-  --cb-focus: #0071E3;
+  /* 焦点环、深色次文字、增强对比的次文字与强线取 MyPick 的值。 */
+  --cb-focus: #005EA8;
   --cb-error: #D70015;
   --cb-success: #248A3D;
   --cb-kind-mix: #B35300;
@@ -95,7 +96,7 @@
     --cb-material: rgba(24, 26, 30, 0.82);
     --cb-scrim: rgb(0 0 0 / 56%);
     --cb-text: #F5F5F7;
-    --cb-muted: #A6AAB4;
+    --cb-muted: #AFB2BC;
     --cb-line: rgba(255, 255, 255, 0.13);
     --cb-line-strong: rgba(255, 255, 255, 0.24);
     --cb-accent: #FF8FA3;
@@ -104,7 +105,7 @@
     --cb-cover-rose-ink: #E6C5CC;
     --cb-cover-blue: #293C48;
     --cb-cover-blue-ink: #BFD8E5;
-    --cb-focus: #4DA3FF;
+    --cb-focus: #78B8FF;
     --cb-error: #FF453A;
     --cb-success: #30D158;
     --cb-kind-call: #0A6FD6;
@@ -117,17 +118,17 @@
 }
 @media (prefers-contrast: more) {
   :root {
-    --cb-muted: #424247;
+    --cb-muted: #444448;
     --cb-lyric-rest-opacity: .75;
     --cb-line: rgba(29, 29, 31, 0.38);
-    --cb-line-strong: rgba(29, 29, 31, 0.6);
+    --cb-line-strong: rgba(29, 29, 31, 0.58);
   }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
-    --cb-muted: #D4D7E0;
+    --cb-muted: #D3D5DC;
     --cb-line: rgba(255, 255, 255, 0.38);
-    --cb-line-strong: rgba(255, 255, 255, 0.6);
+    --cb-line-strong: rgba(255, 255, 255, 0.58);
   }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {

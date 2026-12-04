@@ -615,6 +615,10 @@
     "site.home.footer.about": {
       "text": "사이트 소개 및 도움말",
       "src": "7f965120"
+    },
+    "site.home.mypick": {
+      "text": "MyPick은 같은 관리자가 만든 비공식 팬 사이트로, 이 그룹들의 곡 정보를 볼 수 있어요.",
+      "src": "71115e59"
     }
   }
 }

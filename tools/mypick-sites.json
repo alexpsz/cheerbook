@@ -1,0 +1,8 @@
+{
+  "about": "MyPick 系列站的地址：CheerBook 的维护者另做的非官方粉丝站，每个组合一个。键是 lib/groups.js 的组合编号，值是该站的根地址（https，不带路径）。只由 tools/mypick.js 在生成网站时读取，用来写两处纯链接：首页“关于与帮助”与歌曲页。地址以 MyPick 仓库 src/projects/product-family-sites.ts 为准。不要把地址写进 lib/groups.js：那个文件会被原生播放器逐字节带走。",
+  "sites": {
+    "equal-love": "https://mypick.kozueginko.com",
+    "nearly-equal-joy": "https://mypick-nearly-equal-joy.kozueginko.com",
+    "not-equal-me": "https://mypick-not-equal-me.kozueginko.com"
+  }
+}

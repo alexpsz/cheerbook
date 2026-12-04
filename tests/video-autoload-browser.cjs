@@ -699,6 +699,8 @@ for (const viewport of Object.values(phone)) {
     await sheet.locator('#video-alternatives').waitFor();
     assert.deepEqual(await listed(), [['YouTube · MV', 'true', true], ['Bilibili P2 · 现场', null, false]]);
     assert.equal(await page.locator('#video-alternatives').getAttribute('aria-label'), '视频');
+    // (The menu takes the focus on its `toggle` event, a moment after it is open.)
+    await page.waitForFunction(() => document.activeElement?.closest('#more-menu'));
     const placed = await sheet.evaluate(menu => {
       const first = [...menu.querySelectorAll('button, a')].find(item => item.checkVisibility());
       const other = menu.querySelectorAll('#video-alternatives button')[1].getBoundingClientRect();

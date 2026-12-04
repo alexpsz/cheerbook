@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { escapeHTML } = require('./build-site');
+const { locales, reducedMotion, phone } = require('../tests/browser-matrix.cjs');
+const screens = require('../tests/screens.cjs');
+
+const root = path.resolve(__dirname, '..');
+const record = path.join(root, 'tests/fixtures/screen-layouts.json');
+const local = path.join(root, '.local/screens');
+const json = value => JSON.stringify(value, null, 2) + '\n';
+const keys = (a, b) => new Set([...Object.keys(a), ...Object.keys(b)]);
+const object = value => value !== null && typeof value === 'object';
+
+function compare(before, after) {
+  const changed = [];
+  for (const name of keys(before, after)) {
+    const lines = [];
+    function fields(was, now, prefix) {
+      for (const key of keys(was, now)) {
+        const label = [...prefix, key].join(' · ');
+        if (!Object.hasOwn(now, key)) lines.push('移除：' + label);
+        else if (!Object.hasOwn(was, key)) lines.push('新增：' + label);
+        else if (object(was[key]) && object(now[key])) fields(was[key], now[key], [...prefix, key]);
+        else if (was[key] !== now[key]) lines.push(label + '：' + JSON.stringify(was[key]) + ' → ' + JSON.stringify(now[key]));
+      }
+    }
+    if (!Object.hasOwn(before, name)) lines.push('新增画面');
+    else if (!Object.hasOwn(after, name)) lines.push('移除画面');
+    else fields(before[name], after[name], []);
+    if (lines.length) changed.push({ name, lines });
+  }
+  return changed;
+}
+
+// Runs inside the page. Count occupied text lines by their vertical bands, so mixed fonts,
+// nested spans and bidi runs on the same line do not each count as another wrap.
+function measure(elements) {
+  const shown = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  function lines(el) {
+    // Native single-line fields paint their value/placeholder outside the DOM text tree.
+    if (el.matches('input:is([type="text"], [type="search"], :not([type]))')) {
+      return el.value || el.placeholder ? 1 : 0;
+    }
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const bands = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.textContent.trim() || !shown(node.parentElement)) continue;
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (rect.width && rect.height) bands.push(rect);
+      }
+    }
+    let count = 0, bottom = -Infinity;
+    for (const rect of bands.sort((a, b) => a.top - b.top)) {
+      if ((rect.top + rect.bottom) / 2 >= bottom) count++;
+      bottom = Math.max(bottom, rect.bottom);
+    }
+    return count;
+  }
+  const viewport = document.documentElement;
+  const result = { 页面横向滚动: document.scrollingElement.scrollWidth > viewport.clientWidth };
+  // Vertical overflow includes ordinary page content below the fold. Keep axes separate
+  // so a long page cannot mask an element newly protruding sideways.
+  let horizontal = false, vertical = false;
+  for (const el of document.body.querySelectorAll('*')) {
+    if (!shown(el)) continue;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) continue;
+    horizontal ||= rect.left < -0.5 || rect.right > viewport.clientWidth + 0.5;
+    vertical ||= rect.top < -0.5 || rect.bottom > viewport.clientHeight + 0.5;
+    if (horizontal && vertical) break;
+  }
+  result.元素伸出窗口 = { 横向: horizontal, 纵向: vertical };
+  for (const [label, selector] of Object.entries(elements)) {
+    const el = document.querySelector(selector);
+    if (!el) { result[label] = { 存在: false }; continue; }
+    const box = el.getBoundingClientRect();
+    const visible = shown(el) && box.width > 0 && box.height > 0;
+    result[label] = {
+      存在: true, 可见: visible, 左: Math.round(box.x), 上: Math.round(box.y),
+      宽度: Math.round(box.width), 高度: Math.round(box.height), 行数: visible ? lines(el) : 0,
+    };
+  }
+  return result;
+}
+
+function installScene({ draft, below }) {
+  let seed = 41;
+  Math.random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  if (window !== window.top || !draft) return;
+  localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify(draft));
+  if (below) localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify({ below: true, band: false }));
+}
+
+// Keep Chinese names readable in Finder and escape separators (including % itself).
+const png = name => name.replace(/[%/\\:]/g, encodeURIComponent) + '.png';
+
+async function capture(browser, origin, scene, dir, youtube) {
+  const context = await browser.newContext({
+    viewport: scene.viewport, screen: scene.viewport, colorScheme: scene.colorScheme, locale: locales[0],
+    reducedMotion: reducedMotion[1], isMobile: !!scene.touch, hasTouch: !!scene.touch,
+    deviceScaleFactor: 1, timezoneId: 'UTC', serviceWorkers: 'block',
+  });
+  try {
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.routeWebSocket('**/*', socket => socket.close());
+    await youtube(context); // These matching requests are answered locally, including covers and frames.
+    const draft = scene.chartFile && {
+      version: 2, id: 'fixture', updatedAt: 1, chart: require(path.join(root, 'tests/fixtures/snapshot', scene.chartFile)),
+      lyricsText: scene.lyrics || '', lyricsOwned: true,
+    };
+    await context.addInitScript(installScene, { draft, below: scene.below });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
+    const response = await page.goto(origin + scene.url);
+    if (!response.ok()) throw Error(scene.url + ' 返回 ' + response.status());
+    await page.waitForFunction(lang => document.documentElement.lang === lang &&
+      !document.documentElement.hasAttribute('data-locale-pending'), locales[0]);
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; caret-color: transparent !important }');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    });
+    if (scene.mode) {
+      await page.locator('#video-frame iframe[data-video="Synth0Video"]').waitFor({ state: 'attached' });
+      await page.locator('#video-status.visually-hidden').waitFor({ state: 'attached' });
+      const editor = page.locator('#editor');
+      if (await editor.getAttribute('data-mode') !== scene.mode) {
+        await page.locator('#mode-' + scene.mode + ':visible, #phone-' + scene.mode + ':visible').first().click();
+      }
+      const state = '#editor[data-mode="' + scene.mode + '"][data-lyrics="' + (scene.lyrics ? 'timed' : 'none') + '"]';
+      await page.locator(state + (scene.below ? '[data-cues="below"] .row.line .cues' : ' .row.event')).first().waitFor({ state: 'attached' });
+    }
+    if (scene.clicks) {
+      const mobile = scene.viewport === phone.portrait || scene.viewport === phone.landscape;
+      for (const selector of scene.clicks[mobile ? 'phone' : 'desktop']) await page.locator(selector).click();
+    }
+    if (scene.ready) await page.locator(scene.ready).waitFor();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all([...document.images].filter(img => img.loading !== 'lazy' || img.complete).map(img => img.decode().catch(() => {})));
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    const fingerprint = await page.evaluate(measure, scene.elements);
+    await page.screenshot({ path: path.join(dir, png(scene.name)), animations: 'disabled', caret: 'hide' });
+    return fingerprint;
+  } catch (error) {
+    throw Error(scene.name + '：' + error.message);
+  } finally {
+    await context.close();
+  }
+}
+
+const digest = fingerprint => createHash('sha256').update(json(fingerprint)).digest('hex');
+function report(changed, folder, before, after) {
+  const approved = path.join(folder, 'approved');
+  const stamp = path.join(approved, 'fingerprint.sha256');
+  const matched = fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8').trim() === digest(before);
+  function figure(label, src, available, missing) {
+    const content = available ? '<img alt="' + label + '" src="' + escapeHTML(src) + '">' : '<p>' + missing + '</p>';
+    return '<figure><figcaption>' + label + '</figcaption>' + content + '</figure>';
+  }
+  const sections = changed.map(({ name, lines }) => {
+    const file = png(name), url = encodeURIComponent(file);
+    return '<section><h2>' + escapeHTML(name) + '</h2><ul>' + lines.map(line => '<li>' + escapeHTML(line) + '</li>').join('') +
+      '</ul><div class="pair">' +
+      figure('认可版', 'approved/' + url, matched && fs.existsSync(path.join(approved, file)),
+        Object.hasOwn(before, name) ? '本机缺少与指纹配套的认可截图，请复制认可版目录。' : '新增画面') +
+      figure('本次', 'current/' + url, Object.hasOwn(after, name), '画面已移除') + '</div></section>';
+  });
+  return '<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>画面前后对照</title><style>body{font:16px/1.5 system-ui;margin:1.5rem}section{margin-bottom:3rem}' +
+    '.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}figure{margin:0}figcaption{font-weight:bold}img{max-width:100%;height:auto}</style>' +
+    '<h1>画面前后对照</h1>' + sections.join('\n') + '</html>\n';
+}
+
+// Replace complete directories only after every capture succeeds. Keep the old set on a rename failure.
+function replaceDir(source, target, previous) {
+  if (fs.existsSync(target)) fs.renameSync(target, previous);
+  try { fs.renameSync(source, target); }
+  catch (error) {
+    if (fs.existsSync(previous)) fs.renameSync(previous, target);
+    throw error;
+  }
+}
+
+async function main(args) {
+  const update = args.length === 1 && args[0] === '--update';
+  if (args.length && !update) throw Error('用法：npm run check:screens [-- --update]');
+  const engine = process.env.BROWSER || 'chromium';
+  if (!['chromium', 'webkit'].includes(engine)) throw Error('BROWSER 请设为 chromium 或 webkit。');
+  let playwright;
+  try { playwright = require.resolve(process.env.PLAYWRIGHT_PATH || 'playwright-core', { paths: [root] }); }
+  catch { throw Error('找不到 Playwright。请设置 PLAYWRIGHT_PATH=/本机路径/node_modules/playwright-core，再运行 npm run check:screens。'); }
+  process.env.PLAYWRIGHT_PATH = playwright;
+  const { build, serve, youtube } = require('../tests/cover-morph-browser.cjs');
+  const folder = path.join(local, engine);
+  fs.mkdirSync(folder, { recursive: true });
+  const stage = fs.mkdtempSync(path.join(folder, '.run-'));
+  let server, browser, work;
+  try {
+    const site = build();
+    work = site.work;
+    server = await serve(site.out);
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    browser = await require(playwright)[engine].launch(engine === 'chromium' ? { channel: 'chrome' } : {});
+    const shots = path.join(stage, 'shots');
+    fs.mkdirSync(shots);
+    const current = {};
+    for (const scene of screens) {
+      if (Object.hasOwn(current, scene.name)) throw Error('画面重名：' + scene.name);
+      current[scene.name] = await capture(browser, origin, scene, shots, youtube);
+    }
+    // Serialize publication across engines, including the shared JSON read/modify/write.
+    const lock = path.join(local, '.publishing');
+    try { fs.mkdirSync(lock); }
+    catch (error) {
+      if (error.code === 'EEXIST') throw Error('另一轮正在保存画面，请稍后重跑。中断遗留的目录为 ' + lock);
+      throw error;
+    }
+    try {
+      const recorded = fs.existsSync(record) ? JSON.parse(fs.readFileSync(record, 'utf8')) : {};
+      const page = path.join(folder, 'compare.html');
+      const latest = path.join(folder, 'current');
+      replaceDir(shots, latest, path.join(stage, 'old-current'));
+      if (update) {
+        const approved = path.join(stage, 'approved');
+        fs.cpSync(latest, approved, { recursive: true });
+        fs.writeFileSync(path.join(approved, 'fingerprint.sha256'), digest(current) + '\n');
+        recorded[engine] = current;
+        const pending = path.join(stage, 'record.json');
+        fs.writeFileSync(pending, json(recorded));
+        const target = path.join(folder, 'approved'), old = path.join(stage, 'old-approved');
+        replaceDir(approved, target, old);
+        try { fs.renameSync(pending, record); }
+        catch (error) {
+          fs.renameSync(target, approved);
+          if (fs.existsSync(old)) fs.renameSync(old, target);
+          throw error;
+        }
+        fs.rmSync(page, { force: true });
+        console.log('已记录 ' + screens.length + ' 个画面的指纹和截图（' + engine + '）。');
+        return 0;
+      }
+      if (!recorded[engine]) throw Error('缺少 ' + engine + ' 的认可版指纹：' + record);
+      const changed = compare(recorded[engine], current);
+      if (!changed.length) {
+        fs.rmSync(page, { force: true });
+        console.log('画面未变');
+        return 0;
+      }
+      fs.writeFileSync(page, report(changed, folder, recorded[engine], current));
+      for (const { name, lines } of changed) console.error(name + '\n  ' + lines.join('\n  '));
+      console.error('前后对照：' + page);
+      return 1;
+    } finally {
+      fs.rmdirSync(lock);
+    }
+  } finally {
+    await browser?.close();
+    server?.close();
+    if (work) fs.rmSync(work, { recursive: true, force: true });
+    fs.rmSync(stage, { recursive: true, force: true });
+  }
+}
+
+module.exports = { compare };
+if (require.main === module) main(process.argv.slice(2)).then(code => { process.exitCode = code; })
+  .catch(error => { console.error(error.message); process.exitCode = 1; });

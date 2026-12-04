@@ -9,6 +9,7 @@ const EXPORT_LIST = /^export \{([^}]*)\};$/gm;
 const LOCAL_ONLY = {
   'app.js': ['moves'], // renderSelected's local const moves.
   'app-motion.js': ['duration'], // closeMenu's destructuring.
+  'app-menus.js': ['frame', 'start'], // The player's box in syncModal, videoMenuPosition and wireMenu; wireMenu's `start` option.
 };
 const ASSIGNMENTS = new Set('= += -= *= /= %= **= <<= >>= >>>= &= |= ^= &&= ||= ??= ++ --'.split(' '));
 

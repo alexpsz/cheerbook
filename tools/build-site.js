@@ -822,7 +822,8 @@ function buildSite(root, output, { onVersion = null } = {}) {
     return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos), pages };
   });
   // The index names each file's song page: another site links to a song by it, never by a made-up address.
-  write('index.json', JSON.stringify(buildIndex(entries, mixRecords, new Map(listedEntries.map(entry => [entry.path, entry.pages.song]))), null, 2) + '\n');
+  const songPages = new Map(listedEntries.map(entry => [entry.path, entry.pages.song]));
+  write('index.json', JSON.stringify(buildIndex(entries, mixRecords, songPages), null, 2) + '\n');
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
   const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references, credits: artistMixes[i].credits?.authors }));
   write('mix/artists.json', JSON.stringify({
@@ -854,7 +855,6 @@ function buildSite(root, output, { onVersion = null } = {}) {
     render: site => E.embedPage(site, entry, read(entry.path), SITE_ORIGIN, library) }));
   skipped.push(...writePages(embeds, catalogs, catalogLocales, data, write));
   // The short share links (tools/share-page.js): one small page per file, in every language that has its words.
-  const songPages = new Map(listedEntries.map(entry => [entry.path, entry.pages.song]));
   const shares = entries.map(entry => ({ file: S.shareFile(entry.path), pathname: S.sharePath(entry.path), indexable: false,
     render: site => S.sharePage(site, entry, { origin: SITE_ORIGIN, songPath: songPages.get(entry.path) }) }));
   skipped.push(...writePages(shares, catalogs, catalogLocales, data, write));

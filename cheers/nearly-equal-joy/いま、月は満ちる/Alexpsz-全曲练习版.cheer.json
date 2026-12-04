@@ -848,6 +848,7 @@
   "videos": [
     {
       "id": "GA5XUV6LK2Y",
+      "kind": "mv",
       "platform": "youtube",
       "start": 2
     },

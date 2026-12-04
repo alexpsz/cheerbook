@@ -475,11 +475,13 @@
   "videos" : [
     {
       "id" : "TCYJnm0oIfY",
+      "kind" : "mv",
       "platform" : "youtube",
       "start" : 0.5
     },
     {
       "id" : "-diBRfh5Uz8",
+      "kind" : "live",
       "platform" : "youtube",
       "start" : 0.6
     }

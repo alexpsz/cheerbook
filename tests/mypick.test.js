@@ -1,5 +1,6 @@
 'use strict';
-// CheerBook's side of the links to the MyPick sites (tools/mypick.js), on throw-away libraries of made-up songs.
+// CheerBook's side of the links to the MyPick sites (tools/mypick.js), and the song page address
+// index.json gives each file, on throw-away libraries of made-up songs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const M = require('../tools/mypick');
 const G = require('../lib/groups');
+const { buildIndex } = require('../lib/library');
 const { buildSite, SITE_CSP, HOME_CSP, SUBMISSION_CSP, EDITOR_CSP, EMBED_CSP, VIEWER_CSP } = require('../tools/build-site');
 
 const ROOT = path.join(__dirname, '..');
@@ -127,5 +129,43 @@ test('the four languages each have the MyPick words, and none calls the sites of
   const unofficial = { 'zh-Hans': '非官方', ja: '非公式', en: /unofficial/i, ko: '비공식' };
   for (const [locale, word] of Object.entries(unofficial)) {
     for (const key of ['site.home.mypick', 'pages.song.mypickNote']) assert.match(text(words(locale)[key]), new RegExp(word), `${locale} ${key}`);
+  }
+});
+
+test('index.json gives each cheer the address of its song page, hashed ending and all; the version stays 1', () => {
+  // The index itself: a file with a known page gets it, others have no such field.
+  const index = buildIndex([{ path: 'cheers/a/b/c.cheer.json' }, { path: 'cheers/a/d/e.cheer.json' }], [], new Map([['cheers/a/b/c.cheer.json', '/songs/a/b/'], ['cheers/a/d/e.cheer.json', null]]));
+  assert.equal(index.version, 1);
+  assert.equal(index.cheers[0].songPage, '/songs/a/b/');
+  assert.ok(!Object.hasOwn(index.cheers[1], 'songPage'));
+  assert.ok(buildIndex([{ path: 'cheers/a/b/c.cheer.json' }]).cheers.every(entry => !Object.hasOwn(entry, 'songPage')));
+
+  const files = {
+    'cheers/合成组合/合成之歌/甲.cheer.json': chart({ title: '合成之歌', artist: '合成组合', duration: 120 }),
+    'cheers/合成组合/合成之歌/乙.cheer.json': chart({ title: '合成之歌', artist: '合成组合', duration: 121 }),
+    'cheers/合成组合/合成 之歌/甲.cheer.json': chart({ title: '合成 之歌', artist: '合成组合', duration: 90 }),
+    'cheers/Synthetic Unit/Lantern/甲.cheer.json': chart({ title: 'Lantern', artist: 'Synthetic Unit', duration: 60 }),
+  };
+  const root = makeRepo(files);
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const built = JSON.parse(read(out, 'index.json'));
+  assert.equal(built.format, 'cheerbook-index');
+  assert.equal(built.version, 1);
+  const pages = Object.fromEntries(built.cheers.map(entry => [entry.path, entry.songPage]));
+  assert.deepEqual(Object.keys(pages).sort(), Object.keys(files).sort());
+  // A plain title's page is the title itself; two files of one song share it.
+  assert.equal(pages['cheers/合成组合/合成之歌/甲.cheer.json'], '/songs/' + encodeURIComponent('合成组合') + '/' + encodeURIComponent('合成之歌') + '/');
+  assert.equal(pages['cheers/合成组合/合成之歌/乙.cheer.json'], pages['cheers/合成组合/合成之歌/甲.cheer.json']);
+  // A title with a space, or a name with capitals, ends in a hash: it cannot be made from the title.
+  assert.match(decodeURIComponent(pages['cheers/合成组合/合成 之歌/甲.cheer.json']), /^\/songs\/合成组合\/合成-之歌-[0-9a-f]{8}\/$/);
+  assert.match(decodeURIComponent(pages['cheers/Synthetic Unit/Lantern/甲.cheer.json']), /^\/songs\/synthetic-unit-[0-9a-f]{8}\/lantern\/$/);
+  // Each address is a page of the built site, the one in the sitemap and on the home card.
+  const sitemap = read(out, 'sitemap.xml'), home = read(out, 'index.html');
+  for (const [file, page] of Object.entries(pages)) {
+    assert.match(page, /^\/songs\/[^/?#]+\/[^/?#]+\/$/, file);
+    assert.ok(fs.existsSync(path.join(out, decodeURIComponent(page).slice(1), 'index.html')), file);
+    assert.ok(sitemap.includes(`https://cheerbook.kozueginko.com${page}</loc>`), file);
+    assert.ok(home.includes(`<h3><a href="${page}">`), file);
   }
 });

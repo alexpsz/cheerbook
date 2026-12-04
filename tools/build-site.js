@@ -807,7 +807,6 @@ function buildSite(root, output, { onVersion = null } = {}) {
   for (const file of ['embed.js', 'embed.css']) write('submit/' + file, read('site/submit/' + file));
   // checked before anything names a short link (/s/<id>/), so two files can never share one.
   S.shareIds(entries);
-  write('index.json', JSON.stringify(buildIndex(entries, mixRecords), null, 2) + '\n');
   const publishFile = record => {
     const bytes = read(record.path);
     write(record.path, bytes);
@@ -822,6 +821,8 @@ function buildSite(root, output, { onVersion = null } = {}) {
     const pages = P.entryPages(works, entry);
     return { ...entry, references: file.credits?.references, credits: file.credits?.authors, videos: B.cardVideos(file.videos), pages };
   });
+  // The index names each file's song page: another site links to a song by it, never by a made-up address.
+  write('index.json', JSON.stringify(buildIndex(entries, mixRecords, new Map(listedEntries.map(entry => [entry.path, entry.pages.song]))), null, 2) + '\n');
   const artistMixes = mixRecords.map(record => ({ path: record.path, ...publishFile(record) }));
   const listedMixes = mixRecords.map((record, i) => ({ ...record, references: artistMixes[i].credits?.references, credits: artistMixes[i].credits?.authors }));
   write('mix/artists.json', JSON.stringify({

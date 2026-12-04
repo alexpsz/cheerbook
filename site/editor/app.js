@@ -1678,7 +1678,7 @@ function sizeVideo() {
     panel.style.removeProperty('--video-w');
     return;
   }
-  const previous = root.dataset.layout;
+  const previous = root.dataset.stacked === 'true' ? 'bench' : root.dataset.layout; // a page chosen for the player (below) still fits the bench
   const rem = px(document.documentElement, 'fontSize');
   const room = workRoom();
   const minHeight = px(frame, 'minHeight'), cap = px(frame, 'maxWidth');
@@ -1712,10 +1712,10 @@ function sizeVideo() {
   const panelSpace = content => panelBorder + (sideRail ? Math.max(controls, content) : controls + content);
   const minPanel = watching ? 0 : panelSpace(4 * rem);
   const preferredPanel = panelSpace(panelPadding + 13 * rem);
-  const bench = wide && W.fitsBench(width, room, minLeft + minLyrics + gutter,
-    Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous)
-    && !(watching && hasPlayer && W.stacksPlayer({ full: Math.min(width, cap), beside: Math.min(column, usable * 16 / 9), room: usable, list: 16 * rem, previous }));
-  root.dataset.layout = bench ? 'bench' : 'page';
+  const fits = wide && W.fitsBench(width, room, minLeft + minLyrics + gutter,
+    Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous);
+  const bench = fits && !(watching && hasPlayer && W.stacksPlayer({ full: Math.min(width, cap), beside: column, room, list: 16 * rem, stacked: root.dataset.stacked === 'true' }));
+  Object.assign(root.dataset, { layout: bench ? 'bench' : 'page', stacked: String(fits && !bench) });
   if (bench && hasPanel && !(watching && hasPlayer)) work.style.setProperty('--left-w', column + 'px');
   if (!bench || !watching || !hasPlayer) bar.style.width = '';
   if (!hasPlayer) { panel.style.removeProperty('--video-w'); return; }

@@ -789,9 +789,45 @@ test('watching in a window taller than wide, the player takes the whole width wh
   run('window.innerHeight = 1180; sizeVideo()');
   assert.equal(root.dataset.layout, 'page');
   // Leaving the bench needs the same 16px to spare as returning to it.
-  const stacks = (room, previous) => run(`W.stacksPlayer({ full: 788, beside: 388, room: ${room}, list: 256, previous: ${JSON.stringify(previous)} })`);
-  assert.deepEqual([stacks(699.25, 'page'), stacks(699.25, 'bench'), stacks(715.25, 'bench'), stacks(699, 'page')], [true, false, true, false]);
-  assert.equal(run("W.stacksPlayer({ full: 1152, beside: 1152, room: 2000, list: 256, previous: 'page' })"), false, 'no wider: the columns stay');
+  const stacks = (room, stacked, full = 788) => run(`W.stacksPlayer({ full: ${full}, beside: 388, room: ${room}, list: 256, stacked: ${stacked} })`);
+  assert.deepEqual([stacks(699.25, true), stacks(699.25, false), stacks(715.25, false), stacks(699, true)], [true, false, true, false]);
+  assert.deepEqual([stacks(2000, true, 582), stacks(2000, true, 581)], [true, false], 'half as wide again, or the columns stay');
+});
+
+test('the player over the list is a choice of the watching page alone, and a steady one', () => {
+  // Opening the timing controls takes height from the list; it never turns the page into columns and back.
+  const upright = editor({ width: 810, height: 1010 });
+  upright.video('youtube');
+  upright.get('mode-watch').click();
+  upright.run('sizeVideo()');
+  for (let click = 0; click < 4; click++) {
+    assert.equal(upright.root.dataset.layout, 'page', 'after ' + click + ' clicks on the timing toggle');
+    upright.get('timing-toggle').click();
+    upright.run('sizeVideo()');
+  }
+  // A window wider than it is tall gains little from the whole width and would leave the list a strip.
+  for (const [width, height] of [[1440, 1200], [1512, 1250], [1300, 1400]]) {
+    const { get, run, video, root } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'bench', `${width}x${height} watching`);
+  }
+  // That watching chose the page says nothing about whether the columns fit: editing has them either way.
+  for (const [width, height] of [[800, 1280], [790, 1100]]) {
+    const fresh = editor({ width, height });
+    fresh.video('youtube');
+    fresh.run('sizeVideo()');
+    const { get, run, video, root } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'page', `${width}x${height} watching`);
+    get('mode-edit').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, fresh.root.dataset.layout, `${width}x${height} editing after watching`);
+    assert.equal(root.dataset.layout, 'bench');
+  }
 });
 
 test('six viewports reserve chrome, readable lyrics and panel space in both modes and timing states', () => {

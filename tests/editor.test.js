@@ -1303,6 +1303,7 @@ test('an address written again above a saved address-only source stays one recor
     assert.equal(saveShareCredits(editor, prepared, rows), true);
     rows = editorModule.savedFormRows(rows, editor.chart.credits);
     assert.deepEqual(editor.chart.credits.references, [{ kind: 'other', url }], `save ${round + 1}`);
+    assert.deepEqual(rows.map(row => row.saved ?? null), [null, { kind: 'other', url }], `the line that held the record keeps it after save ${round + 1}`);
   }
 });
 

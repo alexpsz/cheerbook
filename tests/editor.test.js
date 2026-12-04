@@ -1255,11 +1255,102 @@ test('typing a citation before the first URL and then splitting the line preserv
 test('a source line removed and typed back keeps its saved title, kind and date', () => {
   const a = { kind: 'video', url: 'https://example.com/a', title: 'A', retrieved: '2026-01-01' };
   const b = { kind: 'video', url: 'https://example.com/b', title: 'B', retrieved: '2026-01-02' };
-  let rows = editorModule.sourceFormRows([a, b]);
-  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url]), [a, b]);
-  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url, b.url]), [a, b]);
+  // The record may be a reference or another source: the citation box lists both.
+  const credits = { references: [a], sources: [{ kind: 'self' }, b] };
+  let rows = editorModule.shareFormRows(credits);
+  rows = editorModule.followSourceRows(rows, [a.url], credits);
+  rows = editorModule.followSourceRows(rows, [a.url, b.url], credits);
   assert.deepEqual(JSON.parse(JSON.stringify(rows.map(row => row.saved))), [a, b]);
   // Two lines with one address cannot both claim the single saved record.
-  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(editorModule.sourceFormRows([a]), [b.url, b.url]), [a, b]);
+  rows = editorModule.followSourceRows(editorModule.sourceFormRows([a]), [b.url, b.url], credits);
   assert.equal(rows.filter(row => row.saved && row.saved.url === b.url).length, 1);
+});
+
+test('two typed lines with one address stay one record however often the form is saved', () => {
+  const editor = new CheerEditor(tappedChart());
+  const url = 'https://example.com/x';
+  let rows = [];
+  for (let round = 0; round < 3; round++) {
+    rows = editorModule.followSourceRows(rows, [url, url], editor.chart.credits);
+    const prepared = prepareForSharing(editor.chart, 'A', { kind: 'selfMade', rows });
+    assert.equal(saveShareCredits(editor, prepared, rows), true);
+    rows = editorModule.savedFormRows(rows, editor.chart.credits);
+    assert.deepEqual(editor.chart.credits.references, [{ kind: 'other', url }]);
+  }
+  // A line typed above the line that already holds the address is the same address written twice as well.
+  const [a, x] = ['a', 'x'].map(title => ({ kind: 'video', title, url: 'https://example.com/' + title }));
+  const saved = { ...tappedChart(), credits: { ...tappedChart().credits, references: [a, x] } };
+  const above = editorModule.followSourceRows(editorModule.shareFormRows(saved.credits), [x.url, a.url, x.url], saved.credits);
+  assert.deepEqual(above.map(row => row.saved), [null, a, x], 'the new line cannot take the record its neighbour holds');
+  assert.deepEqual(prepareForSharing(saved, 'A', { kind: 'selfMade', rows: above }).credits.references, [a, x]);
+  // Two records that were already saved alike each keep their own line.
+  const twice = [{ kind: 'video', title: 'T', url }, { kind: 'video', title: 'T', url }];
+  const kept = editorModule.savedFormRows(editorModule.followSourceRows([], [url, url], { references: twice }), { references: twice });
+  assert.deepEqual(kept.map(row => row.saved), twice);
+  assert.notEqual(kept[0].saved, kept[1].saved);
+});
+
+test('each share form field takes its rows from one list, which the page does not assemble itself', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map(title => ({ kind: 'video', title, url: 'https://example.com/' + title }));
+  const credits = { authors: [{ name: 'A' }], references: [a, { kind: 'official', title: 'no link' }], sources: [{ kind: 'self' }, { kind: 'official', title: 'offline' }, b, c], permission: 'public-only' };
+  assert.deepEqual(editorModule.shareFormRows(credits).map(row => row.saved), [a, b, c]);
+  assert.deepEqual(editorModule.shareFormRows(credits, true).map(row => row.saved), [b]);
+  assert.equal(shareOrigin(credits).link, b.url);
+  // Opening the form and preparing without rows read the same records in the same order.
+  const chart = { ...tappedChart(), credits };
+  assert.deepEqual(prepareForSharing(chart, '', { kind: 'selfMade', rows: editorModule.shareFormRows(credits) }), prepareForSharing(chart, '', { kind: 'selfMade' }));
+  const app = require('./fixtures/editor-words').editorAppSource();
+  assert.doesNotMatch(app, /E\.(?:sourceFormRows|editSourceRows|rebindSourceRows)\(/);
+});
+
+test('a menu keeps to its button\'s side of the player when it fits there, and never lies over the player', () => {
+  const { menuRoom } = require('../lib/watchview');
+  const viewport = { width: 1512, height: 827 }, frame = { left: 16, top: 128, right: 1096, bottom: 736, width: 1080 };
+  const strip = ({ left, ceiling, floor }) => ({ left, ceiling, floor });
+  const room = (anchor, options = {}) => menuRoom({ anchor: { left: 81, right: 200, ...anchor }, frame, viewport, width: 160, ...options });
+  // Under the player the strip beneath it is the menu's, however much taller the one above is.
+  assert.deepEqual(strip(room({ top: 777, bottom: 807 }, { start: true, needs: 50 })), { left: 81, ceiling: 744, floor: 819 });
+  assert.deepEqual(strip(room({ top: 777, bottom: 807 }, { start: true })), { left: 81, ceiling: 744, floor: 819 }, 'a menu that says nothing of its height stays');
+  assert.deepEqual(strip(room({ top: 60, bottom: 92 }, { needs: 112 })), { left: 40, ceiling: 8, floor: 120 });
+  // One too tall for its side would only scroll in a slit there: it takes the taller strip, as does a
+  // button level with the player, which has no side of its own.
+  assert.deepEqual(strip(room({ top: 777, bottom: 807 }, { start: true, needs: 76 })), { left: 81, ceiling: 8, floor: 120 });
+  assert.deepEqual(strip(menuRoom({ anchor: { left: 200, right: 250, top: 84, bottom: 116 }, frame: { left: 16, top: 120, right: 374, bottom: 322, width: 358 }, viewport: { width: 390, height: 720 }, width: 288, needs: 380 })),
+    { left: 8, ceiling: 330, floor: 712 });
+  assert.deepEqual(strip(room({ top: 400, bottom: 430 }, { start: true })), { left: 81, ceiling: 8, floor: 120 });
+  assert.deepEqual(strip(menuRoom({ anchor: { left: 81, right: 200, top: 400, bottom: 430 }, frame: { ...frame, top: 28, bottom: 636 }, viewport, width: 160, start: true })), { left: 81, ceiling: 644, floor: 819 });
+  // Beside the player, or with none, the whole window; and always inside the window.
+  assert.deepEqual(strip(room({ left: 1300, right: 1400, top: 777, bottom: 807 }, { needs: 2000 })), { left: 1240, ceiling: 8, floor: 819 });
+  assert.deepEqual(strip(menuRoom({ anchor: { left: 81, right: 200, top: 777, bottom: 807 }, frame: { left: 0, top: 0, right: 0, bottom: 0, width: 0 }, viewport, width: 160, start: true })), { left: 81, ceiling: 8, floor: 819 });
+  assert.deepEqual([room({ left: 1450, right: 1500, top: 10, bottom: 40 }, { start: true }).left, room({ left: 10, right: 60, top: 10, bottom: 40 }).left], [1344, 8]);
+  // Within its strip a menu opens from its button's edge and has what is left from there, but never less
+  // than 120px of a strip that has them: then it lies over its button. `height` is all it gets.
+  const placed = ({ top, bottom, height }) => ({ top, bottom, height });
+  assert.deepEqual(placed(room({ left: 1300, right: 1400, top: 777, bottom: 807 }, { up: true })), { top: undefined, bottom: 771, height: 763 });
+  assert.deepEqual(placed(room({ top: 777, bottom: 807 }, { start: true, up: true })), { top: undefined, bottom: 819, height: 75 });
+  assert.deepEqual(placed(menuRoom({ anchor: { left: 81, right: 200, top: 610, bottom: 640 }, frame: { ...frame, bottom: 592 }, viewport: { width: 1512, height: 808 }, width: 160, start: true, up: true })),
+    { top: undefined, bottom: 720, height: 120 }, 'a button high in a tall strip: 120px, not the strip');
+  assert.deepEqual(placed(room({ top: 60, bottom: 92 }, { needs: 112 })), { top: 8, bottom: undefined, height: 112 });
+  assert.deepEqual(placed(room({ left: 1300, right: 1400, top: 60, bottom: 92 })), { top: 98, bottom: undefined, height: 721 });
+});
+
+test('the watching list calls a cheer by its real name, else by all its words', () => {
+  const W = require('../lib/watchview');
+  const chart = { members: [{ id: 'a', name: '合成甲' }, { id: 'b', name: '合成乙' }] };
+  const library = require('./fixtures/snapshot/spec/mix-library.json');
+  const E = editorModule;
+  const hint = '合成提示：副歌前把应援棒换成红色，听到鼓点再一起举高';
+  const words = 'あー！よっしゃいくぞー！合成タイガー！合成ファイヤー！';
+  // No name of its own: the whole text, where the title would be cut short.
+  assert.equal(E.eventTitle({ kind: 'note', text: hint }, chart, library), '提示：合成提示：副歌前…');
+  assert.equal(W.watchTitle({ kind: 'note', start: 1, end: 2, text: hint }, chart, library), hint);
+  assert.equal(W.watchTitle({ kind: 'note', start: 1, end: 2, text: '短提示' }, chart, library), '短提示');
+  assert.equal(W.watchTitle({ kind: 'call', start: 1, end: 2, text: '{name}ちゃーん', members: ['a', 'b'] }, chart, library), '合成甲・合成乙ちゃーん');
+  assert.equal(E.eventTitle({ kind: 'mix', text: words }, chart, library), 'あー！よっしゃいくぞー！…');
+  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, text: words }, chart, library), words);
+  // A real name stays: the event's own, or the library's by reference or by the same text.
+  assert.equal(W.watchTitle({ kind: 'call', start: 1, end: 2, name: ' 合成口号 ', text: 'おーれーの合成' }, chart, library), '合成口号');
+  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, mixRef: 'tradition:synthetic-one', text: 'ゴウセイ！ミックス！' }, chart, library), 'ゴウセイMIX');
+  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, text: 'ゴウセイ！ミックス！' }, chart, library), 'ゴウセイMIX');
+  assert.equal(E.eventName({ kind: 'note', text: hint }, library), '');
 });

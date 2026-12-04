@@ -99,6 +99,30 @@ const cases = {
     await openChart(page, A, 'Version Two');
     await expectLyrics(page, A_LYRICS, 'another A draft keeps A lyrics');
   },
+  // “新建空白应援”是同一首歌再做一份：歌名、艺人、时长带过去，这首歌的歌词也要在；没有歌名的空白页不带。
+  async newBlank(page) {
+    await openChart(page, A);
+    await applyFile(page, A_LYRICS);
+    const first = page.url();
+    for (const [opener, button] of [['#my-drafts', '#draft-new'], ['#open-more', '#new-chart']]) {
+      await page.locator('#more-button').click();
+      await page.locator(opener).click();
+      await page.locator(button).click();
+      await page.waitForFunction(title => new URLSearchParams(location.search).has('new') &&
+        document.querySelector('#editor')?.inert === false && document.querySelector('#song-summary .song-title')?.textContent === title, A);
+      await expectLyrics(page, A_LYRICS, button + ' starts another version of the song with its lyrics');
+      assert.equal(await page.locator('#undo').isDisabled(), true);
+      assert.equal(await page.evaluate(prefix => Object.keys(localStorage).filter(key => key.startsWith(prefix)).length, PREFIX), 1,
+        'carrying the lyrics over does not write a draft');
+      await page.goto(first);
+      await page.waitForFunction(title => document.querySelector('#editor')?.inert === false &&
+        document.querySelector('#song-summary .song-title')?.textContent === title, A);
+    }
+    await page.goto(new URL('/editor/?new', first).href);
+    await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#song-summary .song-title'));
+    assert.equal(await page.locator('#song-title').inputValue(), '');
+    await expectLyrics(page, '', 'a blank page without a song has no lyrics');
+  },
   async migratedEmpty(page) {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);

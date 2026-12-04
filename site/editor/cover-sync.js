@@ -26,13 +26,11 @@
   var SRC = /^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\/(?:mq|hq|sd|maxres)default\.jpg$/;
   var html = document.documentElement;
 
-  // A skipped transition rejects its `ready` promise; nothing waits on it.
-  function skip(transition) {
-    if (!transition) return;
-    if (transition.ready) transition.ready.catch(function () {});
-    transition.skipTransition();
-  }
-  window.addEventListener('pageswap', function (event) { skip(event.viewTransition); });
+  // `editorLocation`, `quietTransition` and `skipTransition` are lib/browse.js's own, written in ahead of this script by the build.
+  window.addEventListener('pageswap', function (event) { skipTransition(event.viewTransition); });
+  // The transition into this page exists already, and the browser may give it up before `pagereveal`
+  // (which then carries none): its interruption is taken now, while there is still something to hold.
+  quietTransition(document.activeViewTransition);
 
   var cover = take();
   var mounted = false;
@@ -40,9 +38,8 @@
   window.addEventListener('pagereveal', function (event) {
     var transition = event.viewTransition;
     if (!transition) { html.removeAttribute('data-cover-morph'); return; }
-    if (!cover) { skip(transition); return; }
-    // Skipped after all (a hidden tab, a page too slow): `ready` rejects, and nothing waits on it.
-    transition.ready.catch(function () {});
+    if (!cover) { skipTransition(transition); return; }
+    quietTransition(transition);
     transition.finished.then(done, done);
     function done() { html.removeAttribute('data-cover-morph'); }
   });

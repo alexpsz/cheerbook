@@ -127,18 +127,26 @@ function check(run, changes) {
   const blob = id => zero(id) ? '' : run(['cat-file', 'blob', id]);
   const entries = run(['ls-files', '--', exceptionsFile]) ? readExceptions(run(['show', ':' + exceptionsFile])) : [];
   const modified = changes.find(c => c.file === exceptionsFile || c.oldFile === exceptionsFile);
+  const old = !modified ? entries : modified.oldFile === exceptionsFile ? readExceptions(blob(modified.oldId) || '[]') : [];
+  const same = (a, b) => a.file === b.file && a.kind === b.kind && a.reason === b.reason;
+  // An exception holds until it reaches the base (origin/main): the changes of one unpushed batch share
+  // it. Once it is in the base it is spent; otherwise it would wave through every later weakening of the
+  // same file. A spent entry also stands in the way of registering the same words again, so it is to be deleted.
+  const added = entries.filter(e => !old.some(o => same(e, o)));
+  for (const e of entries.filter(e => !added.includes(e))) {
+    console.log(`已失效 ${quote(e.file)} [${e.kind}] 基准版本已有这条例外，不再放宽，请从 ${exceptionsFile} 删除。`);
+  }
   if (modified) {
-    const old = modified.oldFile === exceptionsFile ? readExceptions(blob(modified.oldId) || '[]') : [];
-    const same = (a, b) => a.file === b.file && a.kind === b.kind && a.reason === b.reason;
-    const added = entries.filter(e => !old.some(o => same(e, o)));
     console.log(`${exceptionsFile} 已变更，本次放宽了 ${added.length} 处底线。`);
     for (const e of added) console.log(`  新增 ${quote(e.file)} [${e.kind}] ${quote(e.reason)}`);
     for (const e of old.filter(o => !entries.some(e => same(e, o)))) console.log(`  移除 ${quote(e.file)} [${e.kind}] ${quote(e.reason)}`);
   }
 
   let failed = 0;
+  const used = new Set();
   function report(file, line, kind, message) {
-    const exception = entries.find(e => e.file === file && e.kind === kind);
+    const exception = added.find(e => e.file === file && e.kind === kind);
+    used.add(exception);
     const label = exception ? '已放宽' : '违规';
     console.log(`${label} ${quote(file)}:${line} [${kind}] ${message}${exception ? ' 理由：' + quote(exception.reason) : ''}`);
     if (!exception) failed++;
@@ -181,6 +189,10 @@ function check(run, changes) {
   if (delays.reduce((sum, d) => sum + d.delta, 0) > 0) {
     for (const d of delays.filter(d => d.delta > 0)) report(d.file, d.line, 'wait',
       `浏览器回归的固定等待总量净增加，此文件增加了 ${d.delta} 毫秒，请等待实际页面状态。`);
+  }
+  // Pointed out, not failed: it loosens nothing, and it is spent as soon as it reaches the base.
+  for (const e of added.filter(e => !used.has(e))) {
+    console.log(`提示 ${quote(exceptionsFile)}:1 [${e.kind}] 为 ${quote(e.file)} 新增的例外没有用到，请删除。`);
   }
   console.log(failed ? `守底线检查失败：${failed} 处违规。` : '守底线检查通过。');
   return failed ? 1 : 0;

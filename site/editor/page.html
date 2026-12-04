@@ -179,7 +179,7 @@
           <p class="meta" id="video-local-hint" hidden></p>
           <!-- Less frequent: a menu kept clear of the player and playback controls. -->
           <div id="video-more" class="menu video-menu" popover aria-label="{{t:editor.video.actions}}">
-            <div class="menu-group" id="video-alternatives" role="group" aria-label="{{t:editor.video.offer.otherVideos}}" hidden></div>
+            <div class="menu-group" id="video-alternatives" role="group" aria-label="{{t:editor.video.label}}" hidden></div>
             <div class="menu-group" id="video-mark-more" role="group" aria-label="{{t:editor.timing.start}}">
               <button type="button" id="video-mark-here" title="{{t:editor.timing.markHereHint}}" hidden>{{t:editor.timing.markHere}}</button>
               <button type="button" id="video-zero" data-edit-only title="{{t:editor.timing.zeroHint}}">{{t:editor.timing.zero}}</button>
@@ -312,7 +312,7 @@
     <div class="ed-field rate"><span aria-hidden="true">{{t:editor.transport.rateLabel}}</span>
       <button type="button" id="rate" value="1" popovertarget="rate-menu" aria-haspopup="menu" aria-expanded="false" aria-label="{{t:editor.transport.rateAria}}">1×</button>
     </div>
-    <div id="source-menu" class="menu rate-menu source-menu" popover role="menu" aria-label="{{t:editor.video.offer.otherVideos}}"><div class="menu-group" role="none"></div></div>
+    <div id="source-menu" class="menu rate-menu source-menu" popover role="menu" aria-label="{{t:editor.video.label}}"><div class="menu-group" role="none"></div></div>
     <div id="rate-menu" class="menu rate-menu" popover role="menu" aria-label="{{t:editor.transport.rate}}">
       <div class="menu-group" role="none">
         <button type="button" role="menuitemradio" aria-checked="false" value="0.5">0.5×</button>
@@ -647,6 +647,7 @@
       <div id="share-videos" hidden>
         <p>{{t:editor.share.attachedVideos}}</p>
         <ul id="share-videos-list" class="file-videos ph-list"></ul>
+        <p id="share-videos-kind" class="meta" hidden></p>
       </div>
       <p id="share-outcome" class="share-outcome" role="status" aria-live="polite"></p>
       <div class="dialog-row end">
@@ -659,10 +660,8 @@
         <h3 id="submission-title" tabindex="-1">{{t:editor.share.submissionTitle}}</h3>
         <label class="ed-field"><span>{{t:editor.share.nickname}}</span><input id="submission-name" maxlength="64" autocomplete="off" required class="field"></label>
         <label class="ed-field block"><span>{{t:editor.share.contact}}</span><input id="submission-contact" maxlength="300" autocomplete="off" placeholder="{{t:editor.share.contactPlaceholder}}" class="field"></label>
-        <p class="meta">{{t:editor.share.contactNotice}}</p>
-        <p class="meta">{{t:editor.share.lyricsNotice}}</p>
         <label class="check"><input type="checkbox" id="submission-rights"> {{t:editor.share.rights}}</label>
-        <p class="meta"><a href="/guide/#guide-license" target="_blank" rel="noopener noreferrer">{{t:editor.share.licenseDetails}}</a></p>
+        <p class="meta"><a href="/guide/" target="_blank" rel="noopener noreferrer">{{t:editor.share.guideDetails}}</a></p>
         <div id="submission-challenge"></div>
         <p id="submission-status" role="status" aria-live="polite"></p>
         <p><a id="submission-receipt" target="_blank" rel="noopener noreferrer" hidden>{{t:editor.share.receipt}}</a></p>

@@ -2842,10 +2842,6 @@
       "text": "動画は投稿者が指定したもので、確認されていません。",
       "src": "c93e81e3"
     },
-    "editor.video.offer.otherVideos": {
-      "text": "ほかの動画",
-      "src": "27121b07"
-    },
     "editor.video.panelTitle": {
       "text": "動画と同期",
       "src": "a0e1acbb"
@@ -3798,6 +3794,10 @@
       "text": "ファイルと一緒に公開される添付動画（他の人が開いたときに手動で読み込んで照らし合わせられます）：",
       "src": "e96feb7e"
     },
+    "editor.share.videoKindHint": {
+      "text": "種類を指定していない動画は、動画を切り替えるときに見分けにくくなります。種類を選ぶと見分けやすくなります。",
+      "src": "30a0e17d"
+    },
     "editor.share.unheardHint": {
       "text": "このコール表はまだ音源や動画と照らし合わせて確認していないため、タイミングがずれている可能性があります。作者コメントに書いておくと、使う人がLiveglowでオフセットを微調整しやすくなります。",
       "src": "a5d4aaf4"
@@ -3838,17 +3838,9 @@
       "text": "Xの@ユーザー名 または「https://」の公開ページ",
       "src": "2b1a7cf6"
     },
-    "editor.share.contactNotice": {
-      "text": "ニックネームと任意の連絡先は GitHub の公開投稿記録に表示されます。新しいコール表にも記載されますが、更新時は元の投稿者名義が保持されます。",
-      "src": "fd0fadfd"
-    },
-    "editor.share.lyricsNotice": {
-      "text": "投稿時に、歌詞の照合のため曲名、アーティスト、長さなどの曲情報をLRCLIBに送ります。音源と、エディタで読み込んだ歌詞はブラウザ内に残ります。照合できない文字は、人の手によるレビューが必要になる場合があります。",
-      "src": "59fbdaf9"
-    },
     "editor.share.rights": {
-      "text": "上記のライセンスで投稿する権利があり、クレジットを確認し、歌詞の原文が含まれていないことを確認したうえで、入力した情報の公開に同意します。",
-      "src": "a8f1dbcc"
+      "text": "投稿ガイドを確認し、同意します。",
+      "src": "0c65b055"
     },
     "editor.share.receipt": {
       "text": "作成された投稿を見る（GitHub）",
@@ -4160,9 +4152,9 @@
       "text": "参考リンク・出典を追記",
       "src": "6c319b9a"
     },
-    "editor.share.licenseDetails": {
-      "text": "共有条件を確認",
-      "src": "d59ffab8"
+    "editor.share.guideDetails": {
+      "text": "投稿ガイドを見る",
+      "src": "3f3d3899"
     },
     "editor.share.confirmExport": {
       "text": "応援の文面に歌詞の転載がないことを確認してから書き出してください。",

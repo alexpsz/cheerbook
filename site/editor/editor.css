@@ -808,17 +808,20 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
             #beat-button, #sticks-toggle, .sticks-page) { background: transparent; border-color: transparent; }
 #editor .history-actions button:disabled { color: var(--cb-muted); background: transparent; }
 .rate-menu { width: min(8rem, calc(100vw - 1rem)); }
-/* As wide as its longest name. The video now playing is marked by a dot before its name, and the names
-   stay aligned; the button that opens the menu carries no arrow of its own. */
+/* As wide as its longest name; the button that opens the menu carries no arrow of its own. Here and in the
+   menus' group of the file's videos, a dot before its name marks the one now playing, and the names stay aligned. */
 .source-menu { width: max-content; min-width: 8rem; max-width: min(22rem, calc(100vw - 1rem)); }
+/* Where the player leaves no room for the names in a column (video-choices.js), they lie side by side over the dock. */
+.source-menu[data-rows] { max-width: calc(100vw - 1rem); }
+.source-menu[data-rows] .menu-group { display: flex; flex-wrap: wrap; padding: 0; }
 .transport .source.picked { display: none; }
 .transport .source-pick { color: var(--cb-text); cursor: pointer; }
 #editor .rate-menu [role="menuitemradio"] { display: flex; align-items: center; justify-content: space-between; gap: var(--cb-space-2); }
 #editor .rate-menu [aria-checked="true"]::after { content: ""; width: .375rem; height: .625rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#editor .source-menu [role="menuitemradio"] { justify-content: flex-start; }
-#editor .source-menu [role="menuitemradio"]::before { content: ""; flex: none; width: .375rem; height: .375rem; border-radius: var(--cb-radius-circle); }
-#editor .source-menu [aria-checked="true"]::before { background: var(--cb-accent); }
-#editor .source-menu [aria-checked="true"]::after { content: none; }
+#editor .menu .video-choice { display: flex; align-items: center; justify-content: flex-start; gap: var(--cb-space-2); }
+#editor .menu .video-choice::before { content: ""; flex: none; width: .375rem; height: .375rem; border-radius: var(--cb-radius-circle); }
+#editor .menu .video-choice:is([aria-checked="true"], [aria-current="true"])::before { background: var(--cb-accent); }
+#editor .menu .video-choice[aria-checked="true"]::after { content: none; }
 /* The unselected radio exposes the track; only the active mode occupies a paper segment. */
 #editor .mode-switch button { padding: .1875rem .625rem; border-color: transparent; background: transparent; color: var(--cb-muted); }
 #editor .mode-switch [aria-checked="true"] { background: var(--cb-paper); color: var(--cb-text); }
@@ -832,9 +835,9 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
   #editor :is(button, select) { border-color: ButtonBorder; }
   #editor :is(.mode-switch [aria-checked="true"], [role="tab"][aria-selected="true"]) { color: HighlightText; background-color: Highlight; }
   #editor .word-tap-line::before { background: CanvasText; }
-  #editor .source-menu [aria-checked="true"]::before { background: CanvasText; forced-color-adjust: none; }
   .more-icon { fill: ButtonText; }
   #more-button[data-noted]::after { background: ButtonText; forced-color-adjust: none; }
+  #editor .menu .video-choice:is([aria-checked="true"], [aria-current="true"])::before { background: CanvasText; forced-color-adjust: none; }
 }
 
 #phone-timing::after { content: ""; width: .5rem; height: .5rem; margin-inline-start: auto;
@@ -2082,5 +2085,5 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   #editor[data-phone="tall"][data-ph-seg] .song-summary { padding-inline: .125rem; }
   #editor[data-phone="tall"][data-ph-seg] #phone-watch { min-width: var(--cb-hit); padding-inline: 0; }
 }
-/* The phone hides the dock's source label (above); its picker goes with it. */
+/* The phone hides the dock's source label (above); its picker goes with it, and "⋯" lists the videos instead. */
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #source-pick { display: none; }

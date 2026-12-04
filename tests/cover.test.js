@@ -45,7 +45,7 @@ test('the editor’s head script uses the same keys and rules as lib/browse.js',
 });
 
 /** Runs cover-sync.js against a fake page; `parse()` then adds the editor's video area as the parser would. */
-function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '', reduced = false } = {}) {
+function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '', reduced = false, arriving = null } = {}) {
   const session = new Map();
   if (note !== undefined) session.set(B.COVER_KEY, typeof note === 'string' ? note : JSON.stringify(note));
   if (intent !== undefined) session.set(B.PLAY_KEY, JSON.stringify(intent));
@@ -62,7 +62,7 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   const head = element('head');
   const document = {
     documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: k => attrs.delete(k) },
-    head, referrer, createElement: element,
+    head, referrer, createElement: element, activeViewTransition: arriving,
     getElementById: id => nodes[id] || null,
     querySelectorAll: () => [],
     addEventListener: () => {},
@@ -74,7 +74,7 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   };
   if (redirecting) window.__cbRedirecting = true;
   const context = vm.createContext({
-    editorLocation: B.editorLocation, window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
+    editorLocation: B.editorLocation, quietTransition: B.quietTransition, skipTransition: B.skipTransition, window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
     MutationObserver: class { constructor(fn) { observer = fn; } observe() {} disconnect() { observer = null; } },
     Date: { now: () => now },
   });
@@ -310,7 +310,8 @@ test('the home page names only the clicked cover, and drops it with the choice',
   const source = read('site/browse.js');
   assert.match(source, /intent\.explicit \|\| \(onCover && leaveByCover\(link, tile, intent\)\)/);
   assert.match(source, /const dropIntent = \(\) => \{[^\n]*B\.COVER_KEY[^\n]*unname\(\);/);
-  assert.match(source, /addEventListener\('pageswap', event => \{ if \(!named\) skip\(event\.viewTransition\); \}\)/);
+  // The clicked cover's transition is left to run, with its interruption taken; any other is skipped.
+  assert.match(source, /addEventListener\('pageswap', event => \{ if \(named\) B\.quietTransition\(event\.viewTransition\); else B\.skipTransition\(event\.viewTransition\); \}\)/);
   // Under reduced motion neither page opts in to the transition.
   for (const file of ['site/home.css', 'site/editor/editor.css']) {
     assert.match(read(file), /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{ navigation: auto; \}\s*\}/, file);
@@ -478,4 +479,37 @@ test('the editor empties the video area around the cover, and tells the cover wh
   assert.match(app, /if \(!cover\.owns\(child\)\) child\.remove\(\)/);
   assert.match(app, /connecting: \(\) => youtubeAPILoading\(\)/);
   assert.match(read('site/editor/youtube.js'), /if \(!child\.classList\?\.contains\('video-cover'\)\) child\.remove\(\);\s*container\.prepend\(holder\);/);
+});
+
+/** A transition whose `ready` records what is attached to it. */
+function heldTransition() {
+  const caught = [];
+  return { caught, skipped: 0, skipTransition() { this.skipped++; }, finished: Promise.resolve(), ready: { catch: fn => { caught.push(fn); } } };
+}
+
+test('an interrupted page transition is taken quietly; any other failure is still reported', () => {
+  const transition = heldTransition();
+  B.quietTransition(transition);
+  const [taken] = transition.caught;
+  assert.equal(typeof taken, 'function');
+  // What browsers reject `ready` with when a transition is skipped, given up or timed out.
+  for (const name of ['AbortError', 'InvalidStateError', 'TimeoutError']) assert.equal(taken(new DOMException('synthetic', name)), undefined, name);
+  assert.throws(() => taken(new TypeError('synthetic')), TypeError);
+  assert.throws(() => taken(new DOMException('synthetic', 'DataError')), { name: 'DataError' });
+  for (const none of [null, undefined, {}]) assert.doesNotThrow(() => B.quietTransition(none));
+});
+
+test('the editor takes its arriving transition before the first frame, where the browser may already give it up', () => {
+  // With a cover and without: the transition exists while the head script runs, before any `pagereveal`.
+  for (const options of [{ note: goodNote(), intent: goodIntent() }, {}]) {
+    const arriving = heldTransition();
+    const page = syncPage({ ...options, arriving });
+    assert.equal(arriving.caught.length, 1, 'taken as the script runs');
+    assert.equal(arriving.skipped, 0, 'and left to the page reveal to keep or skip');
+    assert.equal(typeof page.listeners.pagereveal, 'function');
+  }
+  // A browser without `document.activeViewTransition`, or no transition at all.
+  assert.doesNotThrow(() => syncPage({ arriving: undefined }));
+  // Every place that takes a transition's interruption goes through the one function.
+  for (const file of ['site/editor/cover-sync.js', 'site/browse.js']) assert.doesNotMatch(read(file), /ready\??\.catch\(/, file);
 });

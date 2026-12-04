@@ -21,6 +21,13 @@ export function h(tag, props = {}, ...children) {
 
 export function clear(node) { while (node.firstChild) node.firstChild.remove(); return node; }
 
+/**
+ * Set the words of a node that is rendered again and again. Assigning textContent replaces the
+ * text node even when the words are the same, and Safari sends no click when the text node under
+ * the pointer goes away between mousedown and mouseup (a field's change event fires in that gap).
+ */
+export function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+
 /** Copy presentation from a fresh render of the same component. Live controls
  * keep their value, listeners, focus, selection, and in-progress composition. */
 export function refreshLabels(live, next) {

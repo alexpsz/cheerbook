@@ -6,7 +6,7 @@
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
-import { h, clear, refreshLabels, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
+import { h, clear, setText, refreshLabels, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer, youtubeAPILoading } from '/editor/youtube.js';
 import { createNiconicoPlayer } from '/editor/niconico.js';
@@ -20,9 +20,13 @@ import { setupCueFill } from '/editor/app-cue-fill.js';
 import { graphemes, inkText, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { setupWatchToolbar } from '/editor/watch-toolbar.js';
 import { setupSubtitleExport } from '/editor/subtitle-export.js';
-import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
+import { setupVideoMemory } from '/editor/video-memory.js';
+import { px, clamp, motionLib, motionOptions, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
+import { status, statusWord, refreshStatus, phoneToast } from '/editor/app-status.js';
+import { syncMixHint, analyseBeat, syncTapButton, setGrid, handNote, typedForThisAudio, click, handMade, barLineInside, tapTempo, syncMetronomeTitle, adjustGrid, openGridDialog, gridAnchorHere, restoreAutoGrid, applyGridDialog, setCompensation, calibrate } from '/editor/app-beat.js';
+import { syncModal, wireMenu } from '/editor/app-menus.js';
 
-const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
+const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G, watchview: W } = lib;
 
 const OPENED_FILE = 'cheerbook.editor.opened-file.';
 const LYRICS_NOTICE = 'cheerbook.editor.lyrics-not-remembered';
@@ -227,13 +231,7 @@ function phoneDevice() {
   const shortSide = typeof screen === 'object' && screen ? Math.min(screen.width, screen.height) : Infinity;
   return !!(touch && touch.matches) && shortSide <= 500;
 }
-// Keep the original desktop wording, including the initial MIX hint before a grid is set.
-let desktopMixHint = 'editor.mix.libraryHint';
 const shortcutTitles = [['undo','editor.toolbar.undoTitle'], ['redo','editor.toolbar.redoTitle'], ['tap-tempo','editor.beat.tapTempoTitle']];
-
-function syncMixHint() {
-  $('mix-hint').textContent = root.dataset.phone ? t(state.grid ? 'editor.mix.insertOnBeatPhone' : 'editor.mix.insertHere') : t(desktopMixHint);
-}
 
 /** Focuses a dialog's text field as it opens, on a computer only (see syncPhone). */
 function focusField(input, { select = false } = {}) {
@@ -316,56 +314,6 @@ const lyricLines = () => (state.lyrics && state.lyrics.lines.filter(line => Numb
 const lyricTexts = () => (state.lyrics ? state.lyrics.lines.map(line => line.text) : []);
 const spans = () => (lyricLines().length ? S.spans(state.lyrics) : []);
 
-// A message that only confirms something done, needing nothing from the maker (`brief`), is read out
-// and shown for a few seconds, then fades from the toolbar: a confirmation like "已加载 YouTube 视频"
-// left standing there says nothing. Errors and messages that ask for a step stay until the next one.
-// `kind` says what a message is, never its wording (the words change with the page's language):
-// 'done' reports something finished and is not repeated as a toast where the toolbar is clipped;
-// 'action' (the default) asks for a step, warns, or reports a problem.
-const BRIEF_SHOWN = 4000;
-let statusTimer = 0;
-let statusMessage = null;
-// Capture the parameters when the action happens; a later edit may replace that song or video.
-const statusWord = (key, params) => () => t(key, params);
-function refreshStatus() {
-  const node = $('status');
-  if (!node.textContent || !statusMessage) return;
-  const toast = $('phone-toast');
-  if (!toast.hidden && toast.textContent === node.textContent) toast.textContent = statusMessage();
-  node.title = node.textContent = statusMessage();
-}
-function status(message, flash = false, { brief = false, kind = 'action' } = {}) {
-  statusMessage = typeof message === 'function' ? message : null;
-  const text = statusMessage ? statusMessage() : message;
-  const node = $('status');
-  clearTimeout(statusTimer);
-  node.classList.remove('fading');
-  node.textContent = text;
-  // It sits in the toolbar's one line, cut short when long: the whole message on hover (and read out).
-  node.title = text;
-  node.classList.toggle('flash', flash);
-  // A clipped toolbar still announces the status. Also show actionable messages on screen.
-  if ((flash && !brief && kind !== 'done')
-      && (root.dataset.phone || getComputedStyle(node).clipPath !== 'none')) phoneToast(text);
-  if (!brief) return;
-  statusTimer = setTimeout(() => {
-    const clearIt = () => { statusMessage = null; node.textContent = ''; node.title = ''; node.classList.remove('fading'); };
-    if (reducedMotion()) { clearIt(); return; }
-    node.classList.add('fading');
-    statusTimer = setTimeout(clearIt, 400);
-  }, BRIEF_SHOWN);
-}
-
-let toastTimer = 0;
-function phoneToast(text) {
-  const toast = $('phone-toast');
-  if (!toast) return;
-  clearTimeout(toastTimer);
-  toast.textContent = text;
-  toast.hidden = false;
-  toastTimer = setTimeout(() => { toast.hidden = true; }, BRIEF_SHOWN);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Draft and editor lifecycle.
 
@@ -417,12 +365,9 @@ function saveNow() {
   return result.ok;
 }
 
-let videoSavePending = false;
+const videoMemory = setupVideoMemory({ fields: () => [$('song-title'), $('song-artist')], write: () => rememberVideo() });
 function finishSave() {
-  if (videoSavePending) {
-    videoSavePending = false;
-    try { rememberVideo(); } catch { /* video preference is optional */ }
-  }
+  videoMemory.settle();
   return saveNow();
 }
 const delayedSave = debounce(finishSave, 400);
@@ -430,7 +375,7 @@ function saveDraft(force = false) {
   if (!state.ed || navigating) return;
   const changed = documentDraft.change(draftRecord(), force);
   if (!changed && !documentDraft.pending) return;
-  videoSavePending = true;
+  videoMemory.hold();
   // A first edit needs a durable ID immediately. Its song name can still be mid-input.
   if (!documentDraft.current) saveNow();
   delayedSave();
@@ -725,7 +670,7 @@ function chartKey() {
 }
 
 function rememberVideo() {
-  if (videoSavePending) return;
+  if (videoMemory.held()) return;
   const key = chartKey(), video = state.video;
   // Not while it is still loading: the start it will have is not in place yet.
   if (!key || !video || !video.link || video.mode === 'failed' || video.loading) return;
@@ -1389,7 +1334,7 @@ function renderFileVideoRow() {
   const attach = $('video-write');
   attach.hidden = written;
   attach.disabled = !writable || full;
-  attach.textContent = t(present ? 'editor.video.attachment.update' : 'editor.video.attachment.attach');
+  setText(attach, t(present ? 'editor.video.attachment.update' : 'editor.video.attachment.attach'));
   $('video-unwrite').hidden = !present;
   hint.hidden = written;
   if (written) prompt.hidden = true;
@@ -1404,9 +1349,9 @@ function renderFileVideoRow() {
     const platform = platformName(video.link);
     const site = video.link.page > 1 ? t('editor.video.platformPage', { platform, page: video.link.page }) : platform;
     $('share-video-detail').textContent = t('editor.video.description', { site, start: describeStart(start) });
-    $('share-video-attach').textContent = attach.textContent;
+    setText($('share-video-attach'), attach.textContent);
     $('share-video-attach').hidden = attach.disabled;
-    $('share-video-skip').textContent = t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach');
+    setText($('share-video-skip'), t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach'));
   }
   const manualBilibili = writable && video.mode === 'bilibili' && !video.synced;
   const fileState = $('video-file-state');
@@ -1493,7 +1438,7 @@ function shareVideoRow(entry, index) {
   function update(video, problem) {
     const description = playable ? describeFileVideo(video) : identity;
     const text = [description, problem && issueText(problem)].filter(Boolean).join(' · ');
-    if (text !== label.textContent) label.textContent = text;
+    setText(label, text);
     if (kind && kind.value !== (video.kind || '')) kind.value = video.kind || '';
   }
   return { entry, element: h('li', {}, label, kind, remove), kind, update, relabel };
@@ -1638,11 +1583,6 @@ function workRoom() {
   return window.innerHeight - top - 2 * px(root, 'rowGap') - document.querySelector('.ed-dock').offsetHeight
     - px(document.querySelector('main'), 'paddingBottom');
 }
-// A page needs an extra 16px before returning to the bench. A bench yields as soon as it stops fitting.
-function fitsBench(width, height, requiredWidth, requiredHeight, previous) {
-  const margin = previous === 'page' ? 16 : 0;
-  return width >= requiredWidth + margin && height >= requiredHeight + margin;
-}
 // Measure the normal grid before paint, even after a previous resize put the bar on
 // the right. Its scroll height includes wrapped timing controls and other grid rows.
 function syncPhoneWatchRows(timingBar, player, watchBar) {
@@ -1685,13 +1625,13 @@ function sizeVideo() {
   }
   // Phone layouts size the player in the stylesheet.
   if (root.dataset.phone) {
-    root.dataset.layout = 'page';
+    Object.assign(root.dataset, { layout: 'page', stacked: 'false' });
     bar.style.width = '';
     work.style.removeProperty('--left-w');
     panel.style.removeProperty('--video-w');
     return;
   }
-  const previous = root.dataset.layout;
+  const previous = root.dataset.stacked === 'true' ? 'bench' : root.dataset.layout; // a page chosen for the player (below) still fits the bench
   const rem = px(document.documentElement, 'fontSize');
   const room = workRoom();
   const minHeight = px(frame, 'minHeight'), cap = px(frame, 'maxWidth');
@@ -1699,7 +1639,7 @@ function sizeVideo() {
   const minLeft = Math.max(22 * rem, hasPlayer ? minPlayer : 0), minLyrics = 24 * rem;
   const gutter = watching ? px(work, 'columnGap') : px($('splitter'), 'width');
   const space = width - gutter;
-  const wide = fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
+  const wide = W.fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
   const hasPanel = !watching || !panel.hidden;
   let column = width;
   if (wide && hasPanel) {
@@ -1725,9 +1665,10 @@ function sizeVideo() {
   const panelSpace = content => panelBorder + (sideRail ? Math.max(controls, content) : controls + content);
   const minPanel = watching ? 0 : panelSpace(4 * rem);
   const preferredPanel = panelSpace(panelPadding + 13 * rem);
-  const bench = wide && fitsBench(width, room, minLeft + minLyrics + gutter,
+  const fits = wide && W.fitsBench(width, room, minLeft + minLyrics + gutter,
     Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous);
-  root.dataset.layout = bench ? 'bench' : 'page';
+  const bench = fits && !(watching && hasPlayer && W.stacksPlayer({ full: Math.min(width, cap), beside: column, room, list: 16 * rem, stacked: root.dataset.stacked === 'true' }));
+  Object.assign(root.dataset, { layout: bench ? 'bench' : 'page', stacked: String(fits && !bench) });
   if (bench && hasPanel && !(watching && hasPlayer)) work.style.setProperty('--left-w', column + 'px');
   if (!bench || !watching || !hasPlayer) bar.style.width = '';
   if (!hasPlayer) { panel.style.removeProperty('--video-w'); return; }
@@ -1753,254 +1694,8 @@ function sizeVideo() {
   panel.style.setProperty('--video-w', videoWidth + 'px');
 }
 
-// 节拍提示音: a tick on each beat of the grid while the clock runs, so a tempo typed or tapped
-// without audio can be checked by ear. It is synthesised here; nothing is loaded.
-const click = {
-  on: false, context: null, next: null, pending: [],
-  /** Forgets where it was and silences the ticks already handed over (a seek, a pause, a new rate or grid). */
-  reset() {
-    this.next = null;
-    const now = this.context ? this.context.currentTime : 0;
-    for (const { osc, when } of this.pending) if (when > now) { try { osc.stop(); } catch { /* already stopped */ } }
-    this.pending = [];
-  },
-  enable(on) {
-    this.on = on;
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (on && !this.context && Context) this.context = new Context();
-    if (on && this.context && this.context.state === 'suspended') this.context.resume();
-    this.reset();
-  },
-  tick(pos) {
-    const grid = state.grid, context = this.context;
-    if (!this.on || !context || !grid || transport.paused) return;
-    const rate = transport.kind === 'video' && state.video && state.video.player ? state.video.player.rate : Number($('rate').value) || 1;
-    // Beats in the next 0.15 s of real time are handed to the audio clock, which keeps them even.
-    const horizon = pos + 0.15 * rate;
-    let index = this.next ?? Math.ceil((pos - grid.anchor) / grid.beat - 1e-6);
-    for (; grid.anchor + index * grid.beat <= horizon; index++) {
-      const at = grid.anchor + index * grid.beat;
-      if (at < pos - 0.02) continue;
-      const when = context.currentTime + Math.max(0, (at - pos) / rate);
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-      osc.frequency.value = ((index % 4) + 4) % 4 === 0 ? 1320 : 880;
-      gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.exponentialRampToValueAtTime(0.25, when + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
-      osc.connect(gain).connect(context.destination);
-      osc.start(when);
-      osc.stop(when + 0.08);
-      this.pending.push({ osc, when });
-    }
-    if (this.pending.length > 16) this.pending = this.pending.filter(tick => tick.when > context.currentTime - 0.1);
-    this.next = index;
-  },
-};
-
-async function analyseBeat(file) {
-  const run = ++state.analysisRun;
-  state.autoGrid = null;
-  // Called once the metadata is in, so the length is known.
-  const typed = typedForThisAudio() ? S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration()) : null;
-  const kept = typed || (state.grid?.source === 'words' ? state.grid : null);
-  setGrid(kept, () => kept ? handNote(kept, 'analysing') : t('editor.beat.analysing'));
-  if (state.worker) { state.worker.terminate(); state.worker = null; }
-  try {
-    const bytes = await file.arrayBuffer();
-    const buffer = await decodeForAnalysis(bytes);
-    if (run !== state.analysisRun) return;
-    const channels = [];
-    for (let i = 0; i < Math.min(2, buffer.numberOfChannels); i++) channels.push(new Float32Array(buffer.getChannelData(i)));
-    const worker = new Worker('/editor/analysis-worker.js', { type: 'module' });
-    state.worker = worker;
-    let reply;
-    try {
-      reply = await new Promise((resolve, reject) => {
-        worker.onmessage = event => resolve(event.data);
-        worker.onerror = event => reject(new Error(event.message || t('editor.beat.workerError')));
-        worker.postMessage({ channels, sampleRate: buffer.sampleRate }, channels.map(channel => channel.buffer));
-      });
-    } finally {
-      worker.terminate();
-      if (state.worker === worker) state.worker = null;
-    }
-    if (run !== state.analysisRun) return;
-    if (!reply.ok) throw new Error(reply.message);
-    const found = reply.result;
-    if (found) {
-      const note = found.confidence >= 0.66 ? 'editor.beat.autoHigh' : found.confidence >= 0.4 ? 'editor.beat.autoMedium' : 'editor.beat.autoLow';
-      state.autoGrid = S.makeGrid(found.beat, found.anchor, 'beatMap');
-      state.autoNote = () => t(note, { bpm: Math.round(found.bpm) });
-    }
-    // A grid tapped or typed in by hand stays over the analysis.
-    const hand = handMade(state.grid);
-    if (hand) {
-      setGrid(hand, () => found ? handNote(hand, 'found', { detected: Math.round(found.bpm) }) : handNote(hand));
-      status(statusWord(hand.source === 'manual' ? 'editor.status.audio.manualTempo' : 'editor.status.audio.tappedTempo', { bpm: bpmText(hand) }), false, { brief: true });
-      return;
-    }
-    // A grid guessed from word taps stays when the analysis finds none.
-    const guessed = state.grid && state.grid.source === 'words' ? state.grid : null;
-    if (!found && guessed) { setGrid(guessed, () => t('editor.beat.wordsNoTempo', { bpm: bpmText(guessed) })); status(statusWord('editor.status.beat.useWordTempo'), true, { kind: 'done' }); return; }
-    if (!found) { setGrid(null, () => t('editor.beat.noTempo')); status(statusWord('editor.status.beat.noTempo'), true, { kind: 'done' }); return; }
-    const doubtful = found.confidence < 0.4 || (found.downbeatConfidence ?? 1) < 0.5;
-    setGrid(state.autoGrid, state.autoNote);
-    status(statusWord(lyricLines().length ? 'editor.status.audio.beatReady' : 'editor.status.audio.beatReadyNoLyrics', { bpm: Math.round(found.bpm) }), false, { brief: true });
-    if (doubtful) status(statusWord('editor.status.beat.uncertain'), true);
-  } catch (error) {
-    if (run !== state.analysisRun) return;
-    const hand = handMade(state.grid) || (state.grid && state.grid.source === 'words' ? state.grid : null);
-    setGrid(hand, () => hand ? handNote(hand, 'failed', { reason: error.message }) : t('editor.beat.analysisFailed', { reason: error.message }));
-  }
-}
-
-/**
- * Decodes the file at the analysis rate (11025 Hz) where the browser allows it, which needs a
- * fraction of the memory of full-rate audio; otherwise at the browser's own rate. Any context
- * opened is closed again, whatever happens.
- */
-async function decodeForAnalysis(bytes) {
-  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  for (const rate of [11025, 22050]) {
-    try { return await new Offline(1, 1, rate).decodeAudioData(bytes.slice(0)); } catch { /* try the next rate */ }
-  }
-  const Context = window.AudioContext || window.webkitAudioContext;
-  const context = new Context();
-  try { return await context.decodeAudioData(bytes.slice(0)); } finally { context.close(); }
-}
-
-/** A grid's tempo as shown: whole BPM, or up to two decimals for one typed in by hand. */
-const bpmText = grid => String(grid.source === 'manual' ? Math.round(grid.bpm * 100) / 100 : Math.round(grid.bpm));
-/**
- * The grid when it was tapped or typed in rather than analysed, else null. A grid guessed from
- * word-by-word tapping ('words') is only a stand-in until the audio is analysed, as in Liveglow,
- * where the song's beat map comes before it.
- */
-const handMade = grid => (grid && grid.source !== 'beatMap' && grid.source !== 'words' ? grid : null);
-/** The grid status for a tapped or typed-in grid, with an optional note on the analysis. */
-const handNotes = {
-  ready: {
-    manual: 'editor.beat.manual',
-    words: 'editor.beat.words',
-    tapped: 'editor.beat.tapped',
-  },
-  analysing: {
-    manual: 'editor.beat.manualAnalysing',
-    words: 'editor.beat.wordsAnalysing',
-    tapped: 'editor.beat.tappedAnalysing',
-  },
-  found: {
-    manual: 'editor.beat.manualFound',
-    tapped: 'editor.beat.tappedFound',
-  },
-  failed: {
-    manual: 'editor.beat.manualFailed',
-    words: 'editor.beat.wordsFailed',
-    tapped: 'editor.beat.tappedFailed',
-  },
-};
-function handNote(grid, analysis = 'ready', params = {}) {
-  const method = grid.source === 'manual' ? 'manual' : grid.source === 'words' ? 'words' : 'tapped';
-  return t(handNotes[analysis][method], { bpm: bpmText(grid), ...params });
-}
-
-function syncMetronomeTitle() {
-  $('metronome-row').title = t(state.grid ? 'editor.beat.metronomeReady' : 'editor.beat.metronomeUnavailable');
-}
-
-function setGrid(grid, note) {
-  state.grid = grid;
-  // Kept as a function so a language switch can say the same thing again.
-  state.gridNote = typeof note === 'function' ? note : () => note;
-  $('grid-status').textContent = state.gridNote();
-  for (const id of ['grid-double', 'grid-half', 'grid-shift']) $(id).hidden = !grid;
-  desktopMixHint = grid ? 'editor.mix.insertOnBeat' : 'editor.mix.insertHere';
-  syncMixHint();
-  $('metronome').disabled = !grid;
-  syncMetronomeTitle();
-  if (!grid && click.on) { click.enable(false); $('metronome').checked = false; }
-  click.reset();
-  state.suggestions = null;
-  syncSuggestLabel();
-  // The analysis can finish while the beat dialog is open.
-  if ($('grid-dialog').open) syncGridRestore();
-  renderTimeline();
-}
-
 // ---------------------------------------------------------------------------------------------
 // Playback controls and the frame loop.
-
-/** Manual corrections for the usual estimator slips: double / half tempo, bar line a beat off. */
-function adjustGrid(kind) {
-  const grid = state.grid;
-  if (!grid) return;
-  const beat = kind === 'double' ? grid.beat / 2 : kind === 'half' ? grid.beat * 2 : grid.beat;
-  if (60 / beat < S.GRID_BPM.min || 60 / beat > S.GRID_BPM.max) return;
-  const anchor = kind === 'shift' ? grid.anchor + grid.beat : grid.anchor;
-  const next = S.makeGrid(beat, anchor, grid.source);
-  if (handMade(next)) rememberManualGrid(next);
-  setGrid(next, () => t('editor.beat.adjusted', { bpm: bpmText(next) }));
-  status(statusWord(kind === 'shift' ? 'editor.status.beat.barShifted' : 'editor.status.beat.tempoChanged', { bpm: bpmText(next) }), true, { brief: true });
-}
-
-// Tempo and first bar line typed in by hand, for when the analysis and the taps both miss: a
-// recording whose first beat is not at 0:00, or a tempo the estimator halves or doubles.
-
-/** Whether the remembered typed grid is for the loaded audio: same file name and length. */
-const typedForThisAudio = () => !!state.manualGrid &&
-  (!hasAudio() || state.manualGrid.audioName === state.audioName) && Math.abs(state.manualGrid.duration - duration()) <= 0.5;
-const audioKnown = () => duration() > 0;
-/** One of the grid's bar lines inside the recording: its own, or else the first after 0:00 (after many "移一拍"). */
-const barLineInside = grid => (grid.anchor >= 0 && grid.anchor <= duration() ? grid.anchor : Math.max(0, S.barLine(grid, 0)));
-
-/** Remembers (or with null forgets) the typed grid for the loaded audio, with the draft. */
-function rememberManualGrid(grid) {
-  state.manualGrid = grid ? { bpm: grid.bpm, anchor: barLineInside(grid), audioName: state.audioName, duration: duration() } : null;
-  saveDraft();
-}
-
-function syncGridRestore() {
-  $('grid-auto').hidden = !state.autoGrid || state.grid === state.autoGrid;
-}
-
-function openGridDialog() {
-  if (!audioKnown()) { status(statusWord('editor.status.beat.needDuration'), true); return; }
-  const grid = state.grid;
-  $('grid-bpm').value = grid ? String(Math.round(grid.bpm * 100) / 100) : '';
-  $('grid-anchor').value = String(Math.round((grid ? barLineInside(grid) : 0) * 1000) / 1000);
-  $('grid-anchor').max = String(Math.floor(duration() * 1000) / 1000);
-  // What the fields opened with: applying them unchanged leaves the grid (and its source) alone.
-  state.gridDialogShown = { grid, bpm: $('grid-bpm').value, anchor: $('grid-anchor').value };
-  syncGridRestore();
-  $('grid-dialog').returnValue = '';
-  $('grid-dialog').showModal();
-}
-
-/** The current position for the first bar line; a click while playing lands late, as taps do. */
-function gridAnchorHere() {
-  const at = position() - (transport.paused ? 0 : state.ed.compensation);
-  $('grid-anchor').value = String(Math.round(Math.max(0, at) * 1000) / 1000);
-}
-
-function applyGridDialog() {
-  const shown = state.gridDialogShown;
-  if (shown && shown.grid && shown.grid === state.grid && $('grid-bpm').value === shown.bpm && $('grid-anchor').value === shown.anchor) return;
-  if (!audioKnown()) return;
-  const grid = S.gridFromBPM(Number($('grid-bpm').value), Number($('grid-anchor').value), duration());
-  if (!grid) { status(statusWord('editor.status.beat.invalid', { min: S.GRID_BPM.min, max: S.GRID_BPM.max }), true); return; }
-  rememberManualGrid(grid);
-  setGrid(grid, () => handNote(grid));
-  status(statusWord('editor.status.beat.set', { bpm: bpmText(grid), anchor: grid.anchor.toFixed(3) }), true);
-}
-
-function restoreAutoGrid() {
-  if (!state.autoGrid) return;
-  if (typedForThisAudio()) rememberManualGrid(null);
-  setGrid(state.autoGrid, state.autoNote);
-  $('grid-dialog').close('cancel');
-  status(statusWord('editor.status.beat.restored'), true, { brief: true });
-}
 
 /** The source has its own label. Keep the manual clock's start/resume distinction. */
 // 上一句 / 下一句 / 重复这一段 (a phone watching): along the rows the list shows, a little early
@@ -2648,7 +2343,7 @@ function singersByLine() {
 function eventTag({ event, index }, cue = null, onPage = false) {
   const color = memberColor(event.members);
   const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
-  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : describe(event);
+  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : root.dataset.mode === 'watch' ? W.watchTitle(event, chart(), state.library) : describe(event);
   const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
     'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
@@ -3055,7 +2750,7 @@ function syncGroupPreset() {
   const label = group => t('editor.members.groupCount', { name: group.name, count: group.count });
   if (!select.options.length) for (const group of groups) select.append(h('option', { value: group.id }, label(group)));
   // The same options are named again after a language switch; the choice stays.
-  else groups.forEach((group, i) => { if (select.options[i].textContent !== label(group)) select.options[i].textContent = label(group); });
+  else groups.forEach((group, i) => setText(select.options[i], label(group)));
   const artist = chart().song.artist || '';
   if (artist === groupArtist) return;
   groupArtist = artist;
@@ -4227,12 +3922,12 @@ const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
 
 function shareChoice() {
   if (!$('share-repost').checked) {
-    citationRows = E.rebindSourceRows(E.editSourceRows(citationRows, $('share-citations').value.split(/\r?\n/)), chart().credits.references);
+    citationRows = E.followSourceRows(citationRows, $('share-citations').value.split(/\r?\n/), chart().credits);
     return { kind: 'selfMade', rows: citationRows };
   }
   const consent = document.querySelector('input[name="consent"]:checked').value;
   const link = $('share-link').value.trim();
-  repostRows = E.rebindSourceRows(E.editSourceRows(repostRows, [link]), (chart().credits.sources || []).filter(s => s.kind !== 'self'));
+  repostRows = E.followSourceRows(repostRows, [link], chart().credits, true);
   return { kind: 'referenced', rows: repostRows, link: link || undefined, consented: consent === 'yes' };
 }
 
@@ -4283,14 +3978,14 @@ function renderShare() {
       ? t('editor.share.referenced')
       : prepared.credits.license ? t('editor.share.withLicense', { license: prepared.credits.license }) : t('editor.share.defaultLicense');
   }
-  if ($('share-outcome').textContent !== message) $('share-outcome').textContent = message;
+  setText($('share-outcome'), message);
   $('share-dialog').classList.toggle('source-note-only', mode === 'note');
-  $('share-download').textContent = t(mode === 'note' ? 'editor.share.downloadNote' : 'editor.share.downloadFile');
+  setText($('share-download'), t(mode === 'note' ? 'editor.share.downloadNote' : 'editor.share.downloadFile'));
   $('share-download').disabled = !mode;
   $('share-submit').disabled = mode !== 'file';
   const editing = shareTarget(prepared);
   $('share-github').disabled = mode !== 'file';
-  $('share-submit').textContent = t(editing ? 'editor.share.submitEdit' : 'editor.share.submit');
+  setText($('share-submit'), t(editing ? 'editor.share.submitEdit' : 'editor.share.submit'));
   return { prepared, outcome, mode, author, editing, choice };
 }
 
@@ -4299,8 +3994,8 @@ function storeShareEdits() {
   const before = chart();
   const { prepared, choice } = renderShare();
   const complete = E.saveShareCredits(state.ed, prepared, choice.rows);
-  if (choice.kind === 'referenced') repostRows = E.savedFormRows(repostRows, chart().credits.sources);
-  else citationRows = E.savedFormRows(citationRows, chart().credits.references);
+  if (choice.kind === 'referenced') repostRows = E.savedFormRows(repostRows, chart().credits, true);
+  else citationRows = E.savedFormRows(citationRows, chart().credits);
   shareEditsPending = false;
   if (before !== chart()) changed({ panel: false });
   return complete;
@@ -4544,103 +4239,6 @@ function fitAllMix() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Tap tempo and reaction calibration.
-
-function syncTapButton() {
-  $('tap-tempo').textContent = state.taps && state.taps.length ? t('editor.beat.tapProgress', { count: state.taps.length }) : t('editor.beat.tapTempo');
-}
-
-function tapTempo() {
-  const playing = transport.ready && !transport.paused;
-  // With audio the taps go with the music, so they need it playing; only the silent clock counts taps on their own.
-  if (!playing && (hasAudio() || transport.kind === 'video')) {
-    state.taps = null;
-    syncTapButton();
-    status(statusWord(root.dataset.phone ? 'editor.status.beat.playAndTapPhone' : 'editor.status.beat.playAndTapDesktop'), true);
-    return;
-  }
-  if (!playing && !(duration() > 0)) { status(statusWord('editor.status.beat.needDurationToTap'), true); return; }
-  // Without playback the taps are timed on the wall clock: they give the tempo, not where a bar starts.
-  const now = performance.now() / 1000;
-  if (state.taps && (state.wallTaps === playing || (!playing && now - state.taps[state.taps.length - 1] > 3))) state.taps = null;
-  state.taps = state.taps || [];
-  state.wallTaps = !playing;
-  // Taps along with playback land late by the listener's reaction time, as the sticks do.
-  state.taps.push(playing ? position() - state.ed.compensation : now);
-  state.tapsAt = now;
-  if (state.taps.length < 8) {
-    syncTapButton();
-    if (playing) status(statusWord('editor.status.beat.tapProgress', { count: state.taps.length }), true);
-    else status(statusWord(root.dataset.phone ? 'editor.status.beat.silentTapsPhone' : 'editor.status.beat.silentTapsDesktop', { count: state.taps.length }), true);
-    return;
-  }
-  const found = S.gridFromTaps(state.taps);
-  state.taps = null;
-  syncTapButton();
-  if (!found) { status(statusWord('editor.status.beat.unsteady'), true); return; }
-  if (playing) {
-    // The taps replace a grid typed in for this recording.
-    rememberManualGrid(found);
-    setGrid(found, () => t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
-    status(statusWord('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
-    return;
-  }
-  const first = lyricLines()[0];
-  const grid = S.gridFromBPM(Math.round(found.bpm * 10) / 10, first ? Math.min(first.start, duration()) : 0, duration());
-  if (!grid) { status(statusWord('editor.status.beat.unsteady'), true); return; }
-  rememberManualGrid(grid);
-  setGrid(grid, () => t('editor.beat.tapped', { bpm: bpmText(grid) }));
-  status(statusWord(first ? 'editor.status.beat.tappedFirstLine' : 'editor.status.beat.tappedZero', { bpm: bpmText(grid) }), true, { kind: 'done' });
-}
-
-async function calibrate() {
-  const Context = window.AudioContext || window.webkitAudioContext;
-  const context = new Context();
-  const beat = 0.6, count = 8, startAt = context.currentTime + 0.8;
-  const pulses = [];
-  for (let i = 0; i < count; i++) {
-    const at = startAt + i * beat;
-    pulses.push(at);
-    const osc = context.createOscillator();
-    const gain = context.createGain();
-    osc.frequency.value = i % 4 === 0 ? 1320 : 880;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.4, at + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
-    osc.connect(gain).connect(context.destination);
-    osc.start(at);
-    osc.stop(at + 0.1);
-  }
-  const taps = [];
-  const button = $('calibrate');
-  const note = $('calibrate-result');
-  state.calibrating = true;
-  const label = button.textContent;
-  button.textContent = t('editor.calibrate.press');
-  note.textContent = t(root.dataset.phone ? 'editor.calibrate.phoneHint' : 'editor.calibrate.desktopHint', { count });
-  const onTap = event => { if (event.type === 'keydown' && event.key !== ' ') return; event.preventDefault(); taps.push(context.currentTime); };
-  window.addEventListener('keydown', onTap, true);
-  button.addEventListener('pointerdown', onTap);
-  await new Promise(resolve => setTimeout(resolve, (0.8 + count * beat + 0.6) * 1000));
-  window.removeEventListener('keydown', onTap, true);
-  button.removeEventListener('pointerdown', onTap);
-  context.close();
-  state.calibrating = false;
-  button.textContent = label;
-  const reaction = E.calibrationReaction(taps, pulses);
-  if (reaction === null || reaction === undefined) { note.textContent = t('editor.calibrate.retry'); return; }
-  setCompensation(reaction);
-  note.textContent = t('editor.calibrate.result', { count: Math.round(reaction * 1000) });
-}
-
-function setCompensation(seconds) {
-  state.ed.compensation = E.clampedCompensation(seconds);
-  $('compensation').value = String(Math.round(state.ed.compensation * 1000) / 1000);
-  documentDraft.changeCompensation(state.ed.compensation);
-  saveNow();
-}
-
-// ---------------------------------------------------------------------------------------------
 // Keyboard: only while focus is not in a text field or dialog (shortcuts never steal typing).
 // Space and Delete act on the editor only from the page itself, a timeline row or a cheer tag, so
 // buttons, checkboxes and other controls keep their own keys.
@@ -4822,7 +4420,6 @@ function wire() {
     showRate(choice.value);
     transport.setRate(Number(choice.value));
     click.reset();
-    $('rate').focus();
   });
   $('undo').addEventListener('click', undo);
   $('redo').addEventListener('click', redo);
@@ -4928,6 +4525,8 @@ function wire() {
     };
     $(id).addEventListener('input', e => { if (!e.isComposing) apply(e); });
     $(id).addEventListener('compositionend', apply);
+    // Leaving the field: a video write held back while the name was typed is settled by the next save (video-memory.js).
+    $(id).addEventListener('blur', () => delayedSave());
   }
   // The picker and the code field show the same colour; a code is taken once it reads as one.
   $('member-color').addEventListener('input', event => { $('member-hex').value = event.target.value.toUpperCase(); });
@@ -5167,9 +4766,8 @@ function wire() {
     $('share-note-fill').disabled = published;
     $('share-repost').checked = source.kind !== 'selfMade';
     $('share-details').open = $('share-repost').checked;
-    const citations = [...(credits.references || []), ...(credits.sources || []).filter(s => s.kind !== 'self')];
-    citationRows = E.sourceFormRows(citations);
-    repostRows = E.sourceFormRows((credits.sources || []).filter(s => s.kind !== 'self')).slice(0, 1);
+    citationRows = E.shareFormRows(credits);
+    repostRows = E.shareFormRows(credits, true);
     $('share-citations').value = citationRows.map(row => row.text).join('\n');
     $('share-link').value = source.link || '';
     $('share-note').value = credits.note || '';
@@ -5226,164 +4824,6 @@ function wire() {
   document.addEventListener('compositionstart', event => { composing = event.target; });
   document.addEventListener('compositionend', () => { composing = null; });
 
-}
-
-function overlaps(a, b) {
-  return b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-}
-// A modal pauses the player. Dismiss a menu if a layout change puts it over the video.
-function syncModal() {
-  const dialog = !!document.querySelector('dialog[open]');
-  const frame = $('video-frame').getBoundingClientRect();
-  for (const menu of document.querySelectorAll('.menu:popover-open')) {
-    // The protected area is the final menu box, even during a sheet's entrance.
-    const box = { left: menu.offsetLeft, top: menu.offsetTop, right: menu.offsetLeft + menu.offsetWidth, bottom: menu.offsetTop + menu.offsetHeight };
-    if (overlaps(box, frame)) closeMenu(menu);
-  }
-  const closed = root.dataset.modal === 'open' && !dialog;
-  root.dataset.modal = dialog ? 'open' : 'none';
-  // On a phone the player's room comes back with the dialog gone: the list returns to the current line.
-  if (closed && root.dataset.phone && state.ed) requestAnimationFrame(() => { follow.manualAt = -Infinity; syncFocus(position(), { force: true }); });
-  if (dialog && transport.kind === 'video' && !transport.paused) transport.pause();
-  if (dialog) cancelWordTap();
-}
-
-// The video's menu opens against its button, like every other menu: below it, or above when that is
-// where the room is. It keeps off the video (the choices act on what is playing) but may lie over the
-// panels and the transport beneath, and scrolls when the window is too short for all of it.
-function videoMenuPosition(anchor, frame, viewport, width, height) {
-  const gap = 8, left = clamp(anchor.right - width, gap, Math.max(gap, viewport.width - width - gap));
-  const across = frame.width > 0 && left < frame.right && left + width > frame.left;
-  let lo = anchor.bottom + gap, hi = viewport.height - gap;
-  if (across && frame.top >= anchor.bottom) hi = Math.min(hi, frame.top - gap);
-  const below = { left, top: lo, height: Math.max(0, hi - lo) };
-  if (below.height >= height) return below;
-  hi = anchor.top - gap; lo = gap;
-  if (across && frame.bottom <= anchor.top) lo = Math.max(lo, frame.bottom + gap);
-  const room = Math.max(0, hi - lo);
-  const above = { left, top: hi - Math.min(room, height), height: Math.min(room, height) };
-  if (room >= height) return above;
-  return below.height >= above.height ? below : above;
-}
-/**
- * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
- * several times in a row), by Esc, a scroll or a resize. Keep all menus clear of the player, including on a single-column page.
- */
-function wireMenu(menu, button, { up = false, start = false } = {}) {
-  button.setAttribute('aria-expanded', 'false');
-  // Safari keeps the closing menu in the top layer until its animation finishes.
-  // Finish that close before the button's native toggle decides which way to go.
-  const finishClosing = () => {
-    const closing = menuClosings.get(menu);
-    if (!closing) return;
-    menuClosings.delete(menu);
-    closing.cancel();
-    menu.style.removeProperty('pointer-events');
-    menu.hidePopover();
-  };
-  button.addEventListener('click', finishClosing);
-  button.addEventListener('keydown', event => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    event.preventDefault();
-    event.stopPropagation();
-    finishClosing();
-    menu.showPopover();
-  });
-  menu.addEventListener('beforetoggle', event => {
-    if (event.newState !== 'open') return;
-    const at = button.getBoundingClientRect();
-    const width = document.documentElement.clientWidth;
-    if (menu.dataset.sheet) {
-      delete menu.dataset.sheet;
-      menu.style.right = '';
-    }
-    const menuWidth = parseFloat(getComputedStyle(menu).width);
-    const setOrigin = (left, edge) => {
-      if (menu.animate) menu.style.setProperty('--menu-origin', motionLib.menuOrigin(at, left, menuWidth, edge));
-    };
-    if (menu.id === 'video-more') {
-      // A closed popover has no rendered height. Measure its actual visible items before the first paint.
-      menu.style.visibility = 'hidden';
-      menu.style.display = 'block';
-      menu.style.maxHeight = 'none';
-      const wanted = menu.offsetHeight;
-      menu.style.display = ''; menu.style.visibility = '';
-      const frame = $('video-frame').getBoundingClientRect();
-      const fit = videoMenuPosition(at, frame, { width, height: window.innerHeight }, menuWidth, wanted);
-      const chrome = px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth');
-      if (fit.height <= chrome) { event.preventDefault(); return; }
-      setOrigin(fit.left,
-        fit.top + Math.min(wanted, fit.height) / 2 < (at.top + at.bottom) / 2 ? 'bottom' : 'top');
-      Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: fit.height + 'px' });
-      return;
-    }
-    // Phone menus rise from the bottom, clear of the player.
-    const sheet = root.dataset.phone && ['more-menu', 'phone-language-menu', 'beat-menu', 'rate-menu'].includes(menu.id) ? V.sheetBox({ width, height: window.innerHeight }, $('video-frame').getBoundingClientRect()) : null;
-    if (sheet) {
-      menu.dataset.sheet = 'on';
-      Object.assign(menu.style, { left: sheet.left + 'px', right: sheet.right + 'px', top: 'auto', bottom: '0px', maxHeight: sheet.maxHeight + 'px' });
-      return;
-    }
-    const left = Math.max(8, Math.min(width - menuWidth - 8, start ? at.left : at.right - menuWidth));
-    menu.style.left = left + 'px';
-    const frame = $('video-frame').getBoundingClientRect();
-    const alongside = frame.width > 0 && left < frame.right && left + menuWidth > frame.left;
-    let ceiling = 8, floor = window.innerHeight - 8;
-    if (alongside) {
-      const above = frame.top - 8, below = frame.bottom + 8;
-      if (above - ceiling > floor - below) floor = Math.min(floor, above);
-      else ceiling = Math.max(ceiling, below);
-    }
-    if (floor - ceiling <= px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth')) {
-      event.preventDefault();
-      return;
-    }
-    // Prefer the anchor's edge. Near a viewport edge use the remaining safe strip.
-    const minimum = Math.min(120, Math.max(0, floor - ceiling));
-    if (up) {
-      const bottom = Math.min(floor, Math.max(ceiling + minimum, at.top - 6));
-      setOrigin(left, bottom <= at.bottom ? 'bottom' : 'top');
-      menu.style.top = 'auto';
-      menu.style.bottom = (window.innerHeight - bottom) + 'px';
-      menu.style.maxHeight = Math.max(0, bottom - ceiling) + 'px';
-    } else {
-      const top = Math.max(ceiling, Math.min(floor - minimum, at.bottom + 6));
-      setOrigin(left, top >= at.top ? 'top' : 'bottom');
-      menu.style.bottom = 'auto';
-      menu.style.top = top + 'px';
-      menu.style.maxHeight = Math.max(0, floor - top) + 'px';
-    }
-  });
-  const items = () => [...menu.querySelectorAll('button, a[href], input')].filter(node => !node.disabled && node.checkVisibility());
-  menu.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu(menu);
-      button.focus();
-      return;
-    }
-    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-    const choices = items();
-    if (!choices.length) return;
-    const index = choices.indexOf(document.activeElement);
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1
-      : (index + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
-    event.preventDefault();
-    event.stopPropagation();
-    choices[next].focus();
-  });
-  menu.addEventListener('toggle', event => {
-    const open = event.newState === 'open';
-    button.setAttribute('aria-expanded', String(open));
-    if (open) {
-      const first = items().find(choice => choice.getAttribute('aria-checked') === 'true' || choice.getAttribute('aria-current') === 'true') || items()[0];
-      if (first) first.focus();
-    }
-    syncModal();
-  });
-  // A choice closes it; tools used several times in a row (data-keep-open: tapping a tempo) leave it open.
-  menu.addEventListener('click', event => { const chosen = event.target.closest('button, a'); if (chosen && !chosen.hasAttribute('data-keep-open')) closeMenu(menu); });
 }
 
 const TABS = ['selected', 'members', 'mix'];
@@ -5618,8 +5058,7 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
-  videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
-  wireMenu($('source-menu'), $('source-pick'), { up: true, start: true });
+  videoChoices = setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo, wireMenu });
   wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();
@@ -5680,10 +5119,7 @@ function syncTiming() {
     : watching ? timingWatchOpen : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('video-timing').hidden = !open;
-  // When the timing bar is folded, its video choices are reachable in the toolbar menu.
-  const alternatives = $('video-alternatives');
-  const slot = $(open ? 'video-mark-more' : 'source-videos');
-  if (alternatives.nextElementSibling !== slot) slot.before(alternatives);
+  videoChoices?.place(open);
   const toggle = $('timing-toggle');
   // Watching, a folded bar is gone altogether: the "更多" menu's timing entry (below) opens it again.
   $('timing-bar').hidden = watching && !open;
@@ -5995,7 +5431,7 @@ function initializeEditor(draft, prepared, song = {}) {
   if (typeof draft?.lyricsText === 'string') {
     const meta = parsedLyrics(draft.lyricsText)?.meta;
     setLoadedLyrics(draft.lyricsText, L.restoredLyricsOwned(draft, meta, chart().song));
-  } else if (draft) {
+  } else {
     const text = L.songLyrics(drafts.json(LYRICS_KEY).value, L.songLyricsKey(chart().song));
     setLoadedLyrics(text, true, !!text);
   }
@@ -6086,7 +5522,7 @@ function wireDrafts() {
   let opener;
   function showList(event) {
     closeMenu($('more-menu'));
-    opener = event.currentTarget === $('my-drafts') ? $('more-button') : event.currentTarget;
+    opener = event.currentTarget;
     deleting = null;
     dialog.showModal();
     refreshDraftList();
@@ -6131,7 +5567,9 @@ async function start() {
   const listing = drafts.list();
   const proof = D.LEGACY.includes(params.get('draft')) && !params.has('from')
     ? await drafts.legacyProof(params.get('draft'), history.state?.legacyText) : null;
-  const choice = !listing.ok && !params.has('new') && !params.has('draft') && !params.has('original') ? { error: 'readDenied' } : D.choose(listing.items, params, path, proof);
+  // a published version named by its address does not depend on the local list (decided here only).
+  const unlisted = !listing.ok && !params.has('original');
+  const choice = unlisted && !params.has('new') && !params.has('draft') ? { error: 'readDenied' } : D.choose(listing.items, params, path, proof);
   let draft = choice.draft;
   const detached = !!draft?.id && history.state?.detached === draft.id;
   if (history.state?.detached) history.replaceState(null, '');
@@ -6190,9 +5628,7 @@ async function start() {
   notices.push(...documentDraft.takeWarnings().map(issueText));
   const fileName = draft?.id && sessionValue(OPENED_FILE + draft.id);
   if (fileName) sessionValue(OPENED_FILE + draft.id, null);
-  // a published version named by its address does not depend on the local list, and warnings taken from
-  // the draft are shown once here or never, so they ride along with the error.
-  const unlisted = !listing.ok && !(source && params.has('original'));
+  // warnings taken from the draft are shown once here or never, so they ride along with the error.
   if (problem || unlisted) {
     const word = statusWord(unlisted ? 'editor.drafts.readDenied' :
       problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable');
@@ -6250,3 +5686,5 @@ let startup = start().finally(() => {
   if ($('mode-watch').getAttribute('aria-checked') !== String(root.dataset.mode === 'watch')) setMode(false);
   cover.settle(state.video);
 });
+
+export { $, root, t, state, transport, S, duration, lyricLines, syncSuggestLabel, renderTimeline, hasAudio, saveDraft, position, E, documentDraft, saveNow, follow, syncFocus, cancelWordTap, V, W };

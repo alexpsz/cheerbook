@@ -84,6 +84,8 @@ export function setupEditKey(panel, t, store = keyStore()) {
   const summary = element('summary');
   const details = element('details', { class: 'ed-key', id: 'edit-key' }, [
     summary,
+    // The panel itself asks for one agreement to the guide; what is the key's own to say is said with the key.
+    element('p', { class: 'meta ed-key-notice', text: t('editor.key.notice') }),
     element('p', { class: 'meta', text: t('editor.key.intro') }),
     element('p', { class: 'meta ed-key-warning', text: t('editor.key.lost') }),
     none, current,
@@ -91,14 +93,12 @@ export function setupEditKey(panel, t, store = keyStore()) {
     element('div', { class: 'ed-key-row' }, [paste, apply]),
     message,
   ]);
-  // Before anything is sent, outside the folded section: the key is kept in this browser.
-  const notice = element('p', { class: 'meta ed-key-notice', text: t('editor.key.notice') });
   // After a new file, where the person is looking (by the receipt): what happened, and the copy button again.
   const outcomeText = element('span');
   const copyAgain = element('button', { type: 'button', class: 'button', text: t('editor.key.copy'), hidden: true });
   const outcome = element('div', { class: 'meta ed-key-outcome', id: 'edit-key-outcome', role: 'status', 'aria-live': 'polite', hidden: true }, [outcomeText, copyAgain]);
   const anchor = panel.querySelector('#submission-rights')?.closest('label');
-  if (anchor) anchor.before(notice, details); else panel.append(notice, details);
+  if (anchor) anchor.before(details); else panel.append(details);
   const receipt = panel.querySelector('#submission-receipt')?.closest('p');
   if (receipt) receipt.after(outcome); else panel.append(outcome);
 

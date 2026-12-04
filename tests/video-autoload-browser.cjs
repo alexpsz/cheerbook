@@ -6,7 +6,7 @@ const { encode } = require('../lib/handoff');
 const path = require('node:path');
 const { build, serve, SONG_A, SONG_B, youtube } = require('./cover-morph-browser.cjs');
 const { shareId } = require('../lib/library');
-const { desktop, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors } = require('./browser-matrix.cjs');
+const { desktop, short, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 const draftKey = 'cheerbook.editor.draft.v2.fixture';
@@ -221,7 +221,8 @@ test.after(async () => {
 });
 
 async function editorPage(t, viewport = desktop[0]) {
-  const context = await browser.newContext({ viewport, isMobile: viewport === phone.portrait, hasTouch: viewport === phone.portrait, locale: locales[0], reducedMotion: reducedMotion[1] });
+  const mobile = Object.values(phone).includes(viewport);
+  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: locales[0], reducedMotion: reducedMotion[1] });
   t.after(() => context.close());
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await youtube(context);
@@ -505,6 +506,7 @@ for (const sync of [false, true]) test('title typing never overwrites a differen
   await page.locator('#song-title').fill('');
   await page.locator('#song-title').pressSequentially('Star 2');
   if (sync) await page.evaluate(() => dispatchEvent(new Event('beforeunload')));
+  else await page.locator('#song-title').blur();
   await page.waitForFunction(key => !!JSON.parse(localStorage[key])['Group\nStar 2'], key);
   const history = await page.evaluate(key => JSON.parse(localStorage[key]), key);
   assert.deepEqual(history['Group\nStar'], original);
@@ -513,6 +515,40 @@ for (const sync of [false, true]) test('title typing never overwrites a differen
   await page.reload();
   assert.equal(await (await player(page, 'Synth0Video')).getAttribute('data-start'), '2');
   for (const prefix of ['S','St','Sta']) assert.equal(history['Group\n' + prefix], undefined);
+});
+
+test('改歌名停顿时没打完的名字不写进视频记忆，离开歌名和艺人框才按最终名字写', async t => {
+  const page = await editorPage(t);
+  const original = {link:{platform:'youtube',id:'SynthCover1'},start:7,offset:7,marked:true,custom:true,at:1};
+  const key = 'cheerbook.editor.videos.v1';
+  await seed(page, {...chart, song:{...chart.song,title:'Other',artist:'Group'}});
+  await page.evaluate(([key,original]) => localStorage.setItem(key,JSON.stringify({'Group\nStar':original})), [key,original]);
+  await page.goto(origin + '/editor/?draft=fixture');
+  await player(page, 'Synth0Video');
+  await page.locator('#mode-edit').evaluate(el => el.click());
+  await page.locator('#song-summary').click();
+  const history = () => page.evaluate(key => JSON.parse(localStorage[key]), key);
+  // A pause in typing: the delayed save has run once the draft itself carries the half-typed name.
+  const paused = (field, text) => page.waitForFunction(([key,field,text]) => JSON.parse(localStorage[key]).chart.song[field] === text, [draftKey,field,text]);
+  await page.locator('#song-title').fill('');
+  await page.locator('#song-title').pressSequentially('Star');
+  await paused('title', 'Star');
+  assert.deepEqual((await history())['Group\nStar'], original);
+  await page.locator('#song-title').pressSequentially(' 2');
+  await paused('title', 'Star 2');
+  // On to the artist: the name is still being given, so "Group / Star 2" is not written either.
+  await page.locator('#song-title').press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'song-artist');
+  await page.locator('#song-artist').fill('');
+  await page.locator('#song-artist').pressSequentially('Unit');
+  await paused('artist', 'Unit');
+  assert.deepEqual(Object.keys(await history()).sort(), ['Group\nOther', 'Group\nStar']);
+  await page.locator('#song-artist').blur();
+  await page.waitForFunction(key => !!JSON.parse(localStorage[key])['Unit\nStar 2'], key);
+  const settled = await history();
+  assert.deepEqual(settled['Group\nStar'], original);
+  assert.equal(settled['Unit\nStar 2'].link.id, 'Synth0Video');
+  assert.deepEqual(Object.keys(settled).sort(), ['Group\nOther', 'Group\nStar', 'Unit\nStar 2']);
 });
 
 test('带两个视频的应援可以从播放条的来源标签换视频，只有一个时标签不可点', async t => {
@@ -539,6 +575,12 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   assert.equal(await pick.textContent(), 'YouTube · MV');
   await pick.click();
   assert.deepEqual(await items.allTextContents(), ['YouTube · MV', 'YouTube · 现场']);
+  const lefts = await items.evaluateAll(list => list.map(item => {
+    const range = document.createRange();
+    range.selectNodeContents(item);
+    return Math.round(range.getBoundingClientRect().left);
+  }));
+  assert.equal(lefts[0], lefts[1], 'names of different lengths start at the same place: ' + lefts);
   await items.nth(1).click();
   await page.waitForFunction(() => document.querySelector('#source-pick').textContent === 'YouTube · 现场');
   assert.match(await frame.getAttribute('src'), /SynthCover1/);
@@ -547,3 +589,133 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   await page.locator('#source').waitFor();
   assert.equal(await pick.isVisible(), false);
 });
+
+for (const viewport of [...desktop.slice(0, 3), short[1]]) {
+  test(`观看时播放条上的视频菜单留在按钮这一侧、不盖播放器，提示条关着也一样 ${viewport.width}x${viewport.height}`, async t => {
+    const page = await editorPage(t, viewport);
+    const kinds = ['mv', 'live', 'performance', 'other'];
+    const videos = ['Synth0Video', 'SynthCover1', 'SynthThree3', 'SynthFour04'].map((id, at) => ({ platform: 'youtube', id, kind: kinds[at], ...(at ? { start: at } : {}) }));
+    const opened = async (count, band) => {
+      // Leave the editor first: on its way out it saves the draft it holds, over a seed written while it is open.
+      await page.goto(origin + '/privacy/');
+      await seed(page, { ...chart, videos: videos.slice(0, count) });
+      await page.evaluate(band => localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify({ band, below: true })), band);
+      await page.goto(origin + '/editor/');
+      await page.locator('#source-pick').waitFor();
+      await page.locator('#mode-watch').click();
+      await page.waitForFunction(band => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#editor').dataset.band === band, band ? 'on' : 'off');
+      await page.locator('#source-pick').click();
+      await page.locator('#source-menu:popover-open').waitFor();
+      return page.evaluate(() => {
+        const box = node => { const r = node.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+        const menu = document.querySelector('#source-menu'), items = [...menu.querySelectorAll('button')];
+        // The menu's layout box: its opening motion scales what getBoundingClientRect reports.
+        const placed = { left: menu.offsetLeft, top: menu.offsetTop, right: menu.offsetLeft + menu.offsetWidth, bottom: menu.offsetTop + menu.offsetHeight };
+        return { menu: placed, pick: box(document.querySelector('#source-pick')), frame: box(document.querySelector('#video-frame')), height: innerHeight, width: innerWidth,
+          scrolls: menu.scrollHeight > menu.clientHeight + 1, rows: new Set(items.map(item => Math.round(item.getBoundingClientRect().top))).size,
+          checked: items.map(item => item.getAttribute('aria-checked')), dot: getComputedStyle(items[0], '::before').backgroundColor !== 'rgba(0, 0, 0, 0)' };
+      });
+    };
+    const clear = ({ menu, frame }) => !(menu.left < frame.right && menu.right > frame.left && menu.top < frame.bottom && menu.bottom > frame.top);
+    for (const count of [2, 4]) {
+      const at = await opened(count, false), told = JSON.stringify(at);
+      assert.ok(clear(at), 'never over the player: ' + told);
+      assert.ok(at.pick.top >= at.frame.bottom && at.menu.top >= at.frame.bottom, 'below the player, where its button is: ' + told);
+      assert.ok(at.menu.bottom <= at.height && at.menu.right <= at.width && !at.scrolls, 'whole and inside the window: ' + told);
+      assert.ok(Math.abs(at.menu.left - at.pick.left) <= 1, 'its left edge with the button\'s: ' + told);
+      assert.deepEqual([at.checked.length, at.checked.indexOf('true'), at.checked.filter(value => value === 'true').length, at.dot], [count, 0, 1, true]);
+    }
+    if (!desktop.includes(viewport)) return;
+    // With the band the strip under the player holds the names in a column, as before: against the button
+    // from above, or down over it where the player comes too close for all of the column.
+    const band = await opened(2, true), told = JSON.stringify(band);
+    assert.ok(clear(band) && band.menu.top >= band.frame.bottom && !band.scrolls, told);
+    assert.ok(band.rows === 2 && band.menu.top < band.pick.top && band.menu.bottom >= band.pick.top - 7, 'a column by its button: ' + told);
+    assert.ok(Math.abs(band.menu.left - band.pick.left) <= 1, told);
+  });
+}
+
+test('同一平台有没标明类型的视频时，分享对话框在列表下提示一句；标明后消失，不拦分享', async t => {
+  const page = await editorPage(t);
+  const two = [{ platform: 'youtube', id: 'Synth0Video' }, { platform: 'youtube', id: 'SynthCover1', start: 1 }];
+  const hint = page.locator('#share-videos-kind'), kinds = page.locator('#share-videos-list select');
+  const open = async videos => {
+    // Leave the editor first: on its way out it saves the draft it holds, over a seed written while it is open.
+    await page.goto(origin + '/privacy/');
+    await seed(page, { ...chart, videos });
+    await page.evaluate(() => sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit'));
+    await page.goto(origin + '/editor/');
+    await page.locator('#open-share').click();
+    await page.locator('#share-dialog[open]').waitFor();
+  };
+  await open(two);
+  await hint.waitFor();
+  const said = await hint.textContent();
+  assert.match(said, /类型/);
+  assert.equal(await page.locator('#share-submit').isEnabled(), true, 'a hint, not a check');
+  assert.equal(await page.locator('#share-download').isEnabled(), true);
+  // One still without a type beside another on the same site keeps the hint; both typed, it goes; undone, it is back.
+  await kinds.nth(0).selectOption('mv');
+  assert.equal(await hint.isVisible(), true);
+  await kinds.nth(1).selectOption('live');
+  await hint.waitFor({ state: 'hidden' });
+  await kinds.nth(1).selectOption('');
+  await hint.waitFor();
+  await page.evaluate(() => CBLocale.choose('en'));
+  await page.waitForFunction(before => { const text = document.querySelector('#share-videos-kind').textContent; return text && text !== before; }, said);
+  assert.match(await hint.textContent(), /type/);
+  // Told apart by the site alone, or the only video: nothing to say.
+  await page.evaluate(() => CBLocale.choose('zh-Hans'));
+  await open([two[0], { platform: 'bilibili', id: 'BV1Fa4y1z7Qx' }]);
+  await page.locator('#share-videos-list li').first().waitFor();
+  assert.equal(await hint.isVisible(), false);
+  await open(two.slice(0, 1));
+  await page.locator('#share-videos-list li').first().waitFor();
+  assert.equal(await hint.isVisible(), false);
+});
+
+for (const viewport of Object.values(phone)) {
+  test('手机观看时“⋯”最先列出文件带的全部视频并标出正在放的，点另一个就换 ' + viewport.width, async t => {
+    const page = await editorPage(t, viewport);
+    await page.goto(origin + shortLink(SONG_A));
+    // Opened at once, while the player is still settling (its timing controls are out until it has, and
+    // the videos are with them): nothing arrives in the open sheet to move the rows under the finger.
+    await page.waitForFunction(() => document.querySelector('#editor')?.dataset.mode === 'watch' && !document.getElementById('copy-link').hidden);
+    await page.locator('#more-button').click();
+    const sheet = page.locator('#more-menu[data-sheet]:popover-open');
+    await sheet.waitFor();
+    const copy = () => page.locator('#copy-link').evaluate(node => Math.round(node.getBoundingClientRect().top + document.querySelector('#more-menu').scrollTop));
+    await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.id === 'more-menu'));
+    const settling = [await page.evaluate(() => document.querySelector('#editor').dataset.timing), await copy()];
+    await player(page, 'Synth0Video');
+    await page.waitForFunction(() => document.querySelector('#editor').dataset.timing === 'collapsed');
+    assert.deepEqual(['open', await copy()], settling, 'opened while settling, and the rows kept their place');
+    assert.equal(await page.locator('#source-pick').isVisible(), false, 'the dock has no room for the picker here');
+    // Closed and opened again, the videos lead the sheet.
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    await page.locator('#more-button').click();
+    const rows = page.locator('#video-alternatives button');
+    const listed = () => rows.evaluateAll(list => list.map(row => [row.textContent, row.getAttribute('aria-current'),
+      getComputedStyle(row, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)']));
+    await sheet.locator('#video-alternatives').waitFor();
+    assert.deepEqual(await listed(), [['YouTube · MV', 'true', true], ['Bilibili P2 · 现场', null, false]]);
+    assert.equal(await page.locator('#video-alternatives').getAttribute('aria-label'), '视频');
+    // (The menu takes the focus on its `toggle` event, a moment after it is open.)
+    await page.waitForFunction(() => document.activeElement?.closest('#more-menu'));
+    const placed = await sheet.evaluate(menu => {
+      const first = [...menu.querySelectorAll('button, a')].find(item => item.checkVisibility());
+      const other = menu.querySelectorAll('#video-alternatives button')[1].getBoundingClientRect();
+      return { first: first.textContent, focus: document.activeElement.textContent, scrolled: menu.scrollTop, room: Math.round(menu.getBoundingClientRect().bottom - other.bottom) };
+    });
+    assert.equal(placed.first, 'YouTube · MV', 'which video comes before the materials');
+    assert.equal(placed.focus, 'YouTube · MV');
+    assert.equal(placed.scrolled, 0);
+    assert.ok(placed.room >= 0, 'the video to change to is on the first screen of the sheet: ' + placed.room);
+    await rows.nth(1).click();
+    await page.locator('iframe[src*="player.bilibili.com"]').waitFor();
+    assert.equal(await page.locator('#more-menu').evaluate(menu => menu.matches(':popover-open')), false);
+    await videoMenu(page);
+    assert.deepEqual(await listed(), [['YouTube · MV', null, false], ['Bilibili P2 · 现场', 'true', true]]);
+  });
+}

@@ -63,7 +63,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { drafts: require('../lib/drafts'), browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    lib: { drafts: require('../lib/drafts'), browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), watchview: require('../lib/watchview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
     sessionStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) },
     document, window: viewport,
@@ -97,8 +97,10 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const run = code => vm.runInContext(code, context);
   run(source('videostart.js').replace(/^export /gm, ''));
   run('const debounce = fn => fn;');
+  run(source('dom.js').match(/^export function setText\(.*$/m)[0].replace('export ', ''));
   // No cover from the home page here: the real module, holding nothing.
   run(source('cover.js').replace(/^export /gm, ''));
+  run(source('video-memory.js').replace(/^export /gm, ''));
   for (const name of editorAppFiles().slice(1)) run(source(name).replace(/^import .*;$/gm, '').replace(/^export /gm, ''));
   run(source('app.js').replace('await globalThis.CBLocale?.ready;', '').replace(/^import .*;$/gm, '').split('let startup = start()')[0]);
   run('wireModeSwitch(); wireTiming();');
@@ -772,6 +774,91 @@ test('timing disclosure tracks the signed start and mode preference, Escape fold
 
 const viewports = [[600, 900], [1280, 720], [1512, 827], [1920, 970], [2560, 1330], [3840, 2050]];
 
+test('watching in a window taller than wide, the player takes the whole width when that makes it larger', () => {
+  // A tablet held upright has height to spare: beside the list the player gets only what the list leaves.
+  for (const [width, height] of [[820, 1180], [834, 1194], [810, 1010]]) {
+    const { get, run, video, root } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'page', `${width}x${height} watching`);
+    assert.equal(parseFloat(get('video-panel').style.get('--video-w')), root.clientWidth, `${width}x${height}: the whole width`);
+    assert.ok(parseFloat(root.style.get('--watch-lyrics-h')) >= 14 * 16, `${width}x${height}: the list keeps its room`);
+    // The same choice again on the next measure, with the timing controls open, and editing keeps its bench.
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'page');
+    get('mode-edit').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'bench', `${width}x${height} editing`);
+  }
+  // Held sideways the height is what is short: the columns stay, and the list keeps its 24rem.
+  for (const [width, height] of [[1180, 820], [1024, 768], [984, 857]]) {
+    const { get, run, video, root, work } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'bench', `${width}x${height} watching`);
+    assert.ok(root.clientWidth - parseFloat(work.style.get('--left-w')) - 16 >= 384, `${width}x${height}: the list's width`);
+  }
+  // Turned from upright to sideways and back, each arrangement follows the window.
+  const { get, run, video, root } = editor({ width: 820, height: 1180 });
+  video('youtube');
+  get('mode-watch').click();
+  run('sizeVideo()');
+  assert.equal(root.dataset.layout, 'page');
+  root.clientWidth = 1180 - 32;
+  run('window.innerHeight = 820; sizeVideo()');
+  assert.equal(root.dataset.layout, 'bench');
+  root.clientWidth = 820 - 32;
+  run('window.innerHeight = 1180; sizeVideo()');
+  assert.equal(root.dataset.layout, 'page');
+  // Leaving the bench needs the same 16px to spare as returning to it.
+  const stacks = (room, stacked, full = 788) => run(`W.stacksPlayer({ full: ${full}, beside: 388, room: ${room}, list: 256, stacked: ${stacked} })`);
+  assert.deepEqual([stacks(699.25, true), stacks(699.25, false), stacks(715.25, false), stacks(699, true)], [true, false, true, false]);
+  assert.deepEqual([stacks(2000, true, 582), stacks(2000, true, 581)], [true, false], 'half as wide again, or the columns stay');
+});
+
+test('the player over the list is a choice of the watching page alone, and a steady one', () => {
+  // Opening the timing controls takes height from the list; it never turns the page into columns and back.
+  const upright = editor({ width: 810, height: 1010 });
+  upright.video('youtube');
+  upright.get('mode-watch').click();
+  upright.run('sizeVideo()');
+  for (let click = 0; click < 4; click++) {
+    assert.equal(upright.root.dataset.layout, 'page', 'after ' + click + ' clicks on the timing toggle');
+    upright.get('timing-toggle').click();
+    upright.run('sizeVideo()');
+  }
+  // A phone's layout is the stylesheet's: what the page chose before it is forgotten there.
+  assert.equal(upright.root.dataset.stacked, 'true');
+  upright.root.dataset.phone = 'tall';
+  upright.run('sizeVideo()');
+  assert.deepEqual([upright.root.dataset.layout, upright.root.dataset.stacked], ['page', 'false']);
+  // A window wider than it is tall gains little from the whole width and would leave the list a strip.
+  for (const [width, height] of [[1440, 1200], [1512, 1250], [1300, 1400]]) {
+    const { get, run, video, root } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'bench', `${width}x${height} watching`);
+  }
+  // That watching chose the page says nothing about whether the columns fit: editing has them either way.
+  for (const [width, height] of [[800, 1280], [790, 1100]]) {
+    const fresh = editor({ width, height });
+    fresh.video('youtube');
+    fresh.run('sizeVideo()');
+    const { get, run, video, root } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'page', `${width}x${height} watching`);
+    get('mode-edit').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, fresh.root.dataset.layout, `${width}x${height} editing after watching`);
+    assert.equal(root.dataset.layout, 'bench');
+  }
+});
+
 test('six viewports reserve chrome, readable lyrics and panel space in both modes and timing states', () => {
   for (const [width, height] of viewports) {
     const { get, run, video, root, work, dock, top } = editor({ width, height });
@@ -882,10 +969,10 @@ test('narrow player exception, larger text, short windows and bench hysteresis',
   assert.equal(root.dataset.layout, 'bench');
   run('window.innerHeight = 510; sizeVideo()');
   assert.equal(root.dataset.layout, 'page');
-  assert.equal(run("fitsBench(900, 510, 900, 500, 'bench')"), true);
-  assert.equal(run("fitsBench(915, 516, 900, 500, 'page')"), false);
-  assert.equal(run("fitsBench(916, 515, 900, 500, 'page')"), false);
-  assert.equal(run("fitsBench(916, 516, 900, 500, 'page')"), true);
+  assert.equal(run("W.fitsBench(900, 510, 900, 500, 'bench')"), true);
+  assert.equal(run("W.fitsBench(915, 516, 900, 500, 'page')"), false);
+  assert.equal(run("W.fitsBench(916, 515, 900, 500, 'page')"), false);
+  assert.equal(run("W.fitsBench(916, 516, 900, 500, 'page')"), true);
 });
 
 test('divider gestures persist ratios once, migrate old preferences, clamp temporarily and reset', () => {
@@ -1435,6 +1522,24 @@ test('restoring analysis for a different same-length recording keeps the typed g
   assert.equal(run('state.manualGrid.bpm'), 102);
   transport.duration = () => 95;
   assert.equal(run('typedForThisAudio()'), false);
+});
+
+test('视频记忆不按没打完的歌名写：焦点还在歌名或艺人框时留着，离开后的保存才写', () => {
+  const { run, storage, transport, get } = editor();
+  const key = run('VIDEOS_KEY');
+  const existing = JSON.stringify({ 'Group\nStar': { link: {platform:'youtube', id:'Synth0Video'}, at:1 } });
+  storage.set(key, existing);
+  transport.duration = () => 90;
+  run(`state.ed = new E.CheerEditor(E.newChart({ title: 'Star', artist: 'Group', duration: 90 }, ''));
+    state.video = { mode: 'youtube', link: { platform: 'youtube', id: 'Synth1Video' } };`);
+  for (const id of ['song-title', 'song-artist']) {
+    get(id).focus();
+    run('saveDraft(true); finishSave();');
+    assert.equal(storage.get(key), existing, id);
+  }
+  get('song-album').focus();
+  run('finishSave()');
+  assert.equal(JSON.parse(storage.get(key))['Group\nStar'].link.id, 'Synth1Video');
 });
 
 test('video history refuses to overwrite other songs after a read failure', () => {

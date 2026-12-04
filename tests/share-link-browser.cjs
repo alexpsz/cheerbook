@@ -124,8 +124,15 @@ async function viewer(browser, origin, phone) {
   assert.equal(await item.isVisible(), true);
   assert.equal((await item.innerText()).trim(), message('editor', 'editor.menu.copyLink'));
   if (phone) assert.ok((await item.boundingBox()).height >= 44);
+  // What the status line said is kept: the player reports that it has loaded in the same line, and may do
+  // so within milliseconds of the copy.
+  await page.evaluate(() => {
+    const line = document.getElementById('status');
+    window.__said = [];
+    new MutationObserver(() => window.__said.push(line.textContent)).observe(line, { childList: true, characterData: true, subtree: true });
+  });
   await item.click();
-  await page.waitForFunction(text => document.getElementById('status').textContent === text, message('editor', 'editor.status.share.linkCopied'));
+  await page.waitForFunction(text => window.__said.includes(text), message('editor', 'editor.status.share.linkCopied'));
   assert.equal(await copied(page), origin + SHARE);
   // (The menu closes with a short animation.)
   await page.waitForFunction(() => !document.getElementById('more-menu').matches(':popover-open'));

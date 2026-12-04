@@ -696,6 +696,70 @@ test('inserted citation and half-edited saved citation retain their identities o
   assert.deepEqual((await records(page))[0].chart.credits.references, [{kind:'other',url:url('c')}, ...original]);
 });
 
+const shareForm = async (t, credits) => {
+  const {page} = await setup(t);
+  const data = chart('Sources');
+  Object.assign(data.credits, credits);
+  await page.locator('#cheer-file').setInputFiles({name:'sources.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await untilTitle(page, 'Sources');
+  await click(page, '#open-share');
+  return page;
+};
+const savedCredits = async page => { assert.ok(await leave(page)); return (await records(page))[0].chart.credits; };
+const linked = name => ({kind:'video', title:name, url:'https://example.com/' + name, retrieved:'2026-02-01'});
+
+test('a citation line removed and typed back in the page keeps its saved title, kind and date', async t => {
+  const original = [linked('a'), linked('b')];
+  const page = await shareForm(t, {references: original});
+  await page.locator('#share-details summary').click();
+  const field = page.locator('#share-citations');
+  await field.focus();
+  await field.evaluate(el => el.setSelectionRange(el.value.indexOf('\n'), el.value.length));
+  await page.keyboard.press('Backspace');
+  assert.equal(await field.inputValue(), original[0].url);
+  await page.keyboard.insertText('\n' + original[1].url);
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, original);
+});
+
+test('turning repost off lists every other source in the citation box and keeps their records', async t => {
+  const sources = [linked('v'), linked('w')], unlinked = {kind:'official', title:'offline'};
+  const page = await shareForm(t, {sources, references:[unlinked], permission:'public-only'});
+  assert.equal(await page.locator('#share-link').inputValue(), sources[0].url);
+  await page.locator('#share-repost').uncheck();
+  assert.equal(await page.locator('#share-citations').inputValue(), sources.map(s => s.url).join('\n'));
+  const saved = await savedCredits(page);
+  assert.deepEqual(saved.references, [unlinked, ...sources]);
+  assert.deepEqual(saved.sources, [{kind:'self'}]);
+});
+
+test('two citation lines with one address stay one record after a second save', async t => {
+  const page = await shareForm(t, {});
+  await page.locator('#share-details summary').click();
+  const field = page.locator('#share-citations'), x = 'https://example.com/x';
+  await field.focus();
+  await page.keyboard.insertText(x + '\n' + x);
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, [{kind:'other', url:x}]);
+  await field.focus();
+  await field.evaluate(el => el.setSelectionRange(el.value.length, el.value.length));
+  await page.keyboard.insertText('\nhttps://example.com/y');
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, [{kind:'other', url:x}, {kind:'other', url:'https://example.com/y'}]);
+});
+
+test('an address typed again above the line that holds its record stays one record', async t => {
+  const original = [linked('a'), linked('x')];
+  const page = await shareForm(t, {references: original});
+  await page.locator('#share-details summary').click();
+  const field = page.locator('#share-citations');
+  await field.focus();
+  await field.evaluate(el => el.setSelectionRange(0, 0));
+  await page.keyboard.insertText(original[1].url + '\n');
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, original);
+});
+
 test('failed device calibration blocks leaving and retries with the next save', async t => {
   const {page} = await setup(t);
   await page.evaluate(() => {
@@ -718,4 +782,83 @@ test('failed device calibration blocks leaving and retries with the next save', 
   await page.reload();
   await untilTitle(page, 'Saved');
   assert.equal(await page.locator('#compensation').inputValue(), '0.33');
+});
+
+// Opening a published original next to local drafts, including a draft list that cannot be read.
+const published = 'cheers/Group/Song/V.cheer.json';
+const originalLink = () => origin + '/editor/?cheer=' + encodeURIComponent('/' + published) + '&original';
+const refuseRead = (page, key) => page.addInitScript(key => {
+  const get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (k) { if (k === key) throw Error(); return get.call(this, k); };
+}, key);
+const started = page => page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
+
+test('back to my draft from the original names the old slot by its content, not only by its reusable name', async t => {
+  const { page } = await setup(t);
+  await page.route('**/V.cheer.json', r => r.fulfill({ json: chart('Original') }));
+  // The copy to the new keys keeps failing, so the old slot stays listed under its old address.
+  await page.addInitScript(prefix => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k.startsWith(prefix)) throw new DOMException('', 'QuotaExceededError');
+      return set.call(this, k, v);
+    };
+  }, PREFIX);
+  await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({ chart, sourcePath }); }, [LEGACY[0], chart('Old local'), published]);
+  await page.goto(originalLink());
+  await untilTitle(page, 'Original');
+  await page.locator('#draft-toggle:enabled').waitFor({ state: 'attached' });
+  // A page still running the previous version reuses the same slot for another song.
+  await page.evaluate(([key, chart]) => { localStorage[key] = JSON.stringify({ chart }); }, [LEGACY[0], chart('Another song')]);
+  const leaving = page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).searchParams.has('draft'));
+  await click(page, '#draft-toggle');
+  assert.match(new URL((await leaving).url()).searchParams.get('from') || '', /^[a-f0-9]{64}$/);
+  await page.waitForURL(u => u.searchParams.has('draft'));
+  await started(page);
+  assert.equal(await page.locator('#song-title').inputValue(), '');
+  assert.match(await page.locator('#status').textContent(), /这份草稿读不出来/);
+});
+
+test('a link to the published version opens it although the local list cannot be read', async t => {
+  const { page } = await setup(t);
+  await page.route('**/V.cheer.json', r => r.fulfill({ json: chart('Original') }));
+  await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({ chart, sourcePath, version: 2, id: 'source', updatedAt: 1 }); }, [PREFIX + 'source', chart('Local'), published]);
+  await refuseRead(page, PREFIX + 'source');
+  await page.goto(originalLink());
+  await started(page);
+  await untilTitle(page, 'Original');
+  assert.equal(page.url(), originalLink());
+  assert.doesNotMatch(await page.locator('#status').textContent(), /不让读取/);
+  // The refusal took effect: a readable draft of this file would offer the way back to it.
+  assert.equal(await page.locator('#draft-toggle').evaluate(el => el.hidden), true);
+});
+
+test('pending import warnings are shown together with the storage read error', async t => {
+  const { page } = await setup(t);
+  await page.evaluate(([prefix, rows]) => rows.forEach(row => { localStorage[prefix + row.id] = JSON.stringify(row); }), [PREFIX, [
+    { id: 'warned', version: 2, updatedAt: 2, chart: chart('Warning'), importWarnings: [{ code: 'unknownKind', path: 'events[1].kind', detail: 'unknown-test' }] },
+    { id: 'blocked', version: 2, updatedAt: 1, chart: chart('Blocked') },
+  ]]);
+  await refuseRead(page, PREFIX + 'blocked');
+  await page.goto(origin + '/editor/?draft=warned');
+  await untilTitle(page, 'Warning');
+  await started(page);
+  const text = await page.locator('#status').textContent();
+  assert.match(text, /不让读取/);
+  assert.match(text, /已跳过/);
+  // Shown this once: the draft no longer carries them.
+  assert.equal(Object.hasOwn((await records(page)).find(row => row.id === 'warned'), 'importWarnings'), false);
+});
+
+test('a link to a published version that cannot be fetched says so, not that drafts cannot be read', async t => {
+  const { page } = await setup(t);
+  await page.route('**/V.cheer.json', r => r.fulfill({ status: 404, body: '' }));
+  await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({ chart, sourcePath, version: 2, id: 'source', updatedAt: 1 }); }, [PREFIX + 'source', chart('Local'), published]);
+  await refuseRead(page, PREFIX + 'source');
+  await page.goto(originalLink());
+  await started(page);
+  const text = await page.locator('#status').textContent();
+  assert.match(text, /这个链接打不开/);
+  assert.doesNotMatch(text, /不让读取/);
+  assert.equal(await page.locator('#song-title').inputValue(), '');
 });

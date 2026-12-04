@@ -1,10 +1,11 @@
 // The timeline, the editor for one cheer, suggestions and the issues panel.
-import { lyricLines, chart, playbackTime, duration, root, S, state, $, t, rowActions, lyricsBox, cueFill, E, transport, V, follow, seek, frame, memberColor, memberNames, W, describe, cancelWordTap, changed, rowAt, syncWordTapButton, defaultNote, cheer, N, phoneCheck, spans, startWordTap, quickNotes, commit, artistEntries, M, eventIndexOf, L, noteManualScroll } from '/editor/app.js';
+import { lyricLines, chart, playbackTime, duration, root, S, state, $, t, rowActions, cueFill, E, transport, V, seek, frame, memberColor, memberNames, W, describe, cancelWordTap, changed, syncWordTapButton, defaultNote, cheer, N, phoneCheck, spans, startWordTap, quickNotes, commit, artistEntries, M, eventIndexOf, L } from '/editor/app.js';
 import { h, clear, formatTime } from '/editor/dom.js';
 import { motionOptions, positions, moveFrom } from '/editor/app-motion.js';
 import { inkText } from '/editor/app-ink.js';
 import { status, statusWord } from '/editor/app-status.js';
 import { syncPhoneMaking, showTab, phoneSeg, revealSelectedTab } from '/editor/app-phone.js';
+import { lyricsBox, follow, rowAt, noteManualScroll } from '/editor/app-lyrics.js';
 
 // ---------------------------------------------------------------------------------------------
 // Timeline: lyric lines in order, each with the cheers that start during it; cheers before the

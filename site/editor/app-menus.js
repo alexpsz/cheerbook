@@ -1,6 +1,7 @@
 // Popover menus: where one opens by its button (never over the player), how it closes, and what a modal does to the page.
-import { $, root, state, follow, syncFocus, position, transport, cancelWordTap, V, W } from '/editor/app.js';
+import { $, root, state, position, transport, cancelWordTap, V, W } from '/editor/app.js';
 import { closeMenu, finishClosing, clamp, motionLib, menuSize, px, closeOnChoice } from '/editor/app-motion.js';
+import { follow, syncFocus } from '/editor/app-lyrics.js';
 
 function overlaps(a, b) {
   return b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;

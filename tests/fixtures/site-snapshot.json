@@ -13,6 +13,7 @@
     "editor/app-beat.js": true,
     "editor/app-cue-fill.js": true,
     "editor/app-ink.js": true,
+    "editor/app-lyrics.js": true,
     "editor/app-menus.js": true,
     "editor/app-motion.js": true,
     "editor/app-phone.js": true,

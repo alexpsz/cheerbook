@@ -16,7 +16,6 @@ import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/edito
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupCueFill } from '/editor/app-cue-fill.js';
-import { graphemes, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { setupSubtitleExport } from '/editor/subtitle-export.js';
 import { setupVideoMemory } from '/editor/video-memory.js';
 import { px, clamp, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
@@ -25,6 +24,7 @@ import { analyseBeat, syncTapButton, setGrid, handNote, typedForThisAudio, click
 import { syncModal } from '/editor/app-menus.js';
 import { renderIssues, issueText, renderSelected, renderTimeline, rows, renderHeldTags, issueParts, syncSuggestLabel, computeSuggestions, showPhoneEmpty } from '/editor/app-timeline.js';
 import { syncPhone, phoneDevice, focusField, videoChoices, sizeVideo, syncTiming, watchToolbar, syncPhoneMaking, revealSelectedTab, phoneSeg, syncPhoneFold, sticksOpen, wireModeSwitch, chosenMode, syncPhoneWatchRows, phoneLayout, wireLayout } from '/editor/app-phone.js';
+import { keepSongLyrics, follow, renderBand, syncFocus, updateFill, resetBandKey, openLyrics, importLyricsFile, lookupLyrics, lyricsDocument, applyLyrics, lyricsBox, noteManualScroll, setLoadedLyrics, parsedLyrics } from '/editor/app-lyrics.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G, watchview: W } = lib;
 
@@ -127,7 +127,6 @@ let failedImportIdentity = null;
 let pageActive = true;
 let deleting = null;
 const REPO = 'https://github.com/alexpsz/cheerbook';
-const BAND_LEAD = 5;
 const $ = id => document.getElementById(id);
 const root = $('editor');
 const audio = new Audio();
@@ -1894,175 +1893,11 @@ function memberColor(ids = []) {
   return matchMedia('(prefers-color-scheme: dark)').matches ? E.legibleColor(member.color, matchMedia('(prefers-contrast: more)').matches) : member.color;
 }
 
-// ---------------------------------------------------------------------------------------------
-// The lyric list, as Liveglow's 歌词 view (lib/lyricsview.js): it moves to the next row 0.3 s
-// early, the focus row sits at 30% of the list, rows below follow as a wave on a no-bounce spring,
-// every lyric is a dim ink and the sung part fills to full ink — word by word with word timing,
-// otherwise a smooth sweep. A manual scroll holds the list for 4 s. Reduce Motion: no movement,
-// the whole line lights at once.
-
-const follow = { focus: null, manualAt: -Infinity, fill: null };
 const SPRING = (() => {
   const spring = V.springEasing();
   const supported = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 1)');
   return supported ? spring : { easing: 'cubic-bezier(0.22, 1, 0.36, 1)', duration: spring.duration };
 })();
-const lyricsBox = () => document.querySelector('.ed-lyrics');
-
-/** The row a time falls in, without the lead (for recording marks). */
-function rowAt(pos) {
-  let found = -1;
-  for (let i = 0; i < rows.length; i++) if (rows[i].start <= pos + 0.02) found = i;
-  return found;
-}
-
-function syncFocus(pos, { force = false, reposition = true } = {}) {
-  const focus = V.focusIndex(rows.map(row => row.start), pos);
-  if (!force && focus === follow.focus) return;
-  const previous = follow.focus;
-  follow.focus = focus;
-  const list = $('timeline');
-  for (const node of list.querySelectorAll('.row.focus')) node.classList.remove('focus');
-  if (previous !== null && previous !== focus) settleFill(previous);
-  const node = focus >= 0 ? list.querySelector(`[data-row="${focus}"]`) : null;
-  if (node) node.classList.add('focus');
-  prepareFill(focus);
-  if (!reposition) return;
-  const now = performance.now() / 1000;
-  if (!V.resumesFollowing(follow.manualAt, now)) return;
-  list.classList.remove('browsing');
-  const box = lyricsBox();
-  if (!box) return;
-  // A hidden row has no place of its own (its offsetTop reads 0, which sent the list to its top
-  // at every interlude that holds a cheer while watching): the list is placed by the row before it.
-  const placed = V.anchorRow(focus, i => { const row = list.children[i]; return !!row && row.offsetParent !== null; });
-  const atStart = root.dataset.phone && root.dataset.phSeg && transport.paused && pos <= 0;
-  const anchor = !root.dataset.phone && root.dataset.mode === 'edit' ? 0.15 : 0.3;
-  const target = placed >= 0 && !atStart ? V.anchorScroll(list.children[placed].offsetTop, box.clientHeight, anchor) : 0;
-  // A rebuild or a long jump re-anchors at once; a line change while playing moves on the spring.
-  const animated = !force && !reducedMotion() && !transport.paused && Math.abs(target - box.scrollTop) < box.clientHeight * 2;
-  moveList(box, target, focus, animated);
-}
-
-/** Scrolls to `target` and, when animated, lets each nearby row travel from where it was. */
-function moveList(box, target, focus, animated) {
-  const before = box.scrollTop;
-  if (Math.abs(target - before) < 1) return;
-  box.scrollTop = target;
-  const delta = box.scrollTop - before;
-  if (!animated || !delta) return;
-  const top = box.scrollTop - box.clientHeight, bottom = box.scrollTop + box.clientHeight * 2;
-  for (const node of $('timeline').querySelectorAll('.row')) {
-    if (node.offsetTop < top || node.offsetTop > bottom) continue;
-    // Interrupt a running move where it is, so a quick second change never jumps.
-    let carry = 0;
-    for (const running of node.getAnimations()) {
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
-      carry = matrix.m42;
-      running.cancel();
-      break;
-    }
-    const index = Number(node.dataset.row);
-    node.animate([{ transform: `translateY(${delta + carry}px)` }, { transform: 'translateY(0)' }],
-      { duration: SPRING.duration, easing: SPRING.easing, delay: V.staggerDelay(index, focus) * 1000, fill: 'backwards' });
-  }
-}
-
-/** Splits the focus lyric into characters and measures them, once per focus change. */
-function prepareFill(index) {
-  follow.fill = null;
-  const row = rows[index];
-  const node = index >= 0 ? $('timeline').querySelector(`[data-row="${index}"] .text`) : null;
-  if (!row || row.kind !== 'line' || !node) return;
-  const chars = graphemes(row.line.text);
-  const ink = splitInk(node, chars);
-  let words = null;
-  if (row.line.words && row.line.words.length) {
-    words = V.wordRanges(row.line.words.map(word => ({ start: word.start, end: word.end, count: graphemes(word.text).length })), row.end);
-    if (words[words.length - 1].to !== chars.length) words = null;
-  }
-  const lines = lyricLines();
-  const lineSweep = words ? null : V.sweep(lines, row.lineIndex, duration());
-  follow.fill = { index, ...ink, words, lineSweep, feather: V.feather(ink.size) };
-}
-
-/** Sets each character's ink for the current time; only changed values touch the page. */
-function updateFill(pos) {
-  const fill = follow.fill;
-  if (fill) paintInk(fill, pos >= rows[fill.index].start - 0.02, V.fillInks, pos);
-}
-
-/** The line just sung eases back to the dim ink. */
-function settleFill(index) {
-  const node = $('timeline').querySelector(`[data-row="${index}"] .text`);
-  if (node && rows[index]?.kind === 'line') settleInk(node, rows[index].line.text);
-}
-
-/** A manual scroll of the list holds it where the listener left it for a while. */
-function noteManualScroll() {
-  follow.manualAt = performance.now() / 1000;
-  $('timeline').classList.add('browsing');
-}
-
-
-// ---------------------------------------------------------------------------------------------
-// The band: what a listener sees at this moment, as the app shows it during playback.
-
-let bandKey = '';
-const increasedContrast = () => matchMedia('(prefers-contrast: more)').matches;
-function renderBand(pos) {
-  const band = $('band');
-  if (!state.ed) return;
-  const view = E.bandItems(chart(), cheerTime(pos), { lead: BAND_LEAD, library: state.library, lyrics: state.lyrics, increasedContrast: increasedContrast() });
-  // What comes next and its countdown still show before the song starts.
-  if (!songBegun(pos)) { view.current = []; view.singers = []; }
-  // Rebuilt only when what it shows changes, not on every frame.
-  const key = JSON.stringify([view, transport.ready, state.display, root.dataset.mode]);
-  if (key === bandKey) return;
-  bandKey = key;
-  clear(band);
-  // Readings above or below the words need a taller row; the height follows the choice, not the cheer.
-  band.dataset.readings = state.display && (state.display.kana || state.display.romaji) ? 'on' : 'off';
-  if (view.singers && view.singers.length) {
-    band.append(h('span', { class: 'item singing', style: { '--member': memberColor([view.singers[0].id]) || view.singers[0].color } },
-      h('span', { class: 'kind meta' }, t('editor.kind.part')), view.singers.map(singer => singer.name).join(t('editor.timeline.memberSeparator'))));
-  }
-  const show = state.display;
-  for (const item of view.current || []) {
-    const color = item.singers && item.singers[0] ? memberColor([item.singers[0].id]) || item.singers[0].color : null;
-    const words = item.words && item.words.length ? item.words : [item.text];
-    const columns = words.map((word, i) => V.rubyColumn(word, item.kana?.[i], item.romaji?.[i], show));
-    band.append(h('span', { class: 'item', style: color ? { '--member': color } : undefined },
-      h('span', { class: 'kind meta' }, item.label),
-      columns.map((column, i) => h('span', { class: i === item.activeWord ? 'w on' : i < item.activeWord ? 'w past' : 'w' },
-        h('span', { class: 'orig', lang: !show.original && !show.kana && item.romaji?.[i] ? 'ja-Latn' : 'ja' },
-          column.segments.map(segment => segment.ruby
-            ? h('ruby', {}, segment.base, h('rt', {}, segment.ruby))
-            : segment.base)),
-        column.romaji ? h('span', { class: 'romaji', lang: 'ja-Latn' }, column.romaji) : null))));
-  }
-  if (view.upcoming) {
-    const next = t.rich('editor.band.upcoming', ['title'], { title: view.upcoming.title || view.upcoming.text || '' });
-    band.append(h('span', { class: 'next' }, next.flatMap(part => part.tag ? part.children.map(child => child.text) : part.text)),
-      view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : t('editor.band.inSeconds', { count: view.countdown })) : null);
-  }
-  // Nothing under way and nothing ahead: the band stays, empty and the same height; a standing explanation
-  // there would say nothing. Only the step still missing before anything can play is said.
-  if (!band.childNodes.length && !transport.ready) band.append(h('span', { class: 'idle' }, t('editor.band.needSource')));
-  fitBand(band);
-}
-
-/** Watching, the band keeps one height: what does not fit is set smaller (down to 1 rem), not cut off. */
-function fitBand(band) {
-  band.style.removeProperty('font-size');
-  if (root.dataset.mode !== 'watch') return;
-  // A phone's band starts smaller and has less room beside a player in landscape: it only steps down.
-  for (const size of root.dataset.phone ? ['--cb-type-input', '--cb-type-body'] : ['--cb-type-title', '--cb-type-input', '--cb-type-body']) {
-    if (band.scrollHeight <= band.clientHeight + 1) break;
-    band.style.fontSize = `var(${size})`;
-  }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Members, MIX library and sticks.
 
@@ -2709,189 +2544,6 @@ function updateSong(patch, coalescing) {
     }
   }, coalescing);
   changed();
-}
-
-// ---------------------------------------------------------------------------------------------
-// Lyrics dialog: paste, import a file, or look up LRCLIB on request.
-
-let lyricsDocument;
-function openLyrics() {
-  lyricsDocument = state.ed;
-  $('lyrics-text').value = state.lyricsText;
-  $('lyrics-result').textContent = '';
-  state.lyricsDuration = null;
-  renderCandidates(null);
-  $('lyrics-dialog').returnValue = '';
-  $('lyrics-dialog').showModal();
-}
-
-/** Lyrics as the page holds them: LRC when any line has a time, else plain lines; null for blank text. */
-function parsedLyrics(text) {
-  if (!text.trim()) return null;
-  const parsed = L.parseLRC(text);
-  return parsed.lines.some(line => Number.isFinite(line.start)) ? parsed : L.parsePlain(text);
-}
-
-/**
- * Keeps the lyrics now loaded for this chart's song as it is named now, so they come back when that song is
- * opened again. Returns 'kept', or why not: 'unknown' (restored lyrics that may be another song's), 'unnamed'
- * (no title and artist yet), 'refused' (this browser's storage would not take them).
- */
-function keepSongLyrics() {
-  if (!state.lyricsOwned) return 'unknown';
-  const key = L.songLyricsKey(chart().song);
-  if (!key) return 'unnamed';
-  return drafts.updateJSON(LYRICS_KEY, old => L.rememberSongLyrics(old, key, state.lyricsText, Date.now())).ok
-    ? 'kept' : 'refused';
-}
-function setLoadedLyrics(text, owned = true, assigned = true) {
-  state.lyricsAssigned = assigned;
-  state.lyricsText = text;
-  state.lyrics = parsedLyrics(text);
-  state.lyricsOwned = owned;
-  state.suggestions = null;
-}
-
-function applyLyrics(text, { restoring = false, owned = true } = {}) {
-  setLoadedLyrics(text, owned);
-  const timed = !!state.lyrics && state.lyrics.lines.some(line => Number.isFinite(line.start));
-  if (!restoring && timed && state.lyrics.meta) {
-    const song = chart().song;
-    const patch = {};
-    if (!song.title && state.lyrics.meta.ti) patch.title = state.lyrics.meta.ti;
-    if (!song.artist && state.lyrics.meta.ar) patch.artist = state.lyrics.meta.ar;
-    if (Object.keys(patch).length) updateSong(patch, 'song');
-  }
-  // With no audio and no length yet, the length comes with the lyrics: the record picked online,
-  // the file's own length tag, or a guess from its last line that the maker should check.
-  let lengthNote = '';
-  if (!restoring && state.lyrics && !chart().song.duration && !hasAudio()) {
-    const picked = state.lyricsDuration && state.lyricsDuration.text === text ? state.lyricsDuration.duration : null;
-    const guess = picked ? { duration: picked, source: 'picked' } : lyricLines().length ? L.durationFromLyrics(state.lyrics) : null;
-    if (guess) {
-      updateSong({ duration: guess.duration }, 'song');
-      lengthNote = t(guess.source === 'lastLine' ? 'editor.status.lyrics.durationEstimated' : 'editor.status.lyrics.durationSet', {
-        duration: formatClock(guess.duration),
-      });
-    }
-  }
-  state.lyricsDuration = null;
-  const kept = restoring ? null : keepSongLyrics();
-  changed({ save: !restoring });
-  // "对齐首句" comes and goes with synced lyrics.
-  if (state.video) renderVideo();
-  const count = state.lyrics ? state.lyrics.lines.length : 0;
-  // Without audio or a video, say that the play button now runs the lyrics on the page's own clock.
-  const silentNote = lyricLines().length && transport.kind === 'silent' && transport.ready && !manual() ? t('editor.status.lyrics.silentPlayback') : '';
-  const message = !count ? t('editor.status.lyrics.cleared')
-    : lyricLines().length ? t('editor.status.lyrics.timed', { count, lengthNote, silentNote })
-      : t('editor.status.lyrics.plain', { count });
-  if (kept === 'refused') { status(statusWord('editor.drafts.lyrics'), true); return; }
-  status(message, true, { brief: !count || (lyricLines().length > 0 && !lengthNote && !silentNote), kind: 'done' });
-}
-
-/** The records an online search found when the song's length is not known yet; picking one fills the box. */
-function renderCandidates(list) {
-  const box = $('lyrics-candidates');
-  clear(box);
-  $('lyrics-candidates-note').hidden = !(list && list.length);
-  if (!list) return;
-  for (const found of list) {
-    const parts = [found.title, found.artist, found.album, found.duration ? formatClock(found.duration) : t('editor.lyrics.unknownDuration'), t(found.synced ? 'editor.lyrics.timed' : 'editor.lyrics.untimed')].filter(Boolean);
-    box.append(h('li', {}, h('button', { type: 'button', class: 'ph-list-action', onclick: () => {
-      const record = L.fromLRCLIB(found.record);
-      const text = record.synced || record.plain || '';
-      $('lyrics-text').value = text;
-      state.lyricsDuration = found.duration ? { duration: found.duration, text } : null;
-      const length = found.duration ? t('editor.lyrics.duration', { duration: formatClock(found.duration) }) : t('editor.lyrics.unknownDuration');
-      $('lyrics-result').textContent = t(found.synced ? 'editor.lyrics.candidateTimed' : 'editor.lyrics.candidatePlain', { length });
-    } }, parts.join(t('editor.lyrics.candidateSeparator')))));
-  }
-}
-
-// Use the same cancellation slot as online lookup so the latest selection wins.
-async function importLyricsFile(input, karaoke) {
-  const file = input.files[0];
-  input.value = '';
-  if (!file) return;
-  state.lyricsLookup?.abort();
-  const request = new AbortController();
-  state.lyricsLookup = request;
-  const field = $('lyrics-text'), before = field.value;
-  const current = () => !request.signal.aborted && field.value === before && $('lyrics-dialog').open;
-  renderCandidates(null);
-  try {
-    if (karaoke && file.size > lib.karaoke.MAX_ASS_BYTES) throw new Error(t('editor.lyrics.subtitleTooLarge'));
-    const text = karaoke ? lib.karaoke.decodeASS(new Uint8Array(await file.arrayBuffer())) : await file.text();
-    if (!current()) return;
-    const result = karaoke ? lib.karaoke.convertASS(text, before) : null;
-    field.value = result ? result.text : text;
-    state.lyricsDuration = null;
-    const shift = result?.offset;
-    $('lyrics-result').textContent = !result ? '' : shift
-      ? t(shift < 0 ? 'editor.lyrics.importEarlier' : 'editor.lyrics.importLater', {
-        count: result.lines, seconds: Math.abs(shift).toFixed(2),
-      })
-      : t('editor.lyrics.importOriginal', { count: result.lines });
-  } catch (error) {
-    if (current()) $('lyrics-result').textContent = error instanceof TypeError
-      ? t('editor.lyrics.subtitleEncoding') : (error.message || t('editor.lyrics.fileReadFailed'));
-  } finally {
-    if (state.lyricsLookup === request) state.lyricsLookup = null;
-  }
-}
-
-/** Waits `ms`, or less when `signal` fires; never rejects (lib/lyrics.js checks the signal after). */
-function pauseFor(ms, signal) {
-  return new Promise(resolve => {
-    if (signal?.aborted) { resolve(); return; }
-    const stop = () => { clearTimeout(timer); resolve(); };
-    const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
-    signal?.addEventListener('abort', stop, { once: true });
-  });
-}
-
-async function lookupLyrics() {
-  const song = chart().song;
-  if (!song.title || !song.artist) { $('lyrics-result').textContent = t('editor.lyrics.lookupNeedsSong'); return; }
-  // As Liveglow does: no album in the exact lookup (catalogues name albums differently). Then
-  // searches with the same matching rule as cheer files (spec §8), widened to other spellings of
-  // the title and artist (lib/lyrics.js lookupLRCLIB), a few requests one after another.
-  const query = { title: song.title, artist: song.artist, duration: duration() || song.duration };
-  $('lyrics-result').textContent = t('editor.lyrics.searching');
-  if (state.lyricsLookup) state.lyricsLookup.abort();
-  const lookup = new AbortController();
-  state.lyricsLookup = lookup;
-  const before = $('lyrics-text').value;
-  const options = { referrerPolicy: 'no-referrer', credentials: 'omit' };
-  renderCandidates(null);
-  try {
-    const result = await L.lookupLRCLIB(query, { fetch: (url, init) => fetch(url, init), sleep: pauseFor, signal: lookup.signal, options });
-    if (lookup.signal.aborted || result.outcome === 'aborted') return;
-    const say = text => { $('lyrics-result').textContent = text; };
-    if (result.outcome === 'candidates') {
-      renderCandidates(result.candidates);
-      // Without a length the maker picks one and its length comes along; with one, nothing matched for sure.
-      if (!(query.duration > 0)) say(result.candidates.some(found => found.synced) ? '' : t('editor.lyrics.noTimedMatches'));
-      else say(t('editor.lyrics.nearMatches'));
-      return;
-    }
-    if (result.outcome === 'busy') { say(t('editor.lyrics.lookupBusy')); return; }
-    if (result.outcome === 'offline') { say(t('editor.lyrics.lookupOffline')); return; }
-    if (result.outcome === 'instrumental') { say(t('editor.lyrics.instrumental')); return; }
-    const found = result.outcome === 'found' ? L.fromLRCLIB(result.record) : null;
-    if (!found || (!found.synced && !found.plain)) {
-      say(t(!(query.duration > 0) ? 'editor.lyrics.noMatchWithoutDuration' : 'editor.lyrics.noMatch'));
-      return;
-    }
-    if ($('lyrics-text').value !== before) { say(t('editor.lyrics.preserveEdits')); return; }
-    $('lyrics-text').value = found.synced || found.plain;
-    say(t(found.synced ? 'editor.lyrics.foundTimed' : 'editor.lyrics.foundPlain'));
-  } catch {
-    if (!lookup.signal.aborted) $('lyrics-result').textContent = t('editor.lyrics.lookupOffline');
-  } finally {
-    if (state.lyricsLookup === lookup) state.lyricsLookup = null;
-  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -3566,7 +3218,9 @@ function renderAll({ panel = true } = {}) {
 document.addEventListener('cb-locale-change', () => {
   syncPhone(true);
   if (!state.ed) return;
-  sourceKey = libraryKey = bandKey = wordTapKey = '';
+  wordTapKey = '';
+  resetBandKey();
+  sourceKey = libraryKey = '';
   syncSongSummary();
   refreshStickWords();
   syncPhoneFold();
@@ -3814,7 +3468,7 @@ function wire() {
       state.cues = next;
       storage.set(CUES_KEY, next);
       applyCues();
-      bandKey = '';
+      resetBandKey();
       renderTimeline();
       requestAnimationFrame(() => { sizeVideo(); frame(true); });
     });
@@ -4298,4 +3952,4 @@ let startup = start().finally(() => {
   cover.settle(state.video);
 });
 
-export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, saveDraft, position, E, documentDraft, saveNow, follow, syncFocus, cancelWordTap, V, W, chart, playbackTime, rowActions, lyricsBox, cueFill, seek, frame, memberColor, memberNames, describe, changed, rowAt, syncWordTapButton, defaultNote, cheer, N, phoneCheck, spans, startWordTap, quickNotes, commit, artistEntries, M, eventIndexOf, L, noteManualScroll, videoFits, loadVideo, currentVideoChoice, closeVideo, dropHeld, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, songStartOf, setMode };
+export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, saveDraft, position, E, documentDraft, saveNow, cancelWordTap, V, W, chart, playbackTime, rowActions, cueFill, seek, frame, memberColor, memberNames, describe, changed, syncWordTapButton, defaultNote, cheer, N, phoneCheck, spans, startWordTap, quickNotes, commit, artistEntries, M, eventIndexOf, L, videoFits, loadVideo, currentVideoChoice, closeVideo, dropHeld, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, songStartOf, setMode, SPRING, cheerTime, songBegun, drafts, LYRICS_KEY, updateSong, renderVideo, manual };

@@ -1307,6 +1307,16 @@ test('an address written again above a saved address-only source stays one recor
   }
 });
 
+test('clearing the only line of a saved source and saving removes the reference', () => {
+  const url = 'https://example.com/x';
+  const editor = new CheerEditor({ ...tappedChart(), credits: { ...tappedChart().credits, references: [{ kind: 'other', url }] } });
+  const rows = editorModule.followSourceRows(editorModule.shareFormRows(editor.chart.credits), [''], editor.chart.credits);
+  assert.deepEqual(rows, [{ text: '', saved: { kind: 'other', url } }], 'the emptied line still holds its record');
+  const prepared = prepareForSharing(editor.chart, 'A', { kind: 'selfMade', rows });
+  assert.equal(saveShareCredits(editor, prepared, rows), true);
+  assert.equal(editor.chart.credits.references, undefined);
+});
+
 test('each share form field takes its rows from one list, which the page does not assemble itself', () => {
   const [a, b, c] = ['a', 'b', 'c'].map(title => ({ kind: 'video', title, url: 'https://example.com/' + title }));
   const credits = { authors: [{ name: 'A' }], references: [a, { kind: 'official', title: 'no link' }], sources: [{ kind: 'self' }, { kind: 'official', title: 'offline' }, b, c], permission: 'public-only' };

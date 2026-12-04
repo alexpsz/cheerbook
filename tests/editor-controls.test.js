@@ -97,6 +97,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const run = code => vm.runInContext(code, context);
   run(source('videostart.js').replace(/^export /gm, ''));
   run('const debounce = fn => fn;');
+  run(source('dom.js').match(/^export function setText\(.*$/m)[0].replace('export ', ''));
   // No cover from the home page here: the real module, holding nothing.
   run(source('cover.js').replace(/^export /gm, ''));
   run(source('video-memory.js').replace(/^export /gm, ''));

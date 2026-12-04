@@ -4,7 +4,7 @@
 // page reads this site's MIX library and, with ?mix=, one artist MIX file of this site, and opens
 // GitHub only when asked.
 import lib from '/editor/lib.js';
-import { h, clear, refreshLabels, debounce, download, storage } from '/editor/dom.js';
+import { h, clear, setText, refreshLabels, debounce, download, storage } from '/editor/dom.js';
 
 await globalThis.CBLocale?.ready;
 
@@ -639,7 +639,7 @@ function renderActions(value, problems) {
   const { path, editing } = target(value);
   const submit = $('mf-submit');
   const label = t(editing ? 'mixForm.submit.edit' : 'mixForm.submit.new');
-  if (submit.textContent !== label) submit.textContent = label;
+  setText(submit, label);
   submit.disabled = problems.length > 0;
   let note;
   if (problems.length) note = t('mixForm.submit.noteProblems', { count: problems.length });
@@ -649,7 +649,7 @@ function renderActions(value, problems) {
     if (state.editPath !== null) note += t('mixForm.submit.noteNewFile', { path: state.editPath });
   }
   if (!problems.length && state.type === 'artist' && state.permission === 'consented') note += t('mixForm.submit.noteConsented');
-  if ($('mf-submit-note').textContent !== note) $('mf-submit-note').textContent = note;
+  setText($('mf-submit-note'), note);
 }
 
 function saveDraft() {

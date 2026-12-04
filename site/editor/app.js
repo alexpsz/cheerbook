@@ -6,7 +6,7 @@
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
-import { h, clear, refreshLabels, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
+import { h, clear, setText, refreshLabels, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer, youtubeAPILoading } from '/editor/youtube.js';
 import { createNiconicoPlayer } from '/editor/niconico.js';
@@ -1382,7 +1382,7 @@ function renderFileVideoRow() {
   const attach = $('video-write');
   attach.hidden = written;
   attach.disabled = !writable || full;
-  attach.textContent = t(present ? 'editor.video.attachment.update' : 'editor.video.attachment.attach');
+  setText(attach, t(present ? 'editor.video.attachment.update' : 'editor.video.attachment.attach'));
   $('video-unwrite').hidden = !present;
   hint.hidden = written;
   if (written) prompt.hidden = true;
@@ -1397,9 +1397,9 @@ function renderFileVideoRow() {
     const platform = platformName(video.link);
     const site = video.link.page > 1 ? t('editor.video.platformPage', { platform, page: video.link.page }) : platform;
     $('share-video-detail').textContent = t('editor.video.description', { site, start: describeStart(start) });
-    $('share-video-attach').textContent = attach.textContent;
+    setText($('share-video-attach'), attach.textContent);
     $('share-video-attach').hidden = attach.disabled;
-    $('share-video-skip').textContent = t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach');
+    setText($('share-video-skip'), t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach'));
   }
   const manualBilibili = writable && video.mode === 'bilibili' && !video.synced;
   const fileState = $('video-file-state');
@@ -1486,7 +1486,7 @@ function shareVideoRow(entry, index) {
   function update(video, problem) {
     const description = playable ? describeFileVideo(video) : identity;
     const text = [description, problem && issueText(problem)].filter(Boolean).join(' · ');
-    if (text !== label.textContent) label.textContent = text;
+    setText(label, text);
     if (kind && kind.value !== (video.kind || '')) kind.value = video.kind || '';
   }
   return { entry, element: h('li', {}, label, kind, remove), kind, update, relabel };
@@ -3081,7 +3081,7 @@ function syncGroupPreset() {
   const label = group => t('editor.members.groupCount', { name: group.name, count: group.count });
   if (!select.options.length) for (const group of groups) select.append(h('option', { value: group.id }, label(group)));
   // The same options are named again after a language switch; the choice stays.
-  else groups.forEach((group, i) => { if (select.options[i].textContent !== label(group)) select.options[i].textContent = label(group); });
+  else groups.forEach((group, i) => setText(select.options[i], label(group)));
   const artist = chart().song.artist || '';
   if (artist === groupArtist) return;
   groupArtist = artist;
@@ -4309,14 +4309,14 @@ function renderShare() {
       ? t('editor.share.referenced')
       : prepared.credits.license ? t('editor.share.withLicense', { license: prepared.credits.license }) : t('editor.share.defaultLicense');
   }
-  if ($('share-outcome').textContent !== message) $('share-outcome').textContent = message;
+  setText($('share-outcome'), message);
   $('share-dialog').classList.toggle('source-note-only', mode === 'note');
-  $('share-download').textContent = t(mode === 'note' ? 'editor.share.downloadNote' : 'editor.share.downloadFile');
+  setText($('share-download'), t(mode === 'note' ? 'editor.share.downloadNote' : 'editor.share.downloadFile'));
   $('share-download').disabled = !mode;
   $('share-submit').disabled = mode !== 'file';
   const editing = shareTarget(prepared);
   $('share-github').disabled = mode !== 'file';
-  $('share-submit').textContent = t(editing ? 'editor.share.submitEdit' : 'editor.share.submit');
+  setText($('share-submit'), t(editing ? 'editor.share.submitEdit' : 'editor.share.submit'));
   return { prepared, outcome, mode, author, editing, choice };
 }
 

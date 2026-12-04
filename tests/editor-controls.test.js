@@ -63,7 +63,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { drafts: require('../lib/drafts'), browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    lib: { drafts: require('../lib/drafts'), browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), watchview: require('../lib/watchview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
     sessionStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) },
     document, window: viewport,
@@ -750,6 +750,50 @@ test('timing disclosure tracks the signed start and mode preference, Escape fold
 
 const viewports = [[600, 900], [1280, 720], [1512, 827], [1920, 970], [2560, 1330], [3840, 2050]];
 
+test('watching in a window taller than wide, the player takes the whole width when that makes it larger', () => {
+  // A tablet held upright has height to spare: beside the list the player gets only what the list leaves.
+  for (const [width, height] of [[820, 1180], [834, 1194], [810, 1010]]) {
+    const { get, run, video, root } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'page', `${width}x${height} watching`);
+    assert.equal(parseFloat(get('video-panel').style.get('--video-w')), root.clientWidth, `${width}x${height}: the whole width`);
+    assert.ok(parseFloat(root.style.get('--watch-lyrics-h')) >= 14 * 16, `${width}x${height}: the list keeps its room`);
+    // The same choice again on the next measure, with the timing controls open, and editing keeps its bench.
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'page');
+    get('mode-edit').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'bench', `${width}x${height} editing`);
+  }
+  // Held sideways the height is what is short: the columns stay, and the list keeps its 24rem.
+  for (const [width, height] of [[1180, 820], [1024, 768], [984, 857]]) {
+    const { get, run, video, root, work } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'bench', `${width}x${height} watching`);
+    assert.ok(root.clientWidth - parseFloat(work.style.get('--left-w')) - 16 >= 384, `${width}x${height}: the list's width`);
+  }
+  // Turned from upright to sideways and back, each arrangement follows the window.
+  const { get, run, video, root } = editor({ width: 820, height: 1180 });
+  video('youtube');
+  get('mode-watch').click();
+  run('sizeVideo()');
+  assert.equal(root.dataset.layout, 'page');
+  root.clientWidth = 1180 - 32;
+  run('window.innerHeight = 820; sizeVideo()');
+  assert.equal(root.dataset.layout, 'bench');
+  root.clientWidth = 820 - 32;
+  run('window.innerHeight = 1180; sizeVideo()');
+  assert.equal(root.dataset.layout, 'page');
+  // Leaving the bench needs the same 16px to spare as returning to it.
+  const stacks = (room, previous) => run(`W.stacksPlayer({ full: 788, beside: 388, room: ${room}, list: 256, previous: ${JSON.stringify(previous)} })`);
+  assert.deepEqual([stacks(699.25, 'page'), stacks(699.25, 'bench'), stacks(715.25, 'bench'), stacks(699, 'page')], [true, false, true, false]);
+  assert.equal(run("W.stacksPlayer({ full: 1152, beside: 1152, room: 2000, list: 256, previous: 'page' })"), false, 'no wider: the columns stay');
+});
+
 test('six viewports reserve chrome, readable lyrics and panel space in both modes and timing states', () => {
   for (const [width, height] of viewports) {
     const { get, run, video, root, work, dock, top } = editor({ width, height });
@@ -860,10 +904,10 @@ test('narrow player exception, larger text, short windows and bench hysteresis',
   assert.equal(root.dataset.layout, 'bench');
   run('window.innerHeight = 510; sizeVideo()');
   assert.equal(root.dataset.layout, 'page');
-  assert.equal(run("fitsBench(900, 510, 900, 500, 'bench')"), true);
-  assert.equal(run("fitsBench(915, 516, 900, 500, 'page')"), false);
-  assert.equal(run("fitsBench(916, 515, 900, 500, 'page')"), false);
-  assert.equal(run("fitsBench(916, 516, 900, 500, 'page')"), true);
+  assert.equal(run("W.fitsBench(900, 510, 900, 500, 'bench')"), true);
+  assert.equal(run("W.fitsBench(915, 516, 900, 500, 'page')"), false);
+  assert.equal(run("W.fitsBench(916, 515, 900, 500, 'page')"), false);
+  assert.equal(run("W.fitsBench(916, 516, 900, 500, 'page')"), true);
 });
 
 test('divider gestures persist ratios once, migrate old preferences, clamp temporarily and reset', () => {

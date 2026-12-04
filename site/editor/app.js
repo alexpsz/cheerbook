@@ -1630,11 +1630,6 @@ function workRoom() {
   return window.innerHeight - top - 2 * px(root, 'rowGap') - document.querySelector('.ed-dock').offsetHeight
     - px(document.querySelector('main'), 'paddingBottom');
 }
-// A page needs an extra 16px before returning to the bench. A bench yields as soon as it stops fitting.
-function fitsBench(width, height, requiredWidth, requiredHeight, previous) {
-  const margin = previous === 'page' ? 16 : 0;
-  return width >= requiredWidth + margin && height >= requiredHeight + margin;
-}
 // Measure the normal grid before paint, even after a previous resize put the bar on
 // the right. Its scroll height includes wrapped timing controls and other grid rows.
 function syncPhoneWatchRows(timingBar, player, watchBar) {
@@ -1691,7 +1686,7 @@ function sizeVideo() {
   const minLeft = Math.max(22 * rem, hasPlayer ? minPlayer : 0), minLyrics = 24 * rem;
   const gutter = watching ? px(work, 'columnGap') : px($('splitter'), 'width');
   const space = width - gutter;
-  const wide = fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
+  const wide = W.fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
   const hasPanel = !watching || !panel.hidden;
   let column = width;
   if (wide && hasPanel) {
@@ -1717,8 +1712,9 @@ function sizeVideo() {
   const panelSpace = content => panelBorder + (sideRail ? Math.max(controls, content) : controls + content);
   const minPanel = watching ? 0 : panelSpace(4 * rem);
   const preferredPanel = panelSpace(panelPadding + 13 * rem);
-  const bench = wide && fitsBench(width, room, minLeft + minLyrics + gutter,
-    Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous);
+  const bench = wide && W.fitsBench(width, room, minLeft + minLyrics + gutter,
+    Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous)
+    && !(watching && hasPlayer && W.stacksPlayer({ full: Math.min(width, cap), beside: Math.min(column, usable * 16 / 9), room: usable, list: 16 * rem, previous }));
   root.dataset.layout = bench ? 'bench' : 'page';
   if (bench && hasPanel && !(watching && hasPlayer)) work.style.setProperty('--left-w', column + 'px');
   if (!bench || !watching || !hasPlayer) bar.style.width = '';

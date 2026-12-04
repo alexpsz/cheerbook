@@ -1290,6 +1290,22 @@ test('two typed lines with one address stay one record however often the form is
   assert.notEqual(kept[0].saved, kept[1].saved);
 });
 
+test('an address written again above a saved address-only source stays one record however often it is saved', () => {
+  // An address-only record is exactly what the new line would write, so after a save the new line
+  // must not take the record from the line that held it, or the next save keeps both lines.
+  const url = 'https://example.com/x';
+  const editor = new CheerEditor({ ...tappedChart(), credits: { ...tappedChart().credits, references: [{ kind: 'other', url }] } });
+  let rows = editorModule.followSourceRows(editorModule.shareFormRows(editor.chart.credits), ['typing', url], editor.chart.credits);
+  rows = editorModule.followSourceRows(rows, [url, url], editor.chart.credits);
+  assert.deepEqual(rows.map(row => row.saved ?? null), [null, { kind: 'other', url }]);
+  for (let round = 0; round < 3; round++) {
+    const prepared = prepareForSharing(editor.chart, 'A', { kind: 'selfMade', rows });
+    assert.equal(saveShareCredits(editor, prepared, rows), true);
+    rows = editorModule.savedFormRows(rows, editor.chart.credits);
+    assert.deepEqual(editor.chart.credits.references, [{ kind: 'other', url }], `save ${round + 1}`);
+  }
+});
+
 test('each share form field takes its rows from one list, which the page does not assemble itself', () => {
   const [a, b, c] = ['a', 'b', 'c'].map(title => ({ kind: 'video', title, url: 'https://example.com/' + title }));
   const credits = { authors: [{ name: 'A' }], references: [a, { kind: 'official', title: 'no link' }], sources: [{ kind: 'self' }, { kind: 'official', title: 'offline' }, b, c], permission: 'public-only' };

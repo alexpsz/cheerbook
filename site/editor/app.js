@@ -16,6 +16,8 @@ import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/edito
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
+import { setupCueFill } from '/editor/app-cue-fill.js';
+import { graphemes, inkText, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { setupSubtitleExport } from '/editor/subtitle-export.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
@@ -303,6 +305,10 @@ const position = () => transport.position();
 const chart = () => state.ed.chart;
 const cheerTime = pos => pos + (chart().offset || 0);
 const playbackTime = time => time - (chart().offset || 0);
+// Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset.
+const songBegun = pos => !(pos < 0);
+// The cheers in the list fill as they are shouted (app-cue-fill.js), on the time and by the rule the band is drawn with.
+const cueFill = setupCueFill({ tint: memberColor, cheerAt: cheerTime, begun: songBegun });
 // With a video the song's own length comes first: the video usually runs on past the song.
 const duration = () => (transport.kind === 'video' ? chart().song.duration || transport.duration() : transport.duration() || chart().song.duration || 0);
 const hasAudio = () => transport.kind === 'audio';
@@ -2109,11 +2115,13 @@ function frame(force = false, { reposition = true } = {}) {
   if (!$('seek').matches(':active')) $('seek').value = String(pos);
   seekFill();
   // Before the song starts in a video its time is negative: cheers at 0 s wait, the countdown runs.
-  renderBand(transport.kind === 'video' ? transport.shownSongTime() : pos);
+  const song = transport.kind === 'video' ? transport.shownSongTime() : pos;
+  renderBand(song);
   renderBeatDot(pos);
   click.tick(pos);
   syncFocus(pos, { force, reposition });
   updateFill(pos);
+  cueFill.update(song);
   if (state.held.size) renderHeldTags(pos);
   if (state.wordTap) renderWordTap();
 }
@@ -2543,23 +2551,26 @@ function renderTimeline(list = $('timeline')) {
   const box = lyricsBox();
   const keep = box ? box.scrollTop : 0;
   clear(list);
+  const onPage = list === $('timeline');
+  cueFill.redraw(onPage);
   rows = buildRows();
   $('timeline-empty').hidden = rows.length > 0;
   const watching = root.dataset.mode === 'watch';
   root.dataset.lyrics = lyricLines().length ? 'timed' : 'none';
   $('watch-note').hidden = !(watching && !lyricLines().length && rows.length > 0);
   const singers = singersByLine();
-  const cuesBelow = watching && state.cues.below;
   rows.forEach((row, i) => {
+    // Watching, a row's cheers with their words: a line under a lyric, or (no lyrics: a row per cheer) what the row itself says.
+    const said = watching && (row.kind === 'event' || state.cues.below) ? E.watchCues(row.events, chart(), { library: state.library }) : [];
+    const cues = row.kind === 'event' ? [] : said;
     const tags = h('div', { class: 'tags' },
-      row.events.map(item => eventTag(item)),
+      row.events.map(item => eventTag(item, row.kind === 'event' ? said[0] : null, onPage)),
       row.ghosts.map(ghost => ghostTag(ghost)));
-    const cues = cuesBelow && row.kind !== 'event' ? E.watchCues(row.events, chart(), { library: state.library }) : [];
     const addKey = `${row.kind}:${row.start}`;
     const canAdd = !watching && row.kind !== 'event' && transport.ready;
     const open = canAdd && state.adding === addKey;
     const actions = open ? actionGroup(row) : null;
-    const cueLine = cues.length ? cueText(cues) : null;
+    const cueLine = cues.length ? cueFill.line(cues, onPage) : null;
     const body = row.kind === 'line'
       ? h('div', { class: 'body' }, lineText(row.line), cueLine, tags, actions)
       : h('div', { class: 'body' }, row.kind === 'gap' ? h('div', { class: 'text' }, gapLabel(row)) : null, cueLine, tags, actions);
@@ -2578,7 +2589,7 @@ function renderTimeline(list = $('timeline')) {
     // 编辑模式多一层包裹是为了让位移动画不碰歌词跟随的 transform；名称放在列表项上，读屏照旧能读到。
     list.append(watching ? content : h('li', { 'aria-label': label }, content));
   });
-  if (list !== $('timeline')) return;
+  if (!onPage) return;
   if (box) box.scrollTop = keep;
   follow.focus = null;
   frame(true, { reposition: false });
@@ -2589,17 +2600,8 @@ function renderTimeline(list = $('timeline')) {
   }
 }
 
-/** The cheers under a row while watching, on one compact line: "MIX いち！にー！ · Call ハイ！". */
-function cueText(cues) {
-  return h('p', { class: 'cues', 'aria-hidden': 'true' }, cues.map(cue => {
-    const color = memberColor(cue.members);
-    return h('span', { class: 'cue', dataset: { kind: cue.kind }, style: color ? { '--member': color } : undefined },
-      h('span', { class: 'kind' }, cue.label), cue.text ? h('span', { class: 'say', lang: 'ja' }, cue.text) : null);
-  }));
-}
-
 function lineText(line) {
-  return h('div', { class: 'text' }, h('span', { class: 'ink' }, line.text));
+  return h('div', { class: 'text' }, inkText(line.text));
 }
 
 // Gaps and suggestions in the page's language, from what lib/suggest.js and lib/lyricsview.js know of them
@@ -2642,7 +2644,7 @@ function singersByLine() {
   return map;
 }
 
-function eventTag({ event, index }) {
+function eventTag({ event, index }, cue = null, onPage = false) {
   const color = memberColor(event.members);
   const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
   const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : describe(event);
@@ -2650,7 +2652,7 @@ function eventTag({ event, index }) {
     style: color ? { '--member': color } : undefined,
     'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
     onclick: () => select(index) },
-  h('span', { class: 'kind' }, kind), h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
+  h('span', { class: 'kind' }, kind), cueFill.say(cue, onPage, cue?.text || text) || h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
   const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text }), title: t('editor.timeline.removeTitle'),
     onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');
@@ -2692,9 +2694,6 @@ const SPRING = (() => {
   return supported ? spring : { easing: 'cubic-bezier(0.22, 1, 0.36, 1)', duration: spring.duration };
 })();
 const lyricsBox = () => document.querySelector('.ed-lyrics');
-const graphemes = text => (typeof Intl !== 'undefined' && Intl.Segmenter
-  ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(part => part.segment)
-  : [...text]);
 
 /** The row a time falls in, without the lead (for recording marks). */
 function rowAt(pos) {
@@ -2762,53 +2761,27 @@ function prepareFill(index) {
   const node = index >= 0 ? $('timeline').querySelector(`[data-row="${index}"] .text`) : null;
   if (!row || row.kind !== 'line' || !node) return;
   const chars = graphemes(row.line.text);
-  clear(node);
-  const spans = chars.map(c => h('span', { class: 'ch' }, c));
-  node.append(...spans);
-  const widths = spans.map(span => span.getBoundingClientRect().width);
-  // Wrapped rows count in reading order: a character's position is its offset along the text.
-  const along = []; let sum = 0;
-  for (const width of widths) { along.push(sum); sum += width; }
+  const ink = splitInk(node, chars);
   let words = null;
   if (row.line.words && row.line.words.length) {
-    let at = 0;
-    words = row.line.words.map((word, i) => {
-      const count = graphemes(word.text).length;
-      const next = row.line.words[i + 1];
-      const range = { start: word.start, end: Number.isFinite(word.end) ? word.end : next ? next.start : row.end, from: at, to: at + count };
-      at += count;
-      return range;
-    });
-    if (at !== chars.length) words = null;
+    words = V.wordRanges(row.line.words.map(word => ({ start: word.start, end: word.end, count: graphemes(word.text).length })), row.end);
+    if (words[words.length - 1].to !== chars.length) words = null;
   }
   const lines = lyricLines();
   const lineSweep = words ? null : V.sweep(lines, row.lineIndex, duration());
-  const fontSize = parseFloat(getComputedStyle(node).fontSize) || 16;
-  follow.fill = { index, spans, along, widths, words, lineSweep, feather: fontSize * 0.9, last: [] };
+  follow.fill = { index, ...ink, words, lineSweep, feather: V.feather(ink.size) };
 }
 
 /** Sets each character's ink for the current time; only changed values touch the page. */
 function updateFill(pos) {
   const fill = follow.fill;
-  if (!fill) return;
-  if (reducedMotion()) {
-    const on = pos >= rows[fill.index].start - 0.02 ? 1 : 0;
-    for (let i = 0; i < fill.spans.length; i++) if (fill.last[i] !== on) { fill.last[i] = on; fill.spans[i].style.setProperty('--b', String(on)); }
-    return;
-  }
-  const lit = V.litWidth(fill.widths, pos, { words: fill.words, lineSweep: fill.lineSweep });
-  for (let i = 0; i < fill.spans.length; i++) {
-    const b = Math.round(V.brightness(fill.along[i], lit, fill.feather) * 50) / 50;
-    if (fill.last[i] !== b) { fill.last[i] = b; fill.spans[i].style.setProperty('--b', String(b)); }
-  }
+  if (fill) paintInk(fill, pos >= rows[fill.index].start - 0.02, V.fillInks, pos);
 }
 
 /** The line just sung eases back to the dim ink. */
 function settleFill(index) {
   const node = $('timeline').querySelector(`[data-row="${index}"] .text`);
-  if (!node) return;
-  node.classList.add('settling');
-  for (const span of node.querySelectorAll('.ch')) span.style.setProperty('--b', '0');
+  if (node && rows[index]?.kind === 'line') settleInk(node, rows[index].line.text);
 }
 
 /** A manual scroll of the list holds it where the listener left it for a while. */
@@ -2827,9 +2800,8 @@ function renderBand(pos) {
   const band = $('band');
   if (!state.ed) return;
   const view = E.bandItems(chart(), cheerTime(pos), { lead: BAND_LEAD, library: state.library, lyrics: state.lyrics, increasedContrast: increasedContrast() });
-  // Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset;
-  // what comes next and its countdown still show.
-  if (pos < 0) { view.current = []; view.singers = []; }
+  // What comes next and its countdown still show before the song starts.
+  if (!songBegun(pos)) { view.current = []; view.singers = []; }
   // Rebuilt only when what it shows changes, not on every frame.
   const key = JSON.stringify([view, transport.ready, state.display, root.dataset.mode]);
   if (key === bandKey) return;

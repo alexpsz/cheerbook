@@ -54,9 +54,15 @@ const cues = (page, holder = '.cue') => page.evaluate(holder => [...document.que
   return { text: say.textContent, settling: say.classList.contains('settling'),
     pieces: [...say.children].map(node => ({ kind: node.className, b: node.style.getPropertyValue('--b'), ink: shown(node) })) };
 }), holder);
-/** Where everything in the list sits: each row and each cheer's words (left, top, width, height), and how far the list is scrolled. */
+/**
+ * Where everything in the list sits: each row and each cheer's words (left, top, width, height) and how far
+ * the list is scrolled. Measured from the first row: on a phone the band above the list grows and shrinks
+ * with what it shows, which resizes the list's box and the room kept above its first row — the whole list
+ * moves as one, which is not what is asked here.
+ */
 const places = page => page.evaluate(() => {
-  const box = node => (({ left, top, width, height }) => [left, top, width, height])(node.getBoundingClientRect());
+  const origin = document.querySelector('#timeline .row').getBoundingClientRect();
+  const box = node => (({ left, top, width, height }) => [left - origin.left, top - origin.top, width, height])(node.getBoundingClientRect());
   return { rows: [...document.querySelectorAll('#timeline .row')].map(box), says: [...document.querySelectorAll('#timeline .say')].map(box), scroll: document.querySelector('.ed-lyrics').scrollTop };
 });
 /** Splitting a cheer into characters moves nothing: every box within half a pixel, the list where it was. */
@@ -362,6 +368,35 @@ async function bare(browser, origin, options, label) {
     assert.deepEqual((await cues(page, TAG))[4].pieces.map(piece => piece.ink), Array(11).fill(1), '结束前每个字都到满墨');
     await seek(page, 23.5);
     await rested(page, 4, dim, TAG);
+
+    // A row may show something other than the cheer's words (its name; which one a row shows is not this
+    // module's to decide). That has no words to follow: it is lit whole while the cheer is under way, never
+    // split, and eases back after. Tried on the page's own styles with the module itself.
+    const titled = await page.evaluate(async () => {
+      const { setupCueFill } = await import('/editor/app-cue-fill.js');
+      const fill = setupCueFill({ tint: () => null, cheerAt: time => time + 0.5, begun: time => time >= 0 });
+      const cue = { kind: 'mix', label: 'MIX', text: 'あか！しろ！', words: ['あか！', 'しろ！'], steps: [10, 11], start: 10, end: 12, members: [] };
+      const node = fill.say(cue, true, '合成MIX');
+      const holder = document.querySelector('#timeline .row:last-child .tag');
+      const before = holder.getBoundingClientRect().height;
+      holder.append(node);
+      const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const look = () => ({ text: node.textContent, pieces: [...node.children].map(child => child.className), ink: Number(getComputedStyle(node.firstElementChild).opacity) });
+      const seen = {};
+      fill.update(9); await frame(); seen.ahead = look();
+      fill.update(9.6); await frame(); seen.first = look();
+      fill.update(10.9); await frame(); seen.second = look();
+      // Before the song starts nothing is under way; back inside the cheer it is lit again at once.
+      fill.update(-1); await frame(); seen.unbegun = look().pieces;
+      fill.update(10.9); await frame(); seen.again = look();
+      fill.update(11.6); await new Promise(resolve => setTimeout(resolve, 500)); seen.after = look();
+      seen.settled = !node.classList.contains('settling');
+      node.remove();
+      seen.same = holder.getBoundingClientRect().height === before;
+      return seen;
+    });
+    const piece = ink => ({ text: '合成MIX', pieces: ['ink'], ink });
+    assert.deepEqual(titled, { ahead: piece(dim), first: piece(1), second: piece(1), unbegun: ['ink'], again: piece(1), after: piece(dim), settled: true, same: true }, '显示名称的行：进行中整行点亮，不拆字，结束回暗');
     noErrors();
     console.log('PASS no lyrics', label, `未填 ${read.ink}（对比度 ${read.ratio.toFixed(2)}，改动前 ${read.at[0.78].toFixed(2)}）`);
   } finally {

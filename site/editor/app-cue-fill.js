@@ -6,7 +6,7 @@
 // `redraw()` before it draws a list, and gives every frame's time to `update()`.
 import lib from '/editor/lib.js';
 import { h } from '/editor/dom.js';
-import { graphemes, inkText, splitInk, paintInk, settleInk, restInk } from '/editor/app-ink.js';
+import { graphemes, inkText, splitInk, wholeInk, paintInk, settleInk, restInk } from '/editor/app-ink.js';
 
 /**
  * `tint(ids)` is the colour of the members a cheer names, `cheerAt(song)` the cheer time of a song time
@@ -19,14 +19,20 @@ export function setupCueFill({ tint, cheerAt, begun }) {
   let known = [], sorted = true;
   const filling = new Set();
 
+  /** Every mark at the full ink: what a text without words of its own shows while its cheer is under way. */
+  const lit = fill => fill.spans.map(() => 1);
+
   /**
-   * A cheer's words as shouted, or null when it has none of its own (a sing-along). Only what is drawn
-   * `onPage` is filled: a copy made to read new words from (a change of language) is plain text.
+   * What a row shows of a cheer (`shown`; its words as shouted unless the caller shows something else),
+   * or null for a cheer without words of its own (a sing-along). The words fill one by one. Anything
+   * else — the cheer's name, a shortened text — has no words to follow: it is lit whole while the cheer
+   * is under way and eases back after, never split. Only what is drawn `onPage` is lit at all: a copy
+   * made to read new words from (a change of language) is plain text.
    */
-  function say(cue, onPage) {
+  function say(cue, onPage, shown = cue && cue.text) {
     if (!cue || !cue.text) return null;
-    const node = h('span', { class: 'say', lang: 'ja' }, inkText(cue.text));
-    if (onPage) { known.push({ cue, start: cue.start, end: cue.end, node, fill: null }); sorted = false; }
+    const node = h('span', { class: 'say', lang: 'ja' }, inkText(shown));
+    if (onPage) { known.push({ cue, shown, start: cue.start, end: cue.end, node, fill: null }); sorted = false; }
     return node;
   }
 
@@ -45,24 +51,28 @@ export function setupCueFill({ tint, cheerAt, begun }) {
    * the frame that follows fills those under way again.
    */
   function redraw(onPage) {
-    for (const entry of known) { entry.fill = null; restInk(entry.node, entry.cue.text); }
+    for (const entry of known) { entry.fill = null; restInk(entry.node, entry.shown); }
     filling.clear();
     if (onPage) { known = []; sorted = true; }
   }
 
-  /** A cheer starts (or the list was redrawn, or the song moved, inside one): split and measured once. */
+  /**
+   * A cheer starts (or the list was redrawn, or the song moved, inside one). Its words are split and
+   * measured once; a row showing something else stays one piece.
+   */
   function begin(entry) {
     filling.add(entry);
+    if (entry.shown !== entry.cue.text) { entry.fill = { ...wholeInk(entry.node), inksAt: lit }; return; }
     const chars = graphemes(entry.cue.text);
     const ink = splitInk(entry.node, chars);
-    entry.fill = { ...ink, ...lyricsview.cueFill(chars, entry.cue, ink) };
+    entry.fill = { ...ink, ...lyricsview.cueFill(chars, entry.cue, ink), inksAt: lyricsview.fillInks };
   }
 
   /** A cheer is over (or the song moved out of it): it eases back, then is one piece of text again. */
   function end(entry) {
     filling.delete(entry);
     entry.fill = null;
-    settleInk(entry.node, entry.cue.text);
+    settleInk(entry.node, entry.shown);
   }
 
   /** Every frame, with the song time the band is drawn for: what is under way there is under way here. */
@@ -74,7 +84,7 @@ export function setupCueFill({ tint, cheerAt, begun }) {
     for (const entry of filling) if (!now.includes(entry)) end(entry);
     for (const entry of now) {
       if (!entry.fill) begin(entry);
-      paintInk(entry.fill, true, lyricsview.fillInks, time);
+      paintInk(entry.fill, true, entry.fill.inksAt, time);
     }
   }
 

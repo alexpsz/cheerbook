@@ -2564,7 +2564,7 @@ function renderTimeline(list = $('timeline')) {
     const said = watching && (row.kind === 'event' || state.cues.below) ? E.watchCues(row.events, chart(), { library: state.library }) : [];
     const cues = row.kind === 'event' ? [] : said;
     const tags = h('div', { class: 'tags' },
-      row.events.map(item => eventTag(item, row.kind === 'event' ? cueFill.say(said[0], onPage) : null)),
+      row.events.map(item => eventTag(item, row.kind === 'event' ? said[0] : null, onPage)),
       row.ghosts.map(ghost => ghostTag(ghost)));
     const addKey = `${row.kind}:${row.start}`;
     const canAdd = !watching && row.kind !== 'event' && transport.ready;
@@ -2644,7 +2644,7 @@ function singersByLine() {
   return map;
 }
 
-function eventTag({ event, index }, said = null) {
+function eventTag({ event, index }, cue = null, onPage = false) {
   const color = memberColor(event.members);
   const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
   const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : describe(event);
@@ -2652,7 +2652,7 @@ function eventTag({ event, index }, said = null) {
     style: color ? { '--member': color } : undefined,
     'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
     onclick: () => select(index) },
-  h('span', { class: 'kind' }, kind), said || h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
+  h('span', { class: 'kind' }, kind), cueFill.say(cue, onPage, cue?.text || text) || h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
   const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text }), title: t('editor.timeline.removeTitle'),
     onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');

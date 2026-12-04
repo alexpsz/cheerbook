@@ -14,6 +14,16 @@ export function inkText(text) {
   return h('span', { class: 'ink' }, text);
 }
 
+/**
+ * A text lit as the one piece it is, not split: a fill of a single mark, for `paintInk` and `settleInk`.
+ * For what is shown in place of a cheer's words (its name), which has no words to fill one by one.
+ */
+export function wholeInk(node) {
+  clearTimeout(easingBack.get(node));
+  node.classList.remove('settling');
+  return { spans: [node.firstElementChild], last: [] };
+}
+
 // Texts easing back, each with the timer after which it is one piece again.
 const easingBack = new WeakMap();
 
@@ -55,7 +65,7 @@ export function restInk(node, text) {
 /** What was just sung or shouted eases back to its resting ink, and is then one piece of text again. */
 export function settleInk(node, text) {
   node.classList.add('settling');
-  for (const mark of node.querySelectorAll('.ch')) mark.style.setProperty('--b', '0');
+  for (const mark of node.querySelectorAll('.ink, .ch')) mark.style.setProperty('--b', '0');
   clearTimeout(easingBack.get(node));
   const wait = motionOptions('enter').duration;
   if (wait > 0) easingBack.set(node, setTimeout(restInk, wait + 50, node, text));

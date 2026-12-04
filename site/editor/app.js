@@ -109,7 +109,7 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
-let relatedId = null;
+let relatedId = null, relatedDraft = null;
 let draftError = null;
 let incomingError = null;
 let failedImportIdentity = null;
@@ -4324,12 +4324,12 @@ const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
 
 function shareChoice() {
   if (!$('share-repost').checked) {
-    citationRows = E.editSourceRows(citationRows, $('share-citations').value.split(/\r?\n/));
+    citationRows = E.rebindSourceRows(E.editSourceRows(citationRows, $('share-citations').value.split(/\r?\n/)), chart().credits.references);
     return { kind: 'selfMade', rows: citationRows };
   }
   const consent = document.querySelector('input[name="consent"]:checked').value;
   const link = $('share-link').value.trim();
-  repostRows = E.editSourceRows(repostRows, [link]);
+  repostRows = E.rebindSourceRows(E.editSourceRows(repostRows, [link]), (chart().credits.sources || []).filter(s => s.kind !== 'self'));
   return { kind: 'referenced', rows: repostRows, link: link || undefined, consented: consent === 'yes' };
 }
 
@@ -6198,7 +6198,7 @@ function wireDrafts() {
   for (const id of ['new-chart', 'draft-new']) $(id).addEventListener('click', newDocument);
   $('draft-toggle').addEventListener('click', () => {
     closeMenu($('more-menu'));
-    navigate(documentDraft.viewed ? lib.browse.originalSearch(state.sourcePath, documentDraft.viewed.id) : draftURL({ id: relatedId }));
+    navigate(documentDraft.viewed ? lib.browse.originalSearch(state.sourcePath, documentDraft.viewed.id) : draftURL(relatedDraft?.id === relatedId ? relatedDraft : { id: relatedId }));
   });
   $('more-menu').addEventListener('beforetoggle', event => { if (event.newState === 'open') refreshDraftList(); });
 }
@@ -6227,7 +6227,7 @@ async function start() {
   const listing = drafts.list();
   const proof = D.LEGACY.includes(params.get('draft')) && !params.has('from')
     ? await drafts.legacyProof(params.get('draft'), history.state?.legacyText) : null;
-  const choice = !listing.ok && !params.has('new') && !params.has('draft') ? { error: 'readDenied' } : D.choose(listing.items, params, path, proof);
+  const choice = !listing.ok && !params.has('new') && !params.has('draft') && !params.has('original') ? { error: 'readDenied' } : D.choose(listing.items, params, path, proof);
   let draft = choice.draft;
   const detached = !!draft?.id && history.state?.detached === draft.id;
   if (history.state?.detached) history.replaceState(null, '');
@@ -6267,6 +6267,7 @@ async function start() {
     communityOpened = false;
   }
   if (source) {
+    relatedDraft = choice.related;
     relatedId = choice.related?.id;
     state.sourceChart = chart();
     shareIdsWanted = true;
@@ -6285,8 +6286,14 @@ async function start() {
   notices.push(...documentDraft.takeWarnings().map(issueText));
   const fileName = draft?.id && sessionValue(OPENED_FILE + draft.id);
   if (fileName) sessionValue(OPENED_FILE + draft.id, null);
-  if (problem || !listing.ok) status(statusWord(!listing.ok ? 'editor.drafts.readDenied' :
-    problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable'), true);
+  // a published version named by its address does not depend on the local list, and warnings taken from
+  // the draft are shown once here or never, so they ride along with the error.
+  const unlisted = !listing.ok && !(source && params.has('original'));
+  if (problem || unlisted) {
+    const word = statusWord(unlisted ? 'editor.drafts.readDenied' :
+      problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable');
+    status(() => [word(), ...notices].join(' '), true);
+  }
   else if (prepared.busy) status(statusWord('editor.drafts.busy'));
   else if (fileName) status(statusWord('editor.status.file.opened', {
     source: fileName, count: chart().events.length, lyricsNote: '', tempo: '', notes: notices.join(' '),

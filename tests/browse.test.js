@@ -178,3 +178,10 @@ test('homepage lookup and editor history cleanup use the same readable video rec
     assert.equal(B.savedRecord(history, key), Object.hasOwn(B.cleanVideoHistory(history), key) ? history[key] : null);
   }
 });
+
+test('a plain library path never borrows the video chosen for a local file of the same song', () => {
+  const song = { artist: 'Group', title: 'Song' };
+  const local = { link: { platform: 'youtube', id: 'Synth0Video' }, at: 9 };
+  assert.equal(B.savedRecord({ 'Group\nSong': local }, 'cheers/Group/Song/V.cheer.json', song), null);
+  assert.equal(B.savedRecord({ 'Group\nSong': local }, null, song), local);
+});

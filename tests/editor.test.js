@@ -1251,3 +1251,15 @@ test('typing a citation before the first URL and then splitting the line preserv
   assert.equal(rows[0].saved ?? null, null);
   assert.deepEqual(rows[1].saved, saved);
 });
+
+test('a source line removed and typed back keeps its saved title, kind and date', () => {
+  const a = { kind: 'video', url: 'https://example.com/a', title: 'A', retrieved: '2026-01-01' };
+  const b = { kind: 'video', url: 'https://example.com/b', title: 'B', retrieved: '2026-01-02' };
+  let rows = editorModule.sourceFormRows([a, b]);
+  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url]), [a, b]);
+  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url, b.url]), [a, b]);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map(row => row.saved))), [a, b]);
+  // Two lines with one address cannot both claim the single saved record.
+  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(editorModule.sourceFormRows([a]), [b.url, b.url]), [a, b]);
+  assert.equal(rows.filter(row => row.saved && row.saved.url === b.url).length, 1);
+});

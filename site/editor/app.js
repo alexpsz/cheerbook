@@ -6159,7 +6159,9 @@ async function start() {
   const listing = drafts.list();
   const proof = D.LEGACY.includes(params.get('draft')) && !params.has('from')
     ? await drafts.legacyProof(params.get('draft'), history.state?.legacyText) : null;
-  const choice = !listing.ok && !params.has('new') && !params.has('draft') && !params.has('original') ? { error: 'readDenied' } : D.choose(listing.items, params, path, proof);
+  // a published version named by its address does not depend on the local list (decided here only).
+  const unlisted = !listing.ok && !params.has('original');
+  const choice = unlisted && !params.has('new') && !params.has('draft') ? { error: 'readDenied' } : D.choose(listing.items, params, path, proof);
   let draft = choice.draft;
   const detached = !!draft?.id && history.state?.detached === draft.id;
   if (history.state?.detached) history.replaceState(null, '');
@@ -6218,9 +6220,7 @@ async function start() {
   notices.push(...documentDraft.takeWarnings().map(issueText));
   const fileName = draft?.id && sessionValue(OPENED_FILE + draft.id);
   if (fileName) sessionValue(OPENED_FILE + draft.id, null);
-  // a published version named by its address does not depend on the local list, and warnings taken from
-  // the draft are shown once here or never, so they ride along with the error.
-  const unlisted = !listing.ok && !(source && params.has('original'));
+  // warnings taken from the draft are shown once here or never, so they ride along with the error.
   if (problem || unlisted) {
     const word = statusWord(unlisted ? 'editor.drafts.readDenied' :
       problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable');

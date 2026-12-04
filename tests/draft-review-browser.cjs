@@ -837,3 +837,16 @@ test('pending import warnings are shown together with the storage read error', a
   // Shown this once: the draft no longer carries them.
   assert.equal(Object.hasOwn((await records(page)).find(row => row.id === 'warned'), 'importWarnings'), false);
 });
+
+test('a link to a published version that cannot be fetched says so, not that drafts cannot be read', async t => {
+  const { page } = await setup(t);
+  await page.route('**/V.cheer.json', r => r.fulfill({ status: 404, body: '' }));
+  await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({ chart, sourcePath, version: 2, id: 'source', updatedAt: 1 }); }, [PREFIX + 'source', chart('Local'), published]);
+  await refuseRead(page, PREFIX + 'source');
+  await page.goto(originalLink());
+  await started(page);
+  const text = await page.locator('#status').textContent();
+  assert.match(text, /这个链接打不开/);
+  assert.doesNotMatch(text, /不让读取/);
+  assert.equal(await page.locator('#song-title').inputValue(), '');
+});

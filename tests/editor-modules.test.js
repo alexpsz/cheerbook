@@ -7,7 +7,14 @@ const { editorAppFiles, editorSource } = require('./fixtures/editor-words');
 const IMPORT = /^import ([\w$]+|\{[^}]*\}) from '\/editor\/([\w.-]+\.js)';$/;
 const EXPORT_LIST = /^export \{([^}]*)\};$/gm;
 const LOCAL_ONLY = {
-  'app.js': ['moves'], // renderSelected's local const moves.
+  'app.js': [
+    'select', // focusField, syncGroupPreset, openMemberOrder and wirePhoneLanguage.
+    'rows', // wireMemberOrder, sticksFitRows and refreshDraftList.
+  ],
+  'app-timeline.js': [
+    'moves', // renderSelected.
+    'start', // buildRows, renderHeldTags and ghostTag.
+  ],
   'app-motion.js': ['duration'], // closeMenu's destructuring.
   'app-menus.js': ['frame', 'start'], // The player's box in syncModal, videoMenuPosition and wireMenu; wireMenu's `start` option.
 };

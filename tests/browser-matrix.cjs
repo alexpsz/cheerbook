@@ -20,9 +20,17 @@ const common = [
   { viewport: phone.landscape, colorScheme: colorSchemes[0], locale: locales[3], reducedMotion: reducedMotion[1], isMobile: true, hasTouch: true },
 ];
 
+// The one page error an engine reports by itself: WebKit's ResizeObserver loop while the editor lays out
+// a video (it did before any of the features these regressions hold, and nothing on the page breaks).
+// Chromium never reports it, so there it counts as an error like any other. A regression that meets it
+// takes it from here, and may narrow it further to the one case where it is known (`when`).
+const WEBKIT_RESIZE_LOOP = 'ResizeObserver loop completed with undelivered notifications.';
+const engineOwnErrors = (engine, when = true) => (engine === 'webkit' && when ? [WEBKIT_RESIZE_LOOP] : []);
+/** The collected page errors without the ones the engine is known to report by itself. */
+const withoutEngineErrors = (errors, engine, when = true) => errors.filter(text => !engineOwnErrors(engine, when).includes(text));
+
 // Attach before navigation. Call the returned assertion after the last interaction.
-// `ignore` names, one by one, page errors an engine is known to report by itself; the regression that
-// meets one passes its exact message and says where it comes from.
+// `ignore` lists exact page error messages to pass over: engineOwnErrors(engine), nothing a page of ours throws.
 function watchPageErrors(page, { ignore = [] } = {}) {
   const errors = [];
   page.on('pageerror', error => { if (!ignore.includes(error.message)) errors.push(error.message); });
@@ -47,4 +55,4 @@ async function assertAccessibleNames(page) {
   assert.deepEqual(missing, [], '可见控件缺少读屏名称：' + missing.join('\n'));
 }
 
-module.exports = { desktop, short, narrow, phone, colorSchemes, locales, reducedMotion, common, watchPageErrors, assertAccessibleNames };
+module.exports = { desktop, short, narrow, phone, colorSchemes, locales, reducedMotion, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames };

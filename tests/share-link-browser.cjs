@@ -13,6 +13,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, SONG_A, youtube } = require('./cover-morph-browser.cjs');
+const { withoutEngineErrors } = require('./browser-matrix.cjs');
 const { shareId } = require('../lib/library');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
@@ -179,7 +180,7 @@ async function viewer(browser, origin, phone) {
     await page.waitForFunction(() => document.getElementById('copy-link').hidden);
   }
   // WebKit reports a ResizeObserver loop while the editor lays itself out (as tests/cover-morph-browser.cjs notes); nothing else may be reported.
-  assert.deepEqual(errors.filter(text => engine !== 'webkit' || text !== 'ResizeObserver loop completed with undelivered notifications.'), []);
+  assert.deepEqual(withoutEngineErrors(errors, engine), []);
   await context.close();
 }
 

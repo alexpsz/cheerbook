@@ -3,15 +3,18 @@
 // 1. 电脑观看：歌名一行可见的控件只有歌名与“更多”；按钮有读屏名称、aria-expanded、44px 的点按范围；
 //    菜单里依次是“编辑 / 观看”、对时、载入各项，组间有分隔线，菜单不盖播放器；每一项都能触发；
 // 2. 电脑制作：歌名一行的项目与改动前一致；两种模式之间歌名的位置与这一行的高度不变；
-// 3. 焦点：控件被收起时焦点落到“更多”，回到制作时焦点留在“编辑”上，收起对时后焦点落到“更多”；
+// 3. 焦点与按键：控件被收起时焦点落到“更多”，回到制作时焦点留在“编辑”上，收起对时后焦点落到“更多”；
+//    菜单里 Home / End 到首尾项、不切模式不关菜单；在菜单里选“编辑”后菜单立即消失；
+//    “导出字幕…”在观看和制作的菜单里都能开，关掉后焦点回到“更多”；
 // 4. “看原版”：有本地修改时在菜单里并在按钮上有圆点，没有时菜单里不留空位；
-// 5. 手机与窄窗口：手机的收纳方式不变；窄窗口观看时仍是一行。
+// 5. 手机与窄窗口：手机的收纳方式不变；窄窗口观看时仍是一行；窗口缩到手机宽度时，被搬走的控件上的
+//    焦点交给“更多”。
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/watch-toolbar-browser.cjs
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
-const { desktop, short, narrow, phone, locales, colorSchemes, common, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, narrow, phone, locales, colorSchemes, common, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { chart, localOnly, untilTitle } = require('./drafts-browser.cjs');
 const { PREFIX } = require('../lib/drafts');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
@@ -26,8 +29,14 @@ const QUICK_FROM = 62 * 16; // editor.css: @container toolbar (max-width: 62rem)
 
 // WebKit reports a ResizeObserver loop while the editor lays out a video on a phone held sideways (it does
 // before this change too; tests/cover-morph-browser.cjs notes the same); nothing else may be reported.
-const watchErrors = page => watchPageErrors(page, { ignore: engine === 'webkit' ? ['ResizeObserver loop completed with undelivered notifications.'] : [] });
+const watchErrors = page => watchPageErrors(page, { ignore: engineOwnErrors(engine) });
 const active = page => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+// A dialog hands the focus back when its close event arrives, a moment after it is gone from the screen:
+// wait for that, then say where the focus is (the wait running out is not the failure; the focus is).
+const focusBack = async (page, message) => {
+  await page.waitForFunction(() => document.activeElement?.id === 'more-button').catch(() => {});
+  assert.equal(await active(page), 'more-button', message);
+};
 const setMode = async (page, to) => {
   await page.locator('#mode-' + to).evaluate(button => button.click());
   await page.waitForFunction(to => document.querySelector('#editor').dataset.mode === to, to);
@@ -130,11 +139,32 @@ async function folded(browser, origin, options) {
     await page.keyboard.press('Enter');
     await page.locator('#more-menu:popover-open').waitFor();
     await page.waitForFunction(() => document.activeElement?.id === 'mode-watch');
+    // Home and End are the menu's, as on every item of it: its first and last entry, nothing chosen, nothing closed.
+    const ends = await menuItems(page);
+    await page.keyboard.press('End');
+    assert.equal(await page.evaluate(() => document.activeElement.id || document.activeElement.getAttribute('href')), ends.at(-1), where + ': End 到菜单最后一项');
+    assert.equal(await page.locator('#more-menu:popover-open').count(), 1, where + ': 按 End 后菜单还开着');
+    await page.keyboard.press('Home');
+    assert.equal(await active(page), ends[0], where + ': Home 回到菜单第一项');
+    assert.equal(await page.locator('#more-menu:popover-open').count(), 1, where + ': 按 Home 后菜单还开着');
+    assert.equal(await page.locator('#editor').getAttribute('data-mode'), 'watch', where + ': Home 不切模式');
+    await page.locator('#mode-watch').focus();
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
     await menuClosed(page);
     assert.equal(await active(page), 'mode-edit', where + ': 回到制作，焦点留在“编辑”上');
     assert.equal(await page.locator('.ed-actions > #mode-switch + #phone-edit').count(), 1, where + ': 切换回到歌名一行原处');
+    // Chosen in the open menu, making takes the menu away at once: it does not fade with the making menu's items in it.
+    await setMode(page, 'watch');
+    await openMenu(page);
+    const gone = await page.evaluate(() => {
+      document.querySelector('#mode-edit').click();
+      const menu = document.querySelector('#more-menu');
+      return { open: menu.matches(':popover-open'), display: getComputedStyle(menu).display, moving: menu.getAnimations().length };
+    });
+    assert.deepEqual(gone, { open: false, display: 'none', moving: 0 }, where + ': 在菜单里点“编辑”后菜单立即消失');
+    assert.equal(await page.locator('#editor').getAttribute('data-mode'), 'edit');
+    await page.locator('#more-button[aria-expanded="false"]').waitFor();
 
     // 2. Making: the line as before; the song's line is as tall and the song sits where it did in both modes
     // (what is under the line keeps each mode's own spacing, as before).
@@ -183,14 +213,15 @@ async function folded(browser, origin, options) {
     await page.locator('#timing-bar').waitFor({ state: 'hidden' });
     assert.deepEqual(await onLine(page), ['song-summary', 'more-button']);
 
-    // The three ways to load something, from the menu.
-    for (const [item, dialog] of [['open-video', 'video-dialog'], ['open-lyrics', 'lyrics-dialog']]) {
+    // The three ways to load something, from the menu; and "导出字幕…", which gives the focus back to the button.
+    for (const [item, dialog] of [['open-video', 'video-dialog'], ['open-lyrics', 'lyrics-dialog'], ['open-export', 'export-dialog']]) {
       await openMenu(page);
       await page.locator('#' + item).click();
       await page.locator('#' + dialog + '[open]').waitFor();
       await page.keyboard.press('Escape');
       await page.locator('#' + dialog).waitFor({ state: 'hidden' });
     }
+    await focusBack(page, where + ': 观看时关掉“导出字幕”后焦点回到“更多”');
     await openMenu(page);
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#open-import').click()]);
     assert.equal(chooser.element() && await chooser.element().getAttribute('id'), 'cheer-file');
@@ -202,6 +233,19 @@ async function folded(browser, origin, options) {
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
     await menuClosed(page);
     assert.deepEqual(await actions(page), wide ? ['quick-actions', ...MAKING] : MAKING);
+    // Making: "导出字幕…" is in the menu too, and the line's shortcuts open what the menu's entries open.
+    await openMenu(page);
+    await page.locator('#open-export').click();
+    await page.locator('#export-dialog[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#export-dialog').waitFor({ state: 'hidden' });
+    await focusBack(page, where + ': 制作时关掉“导出字幕”后焦点回到“更多”');
+    if (wide) {
+      await page.locator('.quick-actions [data-proxy="open-video"]').click();
+      await page.locator('#video-dialog[open]').waitFor();
+      await page.keyboard.press('Escape');
+      await page.locator('#video-dialog').waitFor({ state: 'hidden' });
+    }
     assertNoErrors();
   } finally { await context.close(); }
 }
@@ -226,6 +270,14 @@ async function version(browser, origin) {
     await page.locator('#draft-toggle:enabled').waitFor();
     assert.equal(await page.locator('#song-summary + #draft-toggle').count(), 1, '制作时“看原版”在歌名旁');
     assert.equal(await page.locator('#more-button').getAttribute('data-noted'), null);
+    // Narrowed to a phone while it holds the focus, "看原版" goes from the line into the closed menu:
+    // the focus goes to the button that holds it now, not to the top of the page.
+    await page.locator('#draft-toggle').focus();
+    await page.setViewportSize(phone.portrait);
+    await page.waitForFunction(() => !!document.querySelector('#editor').dataset.phone && !!document.querySelector('#more-menu #draft-toggle'));
+    assert.equal(await active(page), 'more-button', '焦点在“看原版”上时缩到手机宽度：交给“更多”');
+    await page.setViewportSize(common[0].viewport);
+    await page.waitForFunction(() => !document.querySelector('#editor').dataset.phone && !!document.querySelector('#song-summary + #draft-toggle'));
     await page.locator('#draft-toggle').focus();
     await setMode(page, 'watch');
     assert.equal(await active(page), 'more-button', '焦点在“看原版”上时切到观看');
@@ -277,8 +329,15 @@ async function phones(browser, origin) {
   try {
     await watching(page);
     assert.equal(await page.locator('#menu-mode > #mode-switch').count(), 1);
+    // The menu open, the focus on the switch in it: narrowed to a phone, the switch goes back to a line that
+    // does not show it there, and the focus goes to the button, not to the top of the page.
+    await page.locator('#more-button').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.activeElement?.id === 'mode-watch');
     await page.setViewportSize(phone.portrait);
     await page.waitForFunction(() => !!document.querySelector('#editor').dataset.phone);
+    await menuClosed(page);
+    assert.equal(await active(page), 'more-button', '菜单开着缩到手机宽度：焦点交给“更多”');
     assert.equal(await page.locator('.ed-actions > #mode-switch').count(), 1, '窗口缩到手机宽度时切换回到原处');
     assert.equal(await page.locator('#phone-menu-timing + .menu-display').count(), 1);
     await page.setViewportSize(desktop[0]);

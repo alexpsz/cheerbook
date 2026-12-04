@@ -702,6 +702,19 @@ test('mode selection updates both radios, focus and the sole Tab stop without pa
     assert.equal(get('mode-' + from).getAttribute('aria-checked'), 'false');
     assert.equal(get('mode-' + from).tabIndex, -1);
   }
+  // Folded into the "更多" menu (watch-toolbar.js marks the root), Home and End are left to the menu:
+  // not taken here, nothing chosen. On the line they choose the first and the last mode.
+  root.dataset.folded = '';
+  for (const name of ['Home', 'End']) {
+    const event = key('mode-edit', name);
+    assert.ok(!event.defaultPrevented && !event.cancelBubble, name);
+    assert.equal(root.dataset.mode, 'edit');
+  }
+  delete root.dataset.folded;
+  assert.ok(key('mode-edit', 'End').defaultPrevented);
+  assert.equal(root.dataset.mode, 'watch');
+  assert.ok(key('mode-watch', 'Home').defaultPrevented);
+  assert.equal(root.dataset.mode, 'edit');
   assert.equal(key('mode-edit', 'Tab').defaultPrevented, false);
   get('mode-watch').click();
   assert.equal(root.dataset.mode, 'watch');

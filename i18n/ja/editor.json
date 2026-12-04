@@ -288,6 +288,128 @@
       "text": "・",
       "src": "2a21905f"
     },
+    "editor.export.open": {
+      "text": "字幕を書き出す…",
+      "src": "b6f9cdce"
+    },
+    "editor.export.title": {
+      "text": "字幕を書き出す",
+      "src": "1a7fcc34"
+    },
+    "editor.export.intro": {
+      "text": "コールの文字だけで、歌詞は含まれません。ファイルはブラウザ内で作られ、アップロードされません。",
+      "src": "34c9fcfa"
+    },
+    "editor.export.clock": {
+      "text": "時間の基準",
+      "src": "75dbd035"
+    },
+    "editor.export.clockVideo": {
+      "text": "動画の時間",
+      "src": "40294c2c"
+    },
+    "editor.export.clockSong": {
+      "text": "曲の時間",
+      "src": "a2a4e2ff"
+    },
+    "editor.export.clockVideoNote": {
+      "text": "{start}。字幕はそのままこの動画に重ねられます。",
+      "src": "838d5481"
+    },
+    "editor.export.clockSongNote": {
+      "text": "曲の頭を0秒として数えます。",
+      "src": "8f344de1"
+    },
+    "editor.export.songOnly": {
+      "text": "曲の頭を0秒として数えます。動画を読み込むと、動画の時間でも書き出せます。",
+      "src": "e6306201"
+    },
+    "editor.export.skipped": {
+      "text": {
+        "other": "{count}件は開始より前にあるため、書き出されません。"
+      },
+      "src": "a5e94ac2"
+    },
+    "editor.export.empty": {
+      "text": "書き出せるコールがまだありません。",
+      "src": "3f668289"
+    },
+    "editor.export.parts": {
+      "text": "歌っているメンバーも入れる",
+      "src": "315d5d66"
+    },
+    "editor.export.ass": {
+      "text": "ASS字幕",
+      "src": "b2333133"
+    },
+    "editor.export.assNote": {
+      "text": "単語ごとに点灯、メンバーカラー付き",
+      "src": "21badf44"
+    },
+    "editor.export.srt": {
+      "text": "SRT字幕",
+      "src": "ac0fb1b8"
+    },
+    "editor.export.srtNote": {
+      "text": "文字のみ。編集ソフトや動画サイトで広く使えます",
+      "src": "6d41bb6c"
+    },
+    "editor.export.stamps": {
+      "text": "タイムスタンプ一覧",
+      "src": "6896dc8b"
+    },
+    "editor.export.stampsNote": {
+      "text": "動画の概要欄に貼り付け",
+      "src": "9f6d663b"
+    },
+    "editor.export.download": {
+      "text": "ダウンロード",
+      "src": "4673a230"
+    },
+    "editor.export.copy": {
+      "text": "コピー",
+      "src": "63d90d97"
+    },
+    "editor.export.downloaded": {
+      "text": "{name}をダウンロードしました。",
+      "src": "6466d656"
+    },
+    "editor.export.copied": {
+      "text": "コピーしました。",
+      "src": "591b281e"
+    },
+    "editor.export.copyFailedDownload": {
+      "text": "コピーできませんでした。ダウンロードをお使いください。",
+      "src": "cd7b42bd"
+    },
+    "editor.export.copyFailedManual": {
+      "text": "コピーできませんでした。文字を選択したので、手動でコピーしてください。",
+      "src": "a1c91f7d"
+    },
+    "editor.export.credit": {
+      "text": "クレジット",
+      "src": "5bdb7e3a"
+    },
+    "editor.export.creditBy": {
+      "text": "コールのタイムライン：{names}",
+      "src": "0b27bf40"
+    },
+    "editor.export.creditNote.attribution": {
+      "text": "このコール表は{license}で提供されています。公開して使うときは、このクレジットを添えてください。",
+      "src": "c28d7b6b"
+    },
+    "editor.export.creditNote.free": {
+      "text": "このコール表はCC0で公開されています。クレジットは省略できます。",
+      "src": "f5bb5bc4"
+    },
+    "editor.export.creditNote.consented": {
+      "text": "このコール表は作者の許可を得て転載されています。公開して使うときは、このクレジットを添えてください。",
+      "src": "ec3bf077"
+    },
+    "editor.export.creditNote.restricted": {
+      "text": "このコール表は転載できるかどうかが示されていません。公開して使う前に、作者の許可を得てください。",
+      "src": "42c4f320"
+    },
     "editor.toolbar.label": {
       "text": "ツールバー",
       "src": "3166d8af"

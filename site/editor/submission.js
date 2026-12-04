@@ -2,8 +2,10 @@
 // Its words are the page's: /i18n/editor.<locale>.js gives messages.submit.* and the
 // service's refusals, said by code (messages.worker.<code>, or a format issue as the editor says it).
 import lib from '/editor/lib.js';
+import { storage } from '/editor/dom.js';
 
 const endpoint = '/api/submissions';
+const submitterKey = 'cheerbook.editor.submission.v1';
 const challengeURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 let scriptReady;
 
@@ -175,8 +177,13 @@ export function setupSubmission($, prepare, onResult = null) {
     $('share-submit').setAttribute('aria-expanded', 'true');
     $('submission-title').focus();
     pathFor = candidatePath;
-    name.value = defaultName;
-    contact.value = '';
+    const { nickname, contact: address } = storage.get(submitterKey) ?? {};
+    // Only what the service accepted is ever stored (see submit), so its rules are not repeated here:
+    // a record of the wrong shape or beyond the form's own limits is simply not used.
+    const validName = typeof nickname === 'string' && nickname.trim() && [...nickname].length <= name.maxLength;
+    const validContact = typeof address === 'string' && address.length <= contact.maxLength;
+    name.value = validName ? nickname : defaultName;
+    contact.value = validContact ? address : '';
     verify();
   }
 
@@ -217,6 +224,7 @@ export function setupSubmission($, prepare, onResult = null) {
       if (typeof result?.url !== 'string' || !/^https:\/\/github\.com\/alexpsz\/cheerbook\/pull\/[1-9]\d*$/.test(result.url)) {
         throw new Error(t('messages.submit.noReceipt'));
       }
+      storage.set(submitterKey, { nickname, contact: address });
       const link = document.createElement('a');
       link.href = result.url;
       link.target = '_blank';

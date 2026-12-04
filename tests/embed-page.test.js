@@ -76,7 +76,7 @@ test('a built site has a read-only embed page per cheer file: escaped, offset ap
   const out = path.join(root, '_site');
   S.buildSite(root, out);
   const page = read(out, 'embed/合成组合/合成曲目/甲/index.html');
-  // Its own script and styles only, versioned; no /locale.js (the embedding site chose the language), no inline code.
+  // Its own scripts and styles only, versioned (/locale.js shows the visitor's language in place); no inline code.
   assert.deepEqual([...page.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js','/viewer.js']);
   assert.match(page, /href="\/viewer\.css\?v=[0-9a-f]{10}"/);
   assert.doesNotMatch(page, /<style|\son[a-z]+=/i);
@@ -181,6 +181,25 @@ test('times are whole seconds rounded down, and rows a negative offset puts past
   assert.match(page, /data-start="10.6"[^>]*>\n<button type="button" class="viewer-at" aria-label="跳到 0:10">0:10<\/button>/);
   // 196.9 + 5 = 201.9 s: past the 201.5 s song. Listed, not reachable.
   assert.match(page, /data-start="201.9"[^>]*data-unreachable>\n<button type="button" class="viewer-at" aria-label="跳到 3:21" disabled>/);
+});
+
+test('the embed page shows a built-in group by its name, as the home and song pages do, never by its folder id', () => {
+  const words = { t: require('./../tools/i18n').buildTranslator(require('./../tools/i18n').loadCatalogs(ROOT), 'zh-Hans'), locale: 'zh-Hans' };
+  const page = artist => {
+    const file = chart({ title: '合成曲目', artist, duration: 60 }, '甲');
+    return E.embedPage(words, { path: 'cheers/x/y/f.cheer.json', song: file.song, authors: ['甲'], permission: 'original', license: 'CC-BY-4.0' }, Buffer.from(JSON.stringify(file)), 'https://example.com');
+  };
+  const group = page('nearly-equal-joy');
+  assert.match(group, /<p class="viewer-byline"><span translate="no"><bdi>≒JOY<\/bdi><\/span> · /);
+  assert.match(group, /<title>合成曲目 · ≒JOY 的应援 · CheerBook 应援本<\/title>/);
+  // The snippet's title (what a screen reader calls the frame) names the group the same way.
+  assert.match(group, /title=&quot;合成曲目（≒JOY）的应援 · CheerBook&quot;/);
+  // The id is nowhere a reader sees it: not in the title, the byline or the snippet.
+  assert.doesNotMatch(group, /nearly-equal-joy/);
+  // An artist that is not a built-in group is shown as the file writes it.
+  const other = page('合成组合');
+  assert.match(other, /<p class="viewer-byline"><span translate="no"><bdi>合成组合<\/bdi><\/span> · /);
+  assert.match(other, /<title>合成曲目 · 合成组合 的应援 · CheerBook 应援本<\/title>/);
 });
 
 test('a home card links to the embed page in the home page’s own language', () => {

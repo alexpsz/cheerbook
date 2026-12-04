@@ -24,3 +24,6 @@
   .p-work main { padding-block: var(--cb-space-4); }
   .p-work .group-row .actions .button { flex: 1 1 100%; }
 }
+/* 歌曲页标题下的外站入口（MyPick）：链接占满触控高度，后面一句弱化的说明交代它是什么站。 */
+.p-work .hero > .related { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--cb-space-3); }
+.p-work .hero > .related a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); }

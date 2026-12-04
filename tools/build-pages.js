@@ -35,9 +35,10 @@ const crypto = require('node:crypto');
 const I = require('../lib/i18n');
 const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
-const { RESERVED, nameKey } = require('../lib/paths');
+const { RESERVED, nameKey, licenseName } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
 const { shareId } = require('../lib/library');
+const MP = require('./mypick');
 
 const SLUG_BYTES = 120;
 const AWKWARD = /[\s/\\:*?"<>|#%&+]+/gu;
@@ -194,7 +195,6 @@ const HANGUL = /\p{Script=Hangul}/u;
 /** The language of a submitter's name or title where its script tells; otherwise the page's. */
 const langOf = text => (KANA.test(text) ? 'ja' : HANGUL.test(text) ? 'ko' : '');
 
-const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
 const PERMISSION_KEYS = { original: 'pages.permission.original', 'open-license': 'pages.permission.openLicense', consented: 'pages.permission.consented' };
 const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 
@@ -229,7 +229,7 @@ function pages(site, library, shell = require('./build-site')) {
   const facts = entry => {
     const file = files.get(entry.path) || {};
     const videos = Array.isArray(file.videos) ? file.videos.length : 0;
-    const license = entry.license ? LICENSE_NAMES[entry.license] || entry.license : t('pages.license.byConsent');
+    const license = entry.license ? licenseName(entry.license) : t('pages.license.byConsent');
     return [
       PERMISSION_KEYS[entry.permission] ? t(PERMISSION_KEYS[entry.permission]) : entry.permission,
       clock(entry.song.duration),
@@ -271,8 +271,13 @@ ${album || note ? `<dl class="facts">${album}${note ? `<dt>${escapeHTML(t('pages
 ${actions(entry)}
 </li>`;
     }).join('\n');
+    // The song's facts on the maintainer's MyPick site of that group, when the artist is one of the groups
+    // that has one (tools/mypick.js); marked as a fan site, never as the group's own. Searched by the title as the
+    // heading shows it.
+    const mypick = MP.songSearchURL(first.artist, title);
+    const related = mypick ? `<p class="related"><a href="${escapeHTML(mypick)}"${MP.LINK_ATTRIBUTES}>${escapeHTML(t('pages.song.mypick'))}</a><span class="meta">${escapeHTML(t('pages.song.mypickNote'))}</span></p>` : '';
     const body = `${crumbs([name(artist)])}
-<div class="hero"><h1>${name(title)}</h1><p class="byline">${name(artist)}</p></div>
+<div class="hero"><h1>${name(title)}</h1><p class="byline">${name(artist)}</p>${related}</div>
 <section aria-labelledby="versions"><h2 id="versions">${escapeHTML(t('pages.song.versions', { count }))}</h2>
 <ol class="group versions">
 ${versions}

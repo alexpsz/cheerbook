@@ -90,6 +90,7 @@
     "site.privacy.localLyrics": "你加载的歌词只用来对时间和显示，不会上传，也不会写进应援文件。",
     "site.privacy.localDrafts": "草稿、显示设置，以及你贴过的视频链接和对时位置，保存在这个浏览器的本地存储里。想清掉，在浏览器里清除本站的数据即可。只有你点了“附带到这份应援”，视频的平台、编号和歌曲起点才会写进应援文件。",
     "site.privacy.localEditKey": "免账号投稿用的编辑钥匙保存在这个浏览器的本地存储里，投稿时随文件发出；投稿服务只保存它的哈希值，用来在你之后修改同一份文件时标明“原作者本人”。清除本站数据会删掉钥匙，且无法找回。",
+    "site.privacy.localSubmission": "免账号投稿成功后，你的投稿昵称和公开联系方式会保存在这个浏览器里，清除浏览器中的本站数据即可删除这份记录。",
     "site.privacy.localVideoChoice": "在首页选择的视频只在当前标签页暂存，编辑器读取后就会清除。",
     "site.privacy.localHandoff": "从映场带到制作页的草稿放在网址的“#”之后，浏览器不会把这部分内容发送给本站服务器；页面读取后会立即从地址栏清除，但浏览器的浏览历史仍可能记下完整网址（开启历史同步时也会随之同步）。草稿过大时，映场会改为复制到剪贴板，由你手动粘贴进来，网页不会主动读取剪贴板。",
     "site.privacy.thirdHeading": "会连接的其他服务",
@@ -161,6 +162,7 @@
     "site.langFilter.all": "全部语言（{count}）",
     "site.langFilter.option": "{language}（{count}）",
     "site.langFilter.unlabeled": "未标注（{count}）",
-    "site.home.footer.about": "关于与帮助"
+    "site.home.footer.about": "关于与帮助",
+    "site.home.mypick": "MyPick 是同一位维护者做的粉丝站（非官方），可以查这些组合的歌曲资料。"
   }
 }

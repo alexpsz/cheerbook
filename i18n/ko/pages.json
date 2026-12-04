@@ -28,6 +28,14 @@
       "text": "설명",
       "src": "4262c45d"
     },
+    "pages.song.mypick": {
+      "text": "MyPick에서 이 곡 정보 보기",
+      "src": "ae18270c"
+    },
+    "pages.song.mypickNote": {
+      "text": "비공식 팬 사이트",
+      "src": "1d8ed437"
+    },
     "pages.author.title": {
       "text": "{name}의 응원법 · CheerBook",
       "src": "fb5e89a4"

@@ -7,13 +7,16 @@
 //
 // Only these pages may be framed by other sites: _headers gives /embed/* (and /<loc>/embed/*) its own
 // policy, VIEWER_CSP, whose `frame-ancestors *` is the one place the site lets anyone frame it. Every
-// other page keeps `frame-ancestors 'none'`. The page loads no /locale.js: the address the embedding
-// site wrote decides the language, and a framed page never moves itself to another.
+// other page keeps `frame-ancestors 'none'`. Like every page it has one address for all four
+// languages and loads /locale.js, which shows the visitor's language in place; a framed page never moves
+// itself to another address. In the snippet's sandbox the page cannot read its stored language choice, so
+// there the browser's language decides.
 const cheer = require('../lib/cheer');
 const editor = require('../lib/editor');
 const suggest = require('../lib/suggest');
 const I = require('../lib/i18n');
 const { editorSearch } = require('../lib/browse');
+const { artistName } = require('../lib/groups');
 
 const PREFIX = '/embed/';
 const VIEWER_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *";
@@ -23,7 +26,7 @@ const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
 // Literal keys, so the catalog check (tools/i18n.js usedKeys) sees every word this page uses.
 const KIND_KEYS = { mix: 'embed.kind.mix', call: 'embed.kind.call', part: 'embed.kind.part', note: 'embed.kind.note' };
 const PERMISSION_KEYS = { original: 'embed.permission.original', 'open-license': 'embed.permission.open-license', consented: 'embed.permission.consented' };
-const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
+const { licenseName } = require('../lib/paths');
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
@@ -37,6 +40,8 @@ const clock = seconds => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 };
 const round = value => Math.round(value * 1000) / 1000;
+// The artist as every page shows it (lib/groups.js artistName: "nearly-equal-joy" is ≒JOY); the file is not changed.
+const shownArtist = song => plain(artistName(song.artist));
 
 /** The Chinese address of a cheer file's embed page: cheers/A/S/F.cheer.json → /embed/A/S/F/ (not encoded). */
 function embedPath(file) {
@@ -51,7 +56,7 @@ const embedHref = (file, locale, origin = '') => origin + encodePath(I.localePat
 
 /** The iframe an author copies into their own page. */
 function snippet({ t }, entry, src) {
-  const title = t('embed.code.frameTitle', { title: plain(entry.song.title), artist: plain(entry.song.artist) });
+  const title = t('embed.code.frameTitle', { title: plain(entry.song.title), artist: shownArtist(entry.song) });
   return `<iframe src="${escapeHTML(src)}" title="${escapeHTML(title)}" width="100%" height="520" style="border:0;max-width:720px" loading="lazy" sandbox="${SANDBOX}"></iframe>`;
 }
 
@@ -116,7 +121,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
   const separator = t('embed.listSeparator');
   const authors = entry.authors.map(userText).join(separator);
   const permission = Object.hasOwn(PERMISSION_KEYS, entry.permission) ? t(PERMISSION_KEYS[entry.permission]) : entry.permission;
-  const license = entry.license ? LICENSE_NAMES[entry.license] || entry.license : t('embed.license.consented');
+  const license = entry.license ? licenseName(entry.license) : t('embed.license.consented');
   const open = encodePath(I.localePath(locale, '/editor/')) + editorSearch(entry.path);
   const download = '/' + encodePath(entry.path);
   const src = embedHref(entry.path, locale, origin);
@@ -132,7 +137,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
-<title>${escapeHTML(t('embed.title', { title: plain(song.title), artist: plain(song.artist) }))}</title>
+<title>${escapeHTML(t('embed.title', { title: plain(song.title), artist: shownArtist(song) }))}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/components.css">
@@ -144,7 +149,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
 <main class="viewer-main" data-duration="${duration}">
 <header class="viewer-head">
 <h1 translate="no">${userText(song.title)}</h1>
-<p class="viewer-byline"><span translate="no">${userText(song.artist)}</span> · ${escapeHTML(t('embed.by'))}<span translate="no">${authors}</span></p>
+<p class="viewer-byline"><span translate="no">${userText(shownArtist(song))}</span> · ${escapeHTML(t('embed.by'))}<span translate="no">${authors}</span></p>
 </header>
 <div class="viewer-player" data-player hidden>
 <button type="button" class="button primary viewer-play" data-play data-play-label="${escapeHTML(t('embed.play'))}" data-pause-label="${escapeHTML(t('embed.pause'))}">${escapeHTML(t('embed.play'))}</button>

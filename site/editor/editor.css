@@ -1155,7 +1155,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .phone-lyrics:has(~ #timeline-empty:not([hidden])) { display: none; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0 0.75rem; padding-block: 0; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .singers { display: none; }
-#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .time { padding-top: 0.875rem; font-size: var(--cb-type-label); line-height: 1.4; color: var(--cb-muted); }
+#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .time { display: block; padding-top: 0.875rem; font-size: var(--cb-type-label); line-height: 1.4; color: var(--cb-muted); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .body { border-top: 1px solid var(--cb-line); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row:first-child .body { border-top-color: transparent; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .tags { display: grid; gap: 0; margin: 0; }

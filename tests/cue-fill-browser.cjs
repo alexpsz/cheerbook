@@ -297,6 +297,9 @@ async function bare(browser, origin, options, label) {
     if (!await watching(page)) await page.locator('#mode-watch').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#editor').dataset.lyrics === 'none' && document.querySelectorAll('#timeline .tag').length === 5);
     assert.equal(await page.locator('#timeline .cues').count(), 0);
+    // The words have the row's width (a phone keeps its narrow time column beside them, not around them).
+    const [tagWidth, rowWidth] = await page.evaluate(() => { const row = document.querySelector('#timeline .row'); return [row.querySelector('.tag').getBoundingClientRect().width, row.getBoundingClientRect().width]; });
+    assert.ok(tagWidth > rowWidth * 0.6, `应援的文字占这一行的大半，不挤在时间列里：${tagWidth} / ${rowWidth}`);
     const names = () => page.evaluate(() => [...document.querySelectorAll('#timeline > li, #timeline .tag')].map(node => node.getAttribute('aria-label')));
     const named = await names();
     // Spoken, a row keeps its short name and its times; shown, it says the words in full.

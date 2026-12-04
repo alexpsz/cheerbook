@@ -1,6 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { editorAppSource } = require('./fixtures/editor-words');
 const E = require('../lib/editor');
 const D = require('../lib/drafts');
 
@@ -355,7 +356,7 @@ test('all three fresh-ID paths preserve an occupied key', async () => {
 });
 
 test('the drafts list shows an artist by the one display-name rule, never the directory slug', () => {
-  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site/editor/app.js'), 'utf8');
+  const app = editorAppSource();
   assert.match(app, /const name = \[title, d\.chart\?\.song\.artist && G\.artistName\(d\.chart\.song\.artist\)\]/);
 });
 

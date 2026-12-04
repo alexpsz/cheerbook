@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const { editorSource: source, editorMessages } = require('./fixtures/editor-words');
+const { editorSource: source, editorAppFiles, editorMessages } = require('./fixtures/editor-words');
 const html = source('page.html');
 
 // Run the page's handlers against the controls declared in its HTML. No player, network or timer.
@@ -99,6 +99,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   run('const debounce = fn => fn;');
   // No cover from the home page here: the real module, holding nothing.
   run(source('cover.js').replace(/^export /gm, ''));
+  for (const name of editorAppFiles().slice(1)) run(source(name).replace(/^import .*;$/gm, '').replace(/^export /gm, ''));
   run(source('app.js').replace('await globalThis.CBLocale?.ready;', '').replace(/^import .*;$/gm, '').split('let startup = start()')[0]);
   run('wireModeSwitch(); wireTiming();');
   function video(mode) {

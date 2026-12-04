@@ -4,6 +4,7 @@
 // (site/editor/cover-sync.js), and the hand-over to the player (site/editor/cover.js). Synthetic data only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { editorAppSource } = require('./fixtures/editor-words');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -342,7 +343,7 @@ test('the editor’s own retry keeps the cover over the new load; the end clears
 });
 
 test('the editor’s hooks: watching taken ahead for a cover never hides a phone’s own watch entry or a chosen mode', () => {
-  const app = read('site/editor/app.js');
+  const app = editorAppSource();
   // Ahead of the file, only the mark and the size; setMode once the file is in.
   assert.match(app, /if \(cover\.holding\(\) && !incomingHash && [^\n]*\) \{ root\.dataset\.mode = 'watch'; sizeVideo\(\); \}/);
   // The phone's watch entry reads the switch, not the mark, so it still calls setMode.
@@ -438,7 +439,7 @@ test('Enter on retry: the focused cover stays the same node while the editor emp
   const page = fakeCover();
   const cover = createCover({ id: ID, element: page.element }, page.timing);
   // The editor's own emptying of the video area (site/editor/app.js clearVideoFrame), run as it is.
-  const app = read('site/editor/app.js');
+  const app = editorAppSource();
   const body = /function clearVideoFrame\(\) \{\n([^]*?)\n\}/.exec(app)[1];
   const clearVideoFrame = new Function('$', 'cover', body).bind(null, id => (id === 'video-frame' ? page.frame : null), cover);
   const player = page.document.createElement('div');
@@ -472,7 +473,7 @@ test('Enter on retry: the focused cover stays the same node while the editor emp
 });
 
 test('the editor empties the video area around the cover, and tells the cover whether YouTube is still connecting', () => {
-  const app = read('site/editor/app.js');
+  const app = editorAppSource();
   assert.equal((app.match(/clearVideoFrame\(\);/g) || []).length, 2, 'closeVideo and videoFailed');
   assert.match(app, /if \(!cover\.owns\(child\)\) child\.remove\(\)/);
   assert.match(app, /connecting: \(\) => youtubeAPILoading\(\)/);

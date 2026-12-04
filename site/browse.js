@@ -11,7 +11,7 @@ const EDITOR_VIDEOS_KEY = 'cheerbook.editor.videos.v1';
 const safely = (action, fallback = null) => { try { return action(); } catch { return fallback; } };
 const tiles = [...document.querySelectorAll('.tile[data-videos]')].map(element => {
   const videos = B.cardVideos(safely(() => JSON.parse(element.dataset.videos), []));
-  return { element, videos, key: element.dataset.key || '', choice: { index: 0 } };
+  return { element, videos, key: element.dataset.key || '', songKey: element.dataset.songKey, choice: { index: 0 } };
 }).filter(tile => tile.videos.length);
 
 /**
@@ -20,7 +20,7 @@ const tiles = [...document.querySelectorAll('.tile[data-videos]')].map(element =
  */
 function applyChoice(tile) {
   const history = safely(() => JSON.parse(localStorage.getItem(EDITOR_VIDEOS_KEY)));
-  const choice = B.cardChoice(tile.videos, B.savedRecord(history, tile.key)) || { index: 0 };
+  const choice = B.cardChoice(tile.videos, B.savedRecord(history, tile.key, tile.songKey)) || { index: 0 };
   tile.choice = choice;
   const labels = B.videoLabels(tile.videos, kinds());
   const last = choice.own || choice.index > 0;

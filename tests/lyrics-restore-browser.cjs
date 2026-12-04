@@ -103,8 +103,14 @@ const cases = {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);
     await page.waitForFunction(([key, text]) => JSON.parse(localStorage.getItem(key))?.lyricsText === text, [await draftKey(page), A_LYRICS]);
+    await seedDraft(page, undefined);
+    await expectLyrics(page, A_LYRICS, 'a missing field falls back to the song cache');
     await seedDraft(page, '');
-    await expectLyrics(page, A_LYRICS, 'empty same-song draft falls back to its populated cache on reload');
+    await expectLyrics(page, '', 'explicitly cleared lyrics stay empty despite a populated song cache');
+    await page.locator('#song-summary').click();
+    await page.locator('#song-title').fill('Synthetic change');
+    await page.evaluate(() => dispatchEvent(new Event('beforeunload')));
+    assert.equal((await stored(page, await draftKey(page))).lyricsText, '');
   },
   async replaceEmptySameSong(page) {
     await openChart(page, A);
@@ -160,6 +166,41 @@ const cases = {
     await openChart(page, B);
     await expectLyrics(page, '', 'unverified legacy lyrics were not cached under B either');
   },
+  async clearedCopy(page) {
+    await openChart(page, A, 'First copy');
+    await applyFile(page, A_LYRICS);
+    const key = await draftKey(page);
+    const firstURL = page.url();
+    const field = await lyricsDialog(page);
+    await field.fill('');
+    await page.locator('#lyrics-apply').click();
+    await openChart(page, A, 'Second copy');
+    await applyFile(page, B_LYRICS);
+    await page.goto(firstURL);
+    await expectLyrics(page, '', 'another copy cannot repopulate explicitly cleared lyrics');
+    await page.locator('#song-summary').click();
+    await page.locator('#song-title').fill('Synthetic edit');
+    await page.evaluate(() => dispatchEvent(new Event('beforeunload')));
+    assert.equal((await stored(page, key)).lyricsText, '');
+  },
+  async refusedReadPreservesOthers(page) {
+    await openChart(page, A);
+    await applyFile(page, A_LYRICS);
+    await openChart(page, B);
+    await page.evaluate(key => {
+      const get = Storage.prototype.getItem;
+      Storage.prototype.getItem = function(k) {
+        if (k === key && window.refuseCacheRead) throw Error();
+        return get.call(this, k);
+      };
+      window.refuseCacheRead = true;
+    }, CACHE);
+    await applyFile(page, B_LYRICS);
+    assert.match(await page.locator('#status').textContent(), /没能记/);
+    await page.evaluate(() => { window.refuseCacheRead = false; });
+    assert.equal((await stored(page, CACHE))[A_KEY].text, A_LYRICS);
+    assert.equal((await stored(page, CACHE))[B_KEY], undefined);
+  },
   async blockedCache(page) {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);
@@ -174,7 +215,7 @@ const cases = {
     };
     await page.evaluate(denyCache, CACHE);
     await page.addInitScript(denyCache, CACHE);
-    await openChart(page, A);
+    await openChart(page, A, 'Unopened version');
     await expectLyrics(page, '', 'when the cache is inaccessible, chart opening remains usable');
     await applyFile(page, A_LYRICS);
     assert.equal(await page.locator('#status').textContent(), '歌词已载入，但没能记在这台设备上。');

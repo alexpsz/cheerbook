@@ -394,3 +394,47 @@ test('附件与自选视频共存时优先自选，主动关闭后调整窗口�
 for (const viewport of [desktop[0], phone.portrait]) {
   test('直接加载与失败回退 ' + viewport.width, () => review(browser, origin, viewport, chart));
 }
+
+test('同一稿从本地音频改用视频保留完整谱与歌词', async t => {
+  const page = await editorPage(t);
+  const lyrics = '[00:02.00]Synthetic line';
+  await seed(page, chart);
+  await page.evaluate(([key, text]) => {
+    const draft = JSON.parse(localStorage[key]);
+    Object.assign(draft, { lyricsText: text, lyricsOwned: true });
+    localStorage[key] = JSON.stringify(draft);
+  }, [draftKey, lyrics]);
+  await page.goto(origin + '/editor/?draft=fixture');
+  await player(page, 'Synth0Video');
+  const saved = () => page.evaluate(key => {
+    dispatchEvent(new Event('beforeunload'));
+    return JSON.parse(localStorage[key]);
+  }, draftKey);
+  const original = await saved();
+  assert.equal(original.lyricsText, lyrics);
+  const location = page.url();
+  await page.locator('#audio-file').setInputFiles({name:'synthetic.wav',mimeType:'audio/wav',buffer:silentWave()});
+  await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
+  const before = await saved();
+  assert.equal(before.id, original.id);
+  assert.equal(before.lyricsText, lyrics);
+  assert.ok(before.lyricsOwned);
+  assert.equal(await page.locator('#video-frame iframe').count(), 0);
+  await page.locator('#more-button').click();
+  const sources = page.locator('#source-videos');
+  assert.ok(await sources.isVisible());
+  await sources.getByRole('button', {name:/YouTube/}).first().click();
+  await player(page, 'Synth0Video');
+  const after = await saved();
+  assert.equal(page.url(), location);
+  assert.equal(after.id, before.id);
+  assert.deepEqual(after.chart, before.chart);
+  assert.equal(after.lyricsText, before.lyricsText);
+  assert.equal(after.lyricsOwned, before.lyricsOwned);
+  assert.equal(await page.locator('#source').textContent(), 'YouTube');
+  await page.reload();
+  await player(page, 'Synth0Video');
+  const reopened = await saved();
+  assert.deepEqual(reopened.chart, before.chart);
+  assert.equal(reopened.lyricsText, lyrics);
+});

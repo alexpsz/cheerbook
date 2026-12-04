@@ -111,19 +111,20 @@ test('a denied body does not hide other readable bodies or pending legacy copies
   assert.equal(listed.ok, false);
   assert.deepEqual(listed.items.filter(r=>r.chart).map(r=>r.chart.song.title).sort(), ['available','old0','old1']);
 });
-test('late resume after another hide releases the grant; a normalized chart compares by saved bytes', async () => {
+test('a new document reads the saved bytes and a grant after pagehide is released', async () => {
   const { store } = setup(), manager = locks(), doc = D.documentDraft(store, manager);
   doc.open(null, record(), await doc.prepare(null));
   const cleared = record(); delete cleared.chart.song.title;
   doc.change(cleared, true); doc.flush();
   doc.release(); await Promise.resolve();
-  const back = await doc.resume();
-  assert.ok(back.ok && !back.busy && !back.reload);
+  const back = await doc.prepare(doc.viewed);
+  assert.equal(back.busy, false);
+  assert.equal(back.record.savedText, doc.viewed.savedText);
   doc.release(); await Promise.resolve();
   const request = manager.request.bind(manager);
   let grant;
   manager.request = (...args) => new Promise(resolve => { grant = () => resolve(request(...args)); });
-  const delayed = doc.resume();
+  const delayed = doc.prepare(doc.viewed);
   doc.release(); grant(); await delayed; await Promise.resolve();
   assert.equal(manager.held.size, 0);
 });
@@ -304,4 +305,51 @@ test('confirming deletion after a failed save cannot recreate the draft on pageh
   raw.setItem = write;
   assert.ok(doc.flush().ok);
   assert.equal(store.read(seen.id).error, 'missing');
+});
+
+test('a broken or ambiguous link never chooses the most recent draft', () => {
+  const recent = { id: 'recent', ...record('Recent') };
+  for (const query of ['cheer=%2Fcheers%2FGroup%2F100%25%2Fs.cheer.json', 'draft=', 'unknown=1', 'new&draft=recent']) {
+    const choice = D.choose([recent], new URLSearchParams(query), null);
+    assert.equal(choice.draft, undefined, query);
+    assert.ok(choice.error, query);
+  }
+  assert.equal(D.choose([recent], new URLSearchParams(), null).draft, recent);
+});
+
+test('the original knows which same-source copy requested it; legacy addresses match the digest', () => {
+  const path = 'cheers/Group/Title/V.cheer.json';
+  const items = ['newer', 'older'].map(id => ({ id, sourcePath: path }));
+  assert.equal(D.choose(items, new URLSearchParams('original&from=older'), path).related.id, 'older');
+  assert.equal(D.choose(items, new URLSearchParams('original&from=unknown'), path).related, undefined);
+  const old = { id: D.LEGACY[0], legacyDigest: 'later' };
+  const migrated = { id: 'copy', legacyDigest: 'first' };
+  const query = new URLSearchParams({ draft: old.id, from: 'first' });
+  assert.equal(D.choose([old, migrated], query).draft, migrated);
+  assert.ok(D.choose([old], query).error);
+});
+
+test('migration read refusal remains visible to the document selector', async () => {
+  const { store, raw } = setup();
+  const read = raw.getItem;
+  raw.getItem = key => { if (key === D.LEGACY[0]) throw Error(); return read(key); };
+  await store.migrate();
+  assert.equal(store.list().error, 'readDenied');
+  raw.getItem = read;
+  await store.migrate();
+  assert.ok(store.list().ok);
+});
+
+test('all three fresh-ID paths preserve an occupied key', async () => {
+  const { store, raw } = setup();
+  const get = raw.getItem;
+  raw.getItem = key => key.startsWith(D.PREFIX) ? 'occupied' : get(key);
+  assert.equal((await store.create(record('Incoming'))).error, 'changed');
+  const doc = D.documentDraft(store);
+  doc.open(null, record(), await doc.prepare(null));
+  doc.change(record('New edit'));
+  assert.equal(doc.flush().error, 'changed');
+  raw.setItem(D.LEGACY[0], JSON.stringify(record('Old')));
+  assert.equal((await store.migrate()).error, 'changed');
+  assert.deepEqual([...raw.map.keys()], [D.LEGACY[0]]);
 });

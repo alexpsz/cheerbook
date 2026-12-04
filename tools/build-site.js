@@ -211,7 +211,7 @@ function tileHTML(site, entry) {
   const more = t('site.tile.moreShort');
   const language = CL.languageGroup(entry.language);
   const embed = E.embedHref(entry.path);
-  return `<li class="tile" data-search="${escapeHTML(search)}"${language ? ` data-lang="${escapeHTML(language)}"` : ''} ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
+  return `<li class="tile" data-search="${escapeHTML(search)}"${language ? ` data-lang="${escapeHTML(language)}"` : ''} ${videos.length ? ` data-key="${escapeHTML(B.recordKey(entry.path, entry.song) ?? '')}" data-song-key="${escapeHTML(B.recordKey(null, entry.song) ?? '')}"` : ''}${videos.length ? ` data-videos="${escapeHTML(JSON.stringify(videos))}"` : ''}>
 ${cover}
 <div class="tile-body">
 <div class="tile-heading"><h3>${songPage ? `<a href="${escapeHTML(songPage)}">${nameText(entry.song.title)}</a>` : nameText(entry.song.title)}</h3>

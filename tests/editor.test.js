@@ -1198,3 +1198,11 @@ test('a local save writes back the unknown top-level fields and a language that 
   // Without unknown fields a local save is exactly what it was before.
   assert.equal(localSave(cheer.parse(fs.readFileSync(SAMPLE)).chart).text, fs.readFileSync(SAMPLE, 'utf8'));
 });
+
+test('a partial reference does not discard complete share form rows', () => {
+  const ed = new CheerEditor(tappedChart());
+  const url = 'https://example.com/finished';
+  const prepared = prepareForSharing(ed.chart, 'Synthetic', { kind: 'selfMade', referenceLinks: [url, 'https://'] });
+  saveShareCredits(ed, prepared);
+  assert.deepEqual(ed.chart.credits.references.map(row => row.url), [url]);
+});

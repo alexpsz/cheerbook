@@ -4123,6 +4123,10 @@
     "editor.drafts.readDenied": {
       "text": "브라우저가 기기에 저장된 초안 읽기를 차단했어요.",
       "src": "72355d1e"
+    },
+    "editor.drafts.badLink": {
+      "text": "이 링크를 열 수 없어요.",
+      "src": "ed95fc9d"
     }
   }
 }

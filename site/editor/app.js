@@ -18,6 +18,8 @@ import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
+const LYRICS_NOTICE = 'cheerbook.editor.lyrics-not-remembered';
+const warningKey = id => 'cheerbook.editor.import-warnings.' + id;
 const NEW_SONG = "cheerbook.editor.new-song";
 function sessionValue(key, value) {
   try {
@@ -29,12 +31,41 @@ function sessionValue(key, value) {
 }
 
 const incomingHash = HO.fromHash(location.hash);
-const originalURL = path => lib.browse.editorSearch(path) + '&original';
+const waitingHashes = incomingHash ? [incomingHash] : [];
+let receiveArrival;
+let heldSearch = location.search;
+let reloading = false;
+let documentDraft;
+function checkDocumentAddress(persisted = false) {
+  if (!persisted && location.search === heldSearch) return true;
+  if (!reloading) {
+    reloading = true;
+    if (persisted && documentDraft?.viewed && !documentDraft.current) {
+      history.replaceState({ detached: documentDraft.viewed.id }, '');
+    }
+    location.reload();
+  }
+  return false;
+}
+window.addEventListener('pageshow', event => { if (event.persisted) checkDocumentAddress(true); });
+window.addEventListener('popstate', () => checkDocumentAddress());
+window.addEventListener('hashchange', event => {
+  if (!checkDocumentAddress()) return;
+  const found = HO.fromHash(new URL(event.newURL).hash);
+  if (found) {
+    if (receiveArrival) receiveArrival(found);
+    else waitingHashes.push(found);
+  }
+});
+
+const originalURL = (path, from) => lib.browse.editorSearch(path) + '&original' + (from ? '&from=' + encodeURIComponent(from) : '');
 const draftURL = d => '?draft=' + encodeURIComponent(d.id) +
   (d.legacyDigest && d.legacy ? '&from=' + encodeURIComponent(d.legacyDigest) : '');
 
 function identify(search) {
+  if (reloading) return;
   if (location.search !== search) history.replaceState(null, '', location.pathname + search + location.hash);
+  heldSearch = location.search;
 }
 
 // A click on a video card on the home page (lib/browse.js): taken out of this tab's session storage at
@@ -62,10 +93,11 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
-const documentDraft = D.documentDraft(drafts, draftLocks);
+documentDraft = D.documentDraft(drafts, draftLocks);
 let relatedId = null;
 let draftError = null;
 let incomingError = null;
+let failedImportDigest = null;
 let navigating = false;
 let pageActive = true;
 let deleting = null;
@@ -383,17 +415,24 @@ function commitPendingFields() {
 function flushPendingDraft() {
   if (!state.ed) return true;
   commitPendingFields();
+  if (shareEditsPending) storeShareEdits();
   delayedSave.cancel();
   return saveNow();
 }
 
-function mayLeave() {
-  return (flushPendingDraft() && !incomingError) || confirm(t('editor.drafts.leave'));
+function canLeave(retryDigest = null) {
+  return flushPendingDraft() && (!incomingError || (retryDigest && retryDigest === failedImportDigest));
+}
+
+function mayLeave(retryDigest = null) {
+  return canLeave(retryDigest) || confirm(t('editor.drafts.leave'));
 }
 
 function navigate(target, confirmed = false) {
   if (!confirmed && !mayLeave()) return false;
-  if (state.ed && state.lyricsText.trim() && state.lyricsOwned) keepSongLyrics();
+  if (state.ed && state.lyricsText.trim() && state.lyricsOwned && keepSongLyrics() === 'refused') {
+    if (!sessionValue(LYRICS_NOTICE, '1')) alert(t('editor.drafts.lyrics'));
+  }
   navigating = true;
   root.inert = true;
   location.assign(target);
@@ -490,7 +529,7 @@ async function copyShareLink() {
 /** The draft as this browser keeps it, from the editor as it is now. */
 function draftRecord() {
   return {
-    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, lyricsOwned: state.lyricsOwned,
+    chart: chart(), compensation: state.ed.compensation, ...(state.lyricsAssigned && { lyricsText: state.lyricsText }), lyricsOwned: state.lyricsOwned,
     audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid,
   };
 }
@@ -649,8 +688,7 @@ function savedVideoChoice(saved) {
 
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
 function chartKey() {
-  const song = chart().song;
-  return state.sourcePath || (song.title && song.artist ? [song.artist, song.title].join('\n') : null);
+  return lib.browse.recordKey(state.sourcePath, chart().song);
 }
 
 function rememberVideo() {
@@ -677,9 +715,12 @@ function videoHistory() {
     .map(([key, entry]) => [key, { ...entry, at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : 0 }]));
 }
 
+function rememberedVideo() {
+  return lib.browse.savedRecord(videoHistory(), chartKey(), chart().song);
+}
+
 function preferredVideo(files = fileVideos()) {
-  const key = chartKey();
-  const saved = key ? videoHistory()[key] : null;
+  const saved = rememberedVideo();
   if (!files.length) return saved && VD.videoWatchURL(saved.link) ? savedVideoChoice(saved) : null;
   const choice = lib.browse.cardChoice(files, saved);
   return choice.own ? savedVideoChoice(saved) : fileVideoChoice(files[choice.index]);
@@ -788,15 +829,15 @@ function loadFromDialog() {
   $('video-dialog').close('load');
   // 新贴的正是这份应援用过或附带的视频、又没给起点时，沿用对好的起点，不从 0 开始；
   // 本机自定义过的优先。“改起点”时清空起点框仍是从头加载。
-  const key = chartKey(), files = fileVideos();
-  const choice = VD.pastedVideoChoice({ link, typedStart: start, changing: state.changingStart, saved: key ? videoHistory()[key] : null, fileVideos: files });
+  const saved = rememberedVideo(), files = fileVideos();
+  const choice = VD.pastedVideoChoice({ link, typedStart: start, changing: state.changingStart, saved, fileVideos: files });
   if (choice.kind === 'file') {
     const file = fileVideoChoice(files[choice.index]);
     loadVideo(file.link, { ...file, fromFile: false });
     return;
   }
   if (choice.kind === 'saved') {
-    loadVideo(link, savedVideoChoice(videoHistory()[key]));
+    loadVideo(link, savedVideoChoice(saved));
     return;
   }
   loadVideo(link, { start, fromFile: state.changingStart && state.video?.fromFile && VD.sameVideo(state.video.link, link) });
@@ -3881,9 +3922,13 @@ function keepSongLyrics() {
   if (!state.lyricsOwned) return 'unknown';
   const key = L.songLyricsKey(chart().song);
   if (!key) return 'unnamed';
-  return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now())) ? 'kept' : 'refused';
+  const cached = drafts.json(LYRICS_KEY);
+  if (!cached.ok && cached.error !== 'missing') return 'refused';
+  const next = L.rememberSongLyrics(cached.value, key, state.lyricsText, Date.now());
+  return drafts.write(LYRICS_KEY, JSON.stringify(next)).ok ? 'kept' : 'refused';
 }
-function setLoadedLyrics(text, owned = true) {
+function setLoadedLyrics(text, owned = true, assigned = true) {
+  state.lyricsAssigned = assigned;
   state.lyricsText = text;
   state.lyrics = parsedLyrics(text);
   state.lyricsOwned = owned;
@@ -4039,7 +4084,7 @@ function importCheer(file) {
   return bring(async () => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const parsed = cheer.parse(bytes, { sharedFile: false });
-    if (parsed.valid) return parsed;
+    if (parsed.valid) return { ...parsed, bytes };
     status(statusWord('editor.status.file.invalid', {
       source: `“${file.name}”`, issues: parsed.errors.slice(0, 2).map(issueText).join(' '),
     }), true);
@@ -4060,18 +4105,26 @@ async function bring(read) {
       const input = await next.read();
       if (input) {
         const { chart: incoming, source, grid, payload } = input;
+        const digest = await D.sha256(input.bytes || new TextEncoder().encode(payload));
+        if (!mayLeave(digest)) continue;
+        const approved = documentDraft.pendingContent;
+        root.inert = true;
         const key = L.songLyricsKey(incoming.song);
-        const lyricsText = key && state.lyricsOwned && key === L.songLyricsKey(chart().song)
-          ? state.lyricsText : L.songLyrics(storage.get(LYRICS_KEY), key);
-        const saved = await drafts.create({ chart: incoming, heard: true, lyricsText, lyricsOwned: true,
+        const lyricsText = key && state.lyricsAssigned && state.lyricsOwned && key === L.songLyricsKey(chart().song)
+          ? state.lyricsText : L.songLyrics(drafts.json(LYRICS_KEY).value, key);
+        const saved = await drafts.importDraft(digest, { chart: incoming, heard: true, ...(lyricsText && { lyricsText }), lyricsOwned: true,
           sourcePath: source?.path || null, sourceSha256: source?.sha256 || null,
           grid: grid && { ...grid, audioName: '', duration: incoming.song.duration } });
         incomingError = saved.error || null;
+        failedImportDigest = incomingError ? digest : null;
         showDraftError(draftError);
         if (saved.ok) {
           opened = true;
-          if (pageActive && !navigating && arrivals.length === 1 && (!payload || HO.fromHash(location.hash)?.payload === payload) && mayLeave()) {
+          if (pageActive && !navigating && arrivals.length === 1 && (!payload || HO.fromHash(location.hash)?.payload === payload) && (!documentDraft.pending || documentDraft.pendingContent === approved || mayLeave(digest))) {
             if (payload) history.replaceState(null, '', location.pathname + location.search);
+            if (input.warnings?.length && !sessionValue(warningKey(saved.value.id), JSON.stringify(input.warnings))) {
+              alert(input.warnings.map(issueText).join(' '));
+            }
             navigate(draftURL(saved.value) + '&edit', true);
           }
         } else status(statusWord('editor.drafts.incomingFailed'), true);
@@ -4079,6 +4132,7 @@ async function bring(read) {
     } catch {
       status(statusWord('editor.status.file.communityReadFailed'), true);
     } finally {
+      if (pageActive && !navigating) root.inert = false;
       next.done(opened);
       arrivals.shift();
     }
@@ -4124,11 +4178,10 @@ async function receivePastedText(text) {
   if (!bytes || bytes.length > cheer.MAX_BYTES) return t('editor.paste.tooLarge');
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) return t('editor.paste.invalid', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
-  return await bring(() => result) ? '' : t('editor.drafts.incomingFailed');
+  return await bring(() => ({ ...result, bytes })) ? '' : t('editor.drafts.incomingFailed');
 }
 
 function openPasteDialog() {
-  $('paste-text').value = '';
   $('paste-result').textContent = '';
   $('paste-dialog').showModal();
   focusField($('paste-text'));
@@ -4317,10 +4370,10 @@ function storeShareEdits() {
   if (!shareEditsPending || publishedShare()) return true;
   const before = chart();
   const { prepared } = renderShare();
-  if (!E.saveShareCredits(state.ed, prepared)) return false;
+  const complete = E.saveShareCredits(state.ed, prepared);
   shareEditsPending = false;
   if (before !== chart()) changed({ panel: false });
-  return true;
+  return complete;
 }
 
 // The submission service checks lyrics itself. Direct exports have no such check.
@@ -4597,7 +4650,7 @@ function tapTempo() {
   if (!found) { status(statusWord('editor.status.beat.unsteady'), true); return; }
   if (playing) {
     // The taps replace a grid typed in for this recording.
-    if (typedForThisAudio()) rememberManualGrid(null);
+    rememberManualGrid(found);
     setGrid(found, () => t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
     status(statusWord('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
     return;
@@ -5150,11 +5203,6 @@ function wire() {
     event.preventDefault();
     const message = await receivePastedText(text);
     if (message) status(message, true);
-  });
-  window.addEventListener('hashchange', event => {
-    const found = HO.fromHash(new URL(event.newURL).hash);
-    if (!found) return;
-    receiveHash(found);
   });
   $('draft-launch').addEventListener('click', event => {
     if (!draftSnapshot || draftSnapshot !== chart()) { event.preventDefault(); resetDraftLink(); }
@@ -5993,7 +6041,7 @@ function wireDivider(axis) {
 }
 
 function initializeEditor(draft, prepared, song = {}) {
-  setLoadedLyrics('');
+  setLoadedLyrics('', true, false);
   state.heard = draft ? draft.heard !== false : hasAudio();
   state.watched = draft?.watched === true;
   useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : newChart(song),
@@ -6006,10 +6054,13 @@ function initializeEditor(draft, prepared, song = {}) {
   const typed = draft?.grid;
   state.manualGrid = typed && typeof typed.audioName === 'string' && typed.duration > 0 &&
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? typed : null;
-  if (typeof draft?.lyricsText === 'string' && draft.lyricsText.trim()) {
+  if (typeof draft?.lyricsText === 'string') {
     const meta = parsedLyrics(draft.lyricsText)?.meta;
     setLoadedLyrics(draft.lyricsText, L.restoredLyricsOwned(draft, meta, chart().song));
-  } else if (draft) setLoadedLyrics(L.songLyrics(storage.get(LYRICS_KEY), L.songLyricsKey(chart().song)));
+  } else if (draft) {
+    const text = L.songLyrics(drafts.json(LYRICS_KEY).value, L.songLyricsKey(chart().song));
+    setLoadedLyrics(text, true, !!text);
+  }
   documentDraft.open(prepared.record, { ...draftRecord(), ...(draft?.legacyDigest && { legacyDigest: draft.legacyDigest }) }, prepared);
   if (prepared.record?.sourcePath) relatedId = prepared.record.id;
   if (draft?.legacy) {
@@ -6113,7 +6164,7 @@ function wireDrafts() {
   for (const id of ['new-chart', 'draft-new']) $(id).addEventListener('click', newDocument);
   $('draft-toggle').addEventListener('click', () => {
     closeMenu($('more-menu'));
-    navigate(documentDraft.viewed ? originalURL(state.sourcePath) : draftURL({ id: relatedId }));
+    navigate(documentDraft.viewed ? originalURL(state.sourcePath, documentDraft.viewed.id) : draftURL({ id: relatedId }));
   });
   $('more-menu').addEventListener('beforetoggle', event => { if (event.newState === 'open') refreshDraftList(); });
 }
@@ -6140,11 +6191,13 @@ async function start() {
   if (!pageActive) return;
   const params = new URLSearchParams(location.search);
   const listing = drafts.list();
-  const choice = D.choose(listing.items, params, path);
+  const choice = !listing.ok && !params.has('new') && !params.has('draft') ? { error: 'readDenied' } : D.choose(listing.items, params, path);
   let draft = choice.draft;
-  let prepared = await documentDraft.prepare(draft?.legacy ? null : draft || (choice.id && { id: choice.id }));
+  const detached = !!draft?.id && history.state?.detached === draft.id;
+  if (history.state?.detached) history.replaceState(null, '');
+  let prepared = await documentDraft.prepare(draft?.legacy ? null : draft, detached);
   if (!pageActive || prepared.error === 'left') return;
-  let problem = prepared.error || (draft?.corrupt && 'corrupt');
+  let problem = choice.error || prepared.error || (draft?.corrupt && 'corrupt');
   if (problem) {
     documentDraft.release();
     draft = null;
@@ -6157,7 +6210,7 @@ async function start() {
       source = await fetchOriginal(choice.path);
       draft = { chart: source.result.chart, sourcePath: source.path, sourceSha256: source.sha256 };
       communityOpened = true;
-    } catch { problem = 'library'; }
+    } catch { problem = 'link'; }
   }
   if (!pageActive) return;
   let song = {};
@@ -6185,22 +6238,36 @@ async function start() {
     syncDraftSource();
   } else if (state.sourcePath) loadOriginal(state.sourcePath);
   const handed = params.has('edit');
-  if (source) identify(originalURL(source.path));
+  if (source) identify(originalURL(source.path, params.get('from')));
   else if (draft) identify(draftURL(draft));
   else if (!path && !choice.id && !problem && listing.ok) identify('?new');
-  if (problem) status(statusWord(problem === 'library' ? 'editor.status.file.communityReadFailed' : 'editor.status.draft.unreadable'), true);
+  if (problem || !listing.ok) status(statusWord(!listing.ok ? 'editor.drafts.readDenied' :
+    problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable'), true);
   else if (prepared.busy) status(statusWord('editor.drafts.busy'));
   else if (draft && !source) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored',
     { count: chart().events.length, name: draft.audioName }));
   else status(statusWord('editor.status.draft.start'));
-  if (!listing.ok) showDraftError(listing.error);
+  const notices = [];
+  if (sessionValue(LYRICS_NOTICE)) {
+    sessionValue(LYRICS_NOTICE, null);
+    notices.push(t('editor.drafts.lyrics'));
+  }
+  if (handed && draft?.id) {
+    const key = warningKey(draft.id);
+    const notice = sessionValue(key);
+    if (notice) {
+      sessionValue(key, null);
+      try { notices.push(...JSON.parse(notice).map(issueText)); } catch { /* invalid session data */ }
+    }
+  }
+  if (notices.length) status(notices.join(' '), true);
   const chosenVideo = communityOpened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
     ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), arrivedAt) : null;
   if (communityOpened) { state.notice = 'community'; setMode(true); }
   root.inert = false;
-  const arrival = HO.fromHash(location.hash);
-  if (arrival) {
-    await receiveHash(arrival);
+  receiveArrival = receiveHash;
+  if (waitingHashes.length) {
+    await Promise.all(waitingHashes.splice(0).map(receiveHash));
     if (navigating) return;
   }
   refreshDraftList();
@@ -6226,19 +6293,8 @@ window.addEventListener('pagehide', () => {
   root.inert = true;
   documentDraft.release();
 });
-window.addEventListener('pageshow', async event => {
-  if (!event.persisted) return;
-  if (!state.ed) { location.reload(); return; }
-  pageActive = true;
-  navigating = false;
-  try {
-    const result = await documentDraft.resume();
-    if (result.reload) location.reload();
-    else if (result.ok && pageActive) root.inert = false;
-  } catch { if (pageActive) location.reload(); }
-});
 window.addEventListener('beforeunload', event => {
-  if (!navigating && (!flushPendingDraft() || incomingError)) { event.preventDefault(); event.returnValue = ''; }
+  if (!navigating && !canLeave()) { event.preventDefault(); event.returnValue = ''; }
 });
 
 // Settles once start() has restored the draft; null afterwards.

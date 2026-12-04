@@ -375,24 +375,17 @@ test('history restoration locks input until the saved body is verified', async t
   const { page } = await setup(t);
   await importFile(page, 'Original');
   await edit(page, 'Before leaving');
-  await page.evaluate(() => {
-    dispatchEvent(new Event('pagehide'));
-    const acquire = navigator.locks.request.bind(navigator.locks);
-    navigator.locks.request = async (...args) => {
-      await new Promise(resolve => { window.allowResume = resolve; });
-      return acquire(...args);
-    };
-    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ', ctrlKey: true, bubbles: true }));
-  });
-  assert.equal(await page.locator('#song-title').inputValue(), 'Before leaving');
   await page.evaluate(prefix => {
+    window.previousPage = true;
+    dispatchEvent(new Event('pagehide'));
     const key = prefix + new URLSearchParams(location.search).get('draft');
     const updated = JSON.parse(localStorage[key]);
     updated.chart.song.title = 'Saved while away';
     localStorage[key] = JSON.stringify(updated);
-    window.allowResume();
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ', ctrlKey: true, bubbles: true }));
   }, PREFIX);
+  await page.waitForFunction(() => !window.previousPage);
   await untilTitle(page, 'Saved while away');
   assert.ok(await page.locator('#editor').evaluate(el => !el.inert));
 });
@@ -414,4 +407,191 @@ test('refresh keeps an original open when a second page later creates its first 
   await page.goto(link);
   await untilTitle(page, 'My later version');
   assert.ok(new URL(page.url()).searchParams.has('draft'));
+});
+
+test('history restore reloads a detached reader without promoting it to writer', async t => {
+  const { a, b, id } = await two(t);
+  await b.evaluate(() => { window.oldDocument = true; dispatchEvent(new Event('pagehide')); });
+  await a.close();
+  await b.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await b.waitForFunction(() => !window.oldDocument && document.querySelector('#editor')?.inert === false);
+  await untilTitle(b, 'Initial');
+  await edit(b, 'Detached change');
+  assert.equal((await records(b)).find(row => row.id === id).chart.song.title, 'Initial');
+  assert.equal((await records(b)).length, 2);
+});
+
+test('back to new after a hash navigation cannot modify the previous draft', async t => {
+  const { page } = await setup(t);
+  await page.evaluate(() => { location.hash = 'paste'; });
+  await page.locator('#paste-dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await edit(page, 'First');
+  await page.goBack();
+  await page.waitForURL(url => url.searchParams.has('new'));
+  await page.waitForFunction(() => !document.querySelector('#editor').inert && document.querySelector('#song-title').value === '');
+  await edit(page, 'Second');
+  assert.deepEqual((await records(page)).map(r => r.chart.song.title).sort(), ['First', 'Second']);
+});
+
+test('invalid links show an unsaved blank and keep the unrelated draft intact', async t => {
+  const { page } = await setup(t);
+  await importFile(page, 'Unrelated');
+  for (const query of ['?cheer=%2Fcheers%2FGroup%2F100%25%2Fs.cheer.json', '?draft=missing', '?draft=']) {
+    await page.goto(origin + '/editor/' + query);
+    await page.waitForFunction(() => !document.querySelector('#editor').inert);
+    assert.equal(await page.locator('#song-title').inputValue(), '');
+    assert.equal(new URL(page.url()).search, query);
+    assert.match(await page.locator('#status').textContent(), /这个链接打不开|这份草稿读不出来/);
+  }
+  await edit(page, 'Independent');
+  assert.deepEqual((await records(page)).map(r => r.chart.song.title).sort(), ['Independent', 'Unrelated']);
+});
+
+test('returning from the library original opens the selected older draft', async t => {
+  const { page } = await setup(t);
+  const path = 'cheers/Group/Song/V.cheer.json';
+  await page.route('**/V.cheer.json', route => route.fulfill({ json: chart('Original') }));
+  await page.evaluate(({ rows, path, prefix }) => rows.forEach((chart, i) => {
+    localStorage[prefix + i] = JSON.stringify({ id: String(i), version: 2, updatedAt: i, chart, sourcePath: path });
+  }), { rows: [chart('Older'), chart('Newer')], prefix: PREFIX, path });
+  await page.goto(origin + '/editor/?draft=0');
+  await page.locator('#draft-toggle:enabled').click();
+  await untilTitle(page, 'Original');
+  assert.equal(new URL(page.url()).searchParams.get('from'), '0');
+  await click(page, '#draft-toggle');
+  await untilTitle(page, 'Older');
+});
+
+for (const legacy of [false, true]) test('denied startup preserves the requested address, legacy=' + legacy, async t => {
+  const { page } = await setup(t);
+  const path = 'cheers/Group/Song/V.cheer.json';
+  const target = legacy ? '/editor/' : '/editor/?cheer=' + encodeURIComponent('/' + path);
+  const key = legacy ? LEGACY[0] : PREFIX + 'source';
+  await page.route('**/V.cheer.json', r => r.fulfill({ json: chart('Original') }));
+  await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({chart, sourcePath, version:2, id:'source', updatedAt:1}); }, [key, chart('Local'), path]);
+  await page.addInitScript(key => {
+    if (sessionStorage.blockedOnce) return;
+    sessionStorage.blockedOnce = 'yes';
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) { if (k === key) throw Error(); return get.call(this, k); };
+  }, key);
+  await page.goto(origin + target);
+  await page.waitForFunction(() => !document.querySelector('#editor').inert);
+  assert.equal(page.url(), origin + target);
+  assert.equal(await page.locator('#my-drafts').evaluate(el => el.hidden), false);
+  assert.match(await page.locator('#status').textContent(), /不让读取/);
+  await page.reload(); await untilTitle(page, 'Local');
+});
+
+test('tap a playing original eight times and recover the grid', async t => {
+  const { page } = await setup(t);
+  const path = '/cheers/Group/Song/Taps.cheer.json';
+  await page.route('**/Taps.cheer.json', r => r.fulfill({json: chart('Tap test')}));
+  await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(path));
+  await untilTitle(page, 'Tap test');
+  await click(page, '#mode-edit');
+  await page.evaluate(() => {
+    let now = performance.now();
+    Object.defineProperty(performance, 'now', { value: () => now });
+    document.querySelector('#play').click();
+    for (let i = 0; i < 8; i++) { now += 500; document.querySelector('#tap-tempo').click(); }
+    dispatchEvent(new Event('beforeunload'));
+  });
+  const [saved] = await records(page);
+  assert.equal(Math.round(saved?.grid?.bpm), 120);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#grid-status')?.textContent.includes('120'));
+});
+
+test('beforeunload saves completed reference lines from the focused share form', async t => {
+  const {page} = await setup(t);
+  await importFile(page, 'References');
+  await click(page, '#open-share');
+  await page.locator('#share-details summary').click();
+  await page.locator('#share-citations').fill('https://example.com/complete\nhttps://');
+  assert.ok(await leave(page));
+  assert.deepEqual((await records(page))[0].chart.credits.references.map(r => r.url), ['https://example.com/complete']);
+});
+
+test('failed paste survives closing the dialog to manage space', async t => {
+  const { page } = await setup(t);
+  await storageFailure(page, 'QuotaExceededError');
+  await page.evaluate(() => { location.hash = 'paste'; });
+  const text = JSON.stringify(chart('Revised paste'));
+  await page.locator('#paste-text').fill(text);
+  await click(page, '#paste-load');
+  await page.locator('#paste-result:not(:empty)').waitFor();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'paste'; });
+  await page.locator('#paste-dialog[open]').waitFor();
+  assert.equal(await page.locator('#paste-text').inputValue(), text);
+});
+
+test('current edit takes the last available write before an import', async t => {
+  const { page } = await setup(t);
+  await importFile(page, 'A');
+  const incoming = chart('B');
+  await page.evaluate(({prefix, incoming}) => {
+    const put = Storage.prototype.setItem;
+    let left = 1;
+    Storage.prototype.setItem = function(k, v) {
+      if (k.startsWith(prefix) && left-- <= 0) throw new DOMException('', 'QuotaExceededError');
+      return put.call(this,k,v);
+    };
+    const input = document.querySelector('#song-title');
+    input.value = 'Pending A'; input.dispatchEvent(new Event('input'));
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', JSON.stringify(incoming));
+    document.body.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,clipboardData}));
+  }, { prefix: PREFIX, incoming });
+  await page.locator('#draft-failure').waitFor();
+  assert.deepEqual((await records(page)).map(row => row.chart.song.title), ['Pending A']);
+});
+
+test('repeated incoming file opens its existing draft and reader warnings are shown once', async t => {
+  const { page } = await setup(t);
+  const data = chart('Warning');
+  data.events.push({kind:'unknown-test', start:2, end:3});
+  const file = { name:'warning.cheer.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(data)) };
+  await page.locator('#cheer-file').setInputFiles(file);
+  await untilTitle(page,'Warning');
+  assert.match(await page.locator('#status').textContent(), /已跳过/);
+  const [{id}] = await records(page);
+  await page.reload(); await untilTitle(page,'Warning');
+  assert.doesNotMatch(await page.locator('#status').textContent(), /已跳过/);
+  await importFile(page,'Other');
+  await page.locator('#cheer-file').setInputFiles(file);
+  await untilTitle(page,'Warning');
+  assert.equal(new URL(page.url()).searchParams.get('draft'), id);
+  assert.equal((await records(page)).length, 2);
+});
+
+test('capture every native arrival during a delayed startup', async t => {
+  const { page } = await setup(t);
+  const [a,b] = await Promise.all(['Early','Later'].map(name => encode({chart:chart(name)})));
+  let entered, release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const waiting = new Promise(resolve => { entered = resolve; });
+  await page.route('**/mix-library.json', async route => { entered(); await gate; await route.continue(); });
+  await page.goto(origin + '/editor/#draft=' + a.payload, {waitUntil:'domcontentloaded'});
+  await waiting;
+  await page.evaluate(payload => {location.hash = 'draft=' + payload;}, b.payload);
+  release();
+  await untilTitle(page, 'Later');
+  assert.deepEqual((await records(page)).map(r => r.chart.song.title).sort(), ['Early','Later']);
+});
+
+test('the same pasted content reopens its edited draft instead of duplicating it', async t => {
+  const { page } = await setup(t);
+  await importFile(page, 'First version');
+  const [{ id }] = await records(page);
+  await edit(page, 'Work in progress');
+  await importFile(page, 'Other song');
+  await page.evaluate(() => { location.hash = 'paste'; });
+  await page.locator('#paste-text').fill(JSON.stringify(chart('First version')));
+  await click(page, '#paste-load');
+  await untilTitle(page, 'Work in progress');
+  assert.equal(new URL(page.url()).searchParams.get('draft'), id);
+  assert.equal((await records(page)).length, 2);
 });

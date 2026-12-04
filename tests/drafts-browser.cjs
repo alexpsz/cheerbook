@@ -118,7 +118,7 @@ async function switchAndRecover(browser, origin) {
     for (const reason of ['SecurityError', 'QuotaExceededError']) {
       await storageFailure(p, reason);
       await p.evaluate(() => { location.hash = 'paste'; });
-      await p.locator('#paste-text').fill(JSON.stringify(chart('Pasted')));
+      await p.locator('#paste-text').fill(JSON.stringify(chart('Pasted ' + reason)));
       await p.locator('#paste-load').click();
       await p.waitForFunction(() => !!document.querySelector('#paste-result').textContent);
       assert.equal(await p.locator('#paste-dialog').evaluate(el => el.open), true);
@@ -137,7 +137,7 @@ async function switchAndRecover(browser, origin) {
     await p.evaluate(payload => { location.hash = 'draft=' + payload; }, handed.payload);
     await p.locator('#draft-failure').waitFor();
     assert.equal(new URL(p.url()).hash, '#draft=' + handed.payload);
-    assert.equal(await title(p), 'Pasted');
+    assert.equal(await title(p), 'Pasted QuotaExceededError');
     p.once('dialog', d => d.accept());
     await p.reload(); await untilTitle(p, 'Handed');
     assert.equal(new URL(p.url()).hash, '');
@@ -169,7 +169,7 @@ async function createAndDelete(browser, origin) {
     const second = (await records(p)).find(r => r.id !== first.id);
     assert.equal(second.chart.song.artist, first.chart.song.artist);
     assert.equal(second.chart.song.duration, first.chart.song.duration);
-    assert.equal(second.lyricsText, '');
+    assert.equal(Object.hasOwn(second, 'lyricsText'), false);
     assert.equal(second.grid, null);
     assert.equal(second.sourcePath, null);
     await list(p);

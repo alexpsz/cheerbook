@@ -4202,6 +4202,10 @@
     "editor.drafts.readDenied": {
       "text": "Your browser blocked access to local drafts.",
       "src": "72355d1e"
+    },
+    "editor.drafts.badLink": {
+      "text": "This link couldn’t be opened.",
+      "src": "ed95fc9d"
     }
   }
 }

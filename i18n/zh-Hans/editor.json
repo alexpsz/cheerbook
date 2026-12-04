@@ -1156,6 +1156,7 @@
     "editor.drafts.busy": "另一页正开着这份，修改会另存",
     "editor.drafts.deleteBusy": "另一页正开着这份，没有删除",
     "editor.drafts.corrupt": "读不出来的草稿",
-    "editor.drafts.readDenied": "浏览器不让读取本地草稿"
+    "editor.drafts.readDenied": "浏览器不让读取本地草稿",
+    "editor.drafts.badLink": "这个链接打不开"
   }
 }

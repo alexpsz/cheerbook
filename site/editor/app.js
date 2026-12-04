@@ -16,6 +16,7 @@ import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/edito
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
+import { setupVideoMemory } from '/editor/video-memory.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
@@ -410,12 +411,9 @@ function saveNow() {
   return result.ok;
 }
 
-let videoSavePending = false;
+const videoMemory = setupVideoMemory({ fields: () => [$('song-title'), $('song-artist')], write: () => rememberVideo() });
 function finishSave() {
-  if (videoSavePending) {
-    videoSavePending = false;
-    try { rememberVideo(); } catch { /* video preference is optional */ }
-  }
+  videoMemory.settle();
   return saveNow();
 }
 const delayedSave = debounce(finishSave, 400);
@@ -423,7 +421,7 @@ function saveDraft(force = false) {
   if (!state.ed || navigating) return;
   const changed = documentDraft.change(draftRecord(), force);
   if (!changed && !documentDraft.pending) return;
-  videoSavePending = true;
+  videoMemory.hold();
   // A first edit needs a durable ID immediately. Its song name can still be mid-input.
   if (!documentDraft.current) saveNow();
   delayedSave();
@@ -720,7 +718,7 @@ function chartKey() {
 }
 
 function rememberVideo() {
-  if (videoSavePending) return;
+  if (videoMemory.held()) return;
   const key = chartKey(), video = state.video;
   // Not while it is still loading: the start it will have is not in place yet.
   if (!key || !video || !video.link || video.mode === 'failed' || video.loading) return;
@@ -4956,6 +4954,8 @@ function wire() {
     };
     $(id).addEventListener('input', e => { if (!e.isComposing) apply(e); });
     $(id).addEventListener('compositionend', apply);
+    // Leaving the field: a video write held back while the name was typed is settled by the next save (video-memory.js).
+    $(id).addEventListener('blur', () => delayedSave());
   }
   // The picker and the code field show the same colour; a code is taken once it reads as one.
   $('member-color').addEventListener('input', event => { $('member-hex').value = event.target.value.toUpperCase(); });

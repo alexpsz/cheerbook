@@ -99,6 +99,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   run('const debounce = fn => fn;');
   // No cover from the home page here: the real module, holding nothing.
   run(source('cover.js').replace(/^export /gm, ''));
+  run(source('video-memory.js').replace(/^export /gm, ''));
   for (const name of editorAppFiles().slice(1)) run(source(name).replace(/^import .*;$/gm, '').replace(/^export /gm, ''));
   run(source('app.js').replace('await globalThis.CBLocale?.ready;', '').replace(/^import .*;$/gm, '').split('let startup = start()')[0]);
   run('wireModeSwitch(); wireTiming();');
@@ -1411,6 +1412,24 @@ test('restoring analysis for a different same-length recording keeps the typed g
   assert.equal(run('state.manualGrid.bpm'), 102);
   transport.duration = () => 95;
   assert.equal(run('typedForThisAudio()'), false);
+});
+
+test('视频记忆不按没打完的歌名写：焦点还在歌名或艺人框时留着，离开后的保存才写', () => {
+  const { run, storage, transport, get } = editor();
+  const key = run('VIDEOS_KEY');
+  const existing = JSON.stringify({ 'Group\nStar': { link: {platform:'youtube', id:'Synth0Video'}, at:1 } });
+  storage.set(key, existing);
+  transport.duration = () => 90;
+  run(`state.ed = new E.CheerEditor(E.newChart({ title: 'Star', artist: 'Group', duration: 90 }, ''));
+    state.video = { mode: 'youtube', link: { platform: 'youtube', id: 'Synth1Video' } };`);
+  for (const id of ['song-title', 'song-artist']) {
+    get(id).focus();
+    run('saveDraft(true); finishSave();');
+    assert.equal(storage.get(key), existing, id);
+  }
+  get('song-album').focus();
+  run('finishSave()');
+  assert.equal(JSON.parse(storage.get(key))['Group\nStar'].link.id, 'Synth1Video');
 });
 
 test('video history refuses to overwrite other songs after a read failure', () => {

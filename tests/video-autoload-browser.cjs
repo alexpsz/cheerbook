@@ -503,6 +503,7 @@ for (const sync of [false, true]) test('title typing never overwrites a differen
   await page.locator('#song-title').fill('');
   await page.locator('#song-title').pressSequentially('Star 2');
   if (sync) await page.evaluate(() => dispatchEvent(new Event('beforeunload')));
+  else await page.locator('#song-title').blur();
   await page.waitForFunction(key => !!JSON.parse(localStorage[key])['Group\nStar 2'], key);
   const history = await page.evaluate(key => JSON.parse(localStorage[key]), key);
   assert.deepEqual(history['Group\nStar'], original);
@@ -511,6 +512,40 @@ for (const sync of [false, true]) test('title typing never overwrites a differen
   await page.reload();
   assert.equal(await (await player(page, 'Synth0Video')).getAttribute('data-start'), '2');
   for (const prefix of ['S','St','Sta']) assert.equal(history['Group\n' + prefix], undefined);
+});
+
+test('改歌名停顿时没打完的名字不写进视频记忆，离开歌名和艺人框才按最终名字写', async t => {
+  const page = await editorPage(t);
+  const original = {link:{platform:'youtube',id:'SynthCover1'},start:7,offset:7,marked:true,custom:true,at:1};
+  const key = 'cheerbook.editor.videos.v1';
+  await seed(page, {...chart, song:{...chart.song,title:'Other',artist:'Group'}});
+  await page.evaluate(([key,original]) => localStorage.setItem(key,JSON.stringify({'Group\nStar':original})), [key,original]);
+  await page.goto(origin + '/editor/?draft=fixture');
+  await player(page, 'Synth0Video');
+  await page.locator('#mode-edit').evaluate(el => el.click());
+  await page.locator('#song-summary').click();
+  const history = () => page.evaluate(key => JSON.parse(localStorage[key]), key);
+  // A pause in typing: the delayed save has run once the draft itself carries the half-typed name.
+  const paused = (field, text) => page.waitForFunction(([key,field,text]) => JSON.parse(localStorage[key]).chart.song[field] === text, [draftKey,field,text]);
+  await page.locator('#song-title').fill('');
+  await page.locator('#song-title').pressSequentially('Star');
+  await paused('title', 'Star');
+  assert.deepEqual((await history())['Group\nStar'], original);
+  await page.locator('#song-title').pressSequentially(' 2');
+  await paused('title', 'Star 2');
+  // On to the artist: the name is still being given, so "Group / Star 2" is not written either.
+  await page.locator('#song-title').press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'song-artist');
+  await page.locator('#song-artist').fill('');
+  await page.locator('#song-artist').pressSequentially('Unit');
+  await paused('artist', 'Unit');
+  assert.deepEqual(Object.keys(await history()).sort(), ['Group\nOther', 'Group\nStar']);
+  await page.locator('#song-artist').blur();
+  await page.waitForFunction(key => !!JSON.parse(localStorage[key])['Unit\nStar 2'], key);
+  const settled = await history();
+  assert.deepEqual(settled['Group\nStar'], original);
+  assert.equal(settled['Unit\nStar 2'].link.id, 'Synth0Video');
+  assert.deepEqual(Object.keys(settled).sort(), ['Group\nOther', 'Group\nStar', 'Unit\nStar 2']);
 });
 
 test('带两个视频的应援可以从播放条的来源标签换视频，只有一个时标签不可点', async t => {

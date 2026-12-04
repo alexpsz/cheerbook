@@ -748,6 +748,18 @@ test('two citation lines with one address stay one record after a second save', 
   assert.deepEqual((await savedCredits(page)).references, [{kind:'other', url:x}, {kind:'other', url:'https://example.com/y'}]);
 });
 
+test('an address typed again above the line that holds its record stays one record', async t => {
+  const original = [linked('a'), linked('x')];
+  const page = await shareForm(t, {references: original});
+  await page.locator('#share-details summary').click();
+  const field = page.locator('#share-citations');
+  await field.focus();
+  await field.evaluate(el => el.setSelectionRange(0, 0));
+  await page.keyboard.insertText(original[1].url + '\n');
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, original);
+});
+
 test('failed device calibration blocks leaving and retries with the next save', async t => {
   const {page} = await setup(t);
   await page.evaluate(() => {

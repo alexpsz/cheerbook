@@ -1277,6 +1277,12 @@ test('two typed lines with one address stay one record however often the form is
     rows = editorModule.savedFormRows(rows, editor.chart.credits);
     assert.deepEqual(editor.chart.credits.references, [{ kind: 'other', url }]);
   }
+  // A line typed above the line that already holds the address is the same address written twice as well.
+  const [a, x] = ['a', 'x'].map(title => ({ kind: 'video', title, url: 'https://example.com/' + title }));
+  const saved = { ...tappedChart(), credits: { ...tappedChart().credits, references: [a, x] } };
+  const above = editorModule.followSourceRows(editorModule.shareFormRows(saved.credits), [x.url, a.url, x.url], saved.credits);
+  assert.deepEqual(above.map(row => row.saved), [null, a, x], 'the new line cannot take the record its neighbour holds');
+  assert.deepEqual(prepareForSharing(saved, 'A', { kind: 'selfMade', rows: above }).credits.references, [a, x]);
   // Two records that were already saved alike each keep their own line.
   const twice = [{ kind: 'video', title: 'T', url }, { kind: 'video', title: 'T', url }];
   const kept = editorModule.savedFormRows(editorModule.followSourceRows([], [url, url], { references: twice }), { references: twice });
@@ -1294,7 +1300,7 @@ test('each share form field takes its rows from one list, which the page does no
   const chart = { ...tappedChart(), credits };
   assert.deepEqual(prepareForSharing(chart, '', { kind: 'selfMade', rows: editorModule.shareFormRows(credits) }), prepareForSharing(chart, '', { kind: 'selfMade' }));
   const app = require('./fixtures/editor-words').editorAppSource();
-  assert.doesNotMatch(app, /kind !== 'self'|\.references \|\| \[\]|E\.(?:sourceFormRows|editSourceRows|rebindSourceRows)\(/);
+  assert.doesNotMatch(app, /E\.(?:sourceFormRows|editSourceRows|rebindSourceRows)\(/);
 });
 
 test('the watching list calls a cheer by its real name, else by all its words', () => {

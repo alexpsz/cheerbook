@@ -6,7 +6,7 @@
 // `label()` from its source label's own refresh.
 import { h, clear, setText } from '/editor/dom.js';
 
-export function setupVideoChoices({ $, t, root, state, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo }) {
+export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo, wireMenu }) {
   const loaded = kind => kind === 'video' ? fileVideos() : [];
   const index = files => files.findIndex(entry => VD.sameVideo(entry, state.video.link));
   // What tells the file's videos apart for someone choosing one: the type its maker gave it ("YouTube · MV").
@@ -94,21 +94,33 @@ export function setupVideoChoices({ $, t, root, state, VD, fileVideos, preferred
       : named.alone ? named.name : `${named.name} ${at + 1}/${files.length}`;
   }
 
-  // Registered before app.js wires the menu, so the names are in and measured when the menu is placed.
-  $('source-menu').addEventListener('beforetoggle', event => {
+  // The picker's menu opens over its button, their left edges together, and stays on its side of the player
+  // whatever room is there (below). Its listener comes before the wiring, so the names are in and measured
+  // when the menu is placed.
+  const menu = $('source-menu'), pick = $('source-pick'), opens = { up: true, start: true, stay: true };
+  menu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
-    const menu = $('source-menu');
     clear(menu.firstElementChild).append(...rows(current => ({ class: 'video-choice', role: 'menuitemradio', 'aria-checked': String(current) }),
       () => menu.hidePopover()));
-    // The menu is as wide as its longest name, so the check sits beside the name. Placing a menu reads its
-    // width as a length, which a closed popover does not have: measure it once shown-but-hidden and pin it.
-    menu.style.width = '';
-    menu.style.visibility = 'hidden';
-    menu.style.display = 'block';
-    const wide = menu.offsetWidth + 1; // the layout width: a closed menu is scaled down for its opening motion
-    menu.style.display = menu.style.visibility = '';
-    menu.style.width = wide + 'px';
+    // The menu is as wide as its longest name, so the dot sits beside the name. Placing a menu reads its
+    // width as a length, which a closed popover does not have: measure it shown-but-hidden and pin it.
+    const measure = sideBySide => {
+      menu.toggleAttribute('data-rows', sideBySide);
+      Object.assign(menu.style, { width: '', maxHeight: 'none', visibility: 'hidden', display: 'block' });
+      const size = { width: menu.offsetWidth + 1, height: menu.offsetHeight }; // the layout size: a closed menu is scaled down for its opening motion
+      Object.assign(menu.style, { maxHeight: '', visibility: '', display: '' });
+      return size;
+    };
+    // Under a player that leaves the names no room in a column (watching with the cue band off: the dock is
+    // all there is below the player), they go side by side instead, over the dock: the menu stays by its
+    // button, never over the player, and does not scroll in a slit.
+    let size = measure(false);
+    const room = W.menuRoom({ anchor: pick.getBoundingClientRect(), frame: $('video-frame').getBoundingClientRect(),
+      viewport: { width: document.documentElement.clientWidth, height: window.innerHeight }, width: size.width, start: opens.start });
+    if (size.height > room.floor - room.ceiling) size = measure(true);
+    menu.style.width = size.width + 'px';
   });
+  wireMenu(menu, pick, opens);
 
   return { render, place, key, label };
 }

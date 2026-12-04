@@ -753,6 +753,9 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 /* As wide as its longest name; the button that opens the menu carries no arrow of its own. Here and in the
    menus' group of the file's videos, a dot before its name marks the one now playing, and the names stay aligned. */
 .source-menu { width: max-content; min-width: 8rem; max-width: min(22rem, calc(100vw - 1rem)); }
+/* Where the player leaves no room for the names in a column (video-choices.js), they lie side by side over the dock. */
+.source-menu[data-rows] { max-width: calc(100vw - 1rem); }
+.source-menu[data-rows] .menu-group { display: flex; flex-wrap: wrap; padding: 0; }
 .transport .source.picked { display: none; }
 .transport .source-pick { color: var(--cb-text); cursor: pointer; }
 #editor .rate-menu [role="menuitemradio"] { display: flex; align-items: center; justify-content: space-between; gap: var(--cb-space-2); }

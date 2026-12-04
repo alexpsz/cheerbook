@@ -1303,6 +1303,27 @@ test('each share form field takes its rows from one list, which the page does no
   assert.doesNotMatch(app, /E\.(?:sourceFormRows|editSourceRows|rebindSourceRows)\(/);
 });
 
+test('a menu keeps to its button\'s side of the player when it fits there, and never lies over the player', () => {
+  const { menuRoom } = require('../lib/watchview');
+  const viewport = { width: 1512, height: 827 }, frame = { left: 16, top: 128, right: 1096, bottom: 736, width: 1080 };
+  const room = (anchor, options = {}) => menuRoom({ anchor: { left: 81, right: 200, ...anchor }, frame, viewport, width: 160, ...options });
+  // Under the player the strip beneath it is the menu's, however much taller the one above is.
+  assert.deepEqual(room({ top: 777, bottom: 807 }, { start: true, needs: 50 }), { left: 81, ceiling: 744, floor: 819 });
+  assert.deepEqual(room({ top: 777, bottom: 807 }, { start: true }), { left: 81, ceiling: 744, floor: 819 }, 'a menu that says nothing of its height stays');
+  assert.deepEqual(room({ top: 60, bottom: 92 }, { needs: 112 }), { left: 40, ceiling: 8, floor: 120 });
+  // One too tall for its side would only scroll in a slit there: it takes the taller strip, as does a
+  // button level with the player, which has no side of its own.
+  assert.deepEqual(room({ top: 777, bottom: 807 }, { start: true, needs: 76 }), { left: 81, ceiling: 8, floor: 120 });
+  assert.deepEqual(menuRoom({ anchor: { left: 200, right: 250, top: 84, bottom: 116 }, frame: { left: 16, top: 120, right: 374, bottom: 322, width: 358 }, viewport: { width: 390, height: 720 }, width: 288, needs: 380 }),
+    { left: 8, ceiling: 330, floor: 712 });
+  assert.deepEqual(room({ top: 400, bottom: 430 }, { start: true }), { left: 81, ceiling: 8, floor: 120 });
+  assert.deepEqual(menuRoom({ anchor: { left: 81, right: 200, top: 400, bottom: 430 }, frame: { ...frame, top: 28, bottom: 636 }, viewport, width: 160, start: true }), { left: 81, ceiling: 644, floor: 819 });
+  // Beside the player, or with none, the whole window; and always inside the window.
+  assert.deepEqual(room({ left: 1300, right: 1400, top: 777, bottom: 807 }, { needs: 2000 }), { left: 1240, ceiling: 8, floor: 819 });
+  assert.deepEqual(menuRoom({ anchor: { left: 81, right: 200, top: 777, bottom: 807 }, frame: { left: 0, top: 0, right: 0, bottom: 0, width: 0 }, viewport, width: 160, start: true }), { left: 81, ceiling: 8, floor: 819 });
+  assert.deepEqual([room({ left: 1450, right: 1500, top: 10, bottom: 40 }, { start: true }).left, room({ left: 10, right: 60, top: 10, bottom: 40 }).left], [1344, 8]);
+});
+
 test('the watching list calls a cheer by its real name, else by all its words', () => {
   const W = require('../lib/watchview');
   const chart = { members: [{ id: 'a', name: '合成甲' }, { id: 'b', name: '合成乙' }] };

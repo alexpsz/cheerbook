@@ -5292,7 +5292,7 @@ function videoMenuPosition(anchor, frame, viewport, width, height) {
  * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
  * several times in a row), by Esc, a scroll or a resize. Keep all menus clear of the player, including on a single-column page.
  */
-function wireMenu(menu, button, { up = false, start = false } = {}) {
+function wireMenu(menu, button, { up = false, start = false, stay = false } = {}) {
   button.setAttribute('aria-expanded', 'false');
   // Safari keeps the closing menu in the top layer until its animation finishes.
   // Finish that close before the button's native toggle decides which way to go.
@@ -5324,13 +5324,13 @@ function wireMenu(menu, button, { up = false, start = false } = {}) {
     const setOrigin = (left, edge) => {
       if (menu.animate) menu.style.setProperty('--menu-origin', motionLib.menuOrigin(at, left, menuWidth, edge));
     };
+    // A closed popover has no rendered height. Measure its actual visible items before the first paint.
+    menu.style.visibility = 'hidden';
+    menu.style.display = 'block';
+    menu.style.maxHeight = 'none';
+    const wanted = menu.offsetHeight;
+    menu.style.display = ''; menu.style.visibility = '';
     if (menu.id === 'video-more') {
-      // A closed popover has no rendered height. Measure its actual visible items before the first paint.
-      menu.style.visibility = 'hidden';
-      menu.style.display = 'block';
-      menu.style.maxHeight = 'none';
-      const wanted = menu.offsetHeight;
-      menu.style.display = ''; menu.style.visibility = '';
       const frame = $('video-frame').getBoundingClientRect();
       const fit = videoMenuPosition(at, frame, { width, height: window.innerHeight }, menuWidth, wanted);
       const chrome = px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth');
@@ -5347,16 +5347,8 @@ function wireMenu(menu, button, { up = false, start = false } = {}) {
       Object.assign(menu.style, { left: sheet.left + 'px', right: sheet.right + 'px', top: 'auto', bottom: '0px', maxHeight: sheet.maxHeight + 'px' });
       return;
     }
-    const left = Math.max(8, Math.min(width - menuWidth - 8, start ? at.left : at.right - menuWidth));
+    const { left, ceiling, floor } = W.menuRoom({ anchor: at, frame: $('video-frame').getBoundingClientRect(), viewport: { width, height: window.innerHeight }, width: menuWidth, start, needs: stay ? 0 : wanted });
     menu.style.left = left + 'px';
-    const frame = $('video-frame').getBoundingClientRect();
-    const alongside = frame.width > 0 && left < frame.right && left + menuWidth > frame.left;
-    let ceiling = 8, floor = window.innerHeight - 8;
-    if (alongside) {
-      const above = frame.top - 8, below = frame.bottom + 8;
-      if (above - ceiling > floor - below) floor = Math.min(floor, above);
-      else ceiling = Math.max(ceiling, below);
-    }
     if (floor - ceiling <= px(menu, 'paddingTop') + px(menu, 'paddingBottom') + px(menu, 'borderTopWidth') + px(menu, 'borderBottomWidth')) {
       event.preventDefault();
       return;
@@ -5639,8 +5631,7 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
-  videoChoices = setupVideoChoices({ $, t, root, state, VD, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo });
-  wireMenu($('source-menu'), $('source-pick'), { up: true, start: true });
+  videoChoices = setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo, wireMenu });
   wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();

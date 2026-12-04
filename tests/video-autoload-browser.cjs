@@ -6,7 +6,7 @@ const { encode } = require('../lib/handoff');
 const path = require('node:path');
 const { build, serve, SONG_A, SONG_B, youtube } = require('./cover-morph-browser.cjs');
 const { shareId } = require('../lib/library');
-const { desktop, phone, locales, colorSchemes, reducedMotion } = require('./browser-matrix.cjs');
+const { desktop, short, phone, locales, colorSchemes, reducedMotion } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 const draftKey = 'cheerbook.editor.draft.v2.fixture';
@@ -587,6 +587,51 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   await page.locator('#source').waitFor();
   assert.equal(await pick.isVisible(), false);
 });
+
+for (const viewport of [...desktop.slice(0, 3), short[1]]) {
+  test(`观看时播放条上的视频菜单留在按钮这一侧、不盖播放器，提示条关着也一样 ${viewport.width}x${viewport.height}`, async t => {
+    const page = await editorPage(t, viewport);
+    const kinds = ['mv', 'live', 'performance', 'other'];
+    const videos = ['Synth0Video', 'SynthCover1', 'SynthThree3', 'SynthFour04'].map((id, at) => ({ platform: 'youtube', id, kind: kinds[at], ...(at ? { start: at } : {}) }));
+    const opened = async (count, band) => {
+      // Leave the editor first: on its way out it saves the draft it holds, over a seed written while it is open.
+      await page.goto(origin + '/privacy/');
+      await seed(page, { ...chart, videos: videos.slice(0, count) });
+      await page.evaluate(band => localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify({ band, below: true })), band);
+      await page.goto(origin + '/editor/');
+      await page.locator('#source-pick').waitFor();
+      await page.locator('#mode-watch').click();
+      await page.waitForFunction(band => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#editor').dataset.band === band, band ? 'on' : 'off');
+      await page.locator('#source-pick').click();
+      await page.locator('#source-menu:popover-open').waitFor();
+      return page.evaluate(() => {
+        const box = node => { const r = node.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+        const menu = document.querySelector('#source-menu'), items = [...menu.querySelectorAll('button')];
+        // The menu's layout box: its opening motion scales what getBoundingClientRect reports.
+        const placed = { left: menu.offsetLeft, top: menu.offsetTop, right: menu.offsetLeft + menu.offsetWidth, bottom: menu.offsetTop + menu.offsetHeight };
+        return { menu: placed, pick: box(document.querySelector('#source-pick')), frame: box(document.querySelector('#video-frame')), height: innerHeight, width: innerWidth,
+          scrolls: menu.scrollHeight > menu.clientHeight + 1, rows: new Set(items.map(item => Math.round(item.getBoundingClientRect().top))).size,
+          checked: items.map(item => item.getAttribute('aria-checked')), dot: getComputedStyle(items[0], '::before').backgroundColor !== 'rgba(0, 0, 0, 0)' };
+      });
+    };
+    const clear = ({ menu, frame }) => !(menu.left < frame.right && menu.right > frame.left && menu.top < frame.bottom && menu.bottom > frame.top);
+    for (const count of [2, 4]) {
+      const at = await opened(count, false), told = JSON.stringify(at);
+      assert.ok(clear(at), 'never over the player: ' + told);
+      assert.ok(at.pick.top >= at.frame.bottom && at.menu.top >= at.frame.bottom, 'below the player, where its button is: ' + told);
+      assert.ok(at.menu.bottom <= at.height && at.menu.right <= at.width && !at.scrolls, 'whole and inside the window: ' + told);
+      assert.ok(Math.abs(at.menu.left - at.pick.left) <= 1, 'its left edge with the button\'s: ' + told);
+      assert.deepEqual([at.checked.length, at.checked.indexOf('true'), at.checked.filter(value => value === 'true').length, at.dot], [count, 0, 1, true]);
+    }
+    if (!desktop.includes(viewport)) return;
+    // With the band the strip under the player holds the names in a column, as before: against the button
+    // from above, or down over it where the player comes too close for all of the column.
+    const band = await opened(2, true), told = JSON.stringify(band);
+    assert.ok(clear(band) && band.menu.top >= band.frame.bottom && !band.scrolls, told);
+    assert.ok(band.rows === 2 && band.menu.top < band.pick.top && band.menu.bottom >= band.pick.top - 7, 'a column by its button: ' + told);
+    assert.ok(Math.abs(band.menu.left - band.pick.left) <= 1, told);
+  });
+}
 
 test('同一平台有没标明类型的视频时，分享对话框在列表下提示一句；标明后消失，不拦分享', async t => {
   const page = await editorPage(t);

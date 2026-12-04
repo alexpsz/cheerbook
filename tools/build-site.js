@@ -28,7 +28,7 @@ const REPO = 'https://github.com/alexpsz/cheerbook';
 const SITE_ORIGIN = 'https://cheerbook.kozueginko.com';
 const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
-const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
+const { LICENSE_NAMES } = require('../lib/paths');
 
 const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Text contributors wrote: bidirectional controls removed (they could make one name look like

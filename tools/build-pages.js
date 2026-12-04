@@ -35,7 +35,7 @@ const crypto = require('node:crypto');
 const I = require('../lib/i18n');
 const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
-const { RESERVED, nameKey } = require('../lib/paths');
+const { RESERVED, nameKey, LICENSE_NAMES } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
 const { shareId } = require('../lib/library');
 
@@ -194,7 +194,6 @@ const HANGUL = /\p{Script=Hangul}/u;
 /** The language of a submitter's name or title where its script tells; otherwise the page's. */
 const langOf = text => (KANA.test(text) ? 'ja' : HANGUL.test(text) ? 'ko' : '');
 
-const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
 const PERMISSION_KEYS = { original: 'pages.permission.original', 'open-license': 'pages.permission.openLicense', consented: 'pages.permission.consented' };
 const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 

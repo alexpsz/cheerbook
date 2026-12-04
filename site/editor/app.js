@@ -525,16 +525,15 @@ async function loadShareIds() {
   }
   syncShareLink();
 }
-/** The short link id of the chart on screen, or null: not from the library, changed since, or not in the index. */
-const shareLinkId = () => (sourceUnchanged() && shareIds ? shareIds.get(state.sourcePath) || null : null);
+/** The short link of the chart on screen, or null: not from the library, changed since, or not in the index. */
+const shareLink = () => { const id = sourceUnchanged() && shareIds ? shareIds.get(state.sourcePath) : null; return id ? `${location.origin}/s/${id}/` : null; };
 function syncShareLink() {
   if (state.sourcePath && shareIdsWanted && !shareIdsLoading && Date.now() >= shareIdsNotBefore) loadShareIds();
-  $('copy-link').hidden = !shareLinkId();
+  $('copy-link').hidden = !shareLink();
 }
 async function copyShareLink() {
-  const id = shareLinkId();
-  if (!id) return;
-  const link = `${location.origin}/s/${id}/`;
+  const link = shareLink();
+  if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
     const said = statusWord('editor.status.share.linkCopied');
@@ -5196,6 +5195,7 @@ function wire() {
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   wireDrafts();
   $('copy-link').addEventListener('click', copyShareLink);
+  import('/editor/subtitle-export.js').then(({ setupSubtitleExport }) => setupSubtitleExport({ $, t, lib, chart, shareLink, describeStart, songStart: () => (state.video ? songStartOf(state.video) : null) }));
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
   $('draft-copy').addEventListener('click', openDraftInLiveglow);

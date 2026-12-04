@@ -55,6 +55,7 @@
       <button type="button" id="open-import">{{t:editor.menu.importCheer}}</button>
       <button type="button" id="open-calltable" data-edit-only>{{t:editor.calltable.open}}</button>
       <button type="button" id="copy-link" hidden>{{t:editor.menu.copyLink}}</button>
+      <button type="button" id="open-export" aria-haspopup="dialog" hidden>{{t:editor.export.open}}</button>
     </div>
     <div class="menu-group" id="source-videos" role="group" aria-label="{{t:editor.video.label}}" hidden></div>
     <div class="menu-group" role="group" aria-label="{{t:editor.menu.save}}" data-edit-only>
@@ -556,6 +557,49 @@
     <h2 id="link-title">{{t:editor.menu.copyLink}}</h2>
     <div class="dialog-scroll">
       <label class="ed-field block"><span>{{t:editor.link.manual}}</span><input id="link-field" type="text" readonly spellcheck="false" translate="no" class="field"></label>
+    </div>
+    <div class="dialog-row end">
+      <button type="button" data-close>{{t:editor.dialog.close}}</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="export-dialog" aria-labelledby="export-title" aria-describedby="export-intro">
+  <div class="dialog-body">
+    <h2 id="export-title">{{t:editor.export.title}}</h2>
+    <div class="dialog-scroll">
+      <p class="meta" id="export-intro">{{t:editor.export.intro}}</p>
+      <div class="export-clock" id="export-clock" role="radiogroup" aria-labelledby="export-clock-name" aria-describedby="export-clock-note">
+        <span class="meta" id="export-clock-name">{{t:editor.export.clock}}</span>
+        <label class="ph-pill"><input type="radio" name="export-clock" value="video"> {{t:editor.export.clockVideo}}<span class="ph-check" aria-hidden="true"></span></label>
+        <label class="ph-pill"><input type="radio" name="export-clock" value="song"> {{t:editor.export.clockSong}}<span class="ph-check" aria-hidden="true"></span></label>
+      </div>
+      <p class="meta" id="export-clock-note"></p>
+      <label class="check" id="export-parts-row" hidden><input type="checkbox" id="export-parts"> {{t:editor.export.parts}}</label>
+      <ul class="export-list" id="export-list">
+        <li>
+          <p><strong id="export-ass-name">{{t:editor.export.ass}}</strong><span class="meta">{{t:editor.export.assNote}}</span></p>
+          <button type="button" id="export-ass" aria-labelledby="export-ass export-ass-name">{{t:editor.export.download}}</button>
+        </li>
+        <li>
+          <p><strong id="export-srt-name">{{t:editor.export.srt}}</strong><span class="meta">{{t:editor.export.srtNote}}</span></p>
+          <button type="button" id="export-srt" aria-labelledby="export-srt export-srt-name">{{t:editor.export.download}}</button>
+        </li>
+        <li>
+          <p><strong id="export-stamps-name">{{t:editor.export.stamps}}</strong><span class="meta">{{t:editor.export.stampsNote}}</span></p>
+          <button type="button" id="export-stamps-copy" aria-labelledby="export-stamps-copy export-stamps-name">{{t:editor.export.copy}}</button>
+          <button type="button" id="export-stamps" aria-labelledby="export-stamps export-stamps-name">{{t:editor.export.download}}</button>
+        </li>
+      </ul>
+      <div class="export-credit" id="export-credit" role="group" aria-labelledby="export-credit-name" hidden>
+        <span class="meta" id="export-credit-name">{{t:editor.export.credit}}</span>
+        <div class="dialog-row">
+          <p id="export-credit-text" translate="no"></p>
+          <button type="button" id="export-credit-copy" aria-labelledby="export-credit-copy export-credit-name" aria-describedby="export-credit-note">{{t:editor.export.copy}}</button>
+        </div>
+        <p class="meta" id="export-credit-note"></p>
+      </div>
+      <p id="export-status" role="status" aria-live="polite"></p>
     </div>
     <div class="dialog-row end">
       <button type="button" data-close>{{t:editor.dialog.close}}</button>

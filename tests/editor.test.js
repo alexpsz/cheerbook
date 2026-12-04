@@ -1266,6 +1266,24 @@ test('a source line removed and typed back keeps its saved title, kind and date'
   assert.equal(rows.filter(row => row.saved && row.saved.url === b.url).length, 1);
 });
 
+test('two typed lines with one address stay one record however often the form is saved', () => {
+  const editor = new CheerEditor(tappedChart());
+  const url = 'https://example.com/x';
+  let rows = [];
+  for (let round = 0; round < 3; round++) {
+    rows = editorModule.followSourceRows(rows, [url, url], editor.chart.credits);
+    const prepared = prepareForSharing(editor.chart, 'A', { kind: 'selfMade', rows });
+    assert.equal(saveShareCredits(editor, prepared, rows), true);
+    rows = editorModule.savedFormRows(rows, editor.chart.credits);
+    assert.deepEqual(editor.chart.credits.references, [{ kind: 'other', url }]);
+  }
+  // Two records that were already saved alike each keep their own line.
+  const twice = [{ kind: 'video', title: 'T', url }, { kind: 'video', title: 'T', url }];
+  const kept = editorModule.savedFormRows(editorModule.followSourceRows([], [url, url], { references: twice }), { references: twice });
+  assert.deepEqual(kept.map(row => row.saved), twice);
+  assert.notEqual(kept[0].saved, kept[1].saved);
+});
+
 test('each share form field takes its rows from one list, which the page does not assemble itself', () => {
   const [a, b, c] = ['a', 'b', 'c'].map(title => ({ kind: 'video', title, url: 'https://example.com/' + title }));
   const credits = { authors: [{ name: 'A' }], references: [a, { kind: 'official', title: 'no link' }], sources: [{ kind: 'self' }, { kind: 'official', title: 'offline' }, b, c], permission: 'public-only' };

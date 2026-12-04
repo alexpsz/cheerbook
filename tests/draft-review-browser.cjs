@@ -733,6 +733,21 @@ test('turning repost off lists every other source in the citation box and keeps 
   assert.deepEqual(saved.sources, [{kind:'self'}]);
 });
 
+test('two citation lines with one address stay one record after a second save', async t => {
+  const page = await shareForm(t, {});
+  await page.locator('#share-details summary').click();
+  const field = page.locator('#share-citations'), x = 'https://example.com/x';
+  await field.focus();
+  await page.keyboard.insertText(x + '\n' + x);
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, [{kind:'other', url:x}]);
+  await field.focus();
+  await field.evaluate(el => el.setSelectionRange(el.value.length, el.value.length));
+  await page.keyboard.insertText('\nhttps://example.com/y');
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, [{kind:'other', url:x}, {kind:'other', url:'https://example.com/y'}]);
+});
+
 test('failed device calibration blocks leaving and retries with the next save', async t => {
   const {page} = await setup(t);
   await page.evaluate(() => {

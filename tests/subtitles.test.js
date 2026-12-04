@@ -6,6 +6,7 @@ const S = require('../lib/subtitles');
 const { convertASS } = require('../lib/karaoke');
 const { parseLRC } = require('../lib/lyrics');
 const cheer = require('../lib/cheer');
+const E = require('../lib/editor');
 
 const MEMBERS = [
   { id: 'a', name: '成员甲', color: '#E7BD19' },
@@ -242,6 +243,13 @@ test('许可的显示名只认自己列出的三个：别的字符串查不到�
   assert.deepEqual(Object.keys(LICENSE_NAMES), ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0']);
   for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'MIT']) assert.equal(LICENSE_NAMES[name], undefined, name);
   assert.ok(Object.isFrozen(LICENSE_NAMES));
+  // 显示名只有 licenseName 一处查：列出的给名字，别的原样显示。
+  const { licenseName } = require('../lib/paths');
+  assert.deepEqual(['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0', 'MIT', 'constructor'].map(licenseName), ['CC0', 'CC BY 4.0', 'CC BY-SA 4.0', 'MIT', 'constructor']);
+  const root = require('node:path').join(__dirname, '..');
+  for (const file of ['site/editor/mix.js', 'site/editor/subtitle-export.js', 'tools/build-pages.js', 'tools/build-site.js', 'tools/embed-page.js']) {
+    assert.ok(!/LICENSE_NAMES/.test(require('node:fs').readFileSync(require('node:path').join(root, file), 'utf8')), file + ' 不自带许可名表，也不自己查表');
+  }
 });
 
 test('时间点列表：同一秒里紧挨着重复的一行只写一次；什么都没有时是空串', () => {
@@ -275,17 +283,48 @@ test('导出只来自应援事件：谱面对象上别的内容（哪怕是歌�
   }
 });
 
-test('署名：按授权与许可给出该怎么署名', () => {
+test('署名：按授权与许可给出该怎么署名；没投稿、也没写许可的不声称任何许可', () => {
   const credits = (permission, extra = {}) => chart([], { credits: { authors: [{ name: '合成作者' }, { name: ' 第二\n作者 ' }], permission, sources: [{ kind: 'self' }], ...extra } });
-  assert.deepEqual(S.credit(credits('original')), { authors: ['合成作者', '第二 作者'], license: 'CC-BY-4.0', kind: 'attribution' });
-  assert.deepEqual(S.credit(credits('original', { license: 'CC-BY-SA-4.0' })).kind, 'attribution');
-  assert.deepEqual(S.credit(credits('original', { license: 'CC0-1.0' })), { authors: ['合成作者', '第二 作者'], license: 'CC0-1.0', kind: 'free' });
-  assert.deepEqual(S.credit(credits('open-license', { license: 'CC-BY-4.0', sources: [{ kind: 'video' }] })).kind, 'attribution');
-  assert.deepEqual(S.credit(credits('consented', { sources: [{ kind: 'call-sheet' }] })), { authors: ['合成作者', '第二 作者'], license: null, kind: 'consented' });
-  // 只在本机使用的文件（规格 §9）：没有可以公开使用的许可。
-  for (const permission of ['public-only', 'official', 'unknown']) assert.deepEqual(S.credit(credits(permission)).kind, 'restricted');
-  assert.deepEqual(S.credit(credits('original', { sources: [{ kind: 'video' }] })), { authors: ['合成作者', '第二 作者'], license: null, kind: 'restricted' });
+  const authors = ['合成作者', '第二 作者'];
+  // 自己做的、没写许可：社区库里的（published）按库的规则是 CC BY 4.0；本机的草稿没有授出过许可。
+  assert.deepEqual(S.credit(credits('original'), { published: true }), { authors, license: 'CC-BY-4.0', kind: 'attribution' });
+  assert.deepEqual(S.credit(credits('original')), { authors, license: null, kind: 'own' });
+  assert.deepEqual(S.credit(E.newChart({ title: '合成之歌', artist: '合成组合', duration: 60 }, '合成作者')), { authors: ['合成作者'], license: null, kind: 'own' });
+  // 文件自己写了许可：不管投没投稿都照写。
+  for (const published of [false, true]) {
+    assert.deepEqual(S.credit(credits('original', { license: 'CC-BY-SA-4.0' }), { published }), { authors, license: 'CC-BY-SA-4.0', kind: 'attribution' });
+    assert.deepEqual(S.credit(credits('original', { license: 'CC0-1.0' }), { published }), { authors, license: 'CC0-1.0', kind: 'free' });
+    assert.deepEqual(S.credit(credits('open-license', { license: 'CC-BY-4.0', sources: [{ kind: 'video' }] }), { published }).kind, 'attribution');
+    assert.deepEqual(S.credit(credits('consented', { sources: [{ kind: 'call-sheet' }] }), { published }), { authors, license: null, kind: 'consented' });
+    // 只在本机使用的文件（规格 §9）：没有可以公开使用的许可。
+    for (const permission of ['public-only', 'official', 'unknown']) assert.deepEqual(S.credit(credits(permission), { published }).kind, 'restricted');
+    assert.deepEqual(S.credit(credits('original', { sources: [{ kind: 'video' }] }), { published }), { authors, license: null, kind: 'restricted' });
+  }
+  // 空的许可等于没写。
+  assert.deepEqual(S.credit(credits('original', { license: ' ' })), { authors, license: null, kind: 'own' });
   assert.deepEqual(S.credit({ credits: { authors: [], permission: 'original' } }).authors, []);
+});
+
+test('许可的缺省只有 mixes.licenseOf 一处：社区库里的应援，导出说的许可和它一致', () => {
+  const { licenseOf } = require('../lib/mixes');
+  for (const credits of [
+    { authors: [{ name: '合成作者' }], permission: 'original', sources: [{ kind: 'self' }] },
+    { authors: [{ name: '合成作者' }], permission: 'original', sources: [{ kind: 'self' }], license: 'CC0-1.0' },
+    { authors: [{ name: '合成作者' }], permission: 'open-license', sources: [{ kind: 'video' }], license: 'CC-BY-SA-4.0' },
+    { authors: [{ name: '合成作者' }], permission: 'consented', sources: [{ kind: 'call-sheet' }] },
+  ]) assert.equal(S.credit({ credits }, { published: true }).license, licenseOf(credits));
+});
+
+test('署名那一行：作者、写明的许可、CheerBook 与链接；没有许可就不写许可，没有作者就没有这一行', () => {
+  const by = '应援时间轴：合成作者';
+  assert.equal(S.creditLine({ authors: ['合成作者'], license: 'CC-BY-4.0', kind: 'attribution' }, { by, link: 'https://example.com/s/abc/' }), '应援时间轴：合成作者 · CC BY 4.0 · CheerBook https://example.com/s/abc/');
+  assert.equal(S.creditLine({ authors: ['合成作者'], license: null, kind: 'own' }, { by }), '应援时间轴：合成作者 · CheerBook');
+  assert.equal(S.creditLine({ authors: ['合成作者'], license: 'constructor', kind: 'attribution' }, { by }), '应援时间轴：合成作者 · constructor · CheerBook');
+  assert.equal(S.creditLine({ authors: [], license: 'CC-BY-4.0', kind: 'attribution' }, { by }), '');
+  // 本机草稿导出的 ASS 文件头里也就没有许可。
+  const draft = chart([{ start: 1, end: 2, kind: 'call', text: '甲！' }]);
+  const line = S.creditLine(S.credit(draft), { by });
+  assert.equal(S.toASS(draft, { comment: line }).split('\r\n')[1], '; 应援时间轴：合成作者 · CheerBook');
 });
 
 test('规格里的完整样例三种格式都能导出，条数与事件一致', () => {
@@ -307,16 +346,90 @@ function cheerClock(text) {
   return Math.round((Number(h) * 3600 + Number(m) * 60 + Number(s)) * 100);
 }
 
-test('对话框拿不到歌词：app.js 只交出谱面、视频起点与链接，对话框模块里也不读歌词', () => {
+test('对话框拿不到歌词：app.js 只交出谱面、视频起点、链接与文件名，对话框模块里也不读歌词', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const root = path.join(__dirname, '..');
-  const wiring = fs.readFileSync(path.join(root, 'site/editor/app.js'), 'utf8').split('\n').filter(line => line.includes('setupSubtitleExport'));
+  const app = fs.readFileSync(path.join(root, 'site/editor/app.js'), 'utf8').split('\n');
+  assert.deepEqual(app.filter(line => /^import\b.*subtitle-export/.test(line)), ["import { setupSubtitleExport } from '/editor/subtitle-export.js';"]);
+  const wiring = app.filter(line => line.includes('setupSubtitleExport('));
   assert.equal(wiring.length, 1, 'app.js 里只有一行接线');
-  const handed = /setupSubtitleExport\(\{([^]*)\}\)\)/.exec(wiring[0])[1];
-  assert.deepEqual(handed.split(',').map(part => part.trim().split(':')[0]).sort(), ['$', 'chart', 'describeStart', 'lib', 'shareLink', 'songStart', 't']);
+  const handed = /setupSubtitleExport\(\{([^]*)\}\);$/.exec(wiring[0])[1];
+  // 逗号只在最外层才分隔一项。
+  const keys = [];
+  let depth = 0, item = '';
+  for (const c of handed + ',') {
+    if ('([{'.includes(c)) depth++;
+    if (')]}'.includes(c)) depth--;
+    if (c === ',' && depth === 0) { keys.push(item.trim().split(':')[0]); item = ''; } else item += c;
+  }
+  assert.deepEqual(keys.sort(), ['$', 'chart', 'describeStart', 'fileName', 'lib', 'returnFocus', 'shareLink', 'songStart', 't']);
   assert.ok(!/lyric/i.test(handed), '接线里没有歌词');
+  // 文件名用编辑器保存时的同一个 fileName，只换扩展名。
+  assert.match(handed, /fileName: extension => fileName\(chart\(\)\.song\)\.replace\(/);
   // 注释以外，对话框模块和导出模块都不出现 lyric 这个词。
   const code = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   for (const file of ['site/editor/subtitle-export.js', 'lib/subtitles.js']) assert.ok(!/lyric/i.test(code(file)), file + ' 不读歌词');
+  // 文件名和“关掉后焦点回到哪”都不在对话框模块里另写一份。
+  const dialog = code('site/editor/subtitle-export.js');
+  assert.ok(!/folderName|more-button|addEventListener\('close'/.test(dialog), '对话框模块不自己拼文件名、不自己管焦点返回');
+});
+
+test('ASS 的文件头与样式：渲染器认的那几行都在，样式每行的栏数和 Format 一样，每条 Dialogue 用的样式都有', () => {
+  const events = [
+    { start: 1, end: 2, kind: 'mix', text: '甲！' }, { start: 2, end: 3, kind: 'call', text: '乙！' },
+    { start: 3, end: 4, kind: 'note', text: '举灯' }, { start: 4, end: 5, kind: 'part', members: ['a'] },
+  ];
+  const ass = S.toASS(chart(events), { parts: true }).replace(/^﻿/, '').split('\r\n');
+  const section = name => { const from = ass.indexOf(name); return ass.slice(from + 1, ass.indexOf('', from)); };
+  assert.equal(ass[0], '[Script Info]');
+  for (const line of ['ScriptType: v4.00+', 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', 'PlayResX: 1920', 'PlayResY: 1080']) assert.ok(section('[Script Info]').includes(line), line);
+  const [format, ...styles] = section('[V4+ Styles]');
+  const columns = format.replace(/^Format: /, '').split(', ');
+  assert.deepEqual(columns, ['Name', 'Fontname', 'Fontsize', 'PrimaryColour', 'SecondaryColour', 'OutlineColour', 'BackColour', 'Bold', 'Italic', 'Underline', 'StrikeOut', 'ScaleX', 'ScaleY', 'Spacing', 'Angle', 'BorderStyle', 'Outline', 'Shadow', 'Alignment', 'MarginL', 'MarginR', 'MarginV', 'Encoding']);
+  const rows = styles.map(line => { assert.match(line, /^Style: /); return line.replace(/^Style: /, '').split(','); });
+  for (const row of rows) assert.equal(row.length, columns.length, row[0]);
+  const style = Object.fromEntries(rows.map(row => [row[0], Object.fromEntries(columns.map((name, index) => [name, row[index]]))]));
+  assert.deepEqual(Object.keys(style), ['Mix', 'Call', 'Note', 'Part']);
+  // 喊过的词是黄色（#FFD84D，ASS 写成蓝绿红），还没喊到的是白色；描边黑色。
+  for (const name of ['Mix', 'Call']) {
+    assert.deepEqual([style[name].PrimaryColour, style[name].SecondaryColour, style[name].OutlineColour, style[name].Alignment, style[name].Bold, style[name].Fontsize],
+      ['&H004DD8FF', '&H00FFFFFF', '&H00000000', '2', '-1', '64']);
+  }
+  assert.deepEqual([style.Note.Alignment, style.Note.PrimaryColour, style.Part.Alignment], ['8', '&H00FFFFFF', '7']);
+  const [eventFormat, ...lines] = section('[Events]');
+  assert.equal(eventFormat, 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text');
+  assert.deepEqual(lines.map(line => line.split(',')[3]), ['Mix', 'Call', 'Note', 'Part']);
+  for (const line of lines) assert.ok(Object.hasOwn(style, line.split(',')[3]));
+});
+
+test('换行、成员色与名字连接各用仓库里原有的那一处', () => {
+  // 换行：规格 §2 的七种，CR LF 算一次；和 hasNewline 认的是同一批。
+  assert.deepEqual(cheer.splitLines('一\r\n二\n三\r四\u000B五\u000C六\u0085七 八 九'), ['一', '二', '三', '四', '五', '六', '七', '八', '九']);
+  assert.deepEqual(cheer.splitLines('没有换行'), ['没有换行']);
+  for (let code = 0; code < 0x3000; code++) {
+    const c = String.fromCharCode(code);
+    assert.equal(cheer.splitLines('a' + c + 'b').length === 2, cheer.hasNewline(c), code.toString(16));
+  }
+  assert.deepEqual(['#E7BD19', '#e7bd19', '#E7BD1', 'E7BD19', '#GGGGGG'].map(cheer.isMemberColor), [true, true, false, false, false]);
+  assert.equal(cheer.NAME_JOIN, '・');
+  assert.equal(E.fillSlots('{name}！', ['a', 'b'], MEMBERS), '成员甲・成员乙！');
+  const [part] = S.cues(chart([{ start: 1, end: 2, kind: 'part', members: ['a', 'b'] }]), { parts: true }).cues;
+  assert.equal(part.text, '成员甲' + cheer.NAME_JOIN + '成员乙');
+});
+
+test('右括号被并到前一个词时，别的词之间的空格照样留着', () => {
+  const [line] = dialogues(S.toASS(chart([{ start: 0, end: 3, kind: 'call', text: 'Hey! ）Yo! Hey!' }])));
+  assert.equal(line.text, String.raw`{\k100}Hey!）{\k100}Yo!{\k100} Hey!`);
+  const [two] = dialogues(S.toASS(chart([{ start: 0, end: 2, kind: 'call', text: 'A! ）） B!' }])));
+  assert.equal(two.text, String.raw`{\k100}A!））{\k100} B!`);
+  // 文字以空白开头：第一个词前不多出空格。
+  const [first] = dialogues(S.toASS(chart([{ start: 0, end: 2, kind: 'call', text: '  甲！ 乙！' }])));
+  assert.equal(first.text, String.raw`{\k100}甲！{\k100} 乙！`);
+});
+
+test('演唱段落里没有可用颜色的成员回到默认色，不沿用前一位的颜色', () => {
+  const members = [{ id: 'a', name: '成员甲', color: '#E7BD19' }, { id: 'n', name: '成员丙', color: 'red' }];
+  const [line] = dialogues(S.toASS(chart([{ start: 1, end: 2, kind: 'part', members: ['a', 'n'] }], { members }), { parts: true }));
+  assert.equal(line.text, String.raw`{\1c&H19BDE7&}成员甲・{\r}成员丙`);
 });

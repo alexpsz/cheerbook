@@ -35,7 +35,7 @@ const crypto = require('node:crypto');
 const I = require('../lib/i18n');
 const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
-const { RESERVED, nameKey, LICENSE_NAMES } = require('../lib/paths');
+const { RESERVED, nameKey, licenseName } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
 const { shareId } = require('../lib/library');
 
@@ -228,7 +228,7 @@ function pages(site, library, shell = require('./build-site')) {
   const facts = entry => {
     const file = files.get(entry.path) || {};
     const videos = Array.isArray(file.videos) ? file.videos.length : 0;
-    const license = entry.license ? LICENSE_NAMES[entry.license] || entry.license : t('pages.license.byConsent');
+    const license = entry.license ? licenseName(entry.license) : t('pages.license.byConsent');
     return [
       PERMISSION_KEYS[entry.permission] ? t(PERMISSION_KEYS[entry.permission]) : entry.permission,
       clock(entry.song.duration),

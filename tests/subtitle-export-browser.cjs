@@ -4,7 +4,10 @@
 // 2. 加载了本地歌词：三种输出和复制的内容里没有任何一句歌词，跟唱只写“跟唱”。
 // 3. 剪贴板被拒：时间点列表提示改用下载，署名被选中等手动复制。
 // 4. 空白草稿：没有可导出的内容时按钮不可用，并说明原因。
-// 5. tests/browser-matrix.cjs 的四组窗口、配色、语言、减少动态：对话框在窗口内、不横向溢出、控件都有读屏名称。
+// 5. tests/browser-matrix.cjs 的四组窗口、配色、语言、减少动态：对话框在窗口内、不横向溢出、控件都有读屏名称；
+//    复制之后按钮一个都不挪位置，“已复制”就在窗口里看得见（手机竖屏、横屏都查）。
+// 6. 没填歌名的本机草稿：文件名和“保存到本机”同一个叫法；没投稿、没写许可的不说任何许可。
+// 7. 矮的电脑窗口：“关闭”在对话框里够得着。
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/subtitle-export-browser.cjs
 // 想留截图时加 EXPORT_SHOTS=目录。
 'use strict';
@@ -12,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { build, serve, youtube, SONG_A } = require('./cover-morph-browser.cjs');
-const { desktop, phone, common, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, phone, common, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { shareId } = require('../lib/library');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
@@ -102,11 +105,33 @@ async function insideWindow(page, where) {
     const wide = [dialog, body, scroller].some(node => node.scrollWidth > node.clientWidth + 1);
     const close = dialog.querySelector('[data-close]').getBoundingClientRect();
     return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: innerWidth, height: innerHeight, wide,
-      closeInside: close.top >= 0 && close.bottom <= innerHeight + 1 && close.height > 0 };
+      closeInside: close.top >= rect.top && close.bottom <= Math.min(innerHeight, rect.bottom) + 1 && close.height > 0 };
   });
   assert.ok(box.left >= -1 && box.top >= -1 && box.right <= box.width + 1 && box.bottom <= box.height + 1, `${where}：对话框超出窗口 ${JSON.stringify(box)}`);
   assert.ok(!box.wide, `${where}：对话框里有横向溢出`);
-  assert.ok(box.closeInside, `${where}：“关闭”不在窗口里`);
+  assert.ok(box.closeInside, `${where}：“关闭”不在对话框和窗口里 ${JSON.stringify(box)}`);
+}
+
+/** Where the dialog's buttons are, to the pixel. */
+const buttonBoxes = page => page.evaluate(() => [...document.querySelectorAll('#export-dialog button')].filter(node => node.getClientRects().length)
+  .map(node => { const box = node.getBoundingClientRect(); return [node.id || 'close', Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)].join(' '); }));
+
+/** Copies the timestamps and checks what the page then says: no button has moved, and the words are on screen. */
+async function steadyStatus(page, where) {
+  await page.locator('#export-stamps-copy').scrollIntoViewIfNeeded();
+  const before = await buttonBoxes(page);
+  await page.locator('#export-stamps-copy').click();
+  await page.waitForFunction(() => document.querySelector('#export-status').textContent !== '');
+  assert.deepEqual(await buttonBoxes(page), before, `${where}：复制之后按钮挪了位置`);
+  const seen = await page.evaluate(() => {
+    const status = document.querySelector('#export-status'), box = status.getBoundingClientRect();
+    const dialog = document.querySelector('#export-dialog').getBoundingClientRect();
+    const top = document.elementFromPoint(box.left + Math.min(box.width, 24) / 2, box.top + box.height / 2);
+    return { box: [box.left, box.top, box.right, box.bottom].map(Math.round), window: [innerWidth, innerHeight],
+      inside: box.height > 0 && box.width > 0 && box.top >= Math.max(0, dialog.top) && box.bottom <= Math.min(innerHeight, dialog.bottom) + 1 && box.left >= 0 && box.right <= innerWidth + 1,
+      onTop: top === status || status.contains(top), clipped: status.scrollHeight > status.clientHeight + 1 };
+  });
+  assert.ok(seen.inside && seen.onTop && !seen.clipped, `${where}：“已复制”不在看得见的地方 ${JSON.stringify(seen)}`);
 }
 
 // 1. 桌面，全键盘：社区库里的应援，带一个已加载的视频（歌曲 0 秒在视频 2 秒处）。
@@ -269,7 +294,7 @@ async function nothingToExport(browser, origin) {
 async function matrix(browser, origin) {
   const titles = { 'zh-Hans': '导出字幕', ja: '字幕を書き出す', en: 'Export subtitles', ko: '자막 내보내기' };
   const zh = (viewport, colorScheme, touch) => ({ viewport, colorScheme, locale: 'zh-Hans', reducedMotion: 'no-preference', isMobile: touch, hasTouch: touch });
-  const cases = [...common, zh(desktop[0], 'dark', false), zh(phone.portrait, 'light', true), zh(phone.portrait, 'dark', true)];
+  const cases = [...common, zh(desktop[0], 'dark', false), zh(phone.portrait, 'light', true), zh(phone.portrait, 'dark', true), zh(phone.landscape, 'light', true)];
   for (const { viewport, colorScheme, locale, reducedMotion, isMobile = false, hasTouch = false } of cases) {
     const where = `${viewport.width}×${viewport.height} ${colorScheme} ${locale}`;
     const { context, page, clean, thrown } = await newPage(browser, origin, { viewport, colorScheme, locale, reducedMotion, isMobile, hasTouch });
@@ -286,7 +311,10 @@ async function matrix(browser, origin) {
           .filter(node => node.getClientRects().length && node.getBoundingClientRect().height < 43.5).map(node => node.id || node.textContent.trim()));
         assert.deepEqual(small, [], where + '：有按钮太矮');
       }
-      if (shots && locale === 'zh-Hans') await page.screenshot({ path: path.join(shots, `export-fixture-${viewport.width <= 844 ? 'phone' : 'desktop'}-${colorScheme}.png`) });
+      const shot = `${viewport.width <= 844 ? 'phone' : 'desktop'}-${viewport.width}x${viewport.height}-${colorScheme}.png`;
+      if (shots && locale === 'zh-Hans') await page.screenshot({ path: path.join(shots, 'export-fixture-' + shot) });
+      await steadyStatus(page, where);
+      if (shots && locale === 'zh-Hans') await page.screenshot({ path: path.join(shots, 'export-copied-' + shot) });
       await page.keyboard.press('Escape');
       await page.locator('#export-dialog').waitFor({ state: 'hidden' });
       // 已有的问题，与这个对话框无关：WebKit 横屏手机上只要打开“更多”菜单就会报这一条（不开任何对话框也报）。
@@ -315,6 +343,71 @@ async function realClipboard(browser, origin) {
   } finally { await context.close(); }
 }
 
+// 6. 没填歌名、从没投稿的本机草稿。
+async function localDraft(browser, origin) {
+  const { context, page, clean } = await newPage(browser, origin);
+  try {
+    const chart = { ...draftChart(), song: { title: '', artist: '', duration: 90 }, credits: { authors: [{ name: '合成作者' }], permission: 'original', sources: [{ kind: 'self' }] } };
+    await withDraft(context, chart);
+    await page.goto(origin + '/editor/');
+    // “保存到本机”给这份草稿起的名字。
+    await page.locator('#more-button').click();
+    const [kept] = await Promise.all([page.waitForEvent('download'), page.locator('#save-local').click()]);
+    const base = kept.suggestedFilename().replace(/\.cheer\.json$/, '');
+    assert.equal(base, '应援');
+    await openDialog(page);
+    const failures = [];
+    const check = (name, run) => { try { run(); } catch (error) { failures.push(name + '：' + error.message.split('\n').slice(0, 3).join(' ')); } };
+    const ass = await saved(page, '#export-ass');
+    const said = await status(page);
+    check('ASS 的文件名', () => assert.equal(ass.name, base + '.ass'));
+    check('下载后的提示', () => assert.equal(said, `已下载 ${base}.ass。`));
+    const srt = await saved(page, '#export-srt'), stamps = await saved(page, '#export-stamps');
+    check('SRT 与时间点列表的文件名', () => assert.deepEqual([srt.name, stamps.name], [base + '.srt', base + '.txt']));
+    // 没投稿、也没写许可：署名照写，不说任何许可；ASS 文件头里也没有。
+    const credit = await page.locator('#export-credit-text').innerText();
+    check('署名', () => assert.equal(credit, '应援时间轴：合成作者 · CheerBook'));
+    const noteHidden = await page.locator('#export-credit-note').isHidden(), note = await page.locator('#export-credit-note').textContent();
+    check('许可那句不出现', () => assert.deepEqual([noteHidden, note], [true, '']));
+    check('ASS 文件头', () => assert.equal(ass.text.split('\r\n')[1], '; 应援时间轴：合成作者 · CheerBook'));
+    check('ASS 里没有许可', () => assert.ok(!/CC BY|CC0/.test(ass.text)));
+    assert.deepEqual(failures, [], failures.join('\n'));
+    clean();
+  } finally { await context.close(); }
+}
+
+// 7. 矮的电脑窗口：标题和底栏不动，中间滚动，“关闭”够得着；没有作者时列表下面只有底栏那一条线。
+async function shortWindows(browser, origin) {
+  for (const viewport of short) {
+    const where = `${viewport.width}×${viewport.height}`;
+    const { context, page, clean } = await newPage(browser, origin, { viewport });
+    try {
+      await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(encodeURI(SONG_A.path)));
+      await videoReady(page);
+      await page.waitForFunction(() => !document.querySelector('#copy-link').hidden);
+      await openDialog(page);
+      await insideWindow(page, where);
+      await steadyStatus(page, where);
+      if (shots) await page.screenshot({ path: path.join(shots, `export-short-${viewport.width}x${viewport.height}.png`) });
+      clean();
+    } finally { await context.close(); }
+  }
+  const { context, page, clean } = await newPage(browser, origin);
+  try {
+    await withDraft(context, { ...draftChart(), credits: { authors: [], permission: 'original', sources: [{ kind: 'self' }] } });
+    await page.goto(origin + '/editor/');
+    await openDialog(page);
+    assert.ok(await page.locator('#export-credit').isHidden());
+    const lines = await page.evaluate(() => {
+      const last = getComputedStyle(document.querySelector('#export-list li:last-child')), foot = getComputedStyle(document.querySelector('#export-dialog .dialog-row.end'));
+      return [parseFloat(last.borderBottomWidth), parseFloat(foot.borderTopWidth)];
+    });
+    assert.deepEqual([lines[0], lines[1] > 0], [0, true], '没有署名时列表和底栏之间只有一条线');
+    if (shots) await page.screenshot({ path: path.join(shots, 'export-no-author-desktop.png') });
+    clean();
+  } finally { await context.close(); }
+}
+
 async function main() {
   const { work, out } = build();
   let server, browser;
@@ -335,6 +428,10 @@ async function main() {
       await realClipboard(browser, origin);
       console.log('the browser\'s own clipboard takes the copies (Chromium only): ok');
     }
+    await localDraft(browser, origin);
+    console.log('an untitled local draft: the editor\'s own file name, and no licence claimed: ok');
+    await shortWindows(browser, origin);
+    console.log('short computer windows: the close button is in reach; one line under the list: ok');
     await matrix(browser, origin);
     console.log('window sizes, colour schemes, languages: ok');
   } finally {

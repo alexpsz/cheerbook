@@ -4,10 +4,13 @@
 // is made in the page and saved through the browser's download: nothing is sent anywhere.
 // The dialog's markup is in page.html (so it closes and hides the video like every other dialog);
 // app.js hands over `chart()`, `songStart()` (where the song's 0 s is in the loaded video, or null with
-// none), `describeStart(start)` (that start as a sentence) and `shareLink()` (the cheer's short link, or null).
-import { download } from '/editor/dom.js';
+// none), `describeStart(start)` (that start as a sentence), `shareLink()` (the cheer's short link, or
+// null: it is not the library's, or was changed), `fileName(extension)` (the name the editor saves this
+// cheer under, ending as given) and `returnFocus` (the button of the menu the dialog is opened from).
+import { download, focusOnClose } from '/editor/dom.js';
 
-// Message keys by kind of credit, written out so the catalog check sees every key in use.
+// Message keys by kind of credit, written out so the catalog check sees every key in use. A maker's
+// own cheer that states no licence ('own') gets no note: there is nothing to say about a licence.
 const CREDIT_NOTES = {
   attribution: 'editor.export.creditNote.attribution',
   free: 'editor.export.creditNote.free',
@@ -15,7 +18,7 @@ const CREDIT_NOTES = {
   restricted: 'editor.export.creditNote.restricted',
 };
 
-export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart, shareLink }) {
+export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart, shareLink, fileName, returnFocus }) {
   const S = lib.subtitles;
   const dialog = $('export-dialog'), opener = $('open-export'), status = $('export-status');
   const clocks = [...dialog.querySelectorAll('input[name="export-clock"]')];
@@ -31,15 +34,11 @@ export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart
   }
   const options = () => ({ songStart: followed(), parts: !$('export-parts-row').hidden && $('export-parts').checked, echoLabel: t('editor.kind.echo') });
 
-  /** The line to paste beside the export: who made the cheer, under which licence, and where it is. '' with no author. */
-  function creditLine() {
-    const { authors, license } = S.credit(chart());
-    if (!authors.length) return '';
-    const link = shareLink();
-    const parts = [t('editor.export.creditBy', { names: authors.join(t('editor.share.note.nameJoin')) })];
-    if (license) parts.push(lib.paths.LICENSE_NAMES[license] ?? license);
-    parts.push('CheerBook' + (link ? ' ' + link : ''));
-    return parts.join(' · ');
+  /** Who to credit and the line that says so (lib/subtitles.js); the library's own cheers also give their link. */
+  function credited() {
+    const link = shareLink(), credit = S.credit(chart(), { published: link !== null });
+    const by = t('editor.export.creditBy', { names: credit.authors.join(t('editor.share.note.nameJoin')) });
+    return { credit, line: S.creditLine(credit, { by, link }) };
   }
 
   function render() {
@@ -53,17 +52,13 @@ export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart
     if (!cues.length) notes.push(t('editor.export.empty'));
     $('export-clock-note').textContent = notes.join(' ');
     for (const button of actions) button.disabled = !cues.length;
-    const credit = S.credit(chart()), line = creditLine();
+    const { credit, line } = credited(), note = line && CREDIT_NOTES[credit.kind];
     $('export-credit').hidden = !line;
     $('export-credit-text').textContent = line;
-    $('export-credit-note').textContent = line ? t(CREDIT_NOTES[credit.kind], { license: lib.paths.LICENSE_NAMES[credit.license] ?? credit.license ?? '' }) : '';
+    $('export-credit-note').textContent = note ? t(note, { license: lib.paths.licenseName(credit.license ?? '') }) : '';
+    $('export-credit-note').hidden = !note;
   }
 
-  /** "artist - title.ass", with characters no file system takes replaced (lib/paths.js). */
-  function fileName(extension) {
-    const song = chart().song || {};
-    return lib.paths.folderName([song.artist, song.title].filter(Boolean).join(' - ') || 'cheer') + extension;
-  }
   function save(extension, text, type) {
     const name = fileName(extension);
     download(name, text, type);
@@ -83,7 +78,6 @@ export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart
     render();
     dialog.showModal();
   }
-
   /** A choice changed: what the dialog says follows it, and the last "saved" or "copied" no longer describes it. */
   function changed() {
     status.textContent = '';
@@ -98,7 +92,7 @@ export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart
   opener.addEventListener('click', open);
   for (const radio of clocks) radio.addEventListener('change', () => { if (radio.checked) picked = radio.value; changed(); });
   $('export-parts').addEventListener('change', changed);
-  $('export-ass').addEventListener('click', () => save('.ass', S.toASS(chart(), { ...current(), comment: creditLine() }), 'text/x-ssa;charset=utf-8'));
+  $('export-ass').addEventListener('click', () => save('.ass', S.toASS(chart(), { ...current(), comment: credited().line }), 'text/x-ssa;charset=utf-8'));
   $('export-srt').addEventListener('click', () => save('.srt', S.toSRT(chart(), current()), 'application/x-subrip;charset=utf-8'));
   $('export-stamps').addEventListener('click', () => save('.txt', S.toTimestamps(chart(), current()), 'text/plain;charset=utf-8'));
   $('export-stamps-copy').addEventListener('click', () => copy(S.toTimestamps(chart(), current()), () => t('editor.export.copyFailedDownload')));
@@ -107,8 +101,7 @@ export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart
     getSelection().selectAllChildren($('export-credit-text'));
     return t('editor.export.copyFailedManual');
   }));
-  // It was opened from the "更多" menu, which is gone by now: the focus goes back to the menu's button.
-  dialog.addEventListener('close', () => { if (!$('more-button').hidden) $('more-button').focus({ preventScroll: true }); });
+  focusOnClose(dialog, returnFocus);
   opener.hidden = false;
   return { open, dialog };
 }

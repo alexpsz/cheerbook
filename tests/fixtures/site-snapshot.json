@@ -21,6 +21,7 @@
     "editor/app-share.js": true,
     "editor/app-status.js": true,
     "editor/app-timeline.js": true,
+    "editor/app-video.js": true,
     "editor/app-wordtap.js": true,
     "editor/app.js": true,
     "editor/bilibili-bridge.js": true,

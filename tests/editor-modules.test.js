@@ -28,6 +28,11 @@ const LOCAL_ONLY = {
     'select', // syncGroupPreset and openMemberOrder.
     'start', // placeAt, rowActions and cancelHeld.
   ],
+  'app-video.js': [
+    // startWords, describeStart, describeFileVideo, fileVideoChoice, loadFromDialog, loadVideo,
+    // bilibiliLost, pressStart, renderFileVideoRow and writeVideo.
+    'start',
+  ],
   'app-motion.js': ['duration'], // closeMenu's destructuring.
   'app-menus.js': ['frame', 'start'], // The player's box in syncModal, videoMenuPosition and wireMenu; wireMenu's `start` option.
 };

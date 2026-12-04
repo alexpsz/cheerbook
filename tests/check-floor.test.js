@@ -130,3 +130,21 @@ test('default uses the merge base, explicit base uses that commit, missing base 
   git('update-ref', '-d', 'refs/remotes/origin/main');
   assert.match(check(2), /无法取得基准提交/);
 });
+
+test('an exception already in the base is spent; a new one must be used', t => {
+  const spent = { file: testFile, kind: 'assert', reason: '合成：上一次改动' };
+  const { write, check } = repository(t, { [exceptions]: [spent] });
+  assert.match(check(0), /已失效 .*sample\.test\.js.*\[assert\]/);
+  write(testFile, 'assert.ok(first);\n');
+  let output = check(1);
+  assert.match(output, /违规 .*sample\.test\.js":2 \[assert\]/);
+  assert.doesNotMatch(output, /已放宽/);
+  const fresh = { ...spent, reason: '合成：这一次改动' };
+  write(exceptions, [spent, fresh]);
+  output = check(0);
+  assert.match(output, /已放宽 .*\[assert\].*这一次改动/);
+  write(testFile, assertions);
+  assert.match(check(1), /违规 "floor-exceptions\.json":1 \[assert\] .*没有用到/);
+  write(exceptions, []);
+  assert.doesNotMatch(check(0), /已失效/);
+});

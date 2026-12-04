@@ -84,7 +84,7 @@
     var note, intent;
     try { note = JSON.parse(raw); intent = JSON.parse(play); } catch (error) { return null; }
     if (!note || typeof note !== 'object' || !intent || typeof intent !== 'object') return null;
-    var path = new URLSearchParams(location.search).get('cheer');
+    var path = editorLocation(location.search).wanted;
     var age = Date.now() - note.at;
     // A draft from Liveglow in the address wins over the library link, so the editor opens no video for it.
     if (typeof note.path !== 'string' || note.path !== path || intent.path !== path || location.hash.length > 1) return null;

@@ -63,7 +63,9 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    lib: { drafts: require('../lib/drafts'), browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
+    sessionStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash, search, pathname: '/editor/' },
     history: { replaceState(state, title, url) { const [, query = '', fragment = ''] = /^[^?#]*(\?[^#]*)?(#.*)?$/.exec(url); Object.assign(context.location, { search: query, hash: fragment }); } },
@@ -222,6 +224,7 @@ function gestureEditor(phone = true) {
     renderMembers = markCurrentStick;
     changed = renderHeldTags = () => {};
     state.ed = new E.CheerEditor(E.newChart({ title: 'Fixture', duration: 100 }, ''), { compensation: 0.25 });
+    documentDraft.open(null, draftRecord());
     state.ed.addMember('Alpha', '#ABCDEF');
     state.ed.addMember('Beta', '#FEDCBA');
     state.ed.addMember('Gamma', '#ABC123');
@@ -350,7 +353,7 @@ test('B → MIX → A: cancelling A restores B for the dot, draft, P and MIX', (
   assert.equal(ed.currentMember, 'm2');
   assert.equal(run('state.member'), 'm2');
   assert.equal(run('currentStick().id'), 'member:m2');
-  assert.equal(run('storage.get(DRAFT_KEY).member'), 'm2');
+  assert.equal(run('drafts.read(documentDraft.current.id).value.member'), 'm2');
   assert.equal(buttons.get('member:m2').dataset.current, 'true');
   assert.equal(buttons.get('member:m1').dataset.current, undefined);
   pointer('member:m2', 'pointerup', 1, 5);
@@ -1161,17 +1164,32 @@ test('phone blur commits the signed start once, desktop blur and Escape abandon 
   assert.deepEqual([...run('written')], [-1.25, 62.4, -0.5]);
 });
 
-test('a Liveglow draft is consumed in the original editor document', async () => {
+test('saving commits a focused phone video start through its blur handler', () => {
+  const { run, get, root, transport } = editor();
+  root.dataset.phone = 'tall';
+  const field = get('video-start-edit');
+  field.select = () => {};
+  field.matches = () => true;
+  field.blur = () => field.dispatchEvent(new Event('blur'));
+  run("wireStartEdit(); status = () => {}; setStart = value => { transport.videoOffset = value; };");
+  get('video-mark-at').click();
+  field.value = '6';
+  field.focus();
+  run('commitPendingFields()');
+  assert.equal(transport.videoOffset, 6);
+});
+
+test('a Liveglow link supplies its decoded chart to incoming draft creation', async () => {
   const H = require('../lib/handoff');
   const { newChart, serialize } = require('../lib/editor');
   const chart = JSON.parse(serialize(newChart({ title: '合成曲', artist: '合成组合', duration: 120 }, '')));
   const made = await H.encode({ chart });
   const hash = '#draft=' + made.payload;
   const page = editor({ hash, search: '?cheer=%2Fcheers%2Fa.cheer.json' });
-  assert.equal(page.run('location.hash'), '');
-  page.run('globalThis.opened = 0; openParsed = () => { opened++; }; handedOver = () => {}; confirmReplace = () => true;');
+  assert.equal(page.run('location.hash'), hash);
+  page.run('globalThis.opened = []; bring = async read => { opened.push((await read()).chart.song.title); return true; };');
   assert.equal(await page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`), true);
-  assert.equal(page.run('opened'), 1);
+  assert.deepEqual([...page.run('opened')], ['合成曲']);
   assert.equal(page.run('globalThis.__cbArrival'), undefined);
 });
 
@@ -1214,8 +1232,9 @@ function shareVideoPanel(videos, referenced = false) {
       draft.credits.permission = 'public-only';
       draft.credits.sources = [{ kind: 'video', url: 'https://example.com/source' }];
     }
-    storage.set(DRAFT_KEY, { chart: draft });
-    state.ed = new E.CheerEditor(readDraft().chart);
+    const stored = drafts.save("fixture", { chart: draft }).value;
+    state.ed = new E.CheerEditor(drafts.read(stored.id).value.chart);
+    documentDraft.open(stored, draftRecord());
     syncSource = renderIssues = renderAll = status = () => {};
     renderShare();
   `);
@@ -1369,4 +1388,39 @@ test('suggestion cards and gap rows speak the page language, and say in Chinese 
   assert.match(card.text, /Intro 15 s/);
   assert.match(card.text, /Gap only/);
   assert.equal(en.run(`gapLabel({ before: 0, start: 0, end: 15 })`), 'Intro · 15 seconds');
+});
+
+test('restoring a native source accepts the same path as the envelope', () => {
+  const { run } = editor();
+  const path = 'cheers/Group/Song#/File.cheer.json';
+  assert.ok(require('../lib/handoff').validSourcePath(path));
+  assert.equal(run('safeLibraryPath(' + JSON.stringify(path) + ')'), path);
+});
+
+test('restoring analysis for a different same-length recording keeps the typed grid', () => {
+  const {run, transport} = editor();
+  transport.kind = 'audio';
+  transport.duration = () => 90;
+  run(`state.audioName = 'A.wav'; saveDraft = () => {}; rememberManualGrid({ bpm: 102, anchor: 1 });
+    state.audioName = 'B.wav'; state.autoGrid = { bpm: 95 }; setGrid = () => {};
+    status = () => {}; $('grid-dialog').close = () => {}; restoreAutoGrid();`);
+  assert.equal(run('typedForThisAudio()'), false);
+  run("state.audioName = 'A.wav'");
+  assert.ok(run('typedForThisAudio()'));
+  assert.equal(run('state.manualGrid.bpm'), 102);
+  transport.duration = () => 95;
+  assert.equal(run('typedForThisAudio()'), false);
+});
+
+test('video history refuses to overwrite other songs after a read failure', () => {
+  const { run, storage, transport } = editor();
+  const key = run('VIDEOS_KEY');
+  const existing = JSON.stringify({ A: { link: {platform:'youtube', id:'Synth0Video'}, at:1 } });
+  storage.set(key, existing);
+  transport.duration = () => 90;
+  run(`state.ed = new E.CheerEditor(E.newChart({ title: 'B', artist: 'Group', duration: 90 }, ''));
+    state.video = { mode: 'youtube', link: { platform: 'youtube', id: 'Synth1Video' } };
+    const oldRead = localStorage.getItem; localStorage.getItem = () => { throw Error(); };
+    rememberVideo(); localStorage.getItem = oldRead;`);
+  assert.equal(storage.get(key), existing);
 });

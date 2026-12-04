@@ -35,6 +35,7 @@ test('a cover note keeps only what the editor may draw, for a YouTube video', ()
 
 test('the editor’s head script uses the same keys and rules as lib/browse.js', () => {
   const source = read('site/editor/cover-sync.js');
+  assert.ok(!source.includes(".get('cheer')"), 'the first frame uses the built shared URL reader');
   assert.ok(source.includes(`var KEY = '${B.COVER_KEY}';`));
   assert.ok(source.includes(`var PLAY_KEY = '${B.PLAY_KEY}';`));
   assert.ok(source.includes(`var TTL = ${B.PLAY_TTL};`));
@@ -72,7 +73,7 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
   };
   if (redirecting) window.__cbRedirecting = true;
   const context = vm.createContext({
-    window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
+    editorLocation: B.editorLocation, window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
     MutationObserver: class { constructor(fn) { observer = fn; } observe() {} disconnect() { observer = null; } },
     Date: { now: () => now },
   });

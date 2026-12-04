@@ -1,6 +1,6 @@
 'use strict';
 // The short share link of one cheer file: /s/<id>/, a tiny page that sends the visitor straight to the
-// web viewer with that file open, exactly as the song page's "在网页上观看" does. The id is
+// published file in the web viewer, even when the visitor has a private draft. The id is
 // lib/library.js shareId: 8 hex digits made from the file's repository path alone.
 // a static page, not a redirect rule, because the site has no server of its own for pages and
 // _headers/_redirects rules are capped; the page also carries the title a chat app shows for the link.
@@ -9,6 +9,7 @@
 const I = require('../lib/i18n');
 const P = require('./build-pages');
 const { shareId } = require('../lib/library');
+const { originalSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
 
 const PREFIX = '/s/';
@@ -51,7 +52,7 @@ function shareIds(entries) {
 function sharePage(site, entry, { origin, songPath = null }) {
   const { t, locale } = site;
   const pathname = sharePath(entry.path);
-  const target = P.watchHref(entry.path, locale);
+  const target = I.localePath(locale, '/editor/') + originalSearch(entry.path);
   const title = `${plain(entry.song.title)} · ${plain(artistName(entry.song.artist))}`;
   const description = t('pages.share.description');
   const canonical = origin + I.localePath(locale, songPath || pathname);

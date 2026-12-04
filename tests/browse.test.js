@@ -144,9 +144,9 @@ test('nothing but a well-formed intent is accepted', () => {
 
 test('the home page finds the record under the key the editor keeps it under', () => {
   assert.equal(B.recordKey(PATH, { title: '合成曲目', artist: '合成组合' }), PATH);
-  // A name with `#`, `?` or a backslash: the editor keeps no path, and keys by artist and title.
-  assert.equal(B.recordKey('cheers/合成组合/合成曲#1/甲.cheer.json', { title: '合成曲#1', artist: '合成组合' }), '合成组合\n合成曲#1');
-  assert.equal(B.recordKey('cheers/a/b?/c.cheer.json', { title: 'b?' }), null);
+  // Literal # and ? belong to the repository name.
+  assert.equal(B.recordKey('cheers/合成组合/合成曲#1/甲.cheer.json', { title: '合成曲#1', artist: '合成组合' }), 'cheers/合成组合/合成曲#1/甲.cheer.json');
+  assert.equal(B.recordKey('cheers/a/b?/c.cheer.json', { title: 'b?' }), 'cheers/a/b?/c.cheer.json');
 });
 
 test('an intent counts only on the navigation from the home page', () => {
@@ -157,4 +157,31 @@ test('an intent counts only on the navigation from the home page', () => {
   // The home page in every language counts; other pages under a language prefix do not.
   for (const home of ['/ja/', '/en/', '/ko/', '/ja/index.html', '/en/index.html', '/ko/index.html']) assert.equal(B.fromHome(origin + home, origin), true, home);
   for (const other of ['/ja', '/fr/', '/ja/editor/', '/ja/mix/', '/ja/ja/', '/zh-Hans/', '/index.htm', 'https://example.com/ja/']) assert.equal(B.fromHome(other.startsWith('http') ? other : origin + other, origin), false, other);
+});
+
+test('the editor and home find both the source path and the previous song-key video', () => {
+  const path = 'cheers/Group/Song#/V.cheer.json', song = { artist: 'Group', title: 'Song#' };
+  const old = { link: { platform: 'youtube', id: 'Synth0Video' } };
+  const newer = { link: { platform: 'youtube', id: 'SynthCover1' } };
+  const store = { 'Group\nSong#': old };
+  assert.equal(B.savedRecord(store, path, song), old);
+  store[path] = newer;
+  assert.equal(B.savedRecord(store, path, song), newer);
+});
+
+test('homepage lookup and editor history cleanup use the same readable video records', () => {
+  const valid = {link:{platform:'youtube',id:'Synth0Video'},at:5};
+  const old = {link:{platform:'youtube',id:'SynthCover1'}};
+  const history = {empty:{}, missing:{link:null}, valid, old};
+  assert.deepEqual(B.cleanVideoHistory(history), {valid, old:{...old, at:0}});
+  for (const key of Object.keys(history)) {
+    assert.equal(B.savedRecord(history, key), Object.hasOwn(B.cleanVideoHistory(history), key) ? history[key] : null);
+  }
+});
+
+test('a plain library path never borrows the video chosen for a local file of the same song', () => {
+  const song = { artist: 'Group', title: 'Song' };
+  const local = { link: { platform: 'youtube', id: 'Synth0Video' }, at: 9 };
+  assert.equal(B.savedRecord({ 'Group\nSong': local }, 'cheers/Group/Song/V.cheer.json', song), null);
+  assert.equal(B.savedRecord({ 'Group\nSong': local }, null, song), local);
 });

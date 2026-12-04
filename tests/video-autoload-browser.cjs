@@ -9,7 +9,7 @@ const { shareId } = require('../lib/library');
 const { desktop, phone, locales, colorSchemes, reducedMotion } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
-const draftKey = 'cheerbook.editor.draft.v1';
+const draftKey = 'cheerbook.editor.draft.v2.fixture';
 const shortLink = song => '/s/' + shareId(song.path.slice(1)) + '/';
 const shots = process.env.VIDEO_SHOTS && path.resolve('.local/shots');
 
@@ -76,6 +76,9 @@ async function review(browser, origin, viewport, chart) {
     await page.reload();
     await player(page, 'Synth0Video');
     await page.goto(origin + '/editor/');
+    await page.waitForURL(url => url.searchParams.has('new'));
+    assert.equal(await page.locator('#video-frame iframe').count(), 0, 'viewing the original did not create a draft');
+    await page.goto(origin + shortLink(SONG_A));
     await player(page, 'Synth0Video');
 
     const alternatives = await videoMenu(page);
@@ -117,7 +120,7 @@ async function review(browser, origin, viewport, chart) {
       const link = platform === 'bilibili' ? { ok: true, platform, bvid: 'BV1Fa4y1z7Qx', aid: null, page: 2, start: null }
         : { ok: true, platform, id, start: null };
       await page.evaluate(({ key, chart, link }) => {
-        localStorage.setItem(key, JSON.stringify({ chart: { ...chart, videos: [] } }));
+        localStorage.setItem(key, JSON.stringify({ chart: { ...chart, videos: [] }, version: 2, id: 'fixture', updatedAt: 1 }));
         localStorage.setItem('cheerbook.editor.videos.v1', JSON.stringify({ [[chart.song.artist, chart.song.title].join('\n')]:
           { link, custom: true, offset: 4.5, start: 4, songStart: 4.5, marked: true } }));
       }, { key: draftKey, chart, link });
@@ -133,28 +136,24 @@ async function review(browser, origin, viewport, chart) {
       assert.equal(await page.locator('#play').getAttribute('data-playing'), 'false');
     }
 
-    // Conflict on startup, including the branch where a failed backup lets the user keep the draft.
+    // A matching source opens the local draft. An unrelated draft leaves the library choice alone.
     for (const keep of [false, true]) {
       await page.goto(origin + '/privacy/');
-      await page.evaluate(({ key, chart }) => {
-        localStorage.setItem(key, JSON.stringify({ chart, dirty: true }));
+      await page.evaluate(({ key, chart, sourcePath }) => {
+        localStorage.setItem(key, JSON.stringify({ chart, sourcePath, version: 2, id: 'fixture', updatedAt: 1 }));
         localStorage.removeItem('cheerbook.editor.videos.v1');
-      }, { key: draftKey, chart });
-      if (keep) {
-        await page.addInitScript(() => {
-          const write = Storage.prototype.setItem;
-          Storage.prototype.setItem = function(key, value) {
-            if (key === 'cheerbook.editor.draft.backup.v1') throw new Error('quota');
-            return write.call(this, key, value);
-          };
-        });
-        page.once('dialog', dialog => dialog.dismiss());
-      }
+      }, { key: draftKey, chart, sourcePath: keep ? SONG_B.path.slice(1) : null });
       const opened = playerRequests(page);
-      await page.goto(origin + shortLink(SONG_B));
+      await page.goto(origin + '/editor/' + require('../lib/browse').editorSearch(SONG_B.path.slice(1)));
       await player(page, keep ? 'Synth0Video' : 'SynthCover1');
       assert.deepEqual(opened.map(url => url.pathname), ['/iframe_api', keep ? '/embed/Synth0Video' : '/embed/SynthCover1'], 'only the final chart requested a player');
     }
+
+    // The same browser still holds the private chart when it follows the public link.
+    const published = playerRequests(page);
+    await page.goto(origin + shortLink(SONG_B));
+    await player(page, 'SynthCover1');
+    assert.deepEqual(published.map(url => url.pathname), ['/iframe_api', '/embed/SynthCover1']);
 
     await youtube(context, route => route.fulfill({ contentType: 'text/javascript', body:
       'window.YT = {Player: class {constructor(m,o){queueMicrotask(()=>o.events.onError({data:101}))} destroy(){}}}; onYouTubeIframeAPIReady();' }));
@@ -196,63 +195,6 @@ function silentWave() {
   return wav;
 }
 
-async function audioChoice(browser, origin, viewport, chart) {
-  const mobile = viewport === phone.portrait;
-  const context = await browser.newContext({ viewport, locale: locales[0], isMobile: mobile, hasTouch: mobile, reducedMotion: reducedMotion[1] });
-  try {
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await youtube(context);
-    const page = await context.newPage();
-    const requests = playerRequests(page);
-    await page.goto(origin + '/privacy/');
-    const lyricsText = '[00:02.00]合成歌词';
-    await page.evaluate(({ key, chart, lyricsText }) => localStorage.setItem(key, JSON.stringify({
-      chart: { ...chart, videos: [] }, lyricsText, lyricsOwned: true,
-    })), { key: draftKey, chart, lyricsText });
-    await page.goto(origin + '/editor/');
-    await page.locator('#audio-file').setInputFiles({ name: '合成.wav', mimeType: 'audio/wav', buffer: silentWave() });
-    await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
-    const panel = page.locator('#notice'), change = panel.getByRole('button', { name: '改用视频', exact: true });
-    assert.equal(await change.isVisible(), false);
-    const open = data => page.locator('#cheer-file').setInputFiles({
-      name: '合成.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
-    });
-    for (const action of ['继续用音频', '关闭这条提示', '改用视频']) {
-      await open(chart);
-      await change.waitFor({ timeout: 5000 });
-      assert.match(await panel.innerText(), /这份应援带了视频。改用视频播放？已做的内容不会变。/);
-      assert.equal(await page.locator('dialog[open]').count(), 0);
-      assert.deepEqual(requests, []);
-      if (action === '改用视频') break;
-      await panel.getByRole('button', { name: action, exact: true }).click();
-      await panel.waitFor({ state: 'hidden' });
-      assert.equal(await page.locator('#source').textContent(), '本地音频');
-      await page.locator('#more-button').click();
-      assert.ok(await page.locator('#source-videos button').filter({ hasText: 'YouTube' }).isVisible());
-      await page.keyboard.press('Escape');
-      assert.equal(await panel.isVisible(), false);
-    }
-    if (shots) await page.screenshot({ path: path.join(shots, (mobile ? 'phone' : 'desktop') + '-audio-choice.png') });
-    // Read an actual draft after each switch. The leave handler flushes the editor's pending save before reload.
-    const content = () => page.evaluate(key => {
-      window.dispatchEvent(new Event('beforeunload'));
-      const { chart, lyricsText } = JSON.parse(localStorage.getItem(key));
-      return { chart, lyricsText };
-    }, draftKey);
-    const before = await content();
-    assert.equal(before.chart.videos.length, 2);
-    assert.equal(before.chart.members.length, 2);
-    assert.equal(before.chart.events.length, 3);
-    assert.equal(before.lyricsText, lyricsText);
-    await change.click();
-    await player(page, 'Synth0Video');
-    assert.equal(await panel.isVisible(), false);
-    assert.deepEqual(await content(), before);
-    assert.equal(await page.locator('#source').textContent(), 'YouTube');
-    console.log(engine, viewport, '音频提示、继续、关闭、改用视频及整谱和歌词一致通过');
-  } finally { await context.close(); }
-}
-
 // Track actual third-party player requests, including the script that starts YouTube.
 function playerRequests(page) {
   const urls = [];
@@ -278,8 +220,8 @@ test.after(async () => {
   if (work) fs.rmSync(work, { recursive: true, force: true });
 });
 
-async function editorPage(t) {
-  const context = await browser.newContext({ viewport: desktop[0], locale: locales[0], reducedMotion: reducedMotion[1] });
+async function editorPage(t, viewport = desktop[0]) {
+  const context = await browser.newContext({ viewport, isMobile: viewport === phone.portrait, hasTouch: viewport === phone.portrait, locale: locales[0], reducedMotion: reducedMotion[1] });
   t.after(() => context.close());
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await youtube(context);
@@ -291,7 +233,7 @@ async function editorPage(t) {
 }
 async function seed(page, data, custom = null) {
   await page.evaluate(({ key, data, custom }) => {
-    localStorage.setItem(key, JSON.stringify({ chart: data }));
+    localStorage.setItem(key, JSON.stringify({ chart: data, version: 2, id: 'fixture', updatedAt: 1 }));
     const records = custom ? { [[data.song.artist, data.song.title].join('\n')]: custom } : {};
     localStorage.setItem('cheerbook.editor.videos.v1', JSON.stringify(records));
   }, { key: draftKey, data, custom });
@@ -399,22 +341,59 @@ test('播放器放不下时保留无声提示，恢复宽度后加载', async t 
   await player(page, 'Synth0Video');
 });
 
-test('本地音频遇到只有历史视频的谱时也显示改用视频提示', async t => {
+test('恢复的手动节拍用于无声播放和随后选择的本地音频，换文档释放音频', async t => {
   const page = await editorPage(t);
-  const incoming = { ...chart, videos: [] };
-  await seed(page, incoming, customVideo);
-  // Start with another chart so the history belongs only to the chart imported below.
-  await page.evaluate(key => localStorage.removeItem(key), draftKey);
-  const urls = playerRequests(page);
-  await page.goto(origin + '/editor/');
-  await page.locator('#audio-file').setInputFiles({ name: '合成.wav', mimeType: 'audio/wav', buffer: silentWave() });
+  const source = {...chart, videos: [], song: {...chart.song,duration:12},events:[]};
+  await seed(page, source);
+  await page.evaluate(key => {
+    const r = JSON.parse(localStorage[key]);
+    r.grid = {bpm:102, anchor:1, duration:12, audioName:'合成.wav'};
+    localStorage[key] = JSON.stringify(r);
+  }, draftKey);
+  await page.goto(origin+'/editor/?draft=fixture');
+  await page.waitForFunction(() => !document.querySelector('#metronome').disabled && document.querySelector('#grid-status').textContent.includes('102'));
+  await page.locator('#audio-file').setInputFiles({name:'合成.wav',mimeType:'audio/wav',buffer:silentWave()});
   await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
-  await page.locator('#cheer-file').setInputFiles({ name: '合成.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(incoming)) });
-  await page.waitForFunction(title => document.querySelector('#song-title').value === title, chart.song.title);
-  assert.ok(await page.locator('#notice-use-video').isVisible(), '历史视频也应提示一步切换');
-  assert.deepEqual(urls, []);
-  await page.locator('#notice-use-video').click();
-  assert.equal(await (await player(page, 'SynthCover1')).getAttribute('data-start'), '5');
+  assert.ok(await page.locator('#metronome').isEnabled());
+  assert.match(await page.locator('#grid-status').textContent(), /102/);
+  await page.locator('#cheer-file').setInputFiles({name:'next.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(chart))});
+  await page.waitForURL(u => u.searchParams.get('draft') && u.searchParams.get('draft') !== 'fixture');
+  await player(page,'Synth0Video');
+  assert.equal(await page.locator('#source').textContent(),'YouTube');
+});
+
+test('同长的另一个 WAV 使用自己的分析，回到原文件仍有手填节拍', async t => {
+  const page = await editorPage(t);
+  await seed(page, {...chart, videos:[], events:[]});
+  await page.context().route('**/analysis-worker.js*', route => route.fulfill({
+    contentType:'text/javascript',
+    body:'self.onmessage = () => self.postMessage({ok:true,result:{bpm:120,beat:0.5,anchor:0,confidence:1}})',
+  }));
+  await page.goto(origin + '/editor/?draft=fixture');
+  await page.waitForFunction(() => !document.querySelector('#editor').inert);
+  const choose = name => page.locator('#audio-file').setInputFiles({name,mimeType:'audio/wav',buffer:silentWave()});
+  const beat = bpm => page.waitForFunction(bpm => document.querySelector('#grid-status').textContent.includes(bpm), String(bpm));
+  const click = id => page.locator('#' + id).evaluate(button => button.click());
+  await choose('A.wav');
+  await beat(120);
+  await click('grid-set');
+  await page.locator('#grid-bpm').fill('102');
+  await page.locator('#grid-anchor').fill('1');
+  await page.locator('#grid-dialog button[value=apply]').click();
+  await beat(102);
+  await choose('B.wav');
+  await beat(120);
+  await click('grid-half');
+  await beat(60);
+  await click('grid-set');
+  await page.locator('#grid-auto').click();
+  const grid = await page.evaluate(key => {
+    dispatchEvent(new Event('beforeunload'));
+    return JSON.parse(localStorage[key]).grid;
+  }, draftKey);
+  assert.deepEqual(grid, {bpm:102,anchor:1,audioName:'A.wav',duration:12});
+  await choose('A.wav');
+  await beat(102);
 });
 
 test('跨平台请求计数和手动对时', async t => {
@@ -456,6 +435,80 @@ test('附件与自选视频共存时优先自选，主动关闭后调整窗口�
 });
 
 for (const viewport of [desktop[0], phone.portrait]) {
-  test('音频切换 ' + viewport.width, () => audioChoice(browser, origin, viewport, chart));
   test('直接加载与失败回退 ' + viewport.width, () => review(browser, origin, viewport, chart));
+  test('同一稿从本地音频改用视频保留完整谱与歌词 ' + viewport.width, t => switchSource(t, viewport));
 }
+
+async function switchSource(t, viewport) {
+  const page = await editorPage(t, viewport);
+  const lyrics = '[00:02.00]Synthetic line';
+  await seed(page, chart);
+  await page.evaluate(([key, text]) => {
+    const draft = JSON.parse(localStorage[key]);
+    Object.assign(draft, { lyricsText: text, lyricsOwned: true });
+    localStorage[key] = JSON.stringify(draft);
+  }, [draftKey, lyrics]);
+  await page.goto(origin + '/editor/?draft=fixture');
+  await player(page, 'Synth0Video');
+  const saved = () => page.evaluate(key => {
+    dispatchEvent(new Event('beforeunload'));
+    return JSON.parse(localStorage[key]);
+  }, draftKey);
+  const original = await saved();
+  assert.equal(original.lyricsText, lyrics);
+  const location = page.url();
+  await page.locator('#audio-file').setInputFiles({name:'synthetic.wav',mimeType:'audio/wav',buffer:silentWave()});
+  await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
+  const localPlaybackRequests = playerRequests(page);
+  const before = await saved();
+  assert.equal(before.id, original.id);
+  assert.equal(before.lyricsText, lyrics);
+  assert.ok(before.lyricsOwned);
+  assert.equal(before.chart.videos.length, 2);
+  assert.equal(before.chart.members.length, 2);
+  assert.equal(before.chart.events.length, 3);
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert.equal(await page.locator('#video-frame iframe').count(), 0);
+  await page.locator('#more-button').click();
+  const sources = page.locator('#source-videos');
+  assert.ok(await sources.isVisible());
+  assert.deepEqual(localPlaybackRequests, []);
+  await sources.getByRole('button', {name:/YouTube/}).first().click();
+  await player(page, 'Synth0Video');
+  const after = await saved();
+  assert.equal(page.url(), location);
+  assert.equal(after.id, before.id);
+  assert.equal(await page.locator('#notice').isVisible(), false);
+  assert.deepEqual(after.chart, before.chart);
+  assert.equal(after.lyricsText, before.lyricsText);
+  assert.equal(after.lyricsOwned, before.lyricsOwned);
+  assert.equal(await page.locator('#source').textContent(), 'YouTube');
+  await page.reload();
+  await player(page, 'Synth0Video');
+  const reopened = await saved();
+  assert.deepEqual(reopened.chart, before.chart);
+  assert.equal(reopened.lyricsText, lyrics);
+}
+
+for (const sync of [false, true]) test('title typing never overwrites a different song video; sync=' + sync, async t => {
+  const page = await editorPage(t);
+  const original = {link:{platform:'youtube',id:'SynthCover1'},start:7,offset:7,marked:true,custom:true,at:1};
+  const key = 'cheerbook.editor.videos.v1';
+  await seed(page, {...chart, song:{...chart.song,title:'Other',artist:'Group'}});
+  await page.evaluate(([key,original]) => localStorage.setItem(key,JSON.stringify({'Group\nStar':original})), [key,original]);
+  await page.goto(origin + '/editor/?draft=fixture');
+  await player(page, 'Synth0Video');
+  await page.locator('#mode-edit').evaluate(el => el.click());
+  await page.locator('#song-summary').click();
+  await page.locator('#song-title').fill('');
+  await page.locator('#song-title').pressSequentially('Star 2');
+  if (sync) await page.evaluate(() => dispatchEvent(new Event('beforeunload')));
+  await page.waitForFunction(key => !!JSON.parse(localStorage[key])['Group\nStar 2'], key);
+  const history = await page.evaluate(key => JSON.parse(localStorage[key]), key);
+  assert.deepEqual(history['Group\nStar'], original);
+  assert.equal(history['Group\nStar 2'].link.id, 'Synth0Video');
+  assert.equal(history['Group\nStar 2'].offset, 2);
+  await page.reload();
+  assert.equal(await (await player(page, 'Synth0Video')).getAttribute('data-start'), '2');
+  for (const prefix of ['S','St','Sta']) assert.equal(history['Group\n' + prefix], undefined);
+});

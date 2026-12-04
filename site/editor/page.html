@@ -1,10 +1,11 @@
-<div class="editor" id="editor" data-mode="edit" data-ready="false">
+<div class="editor" id="editor" inert data-mode="edit" data-ready="false">
 <noscript><p class="group">{{t:editor.noscript}}</p></noscript>
 
 <section class="ed-toolbar" aria-label="{{t:editor.toolbar.label}}">
   <div class="ed-topline">
     <a id="phone-back" class="phone-back" href="/" aria-label="{{t:editor.toolbar.back}}"><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
     <button type="button" id="song-summary" class="song-summary" aria-expanded="false" aria-controls="song-fields" aria-describedby="song-summary-hint"><span id="song-summary-text">{{t:editor.toolbar.songUntitled}}</span></button>
+    <button type="button" id="draft-toggle" hidden>{{t:editor.drafts.see}}</button>
     <span id="song-summary-hint" class="visually-hidden">{{t:editor.toolbar.songHint}}</span>
     <p id="status" class="ed-status" role="status" aria-live="polite"></p>
     <div class="ed-actions" role="group" aria-label="{{t:editor.toolbar.actions}}">
@@ -41,6 +42,9 @@
     <h2 id="phone-language-title">{{t:common.locale.label}}</h2>
   </div>
   <div id="more-menu" class="menu" popover aria-label="{{t:editor.toolbar.more}}">
+    <div class="menu-group draft-menu-group">
+      <button type="button" id="my-drafts" aria-haspopup="dialog" hidden>{{t:editor.drafts.menu}}</button>
+    </div>
     <div class="phone-share-group" role="group" aria-label="{{t:editor.menu.share}}">
       <button type="button" id="phone-share" class="phone-share">{{t:editor.toolbar.shareFull}}</button>
     </div>
@@ -50,7 +54,6 @@
       <button type="button" id="open-lyrics">{{t:editor.menu.loadLyrics}}</button>
       <button type="button" id="open-import">{{t:editor.menu.importCheer}}</button>
       <button type="button" id="open-calltable" data-edit-only>{{t:editor.calltable.open}}</button>
-      <button type="button" id="restore-backup" hidden>{{t:editor.menu.restoreBackup}}</button>
       <button type="button" id="copy-link" hidden>{{t:editor.menu.copyLink}}</button>
     </div>
     <div class="menu-group" id="source-videos" role="group" aria-label="{{t:editor.video.label}}" hidden></div>
@@ -106,14 +109,17 @@
   <p class="meta">{{t:editor.welcome.draft}}</p>
 </section>
 
+<section class="ed-notice group" id="draft-failure" hidden>
+  <p role="alert" id="draft-error-text"></p>
+  <button type="button" id="draft-export">{{t:editor.menu.saveLocal}}</button>
+  <button type="button" id="draft-manage">{{t:editor.drafts.menu}}</button>
+</section>
+
 <section class="ed-notice group" id="notice" aria-label="{{t:editor.video.notice.label}}" hidden>
   <p id="notice-silent"><span class="notice-full">{{t:editor.video.notice.description}}</span><span class="notice-short">{{t:editor.video.notice.short}}</span></p>
   <button type="button" id="notice-audio">{{t:editor.video.notice.chooseAudio}}</button>
   <button type="button" id="notice-video">{{t:editor.video.notice.pasteLink}}</button>
   <button type="button" id="notice-external">{{t:editor.video.notice.manual}}</button>
-  <p id="notice-audio-choice" hidden>{{t:editor.video.notice.audioChoice}}</p>
-  <button type="button" id="notice-use-video" hidden>{{t:editor.video.notice.useVideo}}</button>
-  <button type="button" id="notice-keep-audio" hidden>{{t:editor.video.notice.keepAudio}}</button>
   <button type="button" id="notice-close" aria-label="{{t:editor.video.notice.dismiss}}">×</button>
 </section>
 
@@ -410,7 +416,7 @@
         <label class="ed-field"><span>{{t:editor.more.appleMusicId}}</span><input id="song-amid" maxlength="20" inputmode="numeric" autocomplete="off" class="field"></label>
       </details>
       <div class="dialog-row">
-        <button type="button" id="new-chart" class="danger">{{t:editor.more.newChart}}</button>
+        <button type="button" id="new-chart">{{t:editor.more.newChart}}</button>
       </div>
     </div>
     <div class="dialog-row end"><button value="close" class="button primary">{{t:editor.song.done}}</button></div>
@@ -435,6 +441,17 @@
       <button value="apply" class="button primary">{{t:editor.grid.apply}}</button>
     </div>
   </form>
+</dialog>
+
+<dialog class="dialog" id="drafts-dialog" aria-labelledby="drafts-title">
+  <div class="dialog-body">
+    <h2 id="drafts-title">{{t:editor.drafts.title}}</h2>
+    <div class="dialog-scroll"><ul id="draft-list"></ul></div>
+    <div class="dialog-row end">
+      <button type="button" id="draft-new">{{t:editor.more.newChart}}</button>
+      <button type="button" data-close>{{t:editor.dialog.close}}</button>
+    </div>
+  </div>
 </dialog>
 
 <dialog class="dialog" id="draft-dialog" aria-labelledby="draft-title">

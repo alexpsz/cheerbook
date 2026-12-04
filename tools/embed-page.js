@@ -13,6 +13,7 @@ const cheer = require('../lib/cheer');
 const editor = require('../lib/editor');
 const suggest = require('../lib/suggest');
 const I = require('../lib/i18n');
+const { editorSearch } = require('../lib/browse');
 
 const PREFIX = '/embed/';
 const VIEWER_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *";
@@ -116,7 +117,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
   const authors = entry.authors.map(userText).join(separator);
   const permission = Object.hasOwn(PERMISSION_KEYS, entry.permission) ? t(PERMISSION_KEYS[entry.permission]) : entry.permission;
   const license = entry.license ? LICENSE_NAMES[entry.license] || entry.license : t('embed.license.consented');
-  const open = encodePath(I.localePath(locale, '/editor/')) + '?cheer=' + encodeURIComponent('/' + encodePath(entry.path));
+  const open = encodePath(I.localePath(locale, '/editor/')) + editorSearch(entry.path);
   const download = '/' + encodePath(entry.path);
   const src = embedHref(entry.path, locale, origin);
   // Lines on the cheer side are in the file's own language when it names one.

@@ -13,5 +13,10 @@
     "file": "tests/video-grid-review.cjs",
     "kind": "assert",
     "reason": "视频改为打开即加载，取代点了才加载"
+  },
+  {
+    "file": "tests/draft-backup.test.js",
+    "kind": "delete",
+    "reason": "草稿改为每首歌各存各的，取消单槽草稿与备份"
   }
 ]

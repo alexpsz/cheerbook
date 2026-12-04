@@ -1139,13 +1139,24 @@ test('penlight colours can be typed as a code', () => {
   for (const bad of ['', '#', '#12345', '#1234567', 'red', 'rgb(1,2,3)', '#GGGGGG', '＃E4007F', null]) assert.equal(normalizedColor(bad), null, String(bad));
 });
 
-test('leaving asks only when unsaved work could not be kept in this browser', () => {
-  const { asksBeforeLeaving } = editorModule;
-  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: true }), false);
-  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: false }), true);
-  assert.equal(asksBeforeLeaving({ dirty: false, draftKept: false }), false);
-  // Nothing written yet (a change still waiting to be flushed is written before this is asked).
-  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: null }), false);
+test('leaving checks the complete draft after a synchronous save', () => {
+  const D = require('../lib/drafts');
+  const memory = new Map();
+  let reject = false;
+  const doc = D.documentDraft(D.repository(() => ({
+    getItem: k => memory.get(k) ?? null,
+    setItem(k, v) { if (reject) throw Error(); memory.set(k, v); },
+  })));
+  const initial = { chart: editorModule.newChart({ title: '', artist: '', duration: 0 }, '') };
+  doc.open(null, initial);
+  assert.ok(doc.flush().ok);
+  doc.change({ ...initial, grid: { bpm: 90 } });
+  reject = true;
+  assert.equal(doc.flush().ok, false);
+  assert.ok(doc.pending);
+  reject = false;
+  assert.ok(doc.flush().ok);
+  assert.equal(doc.pending, false);
 });
 
 test('serialize keeps the content language of a file that names one, and writes nothing when it has none', () => {
@@ -1186,4 +1197,69 @@ test('a local save writes back the unknown top-level fields and a language that 
   assert.ok(!('unknownFields' in again) && !('unknownFields' in shared));
   // Without unknown fields a local save is exactly what it was before.
   assert.equal(localSave(cheer.parse(fs.readFileSync(SAMPLE)).chart).text, fs.readFileSync(SAMPLE, 'utf8'));
+});
+
+test('a partial reference does not discard complete share form rows', () => {
+  const ed = new CheerEditor(tappedChart());
+  const url = 'https://example.com/finished';
+  const prepared = prepareForSharing(ed.chart, 'Synthetic', { kind: 'selfMade', referenceLinks: [url, 'https://'] });
+  saveShareCredits(ed, prepared);
+  assert.deepEqual(ed.chart.credits.references.map(row => row.url), [url]);
+});
+
+test('an unfinished replacement keeps both complete repost source records', () => {
+  const chart = tappedChart();
+  const sources = ['a', 'b'].map(name => ({ kind: 'video', url: 'https://example.com/' + name, title: name, retrieved: '2026-01-01' }));
+  chart.credits.sources = sources;
+  const editor = new CheerEditor(chart);
+  const prepared = prepareForSharing(chart, '', { kind: 'referenced', link: 'https://', consented: true });
+  assert.equal(saveShareCredits(editor, prepared), false);
+  assert.deepEqual(editor.chart.credits.sources, sources);
+});
+
+test('a clipboard handoff without a digest copies the chart and supplies no launch URL', async t => {
+  t.mock.method(globalThis.crypto.subtle, 'digest', async () => { throw Error('unavailable'); });
+  let copied;
+  const chart = editorModule.newChart({ title:'Synthetic', artist:'Group', duration:20 }, '');
+  const result = await editorModule.copyLocalDraft(chart, text => { copied = text; });
+  assert.equal(copied, serialize(chart));
+  assert.equal(result.url, null);
+});
+
+test('editing a citation through another row’s URL keeps the identity of both rows', () => {
+  const [a, b] = ['a', 'b'].map(title => ({ title, kind: 'video', url: 'https://example.com/' + title }));
+  let rows = editorModule.sourceFormRows([a, b]);
+  rows = editorModule.editSourceRows(rows, [b.url, b.url]);
+  rows = editorModule.editSourceRows(rows, ['https://', b.url]);
+  assert.deepEqual(rows.map(row => row.saved), [a, b]);
+});
+
+test('unchanged citation rows with the same URL preserve both saved records', () => {
+  const chart = tappedChart();
+  const references = ['first', 'second'].map(title => ({ title, kind: 'video', url: 'https://example.com/source' }));
+  chart.credits.references = references;
+  const rows = editorModule.sourceFormRows(references);
+  assert.deepEqual(prepareForSharing(chart, '', { kind: 'selfMade', rows }).credits.references, references);
+});
+
+test('typing a citation before the first URL and then splitting the line preserves the original binding', () => {
+  const saved = { kind: 'video', title: 'First', url: 'https://example.com/first' };
+  const added = 'https://example.com/added';
+  let rows = editorModule.sourceFormRows([saved]);
+  rows = editorModule.editSourceRows(rows, [added + saved.url]);
+  rows = editorModule.editSourceRows(rows, [added, saved.url]);
+  assert.equal(rows[0].saved ?? null, null);
+  assert.deepEqual(rows[1].saved, saved);
+});
+
+test('a source line removed and typed back keeps its saved title, kind and date', () => {
+  const a = { kind: 'video', url: 'https://example.com/a', title: 'A', retrieved: '2026-01-01' };
+  const b = { kind: 'video', url: 'https://example.com/b', title: 'B', retrieved: '2026-01-02' };
+  let rows = editorModule.sourceFormRows([a, b]);
+  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url]), [a, b]);
+  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url, b.url]), [a, b]);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map(row => row.saved))), [a, b]);
+  // Two lines with one address cannot both claim the single saved record.
+  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(editorModule.sourceFormRows([a]), [b.url, b.url]), [a, b]);
+  assert.equal(rows.filter(row => row.saved && row.saved.url === b.url).length, 1);
 });

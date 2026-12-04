@@ -6,7 +6,7 @@
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
-import { h, clear, refreshLabels, formatTime, formatClock, debounce, download, storage, typingTarget, backUpDraft as writeBackup, confirmReplace as askReplace } from '/editor/dom.js';
+import { h, clear, refreshLabels, formatTime, formatClock, debounce, download, storage, typingTarget } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { createYouTubePlayer, youtubeAPILoading } from '/editor/youtube.js';
 import { createNiconicoPlayer } from '/editor/niconico.js';
@@ -16,15 +16,71 @@ import { setupBilibiliEgg, bilibiliUnlocked, markBilibiliUnlocked } from '/edito
 import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/editor/videostart.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 
-const { cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
+const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
-// Consume the native draft link once, before any asynchronous editor startup.
+const OPENED_FILE = 'cheerbook.editor.opened-file.';
+const LYRICS_NOTICE = 'cheerbook.editor.lyrics-not-remembered';
+const NEW_SONG = "cheerbook.editor.new-song";
+function sessionValue(key, value) {
+  try {
+    if (value === undefined) return sessionStorage.getItem(key);
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+    return true;
+  } catch { return null; }
+}
+
 const incomingHash = HO.fromHash(location.hash);
-// A library link beside it (`?cheer=`) goes too: one address opens one thing, even after a reload.
-if (incomingHash) {
-  const query = new URLSearchParams(location.search);
-  query.delete('cheer');
-  history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
+const waitingHashes = incomingHash ? [incomingHash] : [];
+let receiveArrival;
+let heldSearch = location.search;
+let reloading = false;
+let navigating = false;
+let documentDraft;
+function checkDocumentAddress(persisted = false) {
+  if (!persisted && location.search === heldSearch) return true;
+  if (!reloading) {
+    reloading = true;
+    if (!persisted && documentDraft && !mayLeave()) {
+      // A history traversal has already changed the URL. Staying here must
+      // restore the identity of the document whose lock this page still owns.
+      heldSearch = documentDraft.current ? draftURL(documentDraft.current) : heldSearch;
+      history.replaceState(history.state, '', location.pathname + heldSearch);
+      reloading = false;
+      return false;
+    }
+    if (persisted && documentDraft?.viewed && !documentDraft.current) {
+      history.replaceState({ detached: documentDraft.viewed.id }, '');
+    }
+    if (!persisted) navigating = true; // mayLeave already committed the fields and obtained consent.
+    location.reload();
+  }
+  return false;
+}
+window.addEventListener('pageshow', event => { if (event.persisted) checkDocumentAddress(true); });
+window.addEventListener('popstate', () => checkDocumentAddress());
+window.addEventListener('hashchange', event => {
+  if (!checkDocumentAddress()) return;
+  const found = HO.fromHash(new URL(event.newURL).hash);
+  if (found) {
+    if (receiveArrival) receiveArrival(found);
+    else waitingHashes.push(found);
+  }
+});
+
+const draftURL = d => '?draft=' + encodeURIComponent(d.id) +
+  (d.legacyDigest && d.legacy ? '&from=' + encodeURIComponent(d.legacyDigest) : '');
+
+function identify(search, legacyText) {
+  if (reloading) return;
+  if (location.search !== search || legacyText !== history.state?.legacyText) {
+    const url = location.pathname + search + location.hash;
+    // For an unconverted v1 slot on HTTP, keep the raw comparison in this
+    // history entry only. Neither the URL nor the request contains the chart.
+    try { history.replaceState(legacyText ? {legacyText} : null, '', url); }
+    catch { history.replaceState(null, '', url); }
+  }
+  heldSearch = location.search;
 }
 
 // A click on a video card on the home page (lib/browse.js): taken out of this tab's session storage at
@@ -50,7 +106,15 @@ lib.editor.useWords(t);
 // The home page's cover, drawn where the video goes before the first frame (/editor/cover-sync.js), hands over to the player.
 cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry: () => { const video = state.video; if (video && (video.mode === 'failed' || video.loading) && video.link) loadVideo(video.link, video.again || {}); }, changed: () => renderVideo() });
 
-const DRAFT_KEY = 'cheerbook.editor.draft.v1';
+const draftLocks = globalThis.navigator?.locks;
+const drafts = D.repository(() => localStorage, draftLocks);
+documentDraft = D.documentDraft(drafts, draftLocks);
+let relatedId = null, relatedDraft = null;
+let draftError = null;
+let incomingError = null;
+let failedImportIdentity = null;
+let pageActive = true;
+let deleting = null;
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const BAND_LEAD = 5;
 const $ = id => document.getElementById(id);
@@ -103,10 +167,6 @@ const state = {
   fresh: null,
   analysisRun: 0,
   worker: null,
-  dirty: false,
-  storageWarned: false,
-  // Whether the last write of the draft to this browser went through; null before the first.
-  draftKept: null,
   calibrating: false,
   lyricsLookup: null,
   // The length that came with lyrics picked from an online search, until those lyrics are applied.
@@ -118,7 +178,7 @@ const state = {
   adding: null,
   // Whether the taps being counted are timed on the wall clock (no playback) rather than on the song.
   wallTaps: false,
-  // 'community' for silent playback, 'audioChoice' for a newly opened chart with video over local audio.
+  // A community chart can play on the silent clock.
   notice: null,
   // A pasted video or a hand-synced one: `{ mode: 'youtube' | 'niconico' | 'bilibili' | 'external' | 'failed', link, … }`.
   video: null,
@@ -131,7 +191,6 @@ const state = {
   // 逐词跟拍 in progress: `{ index, words, presses, grid, spans, expectedStart }` (playback times), or null.
   wordTap: null,
 };
-const DRAFT_BACKUP_KEY = 'cheerbook.editor.draft.backup.v1';
 const DISPLAY_KEY = 'cheerbook.editor.display.v1';
 state.display = (() => {
   const saved = storage.get(DISPLAY_KEY) || {};
@@ -197,6 +256,7 @@ function syncPhone(force = false) {
   if (!force && (root.dataset.phone || null) === value) return false;
   if (value) root.dataset.phone = value;
   else delete root.dataset.phone;
+  (value ? $('my-drafts') : $('song-summary-hint')).before($('draft-toggle'));
   const startInput = $('video-start-edit');
   startInput.inputMode = root.dataset.phone ? 'text' : 'decimal';
   if (value) startInput.enterKeyHint = 'done';
@@ -265,17 +325,7 @@ function refreshStatus() {
   if (!toast.hidden && toast.textContent === node.textContent) toast.textContent = statusMessage();
   node.title = node.textContent = statusMessage();
 }
-// A replaced draft is not asked about; for a few seconds whatever the status says begins with
-// where the draft went (first, because the toolbar cuts a long status short at its end).
-const BACKUP_NOTE_SHOWN = 6000;
-let backupNoteUntil = 0;
 function status(message, flash = false, { brief = false, kind = 'action' } = {}) {
-  const noted = Date.now() < backupNoteUntil;
-  if (noted) {
-    const said = message;
-    message = () => t('editor.status.draft.backupKept') + (typeof said === 'function' ? said() : said);
-    brief = false;
-  }
   statusMessage = typeof message === 'function' ? message : null;
   const text = statusMessage ? statusMessage() : message;
   const node = $('status');
@@ -286,7 +336,7 @@ function status(message, flash = false, { brief = false, kind = 'action' } = {})
   node.title = text;
   node.classList.toggle('flash', flash);
   // A clipped toolbar still announces the status. Also show actionable messages on screen.
-  if ((noted ? root.dataset.phone : flash && !brief && kind !== 'done')
+  if ((flash && !brief && kind !== 'done')
       && (root.dataset.phone || getComputedStyle(node).clipPath !== 'none')) phoneToast(text);
   if (!brief) return;
   statusTimer = setTimeout(() => {
@@ -322,7 +372,7 @@ function useChart(next, { compensation, quiet } = {}) {
   setLoop(null);
   const keep = state.ed ? state.ed.compensation : E.DEFAULT_COMPENSATION;
   state.ed = new E.CheerEditor(next, { compensation: compensation ?? keep });
-  if (state.member && !next.members.some(member => member.id === state.member)) state.member = null;
+  if (state.member && !next.members.some(member => member?.id === state.member)) state.member = null;
   // The page's current member and the editor's are one (P, and a MIX's name).
   if (state.member) state.ed.selectMember(state.member);
   state.selected = null;
@@ -330,26 +380,97 @@ function useChart(next, { compensation, quiet } = {}) {
   state.choices.clear();
   state.dismissed.clear();
   state.skippedShareVideos.clear();
-  syncSongFields();
+  syncSongFields(true);
   if (!quiet) changed({ save: false });
   else renderAll();
 }
 
-// The draft remembers whether it holds work not yet saved to a file (`dirty`), so opening another
-// cheer can ask first even right after a reload; the previous draft is also kept as a backup.
-// While the draft and its backup trade places the editor must not write the old draft back.
-let swappingDraft = false;
-const saveDraft = debounce(() => {
-  if (!state.ed || swappingDraft) return;
-  // Remembering the video is a convenience; whatever is wrong with its store, the draft is still saved.
-  try { rememberVideo(); } catch { /* the draft matters more */ }
-  const ok = storage.set(DRAFT_KEY, draftRecord());
-  state.draftKept = !!ok;
-  if (!ok && !state.storageWarned) {
-    state.storageWarned = true;
-    status(statusWord('editor.status.draft.storageFull'), true);
+function showDraftError(error) {
+  draftError = error;
+  $('draft-failure').hidden = !error && !incomingError;
+  $('draft-manage').hidden = error !== 'quota' && incomingError !== 'quota';
+  $('draft-export').hidden = !error;
+  $('draft-error-text').textContent = incomingError ? t('editor.drafts.incomingFailed') :
+    error ? t(error === 'quota' ? 'editor.drafts.quota' : 'editor.drafts.failed') : '';
+}
+
+function saveNow() {
+  if (!documentDraft.pending) return true;
+  const result = documentDraft.flush();
+  const current = documentDraft.current;
+  if (current) {
+    identify(draftURL(current));
+    if (state.sourcePath) relatedId = current.id;
+    syncDraftSource();
+    $('my-drafts').hidden = false;
   }
-}, 400);
+  showDraftError(result.error || null);
+  return result.ok;
+}
+
+let videoSavePending = false;
+function finishSave() {
+  if (videoSavePending) {
+    videoSavePending = false;
+    try { rememberVideo(); } catch { /* video preference is optional */ }
+  }
+  return saveNow();
+}
+const delayedSave = debounce(finishSave, 400);
+function saveDraft(force = false) {
+  if (!state.ed || navigating) return;
+  const changed = documentDraft.change(draftRecord(), force);
+  if (!changed && !documentDraft.pending) return;
+  videoSavePending = true;
+  // A first edit needs a durable ID immediately. Its song name can still be mid-input.
+  if (!documentDraft.current) saveNow();
+  delayedSave();
+}
+
+let composing = null;
+
+function commitPendingFields() {
+  const field = document.activeElement;
+  if (composing) {
+    const target = composing;
+    composing = null;
+    target.dispatchEvent(new Event('compositionend', { bubbles: true }));
+  }
+  if (field?.matches('input, textarea, select, [contenteditable]')) field.blur();
+}
+function flushPendingDraft() {
+  if (!state.ed) return true;
+  commitPendingFields();
+  if (shareEditsPending) storeShareEdits();
+  delayedSave.cancel();
+  return finishSave();
+}
+
+function canLeave(retryIdentity = null) {
+  return flushPendingDraft() && (!incomingError || (retryIdentity && retryIdentity === failedImportIdentity));
+}
+
+function mayLeave(retryIdentity = null) {
+  return canLeave(retryIdentity) || confirm(t('editor.drafts.leave'));
+}
+
+function navigate(target, confirmed = false) {
+  if (!confirmed && !mayLeave()) return false;
+  if (state.ed && state.lyricsText.trim() && state.lyricsOwned && keepSongLyrics() === 'refused') {
+    if (!sessionValue(LYRICS_NOTICE, '1')) alert(t('editor.drafts.lyrics'));
+  }
+  navigating = true;
+  root.inert = true;
+  location.assign(target);
+  return true;
+}
+
+function syncDraftSource() {
+  const local = !!documentDraft.viewed;
+  $('draft-toggle').hidden = !relatedId || !state.sourcePath;
+  $('draft-toggle').textContent = t(local ? 'editor.drafts.see' : 'editor.drafts.back');
+  $('draft-toggle').disabled = local && !state.sourceChart;
+}
 
 /**
  * Whether the chart on screen is still the community file it was opened from, with nothing changed.
@@ -434,15 +555,14 @@ async function copyShareLink() {
 /** The draft as this browser keeps it, from the editor as it is now. */
 function draftRecord() {
   return {
-    chart: chart(), compensation: state.ed.compensation, lyricsText: state.lyricsText, lyricsOwned: state.lyricsOwned, dirty: state.dirty,
-    audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, sourceUnchanged: sourceUnchanged(), grid: state.manualGrid, savedAt: new Date().toISOString(),
+    chart: chart(), ...(state.lyricsAssigned && { lyricsText: state.lyricsText }), lyricsOwned: state.lyricsOwned,
+    audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid,
   };
 }
 
 /** After any change to the chart: re-check, re-render and remember the draft. */
 function changed({ save = true, panel = true } = {}) {
   if (draftSnapshot && draftSnapshot !== chart()) resetDraftLink();
-  if (save) state.dirty = true;
   if (save && hasAudio()) state.heard = true;
   if (save && (transport.kind === 'video' || manual())) state.watched = true;
   syncSource();
@@ -452,45 +572,8 @@ function changed({ save = true, panel = true } = {}) {
   if (save) saveDraft();
 }
 
-/**
- * Work that would be lost by replacing the chart: any unsaved change (members and their names, the
- * song, cheers), or a tempo tapped or typed on the silent clock, which does not mark the chart changed.
- */
-const hasWorkToLose = () => !!state.ed && (state.dirty || !!(handMade(state.grid) && !hasAudio()));
-
-/** The backup "新建" and "导入" promise: the editor as it is now, pending edits included (as `confirmReplace`). */
-function backUpDraft() {
-  const kept = writeBackup(storage, { save: saveDraft, record: state.ed ? draftRecord : null, draftKey: DRAFT_KEY, backupKey: DRAFT_BACKUP_KEY });
-  syncBackupItem();
-  return kept;
-}
-/** The way back to the replaced draft is offered only while this browser holds one. */
-function syncBackupItem() { $('restore-backup').hidden = !storage.get(DRAFT_BACKUP_KEY); }
-/**
- * The backup the replace prompt promises comes back from here. The two copies trade places (the
- * draft on screen becomes the backup), so nothing is lost either way and no question is needed; the
- * page then starts again from the stored draft, the one path that restores a draft in full.
- */
-function restoreBackup() {
-  const backup = storage.get(DRAFT_BACKUP_KEY);
-  if (!backup) { syncBackupItem(); return; }
-  if (saveDraft.pending()) saveDraft.flush();
-  const current = state.ed ? draftRecord() : storage.get(DRAFT_KEY);
-  swappingDraft = true;
-  if (!storage.set(DRAFT_KEY, backup)) {
-    swappingDraft = false;
-    status(statusWord('editor.status.draft.storageFull'), true);
-    return;
-  }
-  if (current) storage.set(DRAFT_BACKUP_KEY, current);
-  state.dirty = false;
-  location.reload();
-}
-
 function markExported() {
-  state.dirty = false;
   state.ed.markSaved();
-  saveDraft();
 }
 
 function commit(next, coalescing) {
@@ -532,12 +615,14 @@ async function loadAudio(file) {
   state.audioName = file.name;
   audio.src = state.audioURL;
   status(statusWord('editor.status.audio.loading', { file: file.name }));
+  const url = state.audioURL;
   const meta = await new Promise(resolve => {
     const done = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(true); };
     const fail = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(false); };
     audio.addEventListener('loadedmetadata', done);
     audio.addEventListener('error', fail);
   });
+  if (url !== state.audioURL) return;
   if (!meta) {
     status(statusWord('editor.status.audio.unsupported'), true);
     // The element now points at a file it cannot play, whatever it played before.
@@ -629,44 +714,40 @@ function savedVideoChoice(saved) {
 
 /** What a remembered video is kept under: the community file, or the song when it has a name. */
 function chartKey() {
-  const song = chart().song;
-  return state.sourcePath || (song.title && song.artist ? [song.artist, song.title].join('\n') : null);
+  return lib.browse.recordKey(state.sourcePath, chart().song);
 }
 
 function rememberVideo() {
+  if (videoSavePending) return;
   const key = chartKey(), video = state.video;
   // Not while it is still loading: the start it will have is not in place yet.
   if (!key || !video || !video.link || video.mode === 'failed' || video.loading) return;
-  const all = videoHistory();
   // `custom`: the listener's own choice (another video, or another start than the file's), which then
   // comes before the file's videos next time; a video used as the file has it is not.
   const songStart = songStartOf(video);
-  all[key] = {
+  const entry = {
     link: video.link, offset: VD.followsByAPI(video.link) ? transport.videoOffset : 0, marked: video.marked === true, start: video.start ?? null,
     ...(video.mode === 'bilibili' ? { songStart } : {}), custom: !VD.matchesFile(video.link, songStart ?? 0, fileVideos()), v: VD.RECORD_VERSION, at: Date.now(),
   };
-  storage.set(VIDEOS_KEY, Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20)));
+  drafts.updateJSON(VIDEOS_KEY, saved => {
+    const all = lib.browse.cleanVideoHistory(saved);
+    all[key] = entry;
+    return Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20));
+  });
 }
 
-/** What is remembered, without anything that is not a record (the store may hold what an older page or an extension left). */
-function videoHistory() {
-  const saved = storage.get(VIDEOS_KEY);
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
-  return Object.fromEntries(Object.entries(saved)
-    .filter(([, entry]) => entry && typeof entry === 'object' && !Array.isArray(entry) && entry.link && typeof entry.link === 'object')
-    .map(([key, entry]) => [key, { ...entry, at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : 0 }]));
+function rememberedVideo() {
+  return lib.browse.savedRecord(drafts.json(VIDEOS_KEY).value, chartKey(), chart().song);
 }
 
 function preferredVideo(files = fileVideos()) {
-  const key = chartKey();
-  const saved = key ? videoHistory()[key] : null;
+  const saved = rememberedVideo();
   if (!files.length) return saved && VD.videoWatchURL(saved.link) ? savedVideoChoice(saved) : null;
   const choice = lib.browse.cardChoice(files, saved);
   return choice.own ? savedVideoChoice(saved) : fileVideoChoice(files[choice.index]);
 }
 
 // Only a width-deferred load is retried by resize. Closing a player keeps its alignment for the menu.
-let openingEditor = true;
 const videoFits = () => root.clientWidth >= px($('video-frame'), 'minWidth');
 function openChartVideo(explicitEntry) {
   if (state.video || hasAudio() || state.audioURL) return;
@@ -769,15 +850,15 @@ function loadFromDialog() {
   $('video-dialog').close('load');
   // 新贴的正是这份应援用过或附带的视频、又没给起点时，沿用对好的起点，不从 0 开始；
   // 本机自定义过的优先。“改起点”时清空起点框仍是从头加载。
-  const key = chartKey(), files = fileVideos();
-  const choice = VD.pastedVideoChoice({ link, typedStart: start, changing: state.changingStart, saved: key ? videoHistory()[key] : null, fileVideos: files });
+  const saved = rememberedVideo(), files = fileVideos();
+  const choice = VD.pastedVideoChoice({ link, typedStart: start, changing: state.changingStart, saved, fileVideos: files });
   if (choice.kind === 'file') {
     const file = fileVideoChoice(files[choice.index]);
     loadVideo(file.link, { ...file, fromFile: false });
     return;
   }
   if (choice.kind === 'saved') {
-    loadVideo(link, savedVideoChoice(videoHistory()[key]));
+    loadVideo(link, savedVideoChoice(saved));
     return;
   }
   loadVideo(link, { start, fromFile: state.changingStart && state.video?.fromFile && VD.sameVideo(state.video.link, link) });
@@ -1458,7 +1539,6 @@ function dropAudio({ quiet = false } = {}) {
   transport.useSilent(chart().song.duration || 0);
   if (state.audioURL) URL.revokeObjectURL(state.audioURL);
   state.audioURL = null;
-  if (state.notice === 'audioChoice') state.notice = null;
   state.audioName = '';
   state.autoGrid = null;
   audio.removeAttribute('src');
@@ -1497,17 +1577,11 @@ function syncSource() {
     : video && video.mode === 'bilibili' ? t('editor.transport.sourceBilibili') : video && video.mode === 'external' ? t('editor.transport.sourceExternal') : t('editor.transport.sourceSilent');
   $('source-silent').hidden = !hasAudio();
   $('song-duration').readOnly = hasAudio();
-  const audioChoice = state.notice === 'audioChoice' && hasAudio();
   const notice = $('notice');
-  notice.hidden = !audioChoice && !(state.notice === 'community' && !hasAudio() && !video && ready);
-  notice.toggleAttribute('data-audio-choice', audioChoice);
-  notice.setAttribute('aria-label', t(audioChoice ? 'editor.menu.sources' : 'editor.video.notice.label'));
-  for (const id of ['notice-silent', 'notice-audio', 'notice-video', 'notice-external']) $(id).hidden = audioChoice;
-  for (const id of ['notice-audio-choice', 'notice-use-video', 'notice-keep-audio']) $(id).hidden = !audioChoice;
+  notice.hidden = !(state.notice === 'community' && !hasAudio() && !video && ready);
   syncPlayLabel();
   root.dataset.ready = String(ready || !!state.lyrics);
-  // A tempo typed or tapped for the silent clock comes back with the draft, as one for a file does.
-  if (!hasAudio() && ready && !state.grid && typedForThisAudio()) {
+  if (ready && !state.grid && typedForThisAudio()) {
     const typed = S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration());
     if (typed) setGrid(typed, () => handNote(typed));
   }
@@ -1740,7 +1814,7 @@ async function analyseBeat(file) {
   state.autoGrid = null;
   // Called once the metadata is in, so the length is known.
   const typed = typedForThisAudio() ? S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration()) : null;
-  const kept = typed || (state.grid && (state.grid.source === 'taps' || state.grid.source === 'words') ? state.grid : null);
+  const kept = typed || (state.grid?.source === 'words' ? state.grid : null);
   setGrid(kept, () => kept ? handNote(kept, 'analysing') : t('editor.beat.analysing'));
   if (state.worker) { state.worker.terminate(); state.worker = null; }
   try {
@@ -1876,7 +1950,7 @@ function adjustGrid(kind) {
   if (60 / beat < S.GRID_BPM.min || 60 / beat > S.GRID_BPM.max) return;
   const anchor = kind === 'shift' ? grid.anchor + grid.beat : grid.anchor;
   const next = S.makeGrid(beat, anchor, grid.source);
-  if (next.source === 'manual') rememberManualGrid(next);
+  if (handMade(next)) rememberManualGrid(next);
   setGrid(next, () => t('editor.beat.adjusted', { bpm: bpmText(next) }));
   status(statusWord(kind === 'shift' ? 'editor.status.beat.barShifted' : 'editor.status.beat.tempoChanged', { bpm: bpmText(next) }), true, { brief: true });
 }
@@ -1885,7 +1959,8 @@ function adjustGrid(kind) {
 // recording whose first beat is not at 0:00, or a tempo the estimator halves or doubles.
 
 /** Whether the remembered typed grid is for the loaded audio: same file name and length. */
-const typedForThisAudio = () => !!state.manualGrid && state.manualGrid.audioName === state.audioName && Math.abs(state.manualGrid.duration - duration()) <= 0.5;
+const typedForThisAudio = () => !!state.manualGrid &&
+  (!hasAudio() || state.manualGrid.audioName === state.audioName) && Math.abs(state.manualGrid.duration - duration()) <= 0.5;
 const audioKnown = () => duration() > 0;
 /** One of the grid's bar lines inside the recording: its own, or else the first after 0:00 (after many "移一拍"). */
 const barLineInside = grid => (grid.anchor >= 0 && grid.anchor <= duration() ? grid.anchor : Math.max(0, S.barLine(grid, 0)));
@@ -3806,12 +3881,12 @@ function openIssue(index) {
 // ---------------------------------------------------------------------------------------------
 // Song fields.
 
-function syncSongFields() {
+function syncSongFields(force = false) {
   const song = chart().song;
   for (const [id, key] of [['song-title', 'title'], ['song-artist', 'artist'], ['song-album', 'album'], ['song-isrc', 'isrc'], ['song-amid', 'appleMusicID']]) {
-    if (document.activeElement !== $(id)) $(id).value = song[key] || '';
+    if (force || document.activeElement !== $(id)) $(id).value = song[key] || '';
   }
-  if (document.activeElement !== $('song-duration')) $('song-duration').value = song.duration ? formatClock(song.duration) : '';
+  if (force || document.activeElement !== $('song-duration')) $('song-duration').value = song.duration ? formatClock(song.duration) : '';
   $('offset').value = String(chart().offset || 0);
   $('compensation').value = String(state.ed.compensation);
   syncSongSummary();
@@ -3842,7 +3917,9 @@ function updateSong(patch, coalescing) {
 // ---------------------------------------------------------------------------------------------
 // Lyrics dialog: paste, import a file, or look up LRCLIB on request.
 
+let lyricsDocument;
 function openLyrics() {
+  lyricsDocument = state.ed;
   $('lyrics-text').value = state.lyricsText;
   $('lyrics-result').textContent = '';
   state.lyricsDuration = null;
@@ -3867,42 +3944,21 @@ function keepSongLyrics() {
   if (!state.lyricsOwned) return 'unknown';
   const key = L.songLyricsKey(chart().song);
   if (!key) return 'unnamed';
-  return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now())) ? 'kept' : 'refused';
+  return drafts.updateJSON(LYRICS_KEY, old => L.rememberSongLyrics(old, key, state.lyricsText, Date.now())).ok
+    ? 'kept' : 'refused';
 }
-const LYRICS_NOT_KEPT = {
-  unknown: 'editor.lyrics.previousUnknown',
-  unnamed: 'editor.lyrics.previousUnnamed',
-  refused: 'editor.lyrics.previousStorageFailed',
-};
-
-function setLoadedLyrics(text, owned = true) {
+function setLoadedLyrics(text, owned = true, assigned = true) {
+  state.lyricsAssigned = assigned;
   state.lyricsText = text;
   state.lyrics = parsedLyrics(text);
   state.lyricsOwned = owned;
   state.suggestions = null;
 }
 
-/**
- * Before a chart replaces this one, keep the lyrics for their song and load the next song's.
- * Another chart for the same song can reuse the current lyrics when their ownership is known.
- * Returns a sentence for the status line.
- */
-function lyricsForNextSong(nextSong) {
-  const next = L.songLyricsKey(nextSong);
-  const had = !!state.lyricsText.trim();
-  if (had && state.lyricsOwned && next && next === L.songLyricsKey(chart().song)) return '';
-  const kept = had ? keepSongLyrics() : 'kept';
-  const text = L.songLyrics(storage.get(LYRICS_KEY), next);
-  setLoadedLyrics(text);
-  const before = kept === 'kept' ? (had ? t('editor.lyrics.previousSaved') : '') : t(LYRICS_NOT_KEPT[kept]);
-  if (!text && !had) return '';
-  return t(text ? 'editor.lyrics.nextRestored' : 'editor.lyrics.nextNeedsLyrics', { previous: before });
-}
-
 function applyLyrics(text, { restoring = false, owned = true } = {}) {
   setLoadedLyrics(text, owned);
   const timed = !!state.lyrics && state.lyrics.lines.some(line => Number.isFinite(line.start));
-  if (timed && state.lyrics.meta) {
+  if (!restoring && timed && state.lyrics.meta) {
     const song = chart().song;
     const patch = {};
     if (!song.title && state.lyrics.meta.ti) patch.title = state.lyrics.meta.ti;
@@ -3923,8 +3979,8 @@ function applyLyrics(text, { restoring = false, owned = true } = {}) {
     }
   }
   state.lyricsDuration = null;
-  if (!restoring) keepSongLyrics();
-  changed();
+  const kept = restoring ? null : keepSongLyrics();
+  changed({ save: !restoring });
   // "对齐首句" comes and goes with synced lyrics.
   if (state.video) renderVideo();
   const count = state.lyrics ? state.lyrics.lines.length : 0;
@@ -3933,6 +3989,7 @@ function applyLyrics(text, { restoring = false, owned = true } = {}) {
   const message = !count ? t('editor.status.lyrics.cleared')
     : lyricLines().length ? t('editor.status.lyrics.timed', { count, lengthNote, silentNote })
       : t('editor.status.lyrics.plain', { count });
+  if (kept === 'refused') { status(statusWord('editor.drafts.lyrics'), true); return; }
   status(message, true, { brief: !count || (lyricLines().length > 0 && !lengthNote && !silentNote), kind: 'done' });
 }
 
@@ -4043,69 +4100,71 @@ async function lookupLyrics() {
 // ---------------------------------------------------------------------------------------------
 // Import, export and sharing.
 
-/** Opens a cheer file; `path` is its place in the repository when it came from the community library. */
-function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
-  const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) { status(statusWord('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(issueText).join(' ') }), true); return false; }
-  if (!confirmReplace(t('editor.draft.openSource', { source }))) return false;
-  return openParsed(result, source, { path, sha256 });
-}
-
-/** Replaces the draft with an already checked chart (`cheer.parse` result shape: chart and warnings). */
-function openParsed(result, source, { path = null, sha256 = null, grid = null } = {}) {
-  state.sourcePath = path;
-  state.sourceSha256 = sha256;
-  state.sourceChart = null;
-  // How a file from elsewhere was made is not known; only a cheer started here is asked about it.
-  state.heard = true;
-  state.watched = false;
-  state.notice = null;
-  state.resumeVideo = state.deferredVideo = null;
-  closeVideo({ quiet: true });
-  const lyricsNote = lyricsForNextSong(result.chart.song);
-  useChart(result.chart);
-  state.sourceChart = path ? chart() : null;
-  if (path && !shareIdsLoading && !(shareIds && shareIds.has(path))) shareIdsWanted = true;
-  syncShareLink();
-  state.dirty = false;
-  saveDraft();
-  const song = chart().song;
-  const playing = { title: song.title, artist: song.artist, duration: audio.duration };
-  const mismatch = hasAudio() && audio.duration && !cheer.matchSong({ title: song.title, artist: song.artist, duration: song.duration }, playing);
-  const notes = result.warnings.length ? ' ' + result.warnings.map(issueText).join(' ') : '';
-  // On the silent clock a tempo belongs to the chart it was set for, not to the one opened now.
-  if (!hasAudio()) {
-    if (state.manualGrid && state.manualGrid.audioName === state.audioName) state.manualGrid = null;
-    if (state.grid) setGrid(null, '');
-    state.taps = null;
-    state.tapsAt = 0;
-    syncTapButton();
-    saveDraft();
-  }
-  const tempo = grid ? useHandedGrid(grid) : '';
-  status(statusWord(mismatch ? 'editor.status.file.openedMismatch' : 'editor.status.file.opened', {
-    source, count: chart().events.length, lyricsNote, tempo, notes,
-  }), true, { kind: mismatch ? 'action' : 'done' });
-  if ((hasAudio() || state.audioURL) && preferredVideo()) {
-    state.notice = 'audioChoice';
-    syncSource();
-  } else if (!openingEditor) openChartVideo();
-  return true;
-}
-
-/**
- * A tempo that came with a draft from Liveglow: kept like one typed in here, for the loaded audio
- * when its length fits the chart, else for the silent clock. Returns a sentence for the status line.
- */
-function useHandedGrid(grid) {
-  const fits = hasAudio() && Math.abs(duration() - chart().song.duration) <= 0.5;
-  state.manualGrid = { bpm: grid.bpm, anchor: grid.anchor, audioName: fits ? state.audioName : '', duration: fits ? duration() : chart().song.duration };
-  saveDraft();
-  const typed = typedForThisAudio() ? S.gridFromBPM(grid.bpm, grid.anchor, duration()) : null;
-  if (typed) setGrid(typed, () => handNote(typed));
-  return t(typed ? 'editor.grid.handoffApplied' : 'editor.grid.handoffPending', {
-    bpm: Math.round(grid.bpm * 100) / 100, anchor: grid.anchor.toFixed(3),
+function importCheer(file) {
+  return bring(async () => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const parsed = cheer.parse(bytes, { sharedFile: false });
+    if (parsed.valid) return { ...parsed, bytes, fileName: file.name };
+    status(statusWord('editor.status.file.invalid', {
+      source: `“${file.name}”`, issues: parsed.errors.slice(0, 2).map(issueText).join(' '),
+    }), true);
   });
+}
+
+// Incoming files have their own identity, even while another import is decoding.
+const arrivals = [];
+async function bring(read) {
+  const entry = { read };
+  const completion = new Promise(resolve => { entry.done = resolve; });
+  arrivals.push(entry);
+  if (arrivals.length !== 1) return completion;
+  while (arrivals.length) {
+    const next = arrivals[0];
+    let opened = false;
+    try {
+      const input = await next.read();
+      if (input) {
+        const { chart: incoming, source, grid, payload } = input;
+        const bytes = input.bytes || new TextEncoder().encode(payload);
+        const digest = await HO.sha256(bytes);
+        const text = payload || new TextDecoder('utf-8', {ignoreBOM: true}).decode(bytes);
+        const identity = digest || text;
+        if (!mayLeave(identity)) continue;
+        const approved = documentDraft.pendingContent;
+        root.inert = true;
+        const key = L.songLyricsKey(incoming.song);
+        const lyricsText = key && state.lyricsAssigned && state.lyricsOwned && key === L.songLyricsKey(chart().song)
+          ? state.lyricsText : L.songLyrics(drafts.json(LYRICS_KEY).value, key);
+        const saved = await drafts.importDraft(digest, { chart: incoming,
+          ...(input.warnings?.length && { importWarnings: input.warnings }), heard: true, ...(lyricsText && { lyricsText }), lyricsOwned: true,
+          sourcePath: source?.path || null, sourceSha256: source?.sha256 || null,
+          grid: grid && { ...grid, audioName: '', duration: incoming.song.duration } }, text);
+        incomingError = saved.error || null;
+        failedImportIdentity = incomingError ? identity : null;
+        showDraftError(draftError);
+        if (saved.ok) {
+          opened = true;
+          if (pageActive && !navigating && arrivals.length === 1 && (!payload || HO.fromHash(location.hash)?.payload === payload) && (!documentDraft.pending || documentDraft.pendingContent === approved || mayLeave(identity))) {
+            if (payload) history.replaceState(null, '', location.pathname + location.search);
+            if (input.fileName) sessionValue(OPENED_FILE + saved.value.id, input.fileName);
+            navigate(draftURL(saved.value) + '&edit', true);
+          }
+        } else status(statusWord('editor.drafts.incomingFailed'), true);
+      }
+    } catch {
+      status(statusWord('editor.status.file.communityReadFailed'), true);
+    } finally {
+      if (pageActive && !navigating) root.inert = false;
+      next.done(opened);
+      arrivals.shift();
+    }
+  }
+  return completion;
+}
+
+function openedDocumentAudio(explicit, settle = true) {
+  openChartVideo(explicit);
+  if (settle) { cover.settle(state.video); frame(true); }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4125,72 +4184,45 @@ const handoffReason = result => result.reason === 'chart'
   ? t('editor.draft.invalidChart', { issues: result.errors.slice(0, 2).map(issueText).join(' ') })
   : t(HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
 
-/**
- * Before a handed-over draft replaces this one: the draft as it is now (pending edits written
- * first) goes to the backup, then any unsaved change at all — cheers or not — is asked about,
- * saying whether the backup could be written.
- */
-/** Every way of replacing the draft asks the same (dom.js confirmReplace). The backup is made from the
- *  editor itself, so it holds the latest edits even when saving the draft failed. */
-function confirmReplace(action) {
-  return askReplace({ unsaved: hasWorkToLose(), action, t, ask: text => confirm(text), backUp: backUpDraft,
-    kept: () => { backupNoteUntil = Date.now() + BACKUP_NOTE_SHOWN; } });
-}
-
-// Each draft handed over (address or paste) takes a number; a slower decode that finishes after a
-// newer one began is dropped, so drafts always open in the order they came.
-let handoffRequest = 0;
-
-async function receiveDraftPayload(payload) {
-  const request = ++handoffRequest;
-  if (typeof DecompressionStream !== 'function') { status(statusWord('editor.status.draft.unsupported'), true); return false; }
-  const result = await HO.decode(payload);
-  if (request !== handoffRequest) return false;
-  if (!result.ok) { status(statusWord('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return false; }
-  if (!confirmReplace(t('editor.draft.handoffAction'))) { status(statusWord('editor.status.draft.declined'), true); return false; }
-  openParsed({ chart: result.chart, warnings: result.warnings }, t('editor.draft.fromLiveglow'),
-    { path: result.source ? result.source.path : null, sha256: result.source ? result.source.sha256 : null, grid: result.grid });
-  handedOver();
-  return true;
-}
-/** A draft brought over from Liveglow is brought to be made: a phone already watching turns to making. */
-function handedOver() {
-  showPhoneEmpty(false);
-  if (phoneDevice() && root.dataset.mode !== 'edit') setMode(false);
+function receiveDraftPayload(payload) {
+  return bring(async () => {
+    if (typeof DecompressionStream !== 'function') { status(statusWord('editor.status.draft.unsupported'), true); return; }
+    const result = await HO.decode(payload);
+    if (!result.ok) { status(statusWord('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return; }
+    return { ...result, payload };
+  });
 }
 
 /** Text pasted as a cheer file: the same checks as "导入应援…". Returns a message, or '' once it is open. */
-function receivePastedText(text) {
-  handoffRequest++;
+async function receivePastedText(text) {
   // Each character is at least one byte, so text this long is over the limit without encoding it.
   const bytes = text.length > cheer.MAX_BYTES ? null : new TextEncoder().encode(text);
   if (!bytes || bytes.length > cheer.MAX_BYTES) return t('editor.paste.tooLarge');
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) return t('editor.paste.invalid', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
-  if (!confirmReplace(t('editor.paste.replaceAction'))) return t('editor.paste.declined');
-  openParsed(result, t('editor.paste.source'));
-  handedOver();
-  return '';
+  return await bring(() => ({ ...result, bytes })) ? '' : t('editor.drafts.incomingFailed');
 }
 
 function openPasteDialog() {
-  $('paste-text').value = '';
   $('paste-result').textContent = '';
   $('paste-dialog').showModal();
   focusField($('paste-text'));
 }
 
-function loadPasted(text) {
+async function loadPasted(text) {
   if (!text.trim()) { $('paste-result').textContent = t('editor.paste.empty'); return; }
-  const message = receivePastedText(text);
-  if (message) { $('paste-result').textContent = message; return; }
-  $('paste-dialog').close();
+  const message = await receivePastedText(text);
+  if (message) {
+    $('paste-result').textContent = message;
+    return;
+  }
 }
 
 /** Whether a draft was brought over (`#draft=` opened) or is being (`#paste`: its dialog is open). */
 async function receiveHash(found) {
   if (!found) return false;
   if (found.kind === 'draft') return receiveDraftPayload(found.payload);
+  if (location.hash === '#paste') history.replaceState(null, '', location.pathname + location.search);
   openPasteDialog();
   return true;
 }
@@ -4270,6 +4302,7 @@ async function openDraftInLiveglow() {
       $('draft-result').textContent = t('editor.draft.fixChart', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
       return;
     }
+    if (!result.url) { $('draft-result').textContent = t('editor.draft.copiedNoLink'); return; }
     const link = $('draft-launch');
     link.href = result.url;
     link.hidden = false;
@@ -4285,17 +4318,19 @@ async function openDraftInLiveglow() {
 }
 
 let shareInitialCredits = null;
+let citationRows = [], repostRows = [];
 let shareEditsPending = false;
 const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
 
 function shareChoice() {
   if (!$('share-repost').checked) {
-    const referenceLinks = $('share-citations').value.split(/\r?\n/).map(link => link.trim()).filter(Boolean);
-    return { kind: 'selfMade', referenceLinks };
+    citationRows = E.rebindSourceRows(E.editSourceRows(citationRows, $('share-citations').value.split(/\r?\n/)), chart().credits.references);
+    return { kind: 'selfMade', rows: citationRows };
   }
   const consent = document.querySelector('input[name="consent"]:checked').value;
   const link = $('share-link').value.trim();
-  return { kind: 'referenced', link: link || undefined, consented: consent === 'yes' };
+  repostRows = E.rebindSourceRows(E.editSourceRows(repostRows, [link]), (chart().credits.sources || []).filter(s => s.kind !== 'self'));
+  return { kind: 'referenced', rows: repostRows, link: link || undefined, consented: consent === 'yes' };
 }
 
 /**
@@ -4353,17 +4388,19 @@ function renderShare() {
   const editing = shareTarget(prepared);
   $('share-github').disabled = mode !== 'file';
   $('share-submit').textContent = t(editing ? 'editor.share.submitEdit' : 'editor.share.submit');
-  return { prepared, outcome, mode, author, editing };
+  return { prepared, outcome, mode, author, editing, choice };
 }
 
 function storeShareEdits() {
   if (!shareEditsPending || publishedShare()) return true;
   const before = chart();
-  const { prepared } = renderShare();
-  if (!E.saveShareCredits(state.ed, prepared)) return false;
+  const { prepared, choice } = renderShare();
+  const complete = E.saveShareCredits(state.ed, prepared, choice.rows);
+  if (choice.kind === 'referenced') repostRows = E.savedFormRows(repostRows, chart().credits.sources);
+  else citationRows = E.savedFormRows(citationRows, chart().credits.references);
   shareEditsPending = false;
   if (before !== chart()) changed({ panel: false });
-  return true;
+  return complete;
 }
 
 // The submission service checks lyrics itself. Direct exports have no such check.
@@ -4640,7 +4677,7 @@ function tapTempo() {
   if (!found) { status(statusWord('editor.status.beat.unsteady'), true); return; }
   if (playing) {
     // The taps replace a grid typed in for this recording.
-    if (typedForThisAudio()) rememberManualGrid(null);
+    rememberManualGrid(found);
     setGrid(found, () => t('editor.beat.tapped', { bpm: Math.round(found.bpm) }));
     status(statusWord('editor.status.beat.tapsAligned', { bpm: Math.round(found.bpm) }), true, { brief: true });
     return;
@@ -4689,10 +4726,15 @@ async function calibrate() {
   button.textContent = label;
   const reaction = E.calibrationReaction(taps, pulses);
   if (reaction === null || reaction === undefined) { note.textContent = t('editor.calibrate.retry'); return; }
-  state.ed.compensation = E.clampedCompensation(reaction);
-  $('compensation').value = String(Math.round(state.ed.compensation * 1000) / 1000);
+  setCompensation(reaction);
   note.textContent = t('editor.calibrate.result', { count: Math.round(reaction * 1000) });
-  saveDraft();
+}
+
+function setCompensation(seconds) {
+  state.ed.compensation = E.clampedCompensation(seconds);
+  $('compensation').value = String(Math.round(state.ed.compensation * 1000) / 1000);
+  documentDraft.changeCompensation(state.ed.compensation);
+  saveNow();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4702,9 +4744,15 @@ async function calibrate() {
 
 const editorSurface = target => target === document.body || target === document.documentElement || !!target.closest('.row, .tag, .timeline');
 
+function onEditorKey(type, handler, capture = false) {
+  window.addEventListener(type, event => {
+    if (!root.inert) handler(event);
+  }, capture);
+}
+
 // While word tapping, Space (each word), T (end) and Esc (cancel) are caught before anything
 // else, wherever focus is outside a text field, so a focused button is not pressed instead.
-window.addEventListener('keydown', event => {
+onEditorKey('keydown', event => {
   if (!state.wordTap || typingTarget(event.target) || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.code === 'Space') { event.preventDefault(); event.stopPropagation(); swallowSpaceUp = true; if (!event.repeat) pressWord(); }
   else if (event.code === 'KeyT') { event.preventDefault(); event.stopPropagation(); if (!event.repeat) finishWordTap(); }
@@ -4712,11 +4760,11 @@ window.addEventListener('keydown', event => {
 }, true);
 // The keyup of the press that ended the tapping comes after it ended: it must not press the button it lands on.
 let swallowSpaceUp = false;
-window.addEventListener('keyup', event => {
+onEditorKey('keyup', event => {
   if (event.code === 'Space' && swallowSpaceUp) { swallowSpaceUp = false; event.preventDefault(); event.stopPropagation(); }
 }, true);
 
-window.addEventListener('keydown', event => {
+onEditorKey('keydown', event => {
   if (!state.ed || typingTarget(event.target) || event.altKey) return;
   const mod = event.metaKey || event.ctrlKey;
   const watching = root.dataset.mode === 'watch';
@@ -4757,14 +4805,14 @@ window.addEventListener('keydown', event => {
 });
 
 // A hold ends on the keyup of the same physical key, wherever focus has moved meanwhile.
-window.addEventListener('keyup', event => {
+onEditorKey('keyup', event => {
   if (!state.ed) return;
   for (const held of [...state.held.values()]) {
     if (held.code === event.code) { event.preventDefault(); release(held.stick); }
   }
 });
 window.addEventListener('blur', () => dropHeld(t('editor.status.recording.windowBlurred')));
-document.addEventListener('visibilitychange', () => { if (document.hidden) dropHeld(t('editor.status.recording.pageHidden')); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { dropHeld(t('editor.status.recording.pageHidden')); flushPendingDraft(); } });
 
 function stickForCode(code) {
   return stickKeys().find(stick => stick.codes.includes(code)) || null;
@@ -4833,6 +4881,9 @@ document.addEventListener('cb-locale-change', () => {
   }
   cover.refreshWords();
   refreshStatus();
+  syncDraftSource();
+  showDraftError(draftError);
+  refreshDraftList();
   renderVideo();
   syncSource();
   // Words that scripts wrote over the page's own are said again in the new language.
@@ -4940,17 +4991,10 @@ function wire() {
   $('manual-later').addEventListener('click', () => manualNudge(-0.1));
   $('manual-reset').addEventListener('click', manualReset);
   $('manual-first-line').addEventListener('click', () => manualStart(firstLine()));
-  for (const id of ['notice-close', 'notice-keep-audio']) {
-    $(id).addEventListener('click', () => {
-      state.notice = null;
-      syncSource();
-      $('more-button').focus();
-    });
-  }
-  $('notice-use-video').addEventListener('click', () => {
-    const choice = preferredVideo();
-    if (choice) loadVideo(choice.link, choice);
-    if ($('notice').hidden) $('more-button').focus();
+  $('notice-close').addEventListener('click', () => {
+    state.notice = null;
+    syncSource();
+    $('more-button').focus();
   });
   $('metronome').addEventListener('change', e => click.enable(e.target.checked));
   for (const node of document.querySelectorAll('[data-start]')) {
@@ -5026,7 +5070,7 @@ function wire() {
   $('lyrics-online').addEventListener('click', lookupLyrics);
   $('lyrics-dialog').addEventListener('close', () => {
     if (state.lyricsLookup) state.lyricsLookup.abort();
-    if ($('lyrics-dialog').returnValue === 'apply') applyLyrics($('lyrics-text').value);
+    if (lyricsDocument === state.ed && $('lyrics-dialog').returnValue === 'apply') applyLyrics($('lyrics-text').value);
     // Opened from "载入同步歌词…", which synced lyrics hide: focus goes on to "对齐首句" instead of the page.
     const from = $('video-align-lyrics');
     setTimeout(() => {
@@ -5049,10 +5093,14 @@ function wire() {
   watcher.observe(calltable.dialog, { attributes: true, attributeFilter: ['open'] });
   // 顶栏的常用入口转给“更多”里的同名项，行为只有一处定义。
   for (const quick of document.querySelectorAll('.quick-actions [data-proxy]')) quick.addEventListener('click', () => $(quick.dataset.proxy).click());
-  $('cheer-file').addEventListener('change', async e => { const file = e.target.files[0]; if (file) importCheer(new Uint8Array(await file.arrayBuffer()), `“${file.name}”`); e.target.value = ''; });
+  $('cheer-file').addEventListener('change', event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (file) importCheer(file);
+  });
   // More.
   $('open-more').addEventListener('click', () => { syncSongFields(); $('more-dialog').showModal(); });
-  $('compensation').addEventListener('change', e => { state.ed.compensation = E.clampedCompensation(Number(e.target.value)); e.target.value = String(state.ed.compensation); saveDraft(); });
+  $('compensation').addEventListener('change', e => setCompensation(Number(e.target.value)));
   $('offset').addEventListener('change', e => {
     const value = Math.max(-10, Math.min(10, Number(e.target.value) || 0));
     state.ed.edit(draft => { draft.offset = value; }, 'offset');
@@ -5162,24 +5210,8 @@ function wire() {
   $('word-tap-next').addEventListener('click', () => { if (pointerPressed) { pointerPressed = false; return; } pressWord(); });
   $('word-tap-finish').addEventListener('click', finishWordTap);
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
-  $('restore-backup').addEventListener('click', () => { closeMenu($('more-menu')); restoreBackup(); });
+  wireDrafts();
   $('copy-link').addEventListener('click', copyShareLink);
-  syncBackupItem();
-  $('new-chart').addEventListener('click', () => {
-    if (!confirmReplace(t('editor.draft.newAction'))) return;
-    state.dirty = false;
-    state.sourcePath = null;
-    state.sourceSha256 = null;
-    state.sourceChart = null;
-    state.heard = hasAudio();
-    state.watched = false;
-    state.notice = null;
-    closeVideo({ quiet: true });
-    state.resumeVideo = state.deferredVideo = null;
-    useChart(newChart({ title: chart().song.title, artist: chart().song.artist, duration: duration() }));
-    $('more-dialog').close();
-    status(statusWord('editor.status.draft.created'), true, { brief: true });
-  });
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
   $('draft-copy').addEventListener('click', openDraftInLiveglow);
@@ -5188,11 +5220,11 @@ function wire() {
     const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
     if (!text) return;
     event.preventDefault();
-    $('paste-text').value = '';
+    $('paste-text').value = text;
     loadPasted(text);
   });
   $('paste-load').addEventListener('click', () => loadPasted($('paste-text').value));
-  document.addEventListener('paste', event => {
+  document.addEventListener('paste', async event => {
     if (!state.ed || typingTarget(event.target) || document.querySelector('dialog[open]') || !event.clipboardData) return;
     const text = event.clipboardData.getData('text/plain');
     // Only a JSON object whose format is the cheer format is taken as a file; anything else pastes as usual.
@@ -5201,16 +5233,8 @@ function wire() {
     try { format = JSON.parse(text).format; } catch { return; }
     if (format !== cheer.FORMAT) return;
     event.preventDefault();
-    const message = receivePastedText(text);
+    const message = await receivePastedText(text);
     if (message) status(message, true);
-  });
-  window.addEventListener('hashchange', () => {
-    const found = HO.fromHash(location.hash);
-    if (!found) return;
-    history.replaceState(null, '', location.pathname + location.search);
-    // Until the saved draft is restored, a new one waits, so the restore cannot cover it.
-    if (startup) startup.then(() => receiveHash(found));
-    else receiveHash(found);
   });
   $('draft-launch').addEventListener('click', event => {
     if (!draftSnapshot || draftSnapshot !== chart()) { event.preventDefault(); resetDraftLink(); }
@@ -5242,7 +5266,9 @@ function wire() {
     $('share-repost').checked = source.kind !== 'selfMade';
     $('share-details').open = $('share-repost').checked;
     const citations = [...(credits.references || []), ...(credits.sources || []).filter(s => s.kind !== 'self')];
-    $('share-citations').value = [...new Set(citations.map(s => s.url).filter(Boolean))].join('\n');
+    citationRows = E.sourceFormRows(citations);
+    repostRows = E.sourceFormRows((credits.sources || []).filter(s => s.kind !== 'self')).slice(0, 1);
+    $('share-citations').value = citationRows.map(row => row.text).join('\n');
     $('share-link').value = source.link || '';
     $('share-note').value = credits.note || '';
     document.querySelector(`input[name="consent"][value="${source.consented ? 'yes' : 'unsure'}"]`).checked = true;
@@ -5295,16 +5321,9 @@ function wire() {
     submission.close();
     editKey.reset();
   });
-  window.addEventListener('beforeunload', event => {
-    if (saveDraft.pending()) saveDraft.flush();
-    // The draft (with any typed tempo) stays in this browser and comes back next time: leaving asks only
-    // when that copy could not be written. Replacing the draft with another cheer still asks on its own.
-    if (state.ed && E.asksBeforeLeaving({ dirty: state.dirty, draftKept: state.draftKept })) {
-      event.preventDefault();
-      event.returnValue = '';
-      // once they chose to stay (or, rarely, in the moment before the next page replaces this one).
-    }
-  });
+  document.addEventListener('compositionstart', event => { composing = event.target; });
+  document.addEventListener('compositionend', () => { composing = null; });
+
 }
 
 function overlaps(a, b) {
@@ -6055,23 +6074,141 @@ function wireDivider(axis) {
   split.addEventListener('blur', finish);
 }
 
-/** The draft from this browser, if it has the shape of a chart; null otherwise (never throws). */
-function readDraft() {
-  const draft = storage.get(DRAFT_KEY);
-  if (!draft || typeof draft !== 'object') return null;
-  const c = draft.chart;
-  // A draft may not pass the format check yet (no duration before audio is chosen, a cheer still
-  // being typed), so only its shape is checked here; the live check reports the rest.
-  const shaped = c && typeof c === 'object' && c.song && typeof c.song === 'object' && c.credits && typeof c.credits === 'object' &&
-    Array.isArray(c.events) && c.events.every(event => event && typeof event === 'object') && (c.members === undefined || Array.isArray(c.members));
-  return shaped ? draft : null;
+function initializeEditor(draft, prepared, song = {}) {
+  setLoadedLyrics('', true, false);
+  state.heard = draft ? draft.heard !== false : hasAudio();
+  state.watched = draft?.watched === true;
+  useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : newChart(song),
+    { compensation: drafts.compensation(), quiet: true });
+  state.member = chart().members.some(m => m?.id === draft?.member) ? draft.member : null;
+  if (state.member) state.ed.selectMember(state.member);
+  state.sourcePath = safeLibraryPath(draft?.sourcePath);
+  state.sourceSha256 = /^[a-f0-9]{64}$/.test(draft?.sourceSha256) ? draft.sourceSha256 : null;
+  sourceKey = '';
+  const typed = draft?.grid;
+  state.manualGrid = typed && typeof typed.audioName === 'string' && typed.duration > 0 &&
+    S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? typed : null;
+  if (typeof draft?.lyricsText === 'string') {
+    const meta = parsedLyrics(draft.lyricsText)?.meta;
+    setLoadedLyrics(draft.lyricsText, L.restoredLyricsOwned(draft, meta, chart().song));
+  } else if (draft) {
+    const text = L.songLyrics(drafts.json(LYRICS_KEY).value, L.songLyricsKey(chart().song));
+    setLoadedLyrics(text, true, !!text);
+  }
+  documentDraft.open(prepared.record, draftRecord(), prepared);
+  if (prepared.record?.sourcePath) relatedId = prepared.record.id;
+  if (draft?.legacy) {
+    documentDraft.change(draftRecord(), true);
+    showDraftError(draft.error);
+  }
+  syncDraftSource();
+  syncSource();
+  renderAll();
+  check();
+}
+
+function safeLibraryPath(path) {
+  return HO.validSourcePath(path) ? path : null;
+}
+async function fetchOriginal(path) {
+  const reply = await fetch('/' + path.split('/').map(encodeURIComponent).join('/'), { credentials: 'omit' });
+  if (!reply.ok) throw Error();
+  const bytes = new Uint8Array(await reply.arrayBuffer());
+  const result = cheer.parse(bytes, { sharedFile: false });
+  if (!result.valid) throw Error();
+  return { result, path, sha256: await HO.sha256(bytes) };
+}
+async function loadOriginal(path) {
+  try {
+    const source = await fetchOriginal(path);
+    state.sourceChart = source.result.chart;
+    shareIdsWanted = true;
+    syncDraftSource();
+    syncShareLink();
+  } catch { /* The local copy remains usable offline. */ }
+}
+function newDocument() {
+  if (!mayLeave()) return;
+  const { title, artist } = chart().song;
+  sessionValue(NEW_SONG, JSON.stringify({ title, artist, duration: duration() }));
+  navigate('?new&edit', true);
+}
+function refreshDraftList(focus = null) {
+  const { ok, items } = drafts.list();
+  $('my-drafts').hidden = ok && !items.length;
+  if (!$('drafts-dialog').open) return;
+  const list = $('draft-list');
+  const rows = items.map(d => {
+    const selected = documentDraft.viewed?.id === d.id;
+    const title = d.corrupt ? t('editor.drafts.corrupt') : d.chart.song.title || t('editor.drafts.untitled');
+    // One display name for an artist everywhere (lib/groups.js): the list never shows the directory slug.
+    const name = [title, d.chart?.song.artist && G.artistName(d.chart.song.artist)].filter(Boolean).join(' · ');
+    const time = Number.isFinite(d.updatedAt) && new Date(d.updatedAt);
+    const open = h(d.corrupt ? 'span' : 'a', d.corrupt ? { class: 'draft-unreadable' } : {
+      href: draftURL(d), class: 'draft-open', 'aria-current': selected ? 'true' : null,
+      onclick: event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
+        event.preventDefault();
+        navigate(draftURL(d));
+      } },
+      selected ? h('span', { 'aria-hidden': 'true' }, '✓ ') : '',
+      selected ? h('span', { class: 'visually-hidden' }, t('editor.drafts.current') + ' ') : '', name,
+      time && h('time', { datetime: time.toISOString() }, time.toLocaleString(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short' })));
+    if (d.legacy) return h('li', { dataset: { id: d.id } }, open);
+    const confirming = deleting?.id === d.id;
+    const del = h('button', { type: 'button', class: 'danger', onclick: async () => {
+      if (!confirming) { deleting = d; refreshDraftList(d.id); return; }
+      const seen = deleting;
+      const current = documentDraft.viewed?.id === d.id;
+      if (current && !mayLeave()) return;
+      const result = await documentDraft.remove(seen);
+      deleting = null;
+      if (result.ok && documentDraft.viewed?.id === d.id) {
+        sessionValue(NEW_SONG, null);
+        navigate('?new', true);
+      } else if (result.error === 'busy') status(statusWord('editor.drafts.deleteBusy'), true);
+      else if (!result.ok && result.error === 'writeDenied') showDraftError(result.error);
+      refreshDraftList(d.id);
+    } }, t(confirming ? 'editor.drafts.confirm' : 'editor.drafts.delete'));
+    const cancel = confirming && h('button', { type: 'button', onclick: () => { deleting = null; refreshDraftList(d.id); } }, t('editor.dialog.cancel'));
+    return h('li', { dataset: { id: d.id } }, open, del, cancel);
+  });
+  if (!ok) rows.unshift(h('li', {}, t('editor.drafts.readDenied')));
+  list.replaceChildren(...rows);
+  if (focus) (rows.find(row => row.dataset.id === focus)?.children[1] || $('draft-new')).focus();
+}
+function wireDrafts() {
+  const dialog = $('drafts-dialog');
+  let opener;
+  function showList(event) {
+    closeMenu($('more-menu'));
+    opener = event.currentTarget === $('my-drafts') ? $('more-button') : event.currentTarget;
+    deleting = null;
+    dialog.showModal();
+    refreshDraftList();
+    (dialog.querySelector('.draft-open') || $('draft-new')).focus();
+  }
+  $('my-drafts').addEventListener('click', showList);
+  $('draft-manage').addEventListener('click', showList);
+  dialog.addEventListener('close', () => { deleting = null; opener?.focus(); });
+  dialog.addEventListener('cancel', event => {
+    if (deleting) { event.preventDefault(); const id = deleting.id; deleting = null; refreshDraftList(id); }
+  });
+  $('draft-export').addEventListener('click', saveLocal);
+  for (const id of ['new-chart', 'draft-new']) $(id).addEventListener('click', newDocument);
+  $('draft-toggle').addEventListener('click', () => {
+    closeMenu($('more-menu'));
+    navigate(documentDraft.viewed ? lib.browse.originalSearch(state.sourcePath, documentDraft.viewed.id) : draftURL(relatedDraft?.id === relatedId ? relatedDraft : { id: relatedId }));
+  });
+  $('more-menu').addEventListener('beforetoggle', event => { if (event.newState === 'open') refreshDraftList(); });
 }
 
 async function start() {
+  const { wanted, path: requested } = lib.browse.editorLocation(location.search);
+  const path = safeLibraryPath(requested);
   // Opened from a cover on the home page: the file opens to watch (setMode, once it is in), so the video area takes
   // that place now, under the cover, in the first frame (/editor/cover-sync.js holds it for this module).
-  if (cover.holding() && !incomingHash && new URLSearchParams(location.search).get('cheer') && !hasAudio()) { root.dataset.mode = 'watch'; sizeVideo(); }
-  wire();
+  if (cover.holding() && !incomingHash && path && !hasAudio()) { root.dataset.mode = 'watch'; sizeVideo(); }
   const fetchJSON = async url => {
     try {
       const reply = await fetch(url);
@@ -6081,72 +6218,100 @@ async function start() {
   const [library, artists] = await Promise.all([fetchJSON('/spec/mix-library.json'), fetchJSON('/mix/artists.json')]);
   state.library = library && typeof library === 'object' ? library : { entries: [], sources: {} };
   state.artistMixes = artists && Array.isArray(artists.mixes) ? artists.mixes : [];
-  const draft = readDraft();
   try {
-    useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : newChart(), { compensation: draft ? E.clampedCompensation(draft.compensation) : undefined, quiet: true });
-  } catch {
-    useChart(newChart(), { quiet: true });
-    status(statusWord('editor.status.draft.unreadable'), true);
-  }
-  state.dirty = !!(draft && draft.dirty);
-  // A draft from before this was recorded is not asked about how it was made.
-  state.heard = draft ? draft.heard !== false : false;
-  state.watched = !!(draft && draft.watched === true);
-  state.member = draft && typeof draft.member === 'string' && chart().members.some(member => member.id === draft.member) ? draft.member : null;
-  if (state.member) state.ed.selectMember(state.member);
-  state.sourcePath = draft && typeof draft.sourcePath === 'string' && draft.sourcePath.startsWith(P.LIBRARY_DIR + '/') ? draft.sourcePath : null;
-  state.sourceSha256 = draft && /^[a-f0-9]{64}$/.test(draft.sourceSha256) ? draft.sourceSha256 : null;
-  // A draft from before this was recorded may have been edited: it gets no link.
-  state.sourceChart = state.sourcePath && draft.sourceUnchanged === true ? chart() : null;
-  syncShareLink();
-  const typed = draft && draft.grid;
-  state.manualGrid = typed && typeof typed === 'object' && typeof typed.audioName === 'string' && Number.isFinite(typed.duration) && typed.duration > 0 &&
-    S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? { bpm: typed.bpm, anchor: typed.anchor, audioName: typed.audioName, duration: typed.duration } : null;
-  if (draft && typeof draft.lyricsText === 'string' && draft.lyricsText.trim()) {
-    const meta = (parsedLyrics(draft.lyricsText) || {}).meta;
-    applyLyrics(draft.lyricsText, { restoring: true, owned: L.restoredLyricsOwned(draft, meta, chart().song) });
-    state.dirty = !!draft.dirty;
-  } else if (draft) {
-    // An empty draft still has a song identity; recover its previously imported lyrics.
-    setLoadedLyrics(L.songLyrics(storage.get(LYRICS_KEY), L.songLyricsKey(chart().song)));
-  }
-  if (draft && chart().events.length) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored', {
-    count: chart().events.length, name: draft.audioName,
-  }), false, { brief: !draft.audioName });
-  else status(statusWord('editor.status.draft.start'));
-  // A draft from Liveglow (taken out of the address when the page started).
-  const handed = incomingHash ? await receiveHash(incomingHash) : false;
-  // A link from the library opens that file once; the address is then cleaned so a reload does
-  // not open it again over the visitor's edits.
-  const wanted = new URLSearchParams(location.search).get('cheer');
-  if (wanted !== null) history.replaceState(null, '', location.pathname);
-  let chosenVideo = null;
-  let communityOpened = false;
-  // One address opens one thing: a draft from Liveglow wins over a library link beside it.
-  if (!incomingHash && wanted && /^\/cheers\/[^?#\\]+\.cheer\.json$/.test(wanted) && !wanted.split('/').includes('..')) {
+    if (draftLocks) await draftLocks.request('cheerbook.editor.migrate.v2', drafts.migrate);
+    else await drafts.migrate();
+  } catch { await drafts.migrate(); }
+  if (!pageActive) return;
+  const params = new URLSearchParams(location.search);
+  const listing = drafts.list();
+  const proof = D.LEGACY.includes(params.get('draft')) && !params.has('from')
+    ? await drafts.legacyProof(params.get('draft'), history.state?.legacyText) : null;
+  const choice = !listing.ok && !params.has('new') && !params.has('draft') && !params.has('original') ? { error: 'readDenied' } : D.choose(listing.items, params, path, proof);
+  let draft = choice.draft;
+  const detached = !!draft?.id && history.state?.detached === draft.id;
+  if (history.state?.detached) history.replaceState(null, '');
+  let prepared = await documentDraft.prepare(draft?.legacy ? null : draft, detached);
+  if (!pageActive || prepared.error === 'left') return;
+  let problem = choice.error || prepared.error || (draft?.corrupt && 'corrupt');
+  if (problem) {
+    documentDraft.release();
+    draft = null;
+    prepared = await documentDraft.prepare(null);
+  } else draft = prepared.record || draft;
+  let communityOpened = !!(choice.path && draft);
+  let source;
+  if (choice.path && !draft && !problem) {
     try {
-      const reply = await fetch(wanted, { credentials: 'omit' });
-      // The repository path, for "提交修改": decoded, and only plain names between the slashes.
-      const path = decodeURIComponent(wanted.slice(1));
-      const plainPath = path.split('/').every(part => part !== '' && part !== '.' && part !== '..' && !/[\\?#]/.test(part));
-      if (reply.ok) {
-        const bytes = new Uint8Array(await reply.arrayBuffer());
-        // Keep the revision actually opened, including after closing and restoring this draft.
-        const digest = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)) : null;
-        const sha256 = digest ? [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('') : null;
-        // Use watch mode for the opened community chart.
-        const opened = importCheer(bytes, t('editor.draft.fromLibrary'), { path: plainPath ? path : null, sha256 });
-        if (opened && !hasAudio()) {
-          state.notice = 'community';
-          setMode(true);
-        }
-        communityOpened = !!opened;
-        // Only a named alternative overrides this chart's current local preference.
-        chosenVideo = opened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
-          ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), arrivedAt) : null;
-      } else status(statusWord('editor.status.file.communityReadFailed'), true);
-    } catch { status(statusWord('editor.status.file.communityReadFailed'), true); }
+      source = await fetchOriginal(choice.path);
+      draft = { chart: source.result.chart, sourcePath: source.path, sourceSha256: source.sha256 };
+      communityOpened = true;
+    } catch { problem = 'link'; }
   }
+  if (!pageActive) return;
+  let song = {};
+  if (params.has('new')) {
+    try { song = JSON.parse(sessionValue(NEW_SONG)) || {}; } catch { /* invalid seed */ }
+    sessionValue(NEW_SONG, null);
+  }
+  wire();
+  try { initializeEditor(draft, prepared, song); }
+  catch {
+    documentDraft.release();
+    prepared = await documentDraft.prepare(null);
+    if (!pageActive) return;
+    draft = null;
+    initializeEditor(null, prepared);
+    problem = 'corrupt';
+    source = null;
+    communityOpened = false;
+  }
+  if (source) {
+    relatedDraft = choice.related;
+    relatedId = choice.related?.id;
+    state.sourceChart = chart();
+    shareIdsWanted = true;
+    syncShareLink();
+    syncDraftSource();
+  } else if (state.sourcePath) loadOriginal(state.sourcePath);
+  const handed = params.has('edit');
+  if (source) identify(lib.browse.originalSearch(source.path, params.get('from')));
+  else if (draft) identify(draftURL(draft), draft.legacy ? draft.legacyText : undefined);
+  else if (!path && !choice.id && !problem && listing.ok) identify('?new');
+  const notices = [];
+  if (sessionValue(LYRICS_NOTICE)) {
+    sessionValue(LYRICS_NOTICE, null);
+    notices.push(t('editor.drafts.lyrics'));
+  }
+  notices.push(...documentDraft.takeWarnings().map(issueText));
+  const fileName = draft?.id && sessionValue(OPENED_FILE + draft.id);
+  if (fileName) sessionValue(OPENED_FILE + draft.id, null);
+  // a published version named by its address does not depend on the local list, and warnings taken from
+  // the draft are shown once here or never, so they ride along with the error.
+  const unlisted = !listing.ok && !(source && params.has('original'));
+  if (problem || unlisted) {
+    const word = statusWord(unlisted ? 'editor.drafts.readDenied' :
+      problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable');
+    status(() => [word(), ...notices].join(' '), true);
+  }
+  else if (prepared.busy) status(statusWord('editor.drafts.busy'));
+  else if (fileName) status(statusWord('editor.status.file.opened', {
+    source: fileName, count: chart().events.length, lyricsNote: '', tempo: '', notes: notices.join(' '),
+  }), true, { kind: notices.length ? 'action' : 'done' });
+  else if (notices.length) status(notices.join(' '), true);
+  else if (draft && !source) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored',
+    { count: chart().events.length, name: draft.audioName }));
+  else status(statusWord('editor.status.draft.start'));
+  const chosenVideo = communityOpened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
+    ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), arrivedAt) : null;
+  if (communityOpened) { state.notice = 'community'; setMode(true); }
+  root.inert = false;
+  receiveArrival = receiveHash;
+  if (waitingHashes.length) {
+    await Promise.all(waitingHashes.splice(0).map(receiveHash));
+    if (navigating) return;
+  }
+  refreshDraftList();
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
     hasContent: chart().events.length > 0 || lyricLines().length > 0 || !!preferredVideo() });
   if (entry === 'watch' && !communityOpened && !hasAudio() && !state.video) state.notice = 'community';
@@ -6157,17 +6322,26 @@ async function start() {
   check.flush();
   syncSource();
   renderAll();
-  openingEditor = false;
   if (incomingHash?.kind === 'paste' && $('paste-dialog').open) {
-    // On cancel the restored draft wins. A successful paste has already opened the new chart.
-    $('paste-dialog').addEventListener('close', () => openChartVideo(), { once: true });
-  } else openChartVideo(chosenVideo?.explicit && fileVideos()[chosenVideo.index]);
+    $('paste-dialog').addEventListener('close', () => { if (!navigating) openedDocumentAudio(); }, { once: true });
+  } else openedDocumentAudio(chosenVideo?.explicit && fileVideos()[chosenVideo.index], false);
   frame(true);
 }
+
+window.addEventListener('pagehide', () => {
+  flushPendingDraft();
+  pageActive = false;
+  root.inert = true;
+  documentDraft.release();
+});
+window.addEventListener('beforeunload', event => {
+  if (!navigating && !canLeave()) { event.preventDefault(); event.returnValue = ''; }
+});
 
 // Settles once start() has restored the draft; null afterwards.
 let startup = start().finally(() => {
   startup = null;
+  if (!state.ed) return;
   // Watching was taken ahead for a cover (start): a file that never opened goes back to editing.
   if ($('mode-watch').getAttribute('aria-checked') !== String(root.dataset.mode === 'watch')) setMode(false);
   cover.settle(state.video);

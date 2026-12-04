@@ -476,10 +476,6 @@
       "text": "이 기기에 저장",
       "src": "1cfb7d34"
     },
-    "editor.menu.restoreBackup": {
-      "text": "대체된 임시 저장본 되돌리기",
-      "src": "9ea3a8af"
-    },
     "editor.menu.copyLink": {
       "text": "링크 복사",
       "src": "8e86f9b1"
@@ -776,18 +772,6 @@
       "text": "MIX 표시는 하나 이상 남겨 두어야 해요.",
       "src": "3bd6233b"
     },
-    "editor.status.draft.created": {
-      "text": "빈 응원법을 새로 만들었어요.",
-      "src": "0e0c6579"
-    },
-    "editor.status.draft.backupKept": {
-      "text": "이전 임시 저장본은 이 브라우저에 백업했어요. '더 보기'에서 되돌릴 수 있어요. ",
-      "src": "ad2c752b"
-    },
-    "editor.status.draft.declined": {
-      "text": "Liveglow에서 보낸 임시 저장본을 불러오지 않았어요. 현재 임시 저장본은 바뀌지 않았어요.",
-      "src": "86950a7a"
-    },
     "editor.status.draft.decodeFailed": {
       "text": "Liveglow에서 보낸 임시 저장본을 불러오지 못했어요. {reason}현재 임시 저장본은 바뀌지 않았어요.",
       "src": "e5fe362c"
@@ -808,13 +792,9 @@
       "text": "기기의 오디오를 선택하거나, 오디오 없이 길이를 입력하고 가사를 불러오면 시작할 수 있어요. 오디오는 브라우저 안에서만 재생되고 업로드되지 않아요.",
       "src": "f09f5357"
     },
-    "editor.status.draft.storageFull": {
-      "text": "임시 저장본을 이 브라우저에 저장하지 못했어요(저장 공간이 꽉 찼거나 사용이 막혀 있어요). 잊지 말고 '이 기기에 저장'해 주세요.",
-      "src": "71f8ea6b"
-    },
     "editor.status.draft.unreadable": {
-      "text": "지난 임시 저장본을 읽을 수 없어서 빈 응원법을 새로 만들었어요.",
-      "src": "60c5e0b7"
+      "text": "이 초안을 읽을 수 없어요.",
+      "src": "2b90a2b5"
     },
     "editor.status.draft.unsupported": {
       "text": "이 브라우저는 Liveglow에서 보낸 임시 저장본을 읽을 수 없어요. 브라우저를 업데이트한 뒤 Liveglow에서 다시 열어 주세요. 현재 임시 저장본은 바뀌지 않았어요.",
@@ -865,12 +845,6 @@
         "other": "{source} 파일을 열었어요(항목 {count}개). {lyricsNote}{tempo}{notes}"
       },
       "src": "03782c92"
-    },
-    "editor.status.file.openedMismatch": {
-      "text": {
-        "other": "{source} 파일을 열었어요(항목 {count}개). {lyricsNote}{tempo}주의: 길이가 현재 오디오와 맞지 않아 같은 녹음 버전이 아닐 수도 있어요. {notes}"
-      },
-      "src": "31679dab"
     },
     "editor.status.file.saveFailed": {
       "text": "저장하지 않았어요: {issues}임시 저장본은 이 브라우저에 그대로 있어요. 항목을 일부 지운 뒤 다시 저장해 주세요.",
@@ -2596,30 +2570,6 @@
       "text": "이 가사 사용하기",
       "src": "9ad1561f"
     },
-    "editor.lyrics.previousUnknown": {
-      "text": "이전 곡의 가사가 어느 곡의 것인지 확인할 수 없어서 저장하지 않고 지웠어요.",
-      "src": "ca1624e5"
-    },
-    "editor.lyrics.previousUnnamed": {
-      "text": "이전 곡에 곡명과 아티스트가 입력되지 않아 가사를 저장할 수 없어서 지웠어요.",
-      "src": "f7a11c26"
-    },
-    "editor.lyrics.previousStorageFailed": {
-      "text": "이전 곡의 가사를 이 브라우저에 저장하지 못해서(저장 공간이 가득 찼거나 사용이 막혀 있어요) 지웠어요.",
-      "src": "7ee3a4e1"
-    },
-    "editor.lyrics.previousSaved": {
-      "text": "이전 곡의 가사는 이 브라우저에 저장해 두었어요.",
-      "src": "1c0d1077"
-    },
-    "editor.lyrics.nextRestored": {
-      "text": "{previous} 이 곡에 지난번에 쓴 가사로 바꿨어요.",
-      "src": "2da6854d"
-    },
-    "editor.lyrics.nextNeedsLyrics": {
-      "text": "{previous} 이 곡은 가사를 따로 불러와 주세요.",
-      "src": "a09d9bba"
-    },
     "editor.lyrics.unknownDuration": {
       "text": "길이 알 수 없음",
       "src": "68d81663"
@@ -2753,18 +2703,6 @@
     "editor.video.notice.dismiss": {
       "text": "이 안내 닫기",
       "src": "27956025"
-    },
-    "editor.video.notice.audioChoice": {
-      "text": "이 응원에는 영상이 있습니다. 영상으로 전환할까요? 작업한 내용은 그대로 유지됩니다.",
-      "src": "730d5513"
-    },
-    "editor.video.notice.useVideo": {
-      "text": "영상으로 전환",
-      "src": "a4ed805f"
-    },
-    "editor.video.notice.keepAudio": {
-      "text": "오디오 계속 사용",
-      "src": "32ec6de8"
     },
     "editor.video.load": {
       "text": "영상 불러오기",
@@ -3417,8 +3355,8 @@
       "src": "bf997f94"
     },
     "editor.more.newChart": {
-      "text": "새 빈 응원법…",
-      "src": "93dbe7c5"
+      "text": "새 빈 응원법",
+      "src": "f68bf9b0"
     },
     "editor.grid.title": {
       "text": "BPM과 첫 박 위치",
@@ -3451,14 +3389,6 @@
     "editor.grid.apply": {
       "text": "적용",
       "src": "63c73c47"
-    },
-    "editor.grid.handoffApplied": {
-      "text": "BPM과 첫 박 위치를 그대로 가져왔어요({bpm} BPM, 첫 박 위치 {anchor}초).",
-      "src": "1fbab115"
-    },
-    "editor.grid.handoffPending": {
-      "text": "Liveglow에서 가져온 BPM과 첫 박 위치({bpm} BPM, 첫 박 위치 {anchor}초)는 오디오를 선택하지 않고 '재생'을 눌러 무음 타이머로 진행할 때 쓰여요.",
-      "src": "acb9aece"
     },
     "editor.draft.title": {
       "text": "Liveglow에서 임시 저장본 열기",
@@ -3508,25 +3438,9 @@
       "text": "임시 저장본에 담긴 라이브러리 원본 파일 정보가 올바르지 않아요.",
       "src": "71251d63"
     },
-    "editor.draft.fromLiveglow": {
-      "text": "Liveglow에서 온 임시 저장본",
-      "src": "d41b715e"
-    },
     "editor.draft.copyFailed": {
       "text": "브라우저가 클립보드 전달을 끝내지 못했어요. 임시 저장본은 이 편집기에 그대로 남아 있어요. 이 사이트의 클립보드 쓰기를 허용한 뒤 다시 시도하거나, 창을 닫고 '이 기기에 저장'으로 백업해 주세요.",
       "src": "1bfe7edb"
-    },
-    "editor.draft.newAction": {
-      "text": "빈 응원법 새로 만들기",
-      "src": "f68bf9b0"
-    },
-    "editor.draft.fromLibrary": {
-      "text": "라이브러리의 이 응원법",
-      "src": "81409e57"
-    },
-    "editor.draft.openSource": {
-      "text": "{source} 열기",
-      "src": "cf96362a"
     },
     "editor.draft.invalidChart": {
       "text": "응원법 파일에 문제가 있어요: {issues}",
@@ -3536,6 +3450,10 @@
       "text": "먼저 응원법 파일을 수정해 주세요: {issues}",
       "src": "90de4ebc"
     },
+    "editor.draft.copiedNoLink": {
+      "text": "응원보를 복사했습니다. Liveglow 링크를 만들 수 없었습니다.",
+      "src": "18f81f28"
+    },
     "editor.draft.copiedWithoutSource": {
       "text": "복사했어요. Liveglow가 자동으로 열리지 않으면 'Liveglow 열기'를 눌러 주세요. 열린 뒤에도 반응이 없으면 먼저 Liveglow를 업데이트해 주세요. 라이브러리 원본 파일의 경로가 너무 길어서 이번에는 원본 파일 정보를 함께 보내지 않았어요.",
       "src": "ca8a9451"
@@ -3543,10 +3461,6 @@
     "editor.draft.copied": {
       "text": "복사했어요. Liveglow가 자동으로 열리지 않으면 'Liveglow 열기'를 눌러 주세요. 열린 뒤에도 반응이 없으면 먼저 Liveglow를 업데이트해 주세요.",
       "src": "6a0898b9"
-    },
-    "editor.draft.confirmWithoutBackup": {
-      "text": "현재 임시 저장본의 백업을 남기지 못했어요(브라우저 저장 공간이 가득 찼거나 사용할 수 없어요). '{action}' 작업을 진행하면 지금 내용은 다시 찾을 수 없어요. 그래도 계속할까요?",
-      "src": "ac612289"
     },
     "editor.shout.callName": {
       "text": "콜 호칭",
@@ -3705,18 +3619,6 @@
     "editor.paste.tooLarge": {
       "text": "붙여 넣은 내용이 응원법 파일의 크기 상한인 512KB를 넘었어요.",
       "src": "e871ee72"
-    },
-    "editor.paste.replaceAction": {
-      "text": "붙여 넣은 임시 저장본 불러오기",
-      "src": "7bb2562c"
-    },
-    "editor.paste.declined": {
-      "text": "불러오지 않았어요. 현재 임시 저장본은 바뀌지 않았어요.",
-      "src": "c7e59b4a"
-    },
-    "editor.paste.source": {
-      "text": "붙여 넣은 임시 저장본",
-      "src": "0952a4e4"
     },
     "editor.paste.empty": {
       "text": "아직 붙여 넣은 내용이 없어요.",
@@ -3946,10 +3848,6 @@
       },
       "src": "645765ac"
     },
-    "editor.draft.handoffAction": {
-      "text": "Liveglow에서 온 임시 저장본 불러오기",
-      "src": "d5cb599e"
-    },
     "editor.key.notice": {
       "text": "이 브라우저는 편집 키를 자동으로 저장해요. 나중에 수정할 때 원작자 본인임을 표시하는 데 쓰여요. 공용 컴퓨터나 브라우저에서는 제출하지 마세요.",
       "src": "ed305a11"
@@ -4167,6 +4065,78 @@
     "editor.share.retryUpdate": {
       "text": "커뮤니티 파일 버전을 다시 확인해야 합니다. 조정한 타이밍은 그대로 있습니다. 다시 인증한 후 여기에서 업데이트를 제출하세요.",
       "src": "9302f98c"
+    },
+    "editor.drafts.menu": {
+      "text": "내 초안…",
+      "src": "c7bf5e75"
+    },
+    "editor.drafts.title": {
+      "text": "내 초안",
+      "src": "a1fb6102"
+    },
+    "editor.drafts.untitled": {
+      "text": "제목 없음",
+      "src": "67bee6ac"
+    },
+    "editor.drafts.current": {
+      "text": "현재",
+      "src": "cb62ebd6"
+    },
+    "editor.drafts.see": {
+      "text": "원본 보기",
+      "src": "9620b861"
+    },
+    "editor.drafts.back": {
+      "text": "내 초안으로 돌아가기",
+      "src": "9477be84"
+    },
+    "editor.drafts.delete": {
+      "text": "삭제",
+      "src": "2f9daa82"
+    },
+    "editor.drafts.confirm": {
+      "text": "삭제 확인",
+      "src": "a3ea3c17"
+    },
+    "editor.drafts.incomingFailed": {
+      "text": "가져온 응원을 저장하지 못했어요.",
+      "src": "58e3de81"
+    },
+    "editor.drafts.failed": {
+      "text": "이 기기에 초안을 저장하지 못했어요.",
+      "src": "d66411f9"
+    },
+    "editor.drafts.quota": {
+      "text": "공간이 부족해 초안을 저장하지 못했어요.",
+      "src": "ea35fd97"
+    },
+    "editor.drafts.leave": {
+      "text": "변경 사항을 저장하지 못했어요. 떠나면 사라져요. 계속할까요?",
+      "src": "8738bc5d"
+    },
+    "editor.drafts.lyrics": {
+      "text": "가사를 불러왔지만 이 기기에 저장하지 못했어요.",
+      "src": "73146729"
+    },
+    "editor.drafts.busy": {
+      "text": "다른 탭에서 열려 있어요. 수정하면 새 초안으로 저장돼요.",
+      "src": "8fa847e9"
+    },
+    "editor.drafts.deleteBusy": {
+      "text": "다른 탭에서 열려 있어 삭제하지 않았어요.",
+      "src": "df2e214b"
+    },
+    "editor.drafts.corrupt": {
+      "text": "읽을 수 없는 초안",
+      "src": "6fa92943"
+    },
+    "editor.drafts.readDenied": {
+      "text": "브라우저가 기기에 저장된 초안 읽기를 차단했어요.",
+      "src": "72355d1e"
+    },
+    "editor.drafts.badLink": {
+      "text": "이 링크를 열 수 없어요.",
+      "src": "ed95fc9d"
     }
   }
 }

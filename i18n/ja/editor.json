@@ -476,10 +476,6 @@
       "text": "この端末に保存",
       "src": "1cfb7d34"
     },
-    "editor.menu.restoreBackup": {
-      "text": "置き換え前の下書きに戻す",
-      "src": "9ea3a8af"
-    },
     "editor.menu.copyLink": {
       "text": "リンクをコピー",
       "src": "8e86f9b1"
@@ -776,18 +772,6 @@
       "text": "MIXの表示は少なくとも1つ残してください。",
       "src": "3bd6233b"
     },
-    "editor.status.draft.created": {
-      "text": "空のコール表を新しく作りました。",
-      "src": "0e0c6579"
-    },
-    "editor.status.draft.backupKept": {
-      "text": "前の下書きはこのブラウザにバックアップしました。「その他」から戻せます。",
-      "src": "ad2c752b"
-    },
-    "editor.status.draft.declined": {
-      "text": "Liveglowからの下書きは読み込みませんでした。今の下書きは変わっていません。",
-      "src": "86950a7a"
-    },
     "editor.status.draft.decodeFailed": {
       "text": "Liveglowからの下書きを読み込めませんでした。{reason}今の下書きは変わっていません。",
       "src": "e5fe362c"
@@ -808,13 +792,9 @@
       "text": "手元の音声を選ぶか、音声なしで長さを入力して歌詞を読み込めば始められます。音声はあなたのブラウザの中だけで再生され、アップロードされません。",
       "src": "f09f5357"
     },
-    "editor.status.draft.storageFull": {
-      "text": "下書きをこのブラウザに保存できませんでした（保存領域がいっぱいか、無効になっています）。忘れずに「この端末に保存」してください。",
-      "src": "71f8ea6b"
-    },
     "editor.status.draft.unreadable": {
-      "text": "前回の下書きを読み込めなかったので、空のコール表を新しく作りました。",
-      "src": "60c5e0b7"
+      "text": "この下書きを読み込めませんでした",
+      "src": "2b90a2b5"
     },
     "editor.status.draft.unsupported": {
       "text": "このブラウザはLiveglowからの下書きの読み込みに対応していません。ブラウザを更新してから、Liveglowでもう一度開いてください。今の下書きは変わっていません。",
@@ -865,12 +845,6 @@
         "other": "{source}を開きました（コール{count}件）。{lyricsNote}{tempo}{notes}"
       },
       "src": "03782c92"
-    },
-    "editor.status.file.openedMismatch": {
-      "text": {
-        "other": "{source}を開きました（コール{count}件）。{lyricsNote}{tempo}注意：長さが今の音声と合いません。別の音源バージョンかもしれません。{notes}"
-      },
-      "src": "31679dab"
     },
     "editor.status.file.saveFailed": {
       "text": "保存していません：{issues}下書きはこのブラウザに残っています。コールをいくつか削除してから保存してください。",
@@ -2596,30 +2570,6 @@
       "text": "この歌詞を使う",
       "src": "9ad1561f"
     },
-    "editor.lyrics.previousUnknown": {
-      "text": "前の曲の歌詞はどの曲のものか確認できなかったため、保存せずに消去しました。",
-      "src": "ca1624e5"
-    },
-    "editor.lyrics.previousUnnamed": {
-      "text": "前の曲は曲名とアーティストが未入力だったため、歌詞を保存できず消去しました。",
-      "src": "f7a11c26"
-    },
-    "editor.lyrics.previousStorageFailed": {
-      "text": "前の曲の歌詞をこのブラウザに保存できなかったため（ストレージがいっぱいか無効）、消去しました。",
-      "src": "7ee3a4e1"
-    },
-    "editor.lyrics.previousSaved": {
-      "text": "前の曲の歌詞はこのブラウザに保存しました。",
-      "src": "1c0d1077"
-    },
-    "editor.lyrics.nextRestored": {
-      "text": "{previous}この曲で前回使った歌詞に切り替えました。",
-      "src": "2da6854d"
-    },
-    "editor.lyrics.nextNeedsLyrics": {
-      "text": "{previous}この曲の歌詞は別に読み込んでください。",
-      "src": "a09d9bba"
-    },
     "editor.lyrics.unknownDuration": {
       "text": "長さ不明",
       "src": "68d81663"
@@ -2753,18 +2703,6 @@
     "editor.video.notice.dismiss": {
       "text": "このお知らせを閉じる",
       "src": "27956025"
-    },
-    "editor.video.notice.audioChoice": {
-      "text": "この応援には動画があります。動画に切り替えますか？作成した内容はそのままです。",
-      "src": "730d5513"
-    },
-    "editor.video.notice.useVideo": {
-      "text": "動画に切り替える",
-      "src": "a4ed805f"
-    },
-    "editor.video.notice.keepAudio": {
-      "text": "音声を使い続ける",
-      "src": "32ec6de8"
     },
     "editor.video.load": {
       "text": "動画を読み込む",
@@ -3417,8 +3355,8 @@
       "src": "bf997f94"
     },
     "editor.more.newChart": {
-      "text": "新しい空のコール表…",
-      "src": "93dbe7c5"
+      "text": "新しい空のコール表",
+      "src": "f68bf9b0"
     },
     "editor.grid.title": {
       "text": "BPMと1拍目の位置",
@@ -3451,14 +3389,6 @@
     "editor.grid.apply": {
       "text": "適用",
       "src": "63c73c47"
-    },
-    "editor.grid.handoffApplied": {
-      "text": "BPMと1拍目の位置を引き継ぎました（BPM {bpm}、1拍目の位置{anchor}秒）。",
-      "src": "1fbab115"
-    },
-    "editor.grid.handoffPending": {
-      "text": "Liveglowから引き継いだBPMと1拍目の位置（BPM {bpm}、1拍目の位置{anchor}秒）は、音声を選ばずに「再生」で無音タイマーを使うときに適用されます。",
-      "src": "acb9aece"
     },
     "editor.draft.title": {
       "text": "Liveglowで下書きを開く",
@@ -3508,25 +3438,9 @@
       "text": "下書きにあるライブラリの元ファイル情報が無効です。",
       "src": "71251d63"
     },
-    "editor.draft.fromLiveglow": {
-      "text": "Liveglowからの下書き",
-      "src": "d41b715e"
-    },
     "editor.draft.copyFailed": {
       "text": "ブラウザがクリップボードへの受け渡しを完了できませんでした。下書きはこのエディタに残っています。このサイトにクリップボードへの書き込みを許可してから再試行するか、閉じたあと「この端末に保存」でバックアップしてください。",
       "src": "1bfe7edb"
-    },
-    "editor.draft.newAction": {
-      "text": "空のコール表を新規作成",
-      "src": "f68bf9b0"
-    },
-    "editor.draft.fromLibrary": {
-      "text": "ライブラリのこのコール表",
-      "src": "81409e57"
-    },
-    "editor.draft.openSource": {
-      "text": "{source}を開く",
-      "src": "cf96362a"
     },
     "editor.draft.invalidChart": {
       "text": "コール表ファイルに誤りがあります：{issues}",
@@ -3536,6 +3450,10 @@
       "text": "先にコール表ファイルを修正してください：{issues}",
       "src": "90de4ebc"
     },
+    "editor.draft.copiedNoLink": {
+      "text": "譜面をコピーしました。Liveglowへのリンクは作成できませんでした。",
+      "src": "18f81f28"
+    },
     "editor.draft.copiedWithoutSource": {
       "text": "コピーしました。Liveglowが自動で開かない場合は「Liveglowを開く」を押してください。開いても反応がない場合は、先にLiveglowをアップデートしてください。ライブラリの元ファイルのパスが長すぎるため、今回は元ファイルの情報を含めていません。",
       "src": "ca8a9451"
@@ -3543,10 +3461,6 @@
     "editor.draft.copied": {
       "text": "コピーしました。Liveglowが自動で開かない場合は「Liveglowを開く」を押してください。開いても反応がない場合は、先にLiveglowをアップデートしてください。",
       "src": "6a0898b9"
-    },
-    "editor.draft.confirmWithoutBackup": {
-      "text": "現在の下書きのバックアップを残せませんでした（ブラウザのストレージが満杯か無効になっています）。「{action}」を行うと、この下書きは元に戻せません。それでも続けますか？",
-      "src": "ac612289"
     },
     "editor.shout.callName": {
       "text": "コール名",
@@ -3705,18 +3619,6 @@
     "editor.paste.tooLarge": {
       "text": "貼り付けた内容が、コール表ファイルのサイズ上限（512 KB）を超えています。",
       "src": "e871ee72"
-    },
-    "editor.paste.replaceAction": {
-      "text": "貼り付けた下書きを読み込む",
-      "src": "7bb2562c"
-    },
-    "editor.paste.declined": {
-      "text": "読み込みませんでした。現在の下書きは変更されていません。",
-      "src": "c7e59b4a"
-    },
-    "editor.paste.source": {
-      "text": "貼り付けた下書き",
-      "src": "0952a4e4"
     },
     "editor.paste.empty": {
       "text": "まだ何も貼り付けられていません。",
@@ -3946,10 +3848,6 @@
       },
       "src": "645765ac"
     },
-    "editor.draft.handoffAction": {
-      "text": "Liveglowからの下書きを読み込む",
-      "src": "d5cb599e"
-    },
     "editor.key.notice": {
       "text": "このブラウザには編集キーが自動で保存され、あとで修正するときに元の作者本人であることを示すのに使われます。共用のパソコンやブラウザでは投稿しないでください。",
       "src": "ed305a11"
@@ -4167,6 +4065,78 @@
     "editor.share.retryUpdate": {
       "text": "コミュニティのファイルの版を再確認する必要があります。調整内容は保持されています。もう一度認証して、ここから更新を提出してください。",
       "src": "9302f98c"
+    },
+    "editor.drafts.menu": {
+      "text": "自分の下書き…",
+      "src": "c7bf5e75"
+    },
+    "editor.drafts.title": {
+      "text": "自分の下書き",
+      "src": "a1fb6102"
+    },
+    "editor.drafts.untitled": {
+      "text": "無題",
+      "src": "67bee6ac"
+    },
+    "editor.drafts.current": {
+      "text": "表示中",
+      "src": "cb62ebd6"
+    },
+    "editor.drafts.see": {
+      "text": "原版を見る",
+      "src": "9620b861"
+    },
+    "editor.drafts.back": {
+      "text": "自分の下書きに戻る",
+      "src": "9477be84"
+    },
+    "editor.drafts.delete": {
+      "text": "削除",
+      "src": "2f9daa82"
+    },
+    "editor.drafts.confirm": {
+      "text": "削除する",
+      "src": "a3ea3c17"
+    },
+    "editor.drafts.incomingFailed": {
+      "text": "取り込んだ応援を保存できませんでした。",
+      "src": "58e3de81"
+    },
+    "editor.drafts.failed": {
+      "text": "この端末に下書きを保存できませんでした。",
+      "src": "d66411f9"
+    },
+    "editor.drafts.quota": {
+      "text": "空き容量が足りず、下書きを保存できません。",
+      "src": "ea35fd97"
+    },
+    "editor.drafts.leave": {
+      "text": "変更を保存できていません。離れると失われます。続けますか？",
+      "src": "8738bc5d"
+    },
+    "editor.drafts.lyrics": {
+      "text": "歌詞を読み込みましたが、この端末に保存できませんでした。",
+      "src": "73146729"
+    },
+    "editor.drafts.busy": {
+      "text": "別のタブで開いているため、変更は新しい下書きに保存されます",
+      "src": "8fa847e9"
+    },
+    "editor.drafts.deleteBusy": {
+      "text": "別のタブで開いているため、削除できませんでした",
+      "src": "df2e214b"
+    },
+    "editor.drafts.corrupt": {
+      "text": "読み込めない下書き",
+      "src": "6fa92943"
+    },
+    "editor.drafts.readDenied": {
+      "text": "ブラウザが端末の下書きの読み取りをブロックしています",
+      "src": "72355d1e"
+    },
+    "editor.drafts.badLink": {
+      "text": "このリンクを開けません。",
+      "src": "ed95fc9d"
     }
   }
 }

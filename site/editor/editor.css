@@ -381,6 +381,18 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .sticks .stick:focus-visible { outline-offset: -3px; }
 .stick.down::after { content: ""; position: absolute; inset: 4px; border: 2px solid currentColor; border-radius: var(--cb-radius-control); pointer-events: none; }
 
+#draft-list { list-style: none; padding: 0; margin: 0; }
+#draft-list li { display: flex; align-items: center; gap: var(--cb-space-2); min-height: 3rem; }
+#draft-list li + li { border-top: 1px solid var(--cb-line); }
+#draft-list button { min-height: var(--cb-hit); min-width: var(--cb-hit); }
+.draft-menu-group:not(:has(button:not([hidden]))) { display: none; }
+#draft-list .draft-open { color: inherit; text-decoration: none; padding: .45rem; }
+#draft-list :is(.draft-open, .draft-unreadable) { flex: 1; min-width: 0; text-align: start; background: transparent; border: 0; overflow-wrap: anywhere; }
+#draft-list time { display: block; font-size: var(--cb-type-label); color: var(--cb-muted); }
+#drafts-dialog .dialog-scroll { display: block; overflow: auto; max-height: 60dvh; }
+.ed-topline > #draft-toggle { flex: none; color: var(--cb-muted); background: transparent; font-size: var(--cb-type-label); }
+#draft-failure p { color: var(--cb-error); }
+
 #editor dialog.dialog { padding: 0; inline-size: min(40rem, calc(100% - 2 * var(--cb-space-4))); }
 #editor dialog.dialog[open] { display: block; }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -912,7 +924,7 @@ body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, en
 @keyframes ph-rise { from { opacity: 0; transform: translateY(0.5rem); } }
 
 /* An empty draft on a phone: two ways in, nothing else yet. */
-#editor[data-empty="phone"] > :not(.ed-toolbar):not(#phone-empty):not(dialog):not(.phone-toast) { display: none; }
+#editor[data-empty="phone"] > :not(.ed-toolbar):not(#phone-empty):not(#draft-failure):not(dialog):not(.phone-toast) { display: none; }
 #editor[data-empty="phone"] :is(.ed-actions [data-edit-only], #mode-switch, .song-missing) { display: none; }
 #editor[data-empty="phone"] .ed-topline { flex-wrap: nowrap; align-items: center; }
 #editor[data-empty="phone"] .ed-actions { flex-basis: auto; margin-left: auto; }
@@ -991,8 +1003,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice button:not(.primary):active:not(:disabled) { background: var(--cb-press); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice button:not(.primary):hover:not(:active) { background: transparent; }
 /* No sound: one quiet line. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice:not([data-audio-choice]) { flex-wrap: wrap; align-items: center; gap: 0; padding: 0 0.25rem 0 1rem; box-shadow: none; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice:not([data-audio-choice]) p { flex: 1 0 auto; color: var(--cb-muted); font-size: var(--cb-type-body); }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice { flex-wrap: wrap; align-items: center; gap: 0; padding: 0 0.25rem 0 1rem; box-shadow: none; }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice p { flex: 1 0 auto; color: var(--cb-muted); font-size: var(--cb-type-body); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .notice-full, #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice-external { display: none; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .notice-short { display: inline; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #notice button { white-space: nowrap; font-size: var(--cb-type-body); padding-inline: 0.5rem; }

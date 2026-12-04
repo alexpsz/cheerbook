@@ -195,8 +195,8 @@
       "src": "f774e054"
     },
     "site.mix.builtinText": {
-      "text": "서로 독립된 여러 공개 출처에서 공통으로 쓰인다고 확인된 구호를 '<credit>{credit}</credit>' 명의로 크레딧을 표기해 CC0로 공개해요. Liveglow에도 같은 라이브러리가 내장돼 있어요. 제안은 모두 사람이 직접 검토해요. 기계 판독용: <json>mix-library.json</json>",
-      "src": "4ff9f701"
+      "text": "서로 독립된 여러 공개 출처에서 공통으로 쓰인다고 확인된 구호를 '<credit>{credit}</credit>' 명의로 크레딧을 표기해 CC0로 공개해요. Liveglow에도 이 라이브러리가 내장돼 있어요. 제안은 모두 사람이 직접 검토해요. 기계 판독용: <json>mix-library.json</json>",
+      "src": "e399e1e8"
     },
     "site.mix.propose": {
       "text": "공통 MIX 제안",

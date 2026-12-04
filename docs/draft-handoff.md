@@ -49,4 +49,4 @@ liveglow://cheer/draft?sha256=<剪贴板文本的 SHA-256>[&bpm=<数字>&anchor=
 
 - 网页：`lib/handoff.js`（编码、解码、校验、映场链接），页面接线在 `site/editor/app.js`。
 - 映场：`native/MiraNative/Sources/MiraStageHost/CheerDraftEnvelope.swift`（封套）与 `CheerDraftHandoff.swift`（链接）。
-- 对照样例：`tests/fixtures/draft-handoff.json`（映场有同一份），由 `tools/make-handoff-fixtures.js` 生成；`from: "liveglow"` 的几条由映场的编码器写出（`MIRA_WRITE_HANDOFF_CASES=<文件>` 跑 `CheerDraftEnvelopeTests`，再 `node tools/make-handoff-fixtures.js <文件>` 并入）。
+- 对照样例：`tests/fixtures/draft-handoff.json`，由 `tools/make-handoff-fixtures.js` 生成；`from: "liveglow"` 的几条当初由映场的编码器写出（`MIRA_WRITE_HANDOFF_CASES=<文件>` 跑映场的 `CheerDraftEnvelopeTests`，再 `node tools/make-handoff-fixtures.js <文件>` 并入），原样保留，维护这份样例不需要映场。映场测试夹具里是钉在某一版的副本，由映场自己更新。

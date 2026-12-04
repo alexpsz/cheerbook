@@ -1,9 +1,9 @@
 # 应援文件格式 `.cheer.json`（liveglow-cheer 第 1 版）
 
-本目录是映场（Liveglow）与 CheerBook 共用的应援 / MIX 文件公开规格：格式说明（本文）、JSON Schema、合成样例与期望结果、内置 MIX 库。映场、CheerBook 和其他读取方都以这里为准。权威副本是 [CheerBook 仓库](https://github.com/alexpsz/cheerbook)的 `spec/`；映场仓库的 `spec/cheer/` 是它的逐字节副本，格式变更先改 CheerBook，再同步到映场。
+本目录是映场（Liveglow）与 CheerBook 共用的应援 / MIX 文件公开规格：格式说明（本文）、JSON Schema、合成样例与期望结果、内置 MIX 库。映场、CheerBook 和其他读取方都以这里为准。权威副本是 [CheerBook 仓库](https://github.com/alexpsz/cheerbook)的 `spec/`，格式变更只在这里改；映场等读取方可以复制某一版使用。
 
 - 许可：本目录全部文件为 CC0 1.0（见 [LICENSE](./LICENSE)）；读取它们的代码（映场、CheerBook）仍是 GPL-3.0-only。
-- 实现：映场（Swift，[`CheerChart.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Sources/MiraStageHost/CheerChart.swift) 中的 `CheerChart.parse`，为参考实现）与 CheerBook（JavaScript，[`lib/cheer.js`](https://github.com/alexpsz/cheerbook/blob/main/lib/cheer.js)）。实现与本文不一致时以本文与样例为准提出修正，不悄悄改任何一方。
+- 实现：CheerBook（JavaScript，[`lib/cheer.js`](https://github.com/alexpsz/cheerbook/blob/main/lib/cheer.js)，为参考实现）跑本目录的全部样例；映场（Swift，[`CheerChart.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Sources/MiraStageHost/CheerChart.swift) 中的 `CheerChart.parse`）按它复制的那一版跑同一组样例。实现与本文不一致时以本文与样例为准提出修正，不悄悄改任何一方。
 - 第 1 版的格式语义已经固定（§11）；边界情况按 §14统一。
 
 | 文件 | 内容 |
@@ -168,7 +168,7 @@
 
 ### 4.3 MIX 与 call 的名称
 
-倒计时“下一条：…”和无障碍朗读用下面第一个适用的名称（参考实现 `CheerPresentation.title`）：
+倒计时“下一条：…”和无障碍朗读用下面第一个适用的名称（参考实现 `lib/editor.js` 的 `eventTitle`）：
 
 1. `echo: true` 的 call 显示“跟唱”；
 2. 有 `name` 时用它（去掉首尾空白）；
@@ -194,7 +194,7 @@
 
 ### 5.2 拆词
 
-`steps` 与 `readings` 都按词对应。一段文字按下面的规则拆成词（与参考实现 `CheerSteps.words` 一致）：
+`steps` 与 `readings` 都按词对应。一段文字按下面的规则拆成词（与参考实现 `lib/cheer.js` 的 `words` 一致）：
 
 1. 从头逐字读，遇到“！”（U+FF01）或“!”（U+0021）就在它之后切开，切出的这段去掉首尾空白（§2 的集合）。
 2. 如果这段开头是右括号“）”或“)”而前面已有词，把这些括号依次移到前一个词末尾（`（合成！）甲！` → `（合成！）`、`甲！`）。
@@ -306,7 +306,7 @@
 
 ## 8. 歌曲匹配
 
-播放端用下面的规则判断一个文件是否属于正在播放的录音（参考实现 `CheerChart.Song.match`）：
+播放端用下面的规则判断一个文件是否属于正在播放的录音（参考实现 `lib/cheer.js` 的 `matchSong`）：
 
 1. 两边都有非空 ISRC（按 §3.2 归一化后比较）：相同即匹配（强度 `isrc`），不同即**不匹配**——不同的 ISRC 是不同的录音（如现场版）。
 2. 否则文件的 `appleMusicID` 非空且与正在播放的相同：匹配（强度 `catalog`）。不同不否决（各地区目录编号不同），继续第 3 步。
@@ -364,7 +364,7 @@
 | `language` | 成功时按习惯大小写给出的内容语言（§3.1.1）；文件没有内容语言时不给出 |
 | `schema` | 只用 `cheer.schema.json` 校验是否通过；`null` 表示文件不是 JSON。用于检查 Schema 本身，不代替第 6 节的完整规则 |
 
-`errors` 与 `warnings` 按集合比较，不比较顺序。实现须让每个样例的 `valid`、`errors` / `warnings`、`sharing`、`eventStarts`，以及给出时的 `isrc` 与 `language` 都与清单一致；对照测试为映场的 [`CheerSpecTests.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Tests/MiraStageHostTests/CheerSpecTests.swift)（Swift 读取器）与 [`tests/cheer-spec.test.js`](https://github.com/alexpsz/liveglow/blob/main/tests/cheer-spec.test.js)（Schema），以及 CheerBook 的 [`tests/cheer.test.js`](https://github.com/alexpsz/cheerbook/blob/main/tests/cheer.test.js)（JavaScript 读取器）。
+`errors` 与 `warnings` 按集合比较，不比较顺序。实现须让每个样例的 `valid`、`errors` / `warnings`、`sharing`、`eventStarts`，以及给出时的 `isrc` 与 `language` 都与清单一致；对照测试为 CheerBook 的 [`tests/cheer.test.js`](https://github.com/alexpsz/cheerbook/blob/main/tests/cheer.test.js)（JavaScript 读取器）与 [`tests/submission-worker.test.js`](https://github.com/alexpsz/cheerbook/blob/main/tests/submission-worker.test.js)（投稿服务用的 Schema 校验）；映场的 [`CheerSpecTests.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Tests/MiraStageHostTests/CheerSpecTests.swift)（Swift 读取器）与 [`tests/cheer-spec.test.js`](https://github.com/alexpsz/liveglow/blob/main/tests/cheer-spec.test.js)（Schema）跑的是它复制的那一版。
 
 样例只用合成内容：曲名、组合、成员、作者与口号都是编造的，链接只用 `example.com`，不含任何真实歌词或账号数据。
 
@@ -400,7 +400,7 @@
 | `readingNote` | 可选，无词典可查的读音说明 |
 | `retrieved` | 可选，这一条的来源页面的读取日期（真实日期 `YYYY-MM-DD`）；不写时为文件头的 `retrieved`。社区提议并入的条目都写这个字段 |
 
-不合规的条目被跳过，其余条目照常使用。映场把这份文件打包进 App（`Contents/Resources/cheer-mix-library.json`，构建时核对与映场仓库 `spec/cheer/` 中的副本逐字节相同）读取；文件或条目被拒绝时，原因写入系统日志（分类 `Cheer`，只记文件名、条目 id 与违反的规则）。
+不合规的条目被跳过，其余条目照常使用。映场把它钉住的那一版打包进 App（`Contents/Resources/cheer-mix-library.json`，构建时核对与映场仓库 `spec/cheer/` 中的副本逐字节相同）读取；文件或条目被拒绝时，原因写入系统日志（分类 `Cheer`，只记文件名、条目 id 与违反的规则）。
 
 ## 14. 边界规则
 

@@ -1,6 +1,6 @@
 'use strict';
 // The reader against the format's own samples (spec/README.md §12) and match cases (§8). Liveglow's
-// Swift reader runs the same files, so passing here means both read every sample alike.
+// Swift reader runs the copy of these files it pinned, so it catches up when it next updates.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -56,7 +56,7 @@
     "site.mix.intro": "偶像现场的 MIX 与 call。<code>{{name}}</code> 处填入成员名字。",
     "site.mix.jumpLabel": "跳到",
     "site.mix.builtin": "通用 MIX",
-    "site.mix.builtinText": "在多个相互独立的公开来源中核对为通用的口号，按“<credit>{credit}</credit>”署名，以 CC0 公开，映场内置同一份库。提议一律人工审核。机器可读：<json>mix-library.json</json>",
+    "site.mix.builtinText": "在多个相互独立的公开来源中核对为通用的口号，按“<credit>{credit}</credit>”署名，以 CC0 公开，映场也内置这份库。提议一律人工审核。机器可读：<json>mix-library.json</json>",
     "site.mix.propose": "提议通用 MIX",
     "site.mix.artists": "艺人专属 MIX",
     "site.mix.artistsText": "用于某个组合或某首歌，制作这位艺人的歌时编辑器会提供并推荐。可以投稿自己整理的版本，新增的通过检查后自动收录。机器可读：<json>artists.json</json>",

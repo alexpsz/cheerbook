@@ -1,6 +1,6 @@
 'use strict';
-// lib/groups.js: the built-in member lists (Liveglow runs the same file; its CheerBookLogic tests
-// read the same answers) and CheerEditor.addMembers.
+// lib/groups.js: the built-in member lists (Liveglow runs the copy it pinned; its
+// CheerBookLogic tests read that copy's answers) and CheerEditor.addMembers.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const G = require('../lib/groups');

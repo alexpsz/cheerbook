@@ -15,7 +15,7 @@
     "mixForm.type.artist": "投稿艺人专属 MIX",
     "mixForm.type.artistHint": "只在编辑这位艺人（或指定歌曲）的应援时出现。可以发布自己整理的喊法和编排。",
     "mixForm.type.proposal": "提议通用 MIX",
-    "mixForm.type.proposalHint": "维护者审核合并后进入内置库，编辑器的插入与推荐都会用到，映场下个版本同步。只收偶像圈通用、不属于某个组合的口号，并附至少两个能看到它的公开网页。",
+    "mixForm.type.proposalHint": "维护者审核合并后进入内置库，编辑器的插入与推荐都会用到，映场之后的版本会带上。只收偶像圈通用、不属于某个组合的口号，并附至少两个能看到它的公开网页。",
     "mixForm.import": "导入文件…",
     "mixForm.reset": "清空…",
     "mixForm.importHint": "打开本机的 .mix.json（两种都可以）继续编辑。",

@@ -8,6 +8,7 @@ const IMPORT = /^import ([\w$]+|\{[^}]*\}) from '\/editor\/([\w.-]+\.js)';$/;
 const EXPORT_LIST = /^export \{([^}]*)\};$/gm;
 const LOCAL_ONLY = {
   'app.js': [
+    'fileName', // start.
     'select', // syncGroupPreset and openMemberOrder.
     'rows', // wireMemberOrder and refreshDraftList.
   ],

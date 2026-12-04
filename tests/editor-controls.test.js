@@ -1151,21 +1151,27 @@ test('phone blur commits the signed start once, desktop blur and Escape abandon 
     assert.equal(transport.videoOffset, seconds);
     assert.equal(input.hidden, true);
   }
+  open('6');
+  input.matches = () => true;
+  input.blur = blur;
+  input.focus();
+  run('commitPendingFields()');
+  assert.equal(transport.videoOffset, 6);
   open('bad');
   blur();
-  assert.equal(transport.videoOffset, 62.4);
+  assert.equal(transport.videoOffset, 6);
   assert.equal(input.hidden, false);
   input.value = '5';
   key('video-start-edit', 'Escape');
   blur();
-  assert.equal(transport.videoOffset, 62.4);
+  assert.equal(transport.videoOffset, 6);
   open('-0.5');
   key('video-start-edit', 'Enter');
   blur();
-  assert.deepEqual([...run('written')], [-1.25, 62.4, -0.5]);
+  assert.deepEqual([...run('written')], [-1.25, 62.4, 6, -0.5]);
 });
 
-test('a Liveglow draft is consumed in the original editor document', async () => {
+test('a Liveglow link supplies its decoded chart to incoming draft creation', async () => {
   const H = require('../lib/handoff');
   const { newChart, serialize } = require('../lib/editor');
   const chart = JSON.parse(serialize(newChart({ title: '合成曲', artist: '合成组合', duration: 120 }, '')));
@@ -1173,9 +1179,9 @@ test('a Liveglow draft is consumed in the original editor document', async () =>
   const hash = '#draft=' + made.payload;
   const page = editor({ hash, search: '?cheer=%2Fcheers%2Fa.cheer.json' });
   assert.equal(page.run('location.hash'), hash);
-  page.run('globalThis.opened = 0; openParsed = () => { opened++; return true; }; handedOver = () => {};');
+  page.run('globalThis.opened = []; bring = async read => { opened.push((await read()).chart.song.title); return true; };');
   assert.equal(await page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`), true);
-  assert.equal(page.run('opened'), 1);
+  assert.deepEqual([...page.run('opened')], ['合成曲']);
   assert.equal(page.run('globalThis.__cbArrival'), undefined);
 });
 

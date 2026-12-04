@@ -75,7 +75,7 @@ async function review(browser, origin, viewport, chart) {
     }
     await page.reload();
     await player(page, 'Synth0Video');
-    await page.goto(origin + '/editor/');
+    await page.goto(origin + shortLink(SONG_A));
     await player(page, 'Synth0Video');
 
     const alternatives = await videoMenu(page);
@@ -117,7 +117,6 @@ async function review(browser, origin, viewport, chart) {
       const link = platform === 'bilibili' ? { ok: true, platform, bvid: 'BV1Fa4y1z7Qx', aid: null, page: 2, start: null }
         : { ok: true, platform, id, start: null };
       await page.evaluate(({ key, chart, link }) => {
-        sessionStorage.removeItem('cheerbook.editor.document.v2');
         localStorage.setItem(key, JSON.stringify({ chart: { ...chart, videos: [] }, version: 2, id: 'fixture', updatedAt: 1 }));
         localStorage.setItem('cheerbook.editor.videos.v1', JSON.stringify({ [[chart.song.artist, chart.song.title].join('\n')]:
           { link, custom: true, offset: 4.5, start: 4, songStart: 4.5, marked: true } }));
@@ -138,7 +137,6 @@ async function review(browser, origin, viewport, chart) {
     for (const keep of [false, true]) {
       await page.goto(origin + '/privacy/');
       await page.evaluate(({ key, chart, sourcePath }) => {
-        sessionStorage.removeItem('cheerbook.editor.document.v2');
         localStorage.setItem(key, JSON.stringify({ chart, sourcePath, version: 2, id: 'fixture', updatedAt: 1 }));
         localStorage.removeItem('cheerbook.editor.videos.v1');
       }, { key: draftKey, chart, sourcePath: keep ? SONG_B.path.slice(1) : null });
@@ -186,68 +184,6 @@ function silentWave() {
   wav.write('data', 36);
   wav.writeUInt32LE(size, 40);
   return wav;
-}
-
-async function audioChoice(browser, origin, viewport, chart) {
-  const mobile = viewport === phone.portrait;
-  const context = await browser.newContext({ viewport, locale: locales[0], isMobile: mobile, hasTouch: mobile, reducedMotion: reducedMotion[1] });
-  try {
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await youtube(context);
-    const page = await context.newPage();
-    const requests = playerRequests(page);
-    await page.goto(origin + '/privacy/');
-    const lyricsText = '[00:02.00]合成歌词';
-    await page.evaluate(({ key, chart, lyricsText }) => localStorage.setItem(key, JSON.stringify({
-      chart: { ...chart, videos: [] }, lyricsText, lyricsOwned: true, version: 2, id: 'fixture', updatedAt: 1,
-    })), { key: draftKey, chart, lyricsText });
-    await page.goto(origin + '/editor/');
-    await page.locator('#audio-file').setInputFiles({ name: '合成.wav', mimeType: 'audio/wav', buffer: silentWave() });
-    await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
-    const panel = page.locator('#notice'), change = panel.getByRole('button', { name: '改用视频', exact: true });
-    assert.equal(await change.isVisible(), false);
-    const open = data => page.locator('#cheer-file').setInputFiles({
-      name: '合成.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
-    });
-    for (const action of ['继续用音频', '关闭这条提示', '改用视频']) {
-      if (action === '关闭这条提示') {
-        await page.locator('#more-button').click();
-        await page.locator('#my-drafts').click();
-        await page.locator('.draft-open[aria-current="true"]').click();
-      } else await open(chart);
-      await change.waitFor({ timeout: 5000 });
-      assert.match(await panel.innerText(), /这份应援带了视频。改用视频播放？已做的内容不会变。/);
-      assert.equal(await page.locator('dialog[open]').count(), 0);
-      assert.deepEqual(requests, []);
-      if (action === '改用视频') break;
-      await panel.getByRole('button', { name: action, exact: true }).click();
-      await panel.waitFor({ state: 'hidden' });
-      assert.equal(await page.locator('#source').textContent(), '本地音频');
-      await page.locator('#more-button').click();
-      assert.ok(await page.locator('#source-videos button').filter({ hasText: 'YouTube' }).isVisible());
-      await page.keyboard.press('Escape');
-      assert.equal(await panel.isVisible(), false);
-    }
-    if (shots) await page.screenshot({ path: path.join(shots, (mobile ? 'phone' : 'desktop') + '-audio-choice.png') });
-    // Read an actual draft after each switch. The leave handler flushes the editor's pending save before reload.
-    const content = () => page.evaluate(() => {
-      window.dispatchEvent(new Event('beforeunload'));
-      const { id } = JSON.parse(sessionStorage.getItem('cheerbook.editor.document.v2'));
-      const { chart, lyricsText } = JSON.parse(localStorage.getItem('cheerbook.editor.draft.v2.' + id));
-      return { chart, lyricsText };
-    });
-    const before = await content();
-    assert.equal(before.chart.videos.length, 2);
-    assert.equal(before.chart.members.length, 2);
-    assert.equal(before.chart.events.length, 3);
-    assert.equal(before.lyricsText, lyricsText);
-    await change.click();
-    await player(page, 'Synth0Video');
-    assert.equal(await panel.isVisible(), false);
-    assert.deepEqual(await content(), before);
-    assert.equal(await page.locator('#source').textContent(), 'YouTube');
-    console.log(engine, viewport, '音频提示、继续、关闭、改用视频及整谱和歌词一致通过');
-  } finally { await context.close(); }
 }
 
 // Track actual third-party player requests, including the script that starts YouTube.
@@ -396,22 +332,25 @@ test('播放器放不下时保留无声提示，恢复宽度后加载', async t 
   await player(page, 'Synth0Video');
 });
 
-test('本地音频遇到只有历史视频的谱时也显示改用视频提示', async t => {
+test('恢复的手动节拍用于无声播放和随后选择的本地音频，换文档释放音频', async t => {
   const page = await editorPage(t);
-  const incoming = { ...chart, videos: [] };
-  await seed(page, incoming, customVideo);
-  // Start with another chart so the history belongs only to the chart imported below.
-  await page.evaluate(key => localStorage.removeItem(key), draftKey);
-  const urls = playerRequests(page);
-  await page.goto(origin + '/editor/');
-  await page.locator('#audio-file').setInputFiles({ name: '合成.wav', mimeType: 'audio/wav', buffer: silentWave() });
+  const source = {...chart, videos: [], song: {...chart.song,duration:12},events:[]};
+  await seed(page, source);
+  await page.evaluate(key => {
+    const r = JSON.parse(localStorage[key]);
+    r.grid = {bpm:102, anchor:1, duration:12, audioName:'之前.wav'};
+    localStorage[key] = JSON.stringify(r);
+  }, draftKey);
+  await page.goto(origin+'/editor/?draft=fixture');
+  await page.waitForFunction(() => !document.querySelector('#metronome').disabled && document.querySelector('#grid-status').textContent.includes('102'));
+  await page.locator('#audio-file').setInputFiles({name:'合成.wav',mimeType:'audio/wav',buffer:silentWave()});
   await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
-  await page.locator('#cheer-file').setInputFiles({ name: '合成.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(incoming)) });
-  await page.waitForFunction(title => document.querySelector('#song-title').value === title, chart.song.title);
-  assert.ok(await page.locator('#notice-use-video').isVisible(), '历史视频也应提示一步切换');
-  assert.deepEqual(urls, []);
-  await page.locator('#notice-use-video').click();
-  assert.equal(await (await player(page, 'SynthCover1')).getAttribute('data-start'), '5');
+  assert.ok(await page.locator('#metronome').isEnabled());
+  assert.match(await page.locator('#grid-status').textContent(), /102/);
+  await page.locator('#cheer-file').setInputFiles({name:'next.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(chart))});
+  await page.waitForURL(u => u.searchParams.get('draft') && u.searchParams.get('draft') !== 'fixture');
+  await player(page,'Synth0Video');
+  assert.equal(await page.locator('#source').textContent(),'YouTube');
 });
 
 test('跨平台请求计数和手动对时', async t => {
@@ -453,6 +392,5 @@ test('附件与自选视频共存时优先自选，主动关闭后调整窗口�
 });
 
 for (const viewport of [desktop[0], phone.portrait]) {
-  test('音频切换 ' + viewport.width, () => audioChoice(browser, origin, viewport, chart));
   test('直接加载与失败回退 ' + viewport.width, () => review(browser, origin, viewport, chart));
 }

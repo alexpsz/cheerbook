@@ -49,6 +49,7 @@ async function review(browser, origin, scenario, width = 390) {
       await page.locator('#phone-share').click();
     } else await page.locator('#open-share').click();
     await page.locator('#share-dialog').waitFor();
+    const draftAddress = page.url();
     assert.equal(await page.locator('#share-author').inputValue(), chart.credits.authors[0].name);
     assert.equal(await page.locator('#share-details').evaluate(el => el.open), restricted);
     if (process.env.SHARE_EVIDENCE_DIR && (scenario === 'ordinary' || restricted)) {
@@ -99,7 +100,8 @@ async function review(browser, origin, scenario, width = 390) {
       assert.deepEqual(sent.events, chart.events);
       assert.deepEqual(sent.videos, chart.videos);
       assert.deepEqual(sent.credits, chart.credits);
-      assert.equal(page.url(), origin + '/editor/');
+      assert.equal(new URL(draftAddress).searchParams.get('draft'), 'fixture');
+      assert.equal(page.url(), draftAddress);
       assert.deepEqual(errors, []);
       return;
     }

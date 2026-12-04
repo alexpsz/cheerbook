@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const { desktop, short, phone, common, colorSchemes, locales, reducedMotion, assertAccessibleNames } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { PREFIX: prefix, LEGACY, HANDOFF } = require('../lib/drafts');
+const { PREFIX: prefix, LEGACY } = require('../lib/drafts');
 const { encode } = require('../lib/handoff');
 const syntheticPath = '/cheers/synthetic/example/source.cheer.json';
 const libraryUrl = origin => origin + '/editor/?cheer=' + encodeURIComponent(syntheticPath);
@@ -58,10 +58,10 @@ async function switchAndRecover(browser, origin) {
       entered(); await gate; await route.fulfill({ json: chart('Library') });
     });
     await p.goto(libraryUrl(origin)); await waiting;
+    assert.ok(await p.locator('#editor').evaluate(el => el.inert));
+    release();
+    await untilTitle(p, 'Library');
     await importFile(p, 'Imported');
-    const response = p.waitForResponse(r => r.url().endsWith('source.cheer.json'));
-    release(); await (await response).finished();
-    await p.evaluate(() => new Promise(requestAnimationFrame));
     assert.equal(await title(p), 'Imported');
     assert.deepEqual((await records(p)).map(d => d.chart.song.title), ['Imported']);
     assert.equal(new URL(p.url()).searchParams.has('cheer'), false);
@@ -100,9 +100,8 @@ async function switchAndRecover(browser, origin) {
     // A focused duration and an unfinished IME are committed by the leave hooks themselves.
     await p.locator('#mode-edit').evaluate(el => el.click());
     await p.locator('#song-summary').click();
-    await p.locator('#song-duration').focus();
+    await p.locator('#song-duration').fill('2:10');
     await p.evaluate(() => {
-      document.activeElement.value = '2:10';
       Object.defineProperty(document, 'hidden', { configurable: true, value: true });
       document.dispatchEvent(new Event('visibilitychange'));
       delete document.hidden;
@@ -137,11 +136,11 @@ async function switchAndRecover(browser, origin) {
     await storageFailure(p, 'QuotaExceededError');
     await p.evaluate(payload => { location.hash = 'draft=' + payload; }, handed.payload);
     await p.locator('#draft-failure').waitFor();
-    assert.equal(await p.evaluate(k => sessionStorage.getItem(k), HANDOFF), handed.payload);
-    assert.equal(new URL(p.url()).hash, '');
+    assert.equal(new URL(p.url()).hash, '#draft=' + handed.payload);
+    assert.equal(await title(p), 'Pasted');
     p.once('dialog', d => d.accept());
     await p.reload(); await untilTitle(p, 'Handed');
-    assert.equal(await p.evaluate(k => sessionStorage.getItem(k), HANDOFF), null);
+    assert.equal(new URL(p.url()).hash, '');
     assert.equal((await records(p)).filter(d => d.chart.song.title === 'Handed').length, 1);
   } finally { await ctx.close(); }
 }
@@ -242,7 +241,8 @@ async function review(browser, origin, options, shot) {
     await capture('delete');
     await row.getByRole('button').last().click();
     assert.equal(await p.locator('#draft-list li').count(), 3);
-    assert.equal(await row.locator('button').count(), 2);
+    assert.equal(await row.locator('button').count(), 1);
+    assert.equal(await row.getByRole('link').count(), 1);
     await p.keyboard.press('Escape');
     await storageFailure(p, 'QuotaExceededError');
     await edit(p, '合成练习曲（修改中）');

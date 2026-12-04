@@ -789,7 +789,10 @@ function buildSite(root, output, { onVersion = null } = {}) {
   write('i18n-lib.js', i18nLib);
   const templates = new Set(['page.html', 'mix.html']);
   for (const entry of fs.readdirSync(path.join(root, 'site', 'editor'), { withFileTypes: true })) {
-    if (!templates.has(entry.name)) write('editor/' + entry.name, read('site/editor/' + entry.name));
+    if (templates.has(entry.name)) continue;
+    let script = read('site/editor/' + entry.name);
+    if (entry.name === 'cover-sync.js') script = '(function () {\n' + B.editorLocation.toString() + '\n' + script + '\n})();';
+    write('editor/' + entry.name, script);
   }
   // The user script a visitor may install for "Bilibili 自动跟随", as it is in the
   // repository and at a fixed address (no version in it), so script managers can check for updates.

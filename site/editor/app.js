@@ -18,7 +18,7 @@ import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
-// Consume the native draft link once, before any asynchronous editor startup.
+const NEW_SONG = "cheerbook.editor.new-song";
 function sessionValue(key, value) {
   try {
     if (value === undefined) return sessionStorage.getItem(key);
@@ -28,16 +28,14 @@ function sessionValue(key, value) {
   } catch { return null; }
 }
 
-function address(path) {
-  const search = lib.browse.editorSearch(path, location.search);
-  if (search !== location.search) history.replaceState(null, '', location.pathname + search + location.hash);
-}
-function acceptHandoff(payload) {
-  if (!sessionValue(D.HANDOFF, payload)) return;
-  if (HO.fromHash(location.hash)?.payload === payload) history.replaceState(null, '', location.pathname + location.search);
-}
 const incomingHash = HO.fromHash(location.hash);
-const recoveringPayload = sessionValue(D.HANDOFF);
+const originalURL = path => lib.browse.editorSearch(path) + '&original';
+const draftURL = d => '?draft=' + encodeURIComponent(d.id) +
+  (d.legacyDigest && d.legacy ? '&from=' + encodeURIComponent(d.legacyDigest) : '');
+
+function identify(search) {
+  if (location.search !== search) history.replaceState(null, '', location.pathname + search + location.hash);
+}
 
 // A click on a video card on the home page (lib/browse.js): taken out of this tab's session storage at
 // once. Only a choice by name overrides the chart's usual video.
@@ -65,13 +63,11 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 const documentDraft = D.documentDraft(drafts, draftLocks);
-let openRequest = 0;
-let original = null;
 let relatedId = null;
 let draftError = null;
-let savingPayload = null;
-let failedPaste = null;
-let transitionRequest = 0;
+let incomingError = null;
+let navigating = false;
+let pageActive = true;
 let deleting = null;
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const BAND_LEAD = 5;
@@ -136,7 +132,7 @@ const state = {
   adding: null,
   // Whether the taps being counted are timed on the wall clock (no playback) rather than on the song.
   wallTaps: false,
-  // 'community' for silent playback, 'audioChoice' for a newly opened chart with video over local audio.
+  // A community chart can play on the silent clock.
   notice: null,
   // A pasted video or a hand-synced one: `{ mode: 'youtube' | 'niconico' | 'bilibili' | 'external' | 'failed', link, … }`.
   video: null,
@@ -343,16 +339,13 @@ function useChart(next, { compensation, quiet } = {}) {
   else renderAll();
 }
 
-function rememberDocument(view) {
-  sessionValue(D.TAB, JSON.stringify(view));
-  address(view.original || null);
-}
-
 function showDraftError(error) {
   draftError = error;
-  $('draft-failure').hidden = !error;
-  $('draft-manage').hidden = error !== 'quota';
-  $('draft-error-text').textContent = error ? t(error === 'quota' ? 'editor.drafts.quota' : 'editor.drafts.failed') : '';
+  $('draft-failure').hidden = !error && !incomingError;
+  $('draft-manage').hidden = error !== 'quota' && incomingError !== 'quota';
+  $('draft-export').hidden = !error;
+  $('draft-error-text').textContent = incomingError ? t('editor.drafts.incomingFailed') :
+    error ? t(error === 'quota' ? 'editor.drafts.quota' : 'editor.drafts.failed') : '';
 }
 
 function saveNow() {
@@ -360,12 +353,7 @@ function saveNow() {
   const result = documentDraft.flush();
   if (!result.ok) { showDraftError(result.error); return false; }
   showDraftError(null);
-  if (savingPayload) {
-    if (sessionValue(D.HANDOFF) === savingPayload) sessionValue(D.HANDOFF, null);
-    if (HO.fromHash(location.hash)?.payload === savingPayload) history.replaceState(null, '', location.pathname + location.search);
-    savingPayload = null;
-  }
-  rememberDocument({ id: result.value.id });
+  identify(draftURL(result.value));
   if (state.sourcePath) relatedId = result.value.id;
   syncDraftSource();
   $('my-drafts').hidden = false;
@@ -373,7 +361,7 @@ function saveNow() {
 }
 const delayedSave = debounce(saveNow, 400);
 function saveDraft(force = false) {
-  if (!state.ed) return;
+  if (!state.ed || navigating) return;
   try { rememberVideo(); } catch { /* video preference is optional */ }
   if (!documentDraft.change(draftRecord(), force)) return;
   // The first edit gives a library view its durable identity immediately.
@@ -382,7 +370,7 @@ function saveDraft(force = false) {
 }
 
 let composing = null;
-const fieldValues = new WeakMap();
+
 function commitPendingFields() {
   const field = document.activeElement;
   if (composing) {
@@ -390,10 +378,7 @@ function commitPendingFields() {
     composing = null;
     target.dispatchEvent(new Event('compositionend', { bubbles: true }));
   }
-  if (fieldValues.has(field) && field.value !== fieldValues.get(field)) {
-    fieldValues.set(field, field.value);
-    field.dispatchEvent(new Event('change', { bubbles: true }));
-  }
+  if (field?.matches('input, textarea, select, [contenteditable]')) field.blur();
 }
 function flushPendingDraft() {
   if (!state.ed) return true;
@@ -403,52 +388,23 @@ function flushPendingDraft() {
 }
 
 function mayLeave() {
-  return flushPendingDraft() || confirm(t('editor.drafts.leave'));
+  return (flushPendingDraft() && !incomingError) || confirm(t('editor.drafts.leave'));
 }
 
-async function prepareDocument(record, confirmed = false) {
-  const request = ++transitionRequest;
-  let prepared;
-  try { prepared = await documentDraft.prepare(record); }
-  catch { prepared = { error: 'writeDenied' }; }
-  if (request !== transitionRequest || (!confirmed && !mayLeave())) { documentDraft.discard(prepared); return null; }
-  if (record?.id && record.id === documentDraft.current?.id && !prepared.busy && !prepared.error) prepared.record = documentDraft.current;
-  return prepared;
-}
-function beginDocument(keepDialog) {
-  ++openRequest;
-  status('');
-  delayedSave.cancel();
-  if (state.audioURL && !hasAudio()) dropAudio({ quiet: true });
-  state.analysisRun++;
-  state.autoGrid = null;
-  sourceKey = '';
-  state.lyricsLookup?.abort();
-  shareEditsPending = false;
-  shareInitialCredits = null;
-  for (const dialog of root.querySelectorAll('dialog[open]:not(#drafts-dialog)')) {
-    if (dialog !== keepDialog) dialog.close('cancel');
-  }
-  for (const form of root.querySelectorAll('form:not(dialog form)')) form.reset();
-  composing = null;
-  state.lyricsDuration = null;
-  original = relatedId = savingPayload = failedPaste = null;
-  deleting = null;
-  state.resumeVideo = state.deferredVideo = null;
-  state.notice = null;
-  closeVideo({ quiet: true });
-  state.member = state.manualGrid = state.taps = null;
-  state.tapsAt = 0;
-  if (state.grid) setGrid(null, '');
-  state.sourceChart = state.sourcePath = state.sourceSha256 = null;
-  syncDraftSource();
+function navigate(target, confirmed = false) {
+  if (!confirmed && !mayLeave()) return false;
+  if (state.ed && state.lyricsText.trim() && state.lyricsOwned) keepSongLyrics();
+  navigating = true;
+  root.inert = true;
+  location.assign(target);
+  return true;
 }
 
 function syncDraftSource() {
   const local = !!documentDraft.viewed;
   $('draft-toggle').hidden = !relatedId || !state.sourcePath;
   $('draft-toggle').textContent = t(local ? 'editor.drafts.see' : 'editor.drafts.back');
-  $('draft-toggle').disabled = local && !original;
+  $('draft-toggle').disabled = local && !state.sourceChart;
 }
 
 /**
@@ -594,14 +550,14 @@ async function loadAudio(file) {
   state.audioName = file.name;
   audio.src = state.audioURL;
   status(statusWord('editor.status.audio.loading', { file: file.name }));
-  const request = openRequest, url = state.audioURL;
+  const url = state.audioURL;
   const meta = await new Promise(resolve => {
     const done = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(true); };
     const fail = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(false); };
     audio.addEventListener('loadedmetadata', done);
     audio.addEventListener('error', fail);
   });
-  if (request !== openRequest || url !== state.audioURL) return;
+  if (url !== state.audioURL) return;
   if (!meta) {
     status(statusWord('editor.status.audio.unsupported'), true);
     // The element now points at a file it cannot play, whatever it played before.
@@ -1521,7 +1477,6 @@ function dropAudio({ quiet = false } = {}) {
   transport.useSilent(chart().song.duration || 0);
   if (state.audioURL) URL.revokeObjectURL(state.audioURL);
   state.audioURL = null;
-  if (state.notice === 'audioChoice') state.notice = null;
   state.audioName = '';
   state.autoGrid = null;
   audio.removeAttribute('src');
@@ -1560,17 +1515,11 @@ function syncSource() {
     : video && video.mode === 'bilibili' ? t('editor.transport.sourceBilibili') : video && video.mode === 'external' ? t('editor.transport.sourceExternal') : t('editor.transport.sourceSilent');
   $('source-silent').hidden = !hasAudio();
   $('song-duration').readOnly = hasAudio();
-  const audioChoice = state.notice === 'audioChoice' && hasAudio();
   const notice = $('notice');
-  notice.hidden = !audioChoice && !(state.notice === 'community' && !hasAudio() && !video && ready);
-  notice.toggleAttribute('data-audio-choice', audioChoice);
-  notice.setAttribute('aria-label', t(audioChoice ? 'editor.menu.sources' : 'editor.video.notice.label'));
-  for (const id of ['notice-silent', 'notice-audio', 'notice-video', 'notice-external']) $(id).hidden = audioChoice;
-  for (const id of ['notice-audio-choice', 'notice-use-video', 'notice-keep-audio']) $(id).hidden = !audioChoice;
+  notice.hidden = !(state.notice === 'community' && !hasAudio() && !video && ready);
   syncPlayLabel();
   root.dataset.ready = String(ready || !!state.lyrics);
-  // A tempo typed or tapped for the silent clock comes back with the draft, as one for a file does.
-  if (!hasAudio() && ready && !state.grid && typedForThisAudio()) {
+  if (ready && !state.grid && typedForThisAudio()) {
     const typed = S.gridFromBPM(state.manualGrid.bpm, state.manualGrid.anchor, duration());
     if (typed) setGrid(typed, () => handNote(typed));
   }
@@ -1948,7 +1897,7 @@ function adjustGrid(kind) {
 // recording whose first beat is not at 0:00, or a tempo the estimator halves or doubles.
 
 /** Whether the remembered typed grid is for the loaded audio: same file name and length. */
-const typedForThisAudio = () => !!state.manualGrid && state.manualGrid.audioName === state.audioName && Math.abs(state.manualGrid.duration - duration()) <= 0.5;
+const typedForThisAudio = () => !!state.manualGrid && Math.abs(state.manualGrid.duration - duration()) <= 0.5;
 const audioKnown = () => duration() > 0;
 /** One of the grid's bar lines inside the recording: its own, or else the first after 0:00 (after many "移一拍"). */
 const barLineInside = grid => (grid.anchor >= 0 && grid.anchor <= duration() ? grid.anchor : Math.max(0, S.barLine(grid, 0)));
@@ -3934,34 +3883,11 @@ function keepSongLyrics() {
   if (!key) return 'unnamed';
   return storage.set(LYRICS_KEY, L.rememberSongLyrics(storage.get(LYRICS_KEY), key, state.lyricsText, Date.now())) ? 'kept' : 'refused';
 }
-const LYRICS_NOT_KEPT = {
-  unknown: 'editor.lyrics.previousUnknown',
-  unnamed: 'editor.lyrics.previousUnnamed',
-  refused: 'editor.lyrics.previousStorageFailed',
-};
-
 function setLoadedLyrics(text, owned = true) {
   state.lyricsText = text;
   state.lyrics = parsedLyrics(text);
   state.lyricsOwned = owned;
   state.suggestions = null;
-}
-
-/**
- * Before a chart replaces this one, keep the lyrics for their song and load the next song's.
- * Another chart for the same song can reuse the current lyrics when their ownership is known.
- * Returns a sentence for the status line.
- */
-function lyricsForNextSong(nextSong) {
-  const next = L.songLyricsKey(nextSong);
-  const had = !!state.lyricsText.trim();
-  if (had && state.lyricsOwned && next && next === L.songLyricsKey(chart().song)) return '';
-  const kept = had ? keepSongLyrics() : 'kept';
-  const text = L.songLyrics(storage.get(LYRICS_KEY), next);
-  setLoadedLyrics(text);
-  const before = kept === 'kept' ? (had ? t('editor.lyrics.previousSaved') : '') : t(LYRICS_NOT_KEPT[kept]);
-  if (!text && !had) return '';
-  return t(text ? 'editor.lyrics.nextRestored' : 'editor.lyrics.nextNeedsLyrics', { previous: before });
 }
 
 function applyLyrics(text, { restoring = false, owned = true } = {}) {
@@ -3990,7 +3916,6 @@ function applyLyrics(text, { restoring = false, owned = true } = {}) {
   state.lyricsDuration = null;
   const kept = restoring ? null : keepSongLyrics();
   changed({ save: !restoring });
-  if (!restoring && !state.sourcePath && state.lyricsText && !documentDraft.current) saveDraft(true);
   // "对齐首句" comes and goes with synced lyrics.
   if (state.video) renderVideo();
   const count = state.lyrics ? state.lyrics.lines.length : 0;
@@ -4031,8 +3956,7 @@ async function importLyricsFile(input, karaoke) {
   const request = new AbortController();
   state.lyricsLookup = request;
   const field = $('lyrics-text'), before = field.value;
-  const token = openRequest;
-  const current = () => token === openRequest && !request.signal.aborted && field.value === before && $('lyrics-dialog').open;
+  const current = () => !request.signal.aborted && field.value === before && $('lyrics-dialog').open;
   renderCandidates(null);
   try {
     if (karaoke && file.size > lib.karaoke.MAX_ASS_BYTES) throw new Error(t('editor.lyrics.subtitleTooLarge'));
@@ -4066,7 +3990,6 @@ function pauseFor(ms, signal) {
 }
 
 async function lookupLyrics() {
-  const request = openRequest;
   const song = chart().song;
   if (!song.title || !song.artist) { $('lyrics-result').textContent = t('editor.lyrics.lookupNeedsSong'); return; }
   // As Liveglow does: no album in the exact lookup (catalogues name albums differently). Then
@@ -4082,7 +4005,7 @@ async function lookupLyrics() {
   renderCandidates(null);
   try {
     const result = await L.lookupLRCLIB(query, { fetch: (url, init) => fetch(url, init), sleep: pauseFor, signal: lookup.signal, options });
-    if (request !== openRequest || lookup.signal.aborted || result.outcome === 'aborted') return;
+    if (lookup.signal.aborted || result.outcome === 'aborted') return;
     const say = text => { $('lyrics-result').textContent = text; };
     if (result.outcome === 'candidates') {
       renderCandidates(result.candidates);
@@ -4103,7 +4026,7 @@ async function lookupLyrics() {
     $('lyrics-text').value = found.synced || found.plain;
     say(t(found.synced ? 'editor.lyrics.foundTimed' : 'editor.lyrics.foundPlain'));
   } catch {
-    if (request === openRequest && !lookup.signal.aborted) $('lyrics-result').textContent = t('editor.lyrics.lookupOffline');
+    if (!lookup.signal.aborted) $('lyrics-result').textContent = t('editor.lyrics.lookupOffline');
   } finally {
     if (state.lyricsLookup === lookup) state.lyricsLookup = null;
   }
@@ -4112,72 +4035,60 @@ async function lookupLyrics() {
 // ---------------------------------------------------------------------------------------------
 // Import, export and sharing.
 
-/** Opens a cheer file; `path` is its place in the repository when it came from the community library. */
-function importCheer(bytes, source, { path = null, sha256 = null } = {}) {
-  const result = cheer.parse(bytes, { sharedFile: false });
-  if (!result.valid) { status(statusWord('editor.status.file.invalid', { source, issues: result.errors.slice(0, 2).map(issueText).join(' ') }), true); return false; }
-  return openParsed(result, source, { path, sha256 });
-}
-
-/** Replaces the draft with an already checked chart (`cheer.parse` result shape: chart and warnings). */
-async function openParsed(result, source, { path = null, sha256 = null, grid = null, library = false, related = null, payload = null, deferVideo = false, keepDialog = null } = {}) {
-  const prepared = await prepareDocument(null);
-  if (!prepared) return false;
-  if (prepared.error) { showDraftError(prepared.error); return false; }
-  if (payload) acceptHandoff(payload);
-  const lyricsNote = lyricsForNextSong(result.chart.song);
-  beginDocument(keepDialog);
-  savingPayload = payload;
-  state.sourcePath = path;
-  state.sourceSha256 = sha256;
-  state.heard = true;
-  state.watched = false;
-  useChart(result.chart);
-  if (library) {
-    original = { result, path, sha256 };
-    relatedId = related;
-    state.sourceChart = chart();
-  }
-  if (path && !shareIdsLoading && !(shareIds && shareIds.has(path))) shareIdsWanted = true;
-  syncShareLink();
-  documentDraft.open(null, draftRecord(), prepared);
-  rememberDocument(library ? { original: path } : { blank: true });
-  const song = chart().song;
-  const playing = { title: song.title, artist: song.artist, duration: audio.duration };
-  const mismatch = hasAudio() && audio.duration && !cheer.matchSong({ title: song.title, artist: song.artist, duration: song.duration }, playing);
-  const notes = result.warnings.length ? ' ' + result.warnings.map(issueText).join(' ') : '';
-  const tempo = grid ? useHandedGrid(grid) : '';
-  syncTapButton();
-  if (!library) documentDraft.change(draftRecord(), true);
-  const saved = saveNow();
-  if (path && !library) loadOriginal(path);
-  syncDraftSource();
-  if (saved) status(statusWord(mismatch ? 'editor.status.file.openedMismatch' : 'editor.status.file.opened', {
-    source, count: chart().events.length, lyricsNote, tempo, notes,
-  }), true, { kind: mismatch ? 'action' : 'done' });
-  if (!deferVideo) openedDocumentAudio();
-  return saved;
-}
-function openedDocumentAudio(explicit, settle = true) {
-  if ((hasAudio() || state.audioURL) && preferredVideo()) {
-    state.notice = 'audioChoice';
-    syncSource();
-  } else openChartVideo(explicit);
-  if (settle) { cover.settle(state.video); frame(true); }
-}
-
-/**
- * A tempo that came with a draft from Liveglow: kept like one typed in here, for the loaded audio
- * when its length fits the chart, else for the silent clock. Returns a sentence for the status line.
- */
-function useHandedGrid(grid) {
-  const fits = hasAudio() && Math.abs(duration() - chart().song.duration) <= 0.5;
-  state.manualGrid = { bpm: grid.bpm, anchor: grid.anchor, audioName: fits ? state.audioName : '', duration: fits ? duration() : chart().song.duration };
-  const typed = typedForThisAudio() ? S.gridFromBPM(grid.bpm, grid.anchor, duration()) : null;
-  if (typed) setGrid(typed, () => handNote(typed));
-  return t(typed ? 'editor.grid.handoffApplied' : 'editor.grid.handoffPending', {
-    bpm: Math.round(grid.bpm * 100) / 100, anchor: grid.anchor.toFixed(3),
+function importCheer(file) {
+  return bring(async () => {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const parsed = cheer.parse(bytes, { sharedFile: false });
+    if (parsed.valid) return parsed;
+    status(statusWord('editor.status.file.invalid', {
+      source: `“${file.name}”`, issues: parsed.errors.slice(0, 2).map(issueText).join(' '),
+    }), true);
   });
+}
+
+// Incoming files have their own identity, even while another import is decoding.
+const arrivals = [];
+async function bring(read) {
+  const entry = { read };
+  const completion = new Promise(resolve => { entry.done = resolve; });
+  arrivals.push(entry);
+  if (arrivals.length !== 1) return completion;
+  while (arrivals.length) {
+    const next = arrivals[0];
+    let opened = false;
+    try {
+      const input = await next.read();
+      if (input) {
+        const { chart: incoming, source, grid, payload } = input;
+        const key = L.songLyricsKey(incoming.song);
+        const lyricsText = key && state.lyricsOwned && key === L.songLyricsKey(chart().song)
+          ? state.lyricsText : L.songLyrics(storage.get(LYRICS_KEY), key);
+        const saved = await drafts.create({ chart: incoming, heard: true, lyricsText, lyricsOwned: true,
+          sourcePath: source?.path || null, sourceSha256: source?.sha256 || null,
+          grid: grid && { ...grid, audioName: '', duration: incoming.song.duration } });
+        incomingError = saved.error || null;
+        showDraftError(draftError);
+        if (saved.ok) {
+          opened = true;
+          if (pageActive && !navigating && arrivals.length === 1 && (!payload || HO.fromHash(location.hash)?.payload === payload) && mayLeave()) {
+            if (payload) history.replaceState(null, '', location.pathname + location.search);
+            navigate(draftURL(saved.value) + '&edit', true);
+          }
+        } else status(statusWord('editor.drafts.incomingFailed'), true);
+      }
+    } catch {
+      status(statusWord('editor.status.file.communityReadFailed'), true);
+    } finally {
+      next.done(opened);
+      arrivals.shift();
+    }
+  }
+  return completion;
+}
+
+function openedDocumentAudio(explicit, settle = true) {
+  openChartVideo(explicit);
+  if (settle) { cover.settle(state.video); frame(true); }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -4197,21 +4108,13 @@ const handoffReason = result => result.reason === 'chart'
   ? t('editor.draft.invalidChart', { issues: result.errors.slice(0, 2).map(issueText).join(' ') })
   : t(HANDOFF_REASONS[result.reason] || HANDOFF_REASONS.payload);
 
-async function receiveDraftPayload(payload, deferVideo = false) {
-  const request = openRequest;
-  if (typeof DecompressionStream !== 'function') { status(statusWord('editor.status.draft.unsupported'), true); return false; }
-  const result = await HO.decode(payload);
-  if (request !== openRequest) return false;
-  if (!result.ok) { status(statusWord('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return false; }
-  if (!await openParsed(result, t('editor.draft.fromLiveglow'),
-    { path: result.source?.path, sha256: result.source?.sha256, grid: result.grid, payload, deferVideo })) return false;
-  handedOver();
-  return true;
-}
-/** A draft brought over from Liveglow is brought to be made: a phone already watching turns to making. */
-function handedOver() {
-  showPhoneEmpty(false);
-  if (phoneDevice() && root.dataset.mode !== 'edit') setMode(false);
+function receiveDraftPayload(payload) {
+  return bring(async () => {
+    if (typeof DecompressionStream !== 'function') { status(statusWord('editor.status.draft.unsupported'), true); return; }
+    const result = await HO.decode(payload);
+    if (!result.ok) { status(statusWord('editor.status.draft.decodeFailed', { reason: handoffReason(result) }), true); return; }
+    return { ...result, payload };
+  });
 }
 
 /** Text pasted as a cheer file: the same checks as "导入应援…". Returns a message, or '' once it is open. */
@@ -4221,18 +4124,7 @@ async function receivePastedText(text) {
   if (!bytes || bytes.length > cheer.MAX_BYTES) return t('editor.paste.tooLarge');
   const result = cheer.parse(bytes, { sharedFile: false });
   if (!result.valid) return t('editor.paste.invalid', { issues: result.errors.slice(0, 2).map(issueText).join(' ') });
-  if (failedPaste === text) {
-    if (!flushPendingDraft()) return t('editor.drafts.failed');
-  } else {
-    const before = openRequest;
-    if (!await openParsed(result, t('editor.paste.source'), { keepDialog: $('paste-dialog') })) {
-      if (openRequest !== before) failedPaste = text;
-      return t('editor.drafts.failed');
-    }
-  }
-  failedPaste = null;
-  handedOver();
-  return '';
+  return await bring(() => result) ? '' : t('editor.drafts.incomingFailed');
 }
 
 function openPasteDialog() {
@@ -4249,13 +4141,12 @@ async function loadPasted(text) {
     $('paste-result').textContent = message;
     return;
   }
-  $('paste-dialog').close();
 }
 
 /** Whether a draft was brought over (`#draft=` opened) or is being (`#paste`: its dialog is open). */
-async function receiveHash(found, deferVideo = false) {
+async function receiveHash(found) {
   if (!found) return false;
-  if (found.kind === 'draft') return receiveDraftPayload(found.payload, deferVideo);
+  if (found.kind === 'draft') return receiveDraftPayload(found.payload);
   if (location.hash === '#paste') history.replaceState(null, '', location.pathname + location.search);
   openPasteDialog();
   return true;
@@ -4439,7 +4330,6 @@ function standaloneShareText(prepared, outcome) {
 }
 
 async function submitShareOnGitHub() {
-  const token = openRequest;
   const { prepared, outcome, mode, author, editing } = renderShare();
   if (mode !== 'file') return;
   const content = standaloneShareText(prepared, outcome);
@@ -4448,7 +4338,6 @@ async function submitShareOnGitHub() {
     // GitHub's edit page cannot be prefilled, so the new text goes to the clipboard (or a download).
     let copied = false;
     try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
-    if (token !== openRequest) return;
     window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
     status(statusWord(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
@@ -4466,7 +4355,6 @@ async function submitShareOnGitHub() {
   } else {
     let copied = false;
     try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
-    if (token !== openRequest) return;
     window.open(base, '_blank', 'noopener');
     status(statusWord(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
   }
@@ -4723,7 +4611,6 @@ function tapTempo() {
 }
 
 async function calibrate() {
-  const token = openRequest;
   const Context = window.AudioContext || window.webkitAudioContext;
   const context = new Context();
   const beat = 0.6, count = 8, startAt = context.currentTime + 0.8;
@@ -4757,7 +4644,6 @@ async function calibrate() {
   context.close();
   state.calibrating = false;
   button.textContent = label;
-  if (token !== openRequest) return;
   const reaction = E.calibrationReaction(taps, pulses);
   if (reaction === null || reaction === undefined) { note.textContent = t('editor.calibrate.retry'); return; }
   state.ed.compensation = E.clampedCompensation(reaction);
@@ -4773,9 +4659,15 @@ async function calibrate() {
 
 const editorSurface = target => target === document.body || target === document.documentElement || !!target.closest('.row, .tag, .timeline');
 
+function onEditorKey(type, handler, capture = false) {
+  window.addEventListener(type, event => {
+    if (!root.inert) handler(event);
+  }, capture);
+}
+
 // While word tapping, Space (each word), T (end) and Esc (cancel) are caught before anything
 // else, wherever focus is outside a text field, so a focused button is not pressed instead.
-window.addEventListener('keydown', event => {
+onEditorKey('keydown', event => {
   if (!state.wordTap || typingTarget(event.target) || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.code === 'Space') { event.preventDefault(); event.stopPropagation(); swallowSpaceUp = true; if (!event.repeat) pressWord(); }
   else if (event.code === 'KeyT') { event.preventDefault(); event.stopPropagation(); if (!event.repeat) finishWordTap(); }
@@ -4783,11 +4675,11 @@ window.addEventListener('keydown', event => {
 }, true);
 // The keyup of the press that ended the tapping comes after it ended: it must not press the button it lands on.
 let swallowSpaceUp = false;
-window.addEventListener('keyup', event => {
+onEditorKey('keyup', event => {
   if (event.code === 'Space' && swallowSpaceUp) { swallowSpaceUp = false; event.preventDefault(); event.stopPropagation(); }
 }, true);
 
-window.addEventListener('keydown', event => {
+onEditorKey('keydown', event => {
   if (!state.ed || typingTarget(event.target) || event.altKey) return;
   const mod = event.metaKey || event.ctrlKey;
   const watching = root.dataset.mode === 'watch';
@@ -4828,7 +4720,7 @@ window.addEventListener('keydown', event => {
 });
 
 // A hold ends on the keyup of the same physical key, wherever focus has moved meanwhile.
-window.addEventListener('keyup', event => {
+onEditorKey('keyup', event => {
   if (!state.ed) return;
   for (const held of [...state.held.values()]) {
     if (held.code === event.code) { event.preventDefault(); release(held.stick); }
@@ -5014,17 +4906,10 @@ function wire() {
   $('manual-later').addEventListener('click', () => manualNudge(-0.1));
   $('manual-reset').addEventListener('click', manualReset);
   $('manual-first-line').addEventListener('click', () => manualStart(firstLine()));
-  for (const id of ['notice-close', 'notice-keep-audio']) {
-    $(id).addEventListener('click', () => {
-      state.notice = null;
-      syncSource();
-      $('more-button').focus();
-    });
-  }
-  $('notice-use-video').addEventListener('click', () => {
-    const choice = preferredVideo();
-    if (choice) loadVideo(choice.link, choice);
-    if ($('notice').hidden) $('more-button').focus();
+  $('notice-close').addEventListener('click', () => {
+    state.notice = null;
+    syncSource();
+    $('more-button').focus();
   });
   $('metronome').addEventListener('change', e => click.enable(e.target.checked));
   for (const node of document.querySelectorAll('[data-start]')) {
@@ -5123,15 +5008,10 @@ function wire() {
   watcher.observe(calltable.dialog, { attributes: true, attributeFilter: ['open'] });
   // 顶栏的常用入口转给“更多”里的同名项，行为只有一处定义。
   for (const quick of document.querySelectorAll('.quick-actions [data-proxy]')) quick.addEventListener('click', () => $(quick.dataset.proxy).click());
-  $('cheer-file').addEventListener('change', async event => {
+  $('cheer-file').addEventListener('change', event => {
     const file = event.target.files[0];
     event.target.value = '';
-    if (!file) return;
-    const request = openRequest;
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (request === openRequest) importCheer(bytes, `“${file.name}”`);
-    } catch { if (request === openRequest) status(statusWord('editor.status.file.communityReadFailed'), true); }
+    if (file) importCheer(file);
   });
   // More.
   $('open-more').addEventListener('click', () => { syncSongFields(); $('more-dialog').showModal(); });
@@ -5271,8 +5151,8 @@ function wire() {
     const message = await receivePastedText(text);
     if (message) status(message, true);
   });
-  window.addEventListener('hashchange', () => {
-    const found = HO.fromHash(location.hash);
+  window.addEventListener('hashchange', event => {
+    const found = HO.fromHash(new URL(event.newURL).hash);
     if (!found) return;
     receiveHash(found);
   });
@@ -5361,23 +5241,7 @@ function wire() {
   });
   document.addEventListener('compositionstart', event => { composing = event.target; });
   document.addEventListener('compositionend', () => { composing = null; });
-  root.addEventListener('focusin', ({ target }) => {
-    if (target.matches('input:not([type=file]), textarea, select')) fieldValues.set(target, target.value);
-  });
-  root.addEventListener('change', ({ target }) => { if (fieldValues.has(target)) fieldValues.set(target, target.value); });
-  window.addEventListener('pagehide', () => { ++transitionRequest; flushPendingDraft(); documentDraft.release(); });
-  window.addEventListener('pageshow', async event => {
-    if (!event.persisted) return;
-    try {
-      const result = await documentDraft.resume();
-      if (!result.ok) showDraftError(result.error);
-      else if (result.busy) status(statusWord('editor.drafts.busy'));
-      if (result.ok && documentDraft.pending) saveNow();
-    } catch { showDraftError('writeDenied'); }
-  });
-  window.addEventListener('beforeunload', event => {
-    if (!flushPendingDraft()) { event.preventDefault(); event.returnValue = ''; }
-  });
+
 }
 
 function overlaps(a, b) {
@@ -6128,29 +5992,7 @@ function wireDivider(axis) {
   split.addEventListener('blur', finish);
 }
 
-async function loadDocument(draft, record = null, options = {}) {
-  const prepared = await prepareDocument(record, options.leavingConfirmed);
-  if (!prepared) return false;
-  try {
-    if (prepared.error || draft?.corrupt) throw Error();
-    draft = prepared.record || draft;
-    applyDocument(draft, prepared.record, options, prepared);
-    if (prepared.busy) status(statusWord('editor.drafts.busy'));
-    return true;
-  } catch {
-    documentDraft.discard(prepared);
-    const blank = await prepareDocument(null, true);
-    if (blank) {
-      applyDocument(null, null, { deferVideo: options.deferVideo }, blank);
-      rememberDocument({ blank: true });
-    }
-    status(statusWord('editor.status.draft.unreadable'), true);
-    return false;
-  }
-}
-function applyDocument(draft, record, { sameSong = false, deferVideo = false }, prepared) {
-  const song = sameSong ? { ...chart().song, duration: duration() } : {};
-  beginDocument();
+function initializeEditor(draft, prepared, song = {}) {
   setLoadedLyrics('');
   state.heard = draft ? draft.heard !== false : hasAudio();
   state.watched = draft?.watched === true;
@@ -6160,6 +6002,7 @@ function applyDocument(draft, record, { sameSong = false, deferVideo = false }, 
   if (state.member) state.ed.selectMember(state.member);
   state.sourcePath = safeLibraryPath(draft?.sourcePath);
   state.sourceSha256 = /^[a-f0-9]{64}$/.test(draft?.sourceSha256) ? draft.sourceSha256 : null;
+  sourceKey = '';
   const typed = draft?.grid;
   state.manualGrid = typed && typeof typed.audioName === 'string' && typed.duration > 0 &&
     S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? typed : null;
@@ -6167,8 +6010,8 @@ function applyDocument(draft, record, { sameSong = false, deferVideo = false }, 
     const meta = parsedLyrics(draft.lyricsText)?.meta;
     setLoadedLyrics(draft.lyricsText, L.restoredLyricsOwned(draft, meta, chart().song));
   } else if (draft) setLoadedLyrics(L.songLyrics(storage.get(LYRICS_KEY), L.songLyricsKey(chart().song)));
-  documentDraft.open(record, { ...draftRecord(), ...(draft?.legacyDigest && { legacyDigest: draft.legacyDigest }) }, prepared);
-  if (record?.sourcePath) relatedId = record.id;
+  documentDraft.open(prepared.record, { ...draftRecord(), ...(draft?.legacyDigest && { legacyDigest: draft.legacyDigest }) }, prepared);
+  if (prepared.record?.sourcePath) relatedId = prepared.record.id;
   if (draft?.legacy) {
     documentDraft.change(draftRecord(), true);
     showDraftError(draft.error);
@@ -6177,7 +6020,6 @@ function applyDocument(draft, record, { sameSong = false, deferVideo = false }, 
   syncSource();
   renderAll();
   check();
-  if (!deferVideo) openedDocumentAudio();
 }
 
 function safeLibraryPath(path) {
@@ -6193,32 +6035,19 @@ async function fetchOriginal(path) {
   return { result, path, sha256: digest && [...digest].map(b => b.toString(16).padStart(2, '0')).join('') };
 }
 async function loadOriginal(path) {
-  const token = openRequest;
   try {
     const source = await fetchOriginal(path);
-    if (token !== openRequest) return;
-    original = source;
     state.sourceChart = source.result.chart;
     shareIdsWanted = true;
     syncDraftSource();
     syncShareLink();
   } catch { /* The local copy remains usable offline. */ }
 }
-async function switchDraft(id) {
-  const legacy = drafts.list().items.find(r => r.id === id && r.legacy);
-  if (!await loadDocument(legacy, legacy ? null : { id })) return false;
-  rememberDocument(legacy ? { id, legacyDigest: legacy.legacyDigest } : { id });
-  if (state.sourcePath) loadOriginal(state.sourcePath);
-  showPhoneEmpty(false);
-  return true;
-}
-async function newDocument() {
-  if (!await loadDocument(null, null, { sameSong: true })) return;
-  if (root.dataset.mode !== 'edit') setMode(false);
-  showPhoneEmpty(false);
-  rememberDocument({ blank: true });
-  for (const dialog of [$('more-dialog'), $('drafts-dialog')]) if (dialog.open) dialog.close();
-  status(statusWord('editor.status.draft.created'), true, { brief: true });
+function newDocument() {
+  if (!mayLeave()) return;
+  const { title, artist } = chart().song;
+  sessionValue(NEW_SONG, JSON.stringify({ title, artist, duration: duration() }));
+  navigate('?new&edit', true);
 }
 function refreshDraftList(focus = null) {
   const { ok, items } = drafts.list();
@@ -6230,9 +6059,13 @@ function refreshDraftList(focus = null) {
     const title = d.corrupt ? t('editor.drafts.corrupt') : d.chart.song.title || t('editor.drafts.untitled');
     const name = [title, d.chart?.song.artist].filter(Boolean).join(' · ');
     const time = Number.isFinite(d.updatedAt) && new Date(d.updatedAt);
-    const open = h(d.corrupt ? 'span' : 'button', d.corrupt ? { class: 'draft-unreadable' } : {
-      type: 'button', class: 'draft-open', 'aria-current': selected ? 'true' : null,
-      onclick: async () => { if (await switchDraft(d.id)) $('drafts-dialog').close(); } },
+    const open = h(d.corrupt ? 'span' : 'a', d.corrupt ? { class: 'draft-unreadable' } : {
+      href: draftURL(d), class: 'draft-open', 'aria-current': selected ? 'true' : null,
+      onclick: event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
+        event.preventDefault();
+        navigate(draftURL(d));
+      } },
       selected ? h('span', { 'aria-hidden': 'true' }, '✓ ') : '',
       selected ? h('span', { class: 'visually-hidden' }, t('editor.drafts.current') + ' ') : '', name,
       time && h('time', { datetime: time.toISOString() }, time.toLocaleString(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short' })));
@@ -6246,9 +6079,8 @@ function refreshDraftList(focus = null) {
       const result = await documentDraft.remove(seen);
       deleting = null;
       if (result.ok && documentDraft.viewed?.id === d.id) {
-        if (state.audioURL) dropAudio({ quiet: true });
-        await loadDocument(null, null, { leavingConfirmed: true });
-        rememberDocument({ blank: true });
+        sessionValue(NEW_SONG, null);
+        navigate('?new', true);
       } else if (result.error === 'busy') status(statusWord('editor.drafts.deleteBusy'), true);
       else if (!result.ok && result.error === 'writeDenied') showDraftError(result.error);
       refreshDraftList(d.id);
@@ -6281,8 +6113,7 @@ function wireDrafts() {
   for (const id of ['new-chart', 'draft-new']) $(id).addEventListener('click', newDocument);
   $('draft-toggle').addEventListener('click', () => {
     closeMenu($('more-menu'));
-    if (!documentDraft.viewed) switchDraft(relatedId);
-    else if (original) openParsed(original.result, t('editor.draft.fromLibrary'), { ...original, library: true, related: relatedId });
+    navigate(documentDraft.viewed ? originalURL(state.sourcePath) : draftURL({ id: relatedId }));
   });
   $('more-menu').addEventListener('beforetoggle', event => { if (event.newState === 'open') refreshDraftList(); });
 }
@@ -6302,52 +6133,75 @@ async function start() {
   const [library, artists] = await Promise.all([fetchJSON('/spec/mix-library.json'), fetchJSON('/mix/artists.json')]);
   state.library = library && typeof library === 'object' ? library : { entries: [], sources: {} };
   state.artistMixes = artists && Array.isArray(artists.mixes) ? artists.mixes : [];
-  let tab = null;
-  try { tab = JSON.parse(sessionValue(D.TAB)); } catch { /* invalid tab history */ }
-  let migration;
-  try { migration = await navigator.locks?.request('cheerbook.editor.migrate.v2', drafts.migrate); }
-  catch { /* Some private contexts prohibit locks. Legacy copies still have separate keys. */ }
-  if (!migration) migration = await drafts.migrate();
-  wire();
+  try {
+    if (draftLocks) await draftLocks.request('cheerbook.editor.migrate.v2', drafts.migrate);
+    else await drafts.migrate();
+  } catch { await drafts.migrate(); }
+  if (!pageActive) return;
+  const params = new URLSearchParams(location.search);
   const listing = drafts.list();
-  const choice = D.choose(listing.items, tab?.original && !safeLibraryPath(tab.original) ? null : tab, path);
-  let handed = false, chosenVideo = null, communityOpened = false;
-  {
-    const draft = (!tab && !path && migration.fallback) || choice.draft;
-    const loaded = await loadDocument(draft, draft && !draft.legacy ? draft : null, { deferVideo: true });
-    if (draft && loaded) {
-      rememberDocument(draft.legacy ? { id: draft.id, legacyDigest: draft.legacyDigest } : { id: draft.id });
-      if (state.sourcePath) loadOriginal(state.sourcePath);
-      if (documentDraft.current && draft.chart.events.length) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored',
-        { count: draft.chart.events.length, name: draft.audioName }), false, { brief: !draft.audioName });
-    } else if (loaded) {
-      if (!choice.path) rememberDocument({ blank: true });
-      status(statusWord('editor.status.draft.start'));
-    }
-    if (!listing.ok) showDraftError(listing.error);
-    if (recoveringPayload && recoveringPayload !== incomingHash?.payload) handed = await receiveDraftPayload(recoveringPayload, true);
-    if (incomingHash) handed = await receiveHash(incomingHash, true);
-    else if (!recoveringPayload && choice.path) {
-      if (draft) communityOpened = loaded;
-      else {
-        const token = openRequest;
-        try {
-          const source = await fetchOriginal(choice.path);
-          if (token !== openRequest) return;
-          communityOpened = await openParsed(source.result, t('editor.draft.fromLibrary'),
-            { ...source, library: true, related: choice.related?.id, deferVideo: true });
-        } catch {
-          if (token !== openRequest) return;
-          status(statusWord('editor.status.file.communityReadFailed'), true);
-        }
-      }
-      if (communityOpened && !hasAudio()) {
-        state.notice = 'community';
-        setMode(true);
-      }
-      chosenVideo = communityOpened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
-        ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), arrivedAt) : null;
-    }
+  const choice = D.choose(listing.items, params, path);
+  let draft = choice.draft;
+  let prepared = await documentDraft.prepare(draft?.legacy ? null : draft || (choice.id && { id: choice.id }));
+  if (!pageActive || prepared.error === 'left') return;
+  let problem = prepared.error || (draft?.corrupt && 'corrupt');
+  if (problem) {
+    documentDraft.release();
+    draft = null;
+    prepared = await documentDraft.prepare(null);
+  } else draft = prepared.record || draft;
+  let communityOpened = !!(choice.path && draft);
+  let source;
+  if (choice.path && !draft && !problem) {
+    try {
+      source = await fetchOriginal(choice.path);
+      draft = { chart: source.result.chart, sourcePath: source.path, sourceSha256: source.sha256 };
+      communityOpened = true;
+    } catch { problem = 'library'; }
+  }
+  if (!pageActive) return;
+  let song = {};
+  if (params.has('new')) {
+    try { song = JSON.parse(sessionValue(NEW_SONG)) || {}; } catch { /* invalid seed */ }
+    sessionValue(NEW_SONG, null);
+  }
+  wire();
+  try { initializeEditor(draft, prepared, song); }
+  catch {
+    documentDraft.release();
+    prepared = await documentDraft.prepare(null);
+    if (!pageActive) return;
+    draft = null;
+    initializeEditor(null, prepared);
+    problem = 'corrupt';
+    source = null;
+    communityOpened = false;
+  }
+  if (source) {
+    relatedId = choice.related?.id;
+    state.sourceChart = chart();
+    shareIdsWanted = true;
+    syncShareLink();
+    syncDraftSource();
+  } else if (state.sourcePath) loadOriginal(state.sourcePath);
+  const handed = params.has('edit');
+  if (source) identify(originalURL(source.path));
+  else if (draft) identify(draftURL(draft));
+  else if (!path && !choice.id && !problem && listing.ok) identify('?new');
+  if (problem) status(statusWord(problem === 'library' ? 'editor.status.file.communityReadFailed' : 'editor.status.draft.unreadable'), true);
+  else if (prepared.busy) status(statusWord('editor.drafts.busy'));
+  else if (draft && !source) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored',
+    { count: chart().events.length, name: draft.audioName }));
+  else status(statusWord('editor.status.draft.start'));
+  if (!listing.ok) showDraftError(listing.error);
+  const chosenVideo = communityOpened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
+    ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), arrivedAt) : null;
+  if (communityOpened) { state.notice = 'community'; setMode(true); }
+  root.inert = false;
+  const arrival = HO.fromHash(location.hash);
+  if (arrival) {
+    await receiveHash(arrival);
+    if (navigating) return;
   }
   refreshDraftList();
   const entry = V.entryMode({ phone: phoneDevice(), handoff: handed, community: communityOpened, stored: chosenMode.get(),
@@ -6361,16 +6215,36 @@ async function start() {
   syncSource();
   renderAll();
   if (incomingHash?.kind === 'paste' && $('paste-dialog').open) {
-    // On cancel the restored draft wins. A successful paste has already opened the new chart.
-    const token = openRequest;
-    $('paste-dialog').addEventListener('close', () => { if (token === openRequest) openedDocumentAudio(); }, { once: true });
+    $('paste-dialog').addEventListener('close', () => { if (!navigating) openedDocumentAudio(); }, { once: true });
   } else openedDocumentAudio(chosenVideo?.explicit && fileVideos()[chosenVideo.index], false);
   frame(true);
 }
 
+window.addEventListener('pagehide', () => {
+  flushPendingDraft();
+  pageActive = false;
+  root.inert = true;
+  documentDraft.release();
+});
+window.addEventListener('pageshow', async event => {
+  if (!event.persisted) return;
+  if (!state.ed) { location.reload(); return; }
+  pageActive = true;
+  navigating = false;
+  try {
+    const result = await documentDraft.resume();
+    if (result.reload) location.reload();
+    else if (result.ok && pageActive) root.inert = false;
+  } catch { if (pageActive) location.reload(); }
+});
+window.addEventListener('beforeunload', event => {
+  if (!navigating && (!flushPendingDraft() || incomingError)) { event.preventDefault(); event.returnValue = ''; }
+});
+
 // Settles once start() has restored the draft; null afterwards.
 let startup = start().finally(() => {
   startup = null;
+  if (!state.ed) return;
   // Watching was taken ahead for a cover (start): a file that never opened goes back to editing.
   if ($('mode-watch').getAttribute('aria-checked') !== String(root.dataset.mode === 'watch')) setMode(false);
   cover.settle(state.video);

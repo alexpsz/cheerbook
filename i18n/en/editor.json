@@ -789,10 +789,6 @@
       "text": "Keep at least one way of showing MIXes.",
       "src": "3bd6233b"
     },
-    "editor.status.draft.created": {
-      "text": "Started a new, empty call guide.",
-      "src": "0e0c6579"
-    },
     "editor.status.draft.decodeFailed": {
       "text": "Couldn't load the draft from Liveglow. {reason}Your current draft is unchanged.",
       "src": "e5fe362c"
@@ -862,20 +858,6 @@
     "editor.status.file.invalid": {
       "text": "Couldn't open {source}: {issues}",
       "src": "dd326110"
-    },
-    "editor.status.file.opened": {
-      "text": {
-        "one": "Opened {source} ({count} call). {lyricsNote}{tempo}{notes}",
-        "other": "Opened {source} ({count} calls). {lyricsNote}{tempo}{notes}"
-      },
-      "src": "03782c92"
-    },
-    "editor.status.file.openedMismatch": {
-      "text": {
-        "one": "Opened {source} ({count} call). {lyricsNote}{tempo}Heads-up: the length doesn't match the current audio, so it may be a different recording. {notes}",
-        "other": "Opened {source} ({count} calls). {lyricsNote}{tempo}Heads-up: the length doesn't match the current audio, so it may be a different recording. {notes}"
-      },
-      "src": "31679dab"
     },
     "editor.status.file.saveFailed": {
       "text": "Not saved: {issues}Your draft is still saved in this browser. Remove some calls, then save again.",
@@ -2645,30 +2627,6 @@
       "text": "Use these lyrics",
       "src": "9ad1561f"
     },
-    "editor.lyrics.previousUnknown": {
-      "text": "Couldn't tell which song the previous lyrics belonged to, so they weren't saved and have been cleared.",
-      "src": "ca1624e5"
-    },
-    "editor.lyrics.previousUnnamed": {
-      "text": "The previous song had no title or artist, so its lyrics couldn't be saved and have been cleared.",
-      "src": "f7a11c26"
-    },
-    "editor.lyrics.previousStorageFailed": {
-      "text": "Couldn't save the previous song's lyrics in this browser (storage is full or disabled), so they've been cleared.",
-      "src": "7ee3a4e1"
-    },
-    "editor.lyrics.previousSaved": {
-      "text": "The previous song's lyrics are saved in this browser.",
-      "src": "1c0d1077"
-    },
-    "editor.lyrics.nextRestored": {
-      "text": "{previous} Loaded the lyrics you last used for this song.",
-      "src": "2da6854d"
-    },
-    "editor.lyrics.nextNeedsLyrics": {
-      "text": "{previous} Load lyrics for this song separately.",
-      "src": "a09d9bba"
-    },
     "editor.lyrics.unknownDuration": {
       "text": "Length unknown",
       "src": "68d81663"
@@ -2805,18 +2763,6 @@
     "editor.video.notice.dismiss": {
       "text": "Dismiss this notice",
       "src": "27956025"
-    },
-    "editor.video.notice.audioChoice": {
-      "text": "This cheer has a video. Switch to it? Your work will stay as it is.",
-      "src": "730d5513"
-    },
-    "editor.video.notice.useVideo": {
-      "text": "Use video",
-      "src": "a4ed805f"
-    },
-    "editor.video.notice.keepAudio": {
-      "text": "Keep using audio",
-      "src": "32ec6de8"
     },
     "editor.video.load": {
       "text": "Load video",
@@ -3509,14 +3455,6 @@
       "text": "Apply",
       "src": "63c73c47"
     },
-    "editor.grid.handoffApplied": {
-      "text": "Using the carried-over BPM and first-beat offset ({bpm} BPM, first-beat offset {anchor} s).",
-      "src": "1fbab115"
-    },
-    "editor.grid.handoffPending": {
-      "text": "The BPM and first-beat offset from Liveglow ({bpm} BPM, first-beat offset {anchor} s) will be used when you click \"Play\" without choosing audio and use the silent timer.",
-      "src": "acb9aece"
-    },
     "editor.draft.title": {
       "text": "Open draft in Liveglow",
       "src": "d8a0049f"
@@ -3565,17 +3503,9 @@
       "text": "The draft's info about the original library file is invalid.",
       "src": "71251d63"
     },
-    "editor.draft.fromLiveglow": {
-      "text": "the draft from Liveglow",
-      "src": "d41b715e"
-    },
     "editor.draft.copyFailed": {
       "text": "Your browser couldn't finish the clipboard handoff. The draft is still saved in this editor. Allow this site to write to the clipboard and try again, or close this and click \"Save to device\" to back it up.",
       "src": "1bfe7edb"
-    },
-    "editor.draft.fromLibrary": {
-      "text": "this call guide from the library",
-      "src": "81409e57"
     },
     "editor.draft.invalidChart": {
       "text": "Problem with the cheer file: {issues}",
@@ -3751,10 +3681,6 @@
     "editor.paste.tooLarge": {
       "text": "The pasted content is over the 512 KB size limit for cheer files.",
       "src": "e871ee72"
-    },
-    "editor.paste.source": {
-      "text": "the pasted draft",
-      "src": "0952a4e4"
     },
     "editor.paste.empty": {
       "text": "Nothing pasted yet.",
@@ -4240,6 +4166,10 @@
     "editor.drafts.confirm": {
       "text": "Confirm deletion",
       "src": "a3ea3c17"
+    },
+    "editor.drafts.incomingFailed": {
+      "text": "Couldn’t save the imported cheer.",
+      "src": "58e3de81"
     },
     "editor.drafts.failed": {
       "text": "Couldn’t save this draft on this device.",

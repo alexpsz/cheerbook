@@ -5,8 +5,8 @@ const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
-const { PREFIX, TAB } = require('../lib/drafts');
-const draftKey = page => page.evaluate(([prefix, tab]) => prefix + JSON.parse(sessionStorage.getItem(tab)).id, [PREFIX, TAB]);
+const { PREFIX } = require('../lib/drafts');
+const draftKey = page => PREFIX + new URL(page.url()).searchParams.get('draft');
 const CACHE = 'cheerbook.editor.lyrics.v1';
 const ARTIST = 'Synthetic Group';
 const A = 'Synthetic Song A';
@@ -17,6 +17,7 @@ const A_KEY = 'syntheticgroup\nsyntheticsonga';
 const B_KEY = 'syntheticgroup\nsyntheticsongb';
 
 async function openChart(page, title, name = 'Version One') {
+  const before = page.url();
   const file = {
     format: 'liveglow-cheer', version: 1,
     song: { title, artist: ARTIST, duration: 90 },
@@ -28,9 +29,8 @@ async function openChart(page, title, name = 'Version One') {
   await chooser.setFiles({
     name: name + '.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)),
   });
-  await page.waitForFunction(([title, name]) =>
-    document.querySelector('#song-summary .song-title')?.textContent === title &&
-    document.querySelector('#status')?.textContent.includes(name + '.cheer.json'), [title, name]);
+  await page.waitForURL(url => url.href !== before && url.searchParams.has('draft'));
+  await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, title);
 }
 
 async function lyricsDialog(page) {
@@ -164,14 +164,16 @@ const cases = {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);
     await openChart(page, B);
-    await page.evaluate(key => {
+    const denyCache = key => {
       const { getItem, setItem } = Storage.prototype;
       const deny = name => {
         if (name === key) throw new DOMException('Denied', 'SecurityError');
       };
       Storage.prototype.getItem = function (name) { deny(name); return getItem.call(this, name); };
       Storage.prototype.setItem = function (name, value) { deny(name); return setItem.call(this, name, value); };
-    }, CACHE);
+    };
+    await page.evaluate(denyCache, CACHE);
+    await page.addInitScript(denyCache, CACHE);
     await openChart(page, A);
     await expectLyrics(page, '', 'when the cache is inaccessible, chart opening remains usable');
     await applyFile(page, A_LYRICS);

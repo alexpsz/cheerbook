@@ -16,10 +16,10 @@ function setup() {
   return { raw, store, tab: () => D.documentDraft(store) };
 }
 
-test('viewing, loading accompanying lyrics and selecting a member do not create a song', () => {
+test('viewing a document and selecting a member do not create a song', () => {
   const { store, tab } = setup(), doc = tab(), base = record('A');
   doc.open(null, base);
-  doc.change({ ...base, member: 'm', lyricsText: 'sample' });
+  doc.change({ ...base, member: 'm' });
   assert.equal(doc.flush().ok, true);
   assert.deepEqual(store.list().items, []);
   doc.change({ ...base, grid: { bpm: 90 } });
@@ -65,17 +65,67 @@ test('an injected exclusive lock covers creation, deletion and independent write
   assert.equal(store.read(seen.id).value.chart.song.title, 'first');
   a.release(); b.release();
 });
-test('without locks a changed or deleted body forks on next write', () => {
-  const { tab, store, raw } = setup(), a = tab(), b = tab();
-  a.open(null, record()); a.change(record('initial')); a.flush();
-  b.open(a.current, a.current);
-  a.change(record('first')); a.flush(); b.change(record('second')); b.flush();
-  assert.notEqual(b.current.id, a.current.id);
-  assert.equal(store.read(a.current.id).value.chart.song.title, 'first');
-  const deleted = b.current.id;
-  raw.removeItem(D.PREFIX + deleted);
-  b.change(record('third')); b.flush();
-  assert.notEqual(b.current.id, deleted);
+test('a delete request rechecks the displayed body after the owner saves and releases', async () => {
+  const { store } = setup(), manager = locks(), owner = D.documentDraft(store, manager);
+  owner.open(null, record(), await owner.prepare(null));
+  owner.change(record('initial')); owner.flush();
+  const [seen] = store.list().items;
+  owner.change(record('saved during delete')); owner.flush(); owner.release();
+  await Promise.resolve();
+  assert.equal((await D.documentDraft(store, manager).remove(seen)).error, 'changed');
+  assert.equal(store.read(seen.id).value.chart.song.title, 'saved during delete');
+});
+test('a detached reader selecting a member does not fork, but changing only lyrics does', async () => {
+  const { store } = setup(), manager = locks(), owner = D.documentDraft(store, manager);
+  owner.open(null, record(), await owner.prepare(null));
+  owner.change(record('base')); owner.flush();
+  const b = D.documentDraft(store, manager), opened = await b.prepare(owner.current);
+  b.open(owner.current, record('base'), opened);
+  b.change({ ...record('base'), member: 'm' }); b.flush();
+  assert.equal(store.list().items.length, 1);
+  b.change({ ...record('base'), lyricsText: 'synthetic' }); b.flush();
+  assert.equal(store.list().items.length, 2);
+  assert.notEqual(b.current.id, owner.current.id);
+  b.release(); owner.release();
+});
+test('file depth eight round trips through a saved draft and v1 migration', async () => {
+  const { store, raw } = setup();
+  const file = JSON.parse(E.serialize(E.newChart({title:'Song', artist:'Group', duration:90}, '')));
+  file.extension = {a:{b:{c:{d:{e:{f:{g:1}}}}}}};
+  const result = require('../lib/cheer').parse(new TextEncoder().encode(JSON.stringify(file)), {sharedFile:false});
+  assert.ok(result.valid);
+  store.save('file', { chart: result.chart });
+  assert.deepEqual(store.read('file').value?.chart, result.chart);
+  raw.setItem(D.LEGACY[0], JSON.stringify({chart:result.chart}));
+  await store.migrate();
+  assert.equal(store.list().items.filter(r => !r.corrupt).length, 2);
+});
+test('a denied body does not hide other readable bodies or pending legacy copies', async () => {
+  const { store, raw } = setup();
+  for (const [i,k] of D.LEGACY.entries()) raw.setItem(k, JSON.stringify(record('old'+i)));
+  for (const id of ['blocked','available']) store.save(id, record(id));
+  const get = raw.getItem;
+  raw.getItem = k => { if (k === D.PREFIX+'blocked') throw Error(); return get(k); };
+  await store.migrate();
+  const listed = store.list();
+  assert.equal(listed.ok, false);
+  assert.deepEqual(listed.items.filter(r=>r.chart).map(r=>r.chart.song.title).sort(), ['available','old0','old1']);
+});
+test('late resume after another hide releases the grant; a normalized chart compares by saved bytes', async () => {
+  const { store } = setup(), manager = locks(), doc = D.documentDraft(store, manager);
+  doc.open(null, record(), await doc.prepare(null));
+  const cleared = record(); delete cleared.chart.song.title;
+  doc.change(cleared, true); doc.flush();
+  doc.release(); await Promise.resolve();
+  const back = await doc.resume();
+  assert.ok(back.ok && !back.busy && !back.reload);
+  doc.release(); await Promise.resolve();
+  const request = manager.request.bind(manager);
+  let grant;
+  manager.request = (...args) => new Promise(resolve => { grant = () => resolve(request(...args)); });
+  const delayed = doc.resume();
+  doc.release(); grant(); await delayed; await Promise.resolve();
+  assert.equal(manager.held.size, 0);
 });
 test('missing, corrupt, refused reads, quota and refused writes remain distinct', () => {
   const { store, raw, tab } = setup(), doc = tab();
@@ -84,12 +134,12 @@ test('missing, corrupt, refused reads, quota and refused writes remain distinct'
   const key = D.PREFIX + doc.current.id;
   raw.setItem(key, '{');
   doc.change(record('pending'));
-  assert.equal(doc.flush().error, 'corrupt');
+  assert.equal(store.read(doc.current.id).error, 'corrupt');
   assert.equal(raw.getItem(key), '{');
   assert.ok(store.list().items[0].corrupt);
   const read = raw.getItem;
   raw.getItem = () => { throw Error(); };
-  assert.equal(doc.flush().error, 'readDenied');
+  assert.equal(store.read(doc.current.id).error, 'readDenied');
   raw.getItem = read;
   raw.removeItem(key);
   for (const [name, error] of [['QuotaExceededError', 'quota'], ['SecurityError', 'writeDenied']]) {
@@ -110,7 +160,7 @@ for (const [label, current, backup, expected] of [
   const before = D.LEGACY.map(k => raw.getItem(k));
   await Promise.all([store.migrate(), store.migrate()]);
   await store.migrate();
-  assert.deepEqual(store.list().items.map(r => r.chart.song.title || '').sort(), expected);
+  assert.deepEqual(store.list().items.filter(r => !r.corrupt).map(r => r.chart.song.title || '').sort(), expected);
   assert.deepEqual(D.LEGACY.map(k => raw.getItem(k)), before);
 });
 
@@ -141,7 +191,7 @@ test('malformed members never enter migration or restoration', async () => {
   raw.setItem(D.PREFIX + 'broken', JSON.stringify({ ...bad, id: 'broken', version: 2, updatedAt: 1 }));
   await store.migrate();
   assert.equal(store.read('broken').error, 'corrupt');
-  assert.deepEqual(store.list().items.map(r => r.id), ['broken']);
+  assert.deepEqual(store.list().items.map(r => r.id).sort(), ['broken', D.LEGACY[0]].sort());
   assert.ok(store.list().items[0].corrupt);
   assert.ok(raw.getItem(D.LEGACY[0]));
 });
@@ -226,5 +276,32 @@ test('a migrated body is first published with its document lock held', async () 
 
 test('a tab showing a failed legacy copy follows that same copy after successful migration', () => {
   const migrated = { id: 'second', legacyDigest: 'sample' }, recent = { id: 'first' };
-  assert.equal(D.choose([recent, migrated], { id: D.LEGACY[1], legacyDigest: 'sample' }).draft, migrated);
+  assert.equal(D.choose([recent, migrated], new URLSearchParams({draft:D.LEGACY[1], from:'sample'})).draft, migrated);
+});
+
+test('a denied lock request returns a storage failure and keeps the edit pending', async () => {
+  const { store } = setup();
+  const doc = D.documentDraft(store, { request: async () => { throw new DOMException('', 'SecurityError'); } });
+  const prepared = await doc.prepare(null);
+  assert.equal(prepared.error, 'writeDenied');
+  doc.open(null, record(), prepared);
+  doc.change(record('Unsaved'));
+  assert.equal(doc.flush().ok, false);
+  assert.ok(doc.pending);
+});
+
+test('confirming deletion after a failed save cannot recreate the draft on pagehide', async () => {
+  const { store, raw } = setup();
+  const doc = D.documentDraft(store, locks());
+  doc.open(null, record(), await doc.prepare(null));
+  doc.change(record('Saved'));
+  const seen = doc.flush().value;
+  const write = raw.setItem;
+  raw.setItem = () => { throw new DOMException('', 'QuotaExceededError'); };
+  doc.change(record('Unstored edit'));
+  assert.equal(doc.flush().error, 'quota');
+  assert.ok((await doc.remove(seen)).ok);
+  raw.setItem = write;
+  assert.ok(doc.flush().ok);
+  assert.equal(store.read(seen.id).error, 'missing');
 });

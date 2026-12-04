@@ -1,4 +1,4 @@
-<div class="editor" id="editor" data-mode="edit" data-ready="false">
+<div class="editor" id="editor" inert data-mode="edit" data-ready="false">
 <noscript><p class="group">{{t:editor.noscript}}</p></noscript>
 
 <section class="ed-toolbar" aria-label="{{t:editor.toolbar.label}}">
@@ -42,7 +42,9 @@
     <h2 id="phone-language-title">{{t:common.locale.label}}</h2>
   </div>
   <div id="more-menu" class="menu" popover aria-label="{{t:editor.toolbar.more}}">
-    <button type="button" id="my-drafts" aria-haspopup="dialog" hidden>{{t:editor.drafts.menu}}</button>
+    <div class="menu-group draft-menu-group">
+      <button type="button" id="my-drafts" aria-haspopup="dialog" hidden>{{t:editor.drafts.menu}}</button>
+    </div>
     <div class="phone-share-group" role="group" aria-label="{{t:editor.menu.share}}">
       <button type="button" id="phone-share" class="phone-share">{{t:editor.toolbar.shareFull}}</button>
     </div>
@@ -118,9 +120,6 @@
   <button type="button" id="notice-audio">{{t:editor.video.notice.chooseAudio}}</button>
   <button type="button" id="notice-video">{{t:editor.video.notice.pasteLink}}</button>
   <button type="button" id="notice-external">{{t:editor.video.notice.manual}}</button>
-  <p id="notice-audio-choice" hidden>{{t:editor.video.notice.audioChoice}}</p>
-  <button type="button" id="notice-use-video" hidden>{{t:editor.video.notice.useVideo}}</button>
-  <button type="button" id="notice-keep-audio" hidden>{{t:editor.video.notice.keepAudio}}</button>
   <button type="button" id="notice-close" aria-label="{{t:editor.video.notice.dismiss}}">×</button>
 </section>
 

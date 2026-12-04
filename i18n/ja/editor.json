@@ -772,10 +772,6 @@
       "text": "MIXの表示は少なくとも1つ残してください。",
       "src": "3bd6233b"
     },
-    "editor.status.draft.created": {
-      "text": "空のコール表を新しく作りました。",
-      "src": "0e0c6579"
-    },
     "editor.status.draft.decodeFailed": {
       "text": "Liveglowからの下書きを読み込めませんでした。{reason}今の下書きは変わっていません。",
       "src": "e5fe362c"
@@ -843,18 +839,6 @@
     "editor.status.file.invalid": {
       "text": "{source}を開けません：{issues}",
       "src": "dd326110"
-    },
-    "editor.status.file.opened": {
-      "text": {
-        "other": "{source}を開きました（コール{count}件）。{lyricsNote}{tempo}{notes}"
-      },
-      "src": "03782c92"
-    },
-    "editor.status.file.openedMismatch": {
-      "text": {
-        "other": "{source}を開きました（コール{count}件）。{lyricsNote}{tempo}注意：長さが今の音声と合いません。別の音源バージョンかもしれません。{notes}"
-      },
-      "src": "31679dab"
     },
     "editor.status.file.saveFailed": {
       "text": "保存していません：{issues}下書きはこのブラウザに残っています。コールをいくつか削除してから保存してください。",
@@ -2580,30 +2564,6 @@
       "text": "この歌詞を使う",
       "src": "9ad1561f"
     },
-    "editor.lyrics.previousUnknown": {
-      "text": "前の曲の歌詞はどの曲のものか確認できなかったため、保存せずに消去しました。",
-      "src": "ca1624e5"
-    },
-    "editor.lyrics.previousUnnamed": {
-      "text": "前の曲は曲名とアーティストが未入力だったため、歌詞を保存できず消去しました。",
-      "src": "f7a11c26"
-    },
-    "editor.lyrics.previousStorageFailed": {
-      "text": "前の曲の歌詞をこのブラウザに保存できなかったため（ストレージがいっぱいか無効）、消去しました。",
-      "src": "7ee3a4e1"
-    },
-    "editor.lyrics.previousSaved": {
-      "text": "前の曲の歌詞はこのブラウザに保存しました。",
-      "src": "1c0d1077"
-    },
-    "editor.lyrics.nextRestored": {
-      "text": "{previous}この曲で前回使った歌詞に切り替えました。",
-      "src": "2da6854d"
-    },
-    "editor.lyrics.nextNeedsLyrics": {
-      "text": "{previous}この曲の歌詞は別に読み込んでください。",
-      "src": "a09d9bba"
-    },
     "editor.lyrics.unknownDuration": {
       "text": "長さ不明",
       "src": "68d81663"
@@ -2737,18 +2697,6 @@
     "editor.video.notice.dismiss": {
       "text": "このお知らせを閉じる",
       "src": "27956025"
-    },
-    "editor.video.notice.audioChoice": {
-      "text": "この応援には動画があります。動画に切り替えますか？作成した内容はそのままです。",
-      "src": "730d5513"
-    },
-    "editor.video.notice.useVideo": {
-      "text": "動画に切り替える",
-      "src": "a4ed805f"
-    },
-    "editor.video.notice.keepAudio": {
-      "text": "音声を使い続ける",
-      "src": "32ec6de8"
     },
     "editor.video.load": {
       "text": "動画を読み込む",
@@ -3436,14 +3384,6 @@
       "text": "適用",
       "src": "63c73c47"
     },
-    "editor.grid.handoffApplied": {
-      "text": "BPMと1拍目の位置を引き継ぎました（BPM {bpm}、1拍目の位置{anchor}秒）。",
-      "src": "1fbab115"
-    },
-    "editor.grid.handoffPending": {
-      "text": "Liveglowから引き継いだBPMと1拍目の位置（BPM {bpm}、1拍目の位置{anchor}秒）は、音声を選ばずに「再生」で無音タイマーを使うときに適用されます。",
-      "src": "acb9aece"
-    },
     "editor.draft.title": {
       "text": "Liveglowで下書きを開く",
       "src": "d8a0049f"
@@ -3492,17 +3432,9 @@
       "text": "下書きにあるライブラリの元ファイル情報が無効です。",
       "src": "71251d63"
     },
-    "editor.draft.fromLiveglow": {
-      "text": "Liveglowからの下書き",
-      "src": "d41b715e"
-    },
     "editor.draft.copyFailed": {
       "text": "ブラウザがクリップボードへの受け渡しを完了できませんでした。下書きはこのエディタに残っています。このサイトにクリップボードへの書き込みを許可してから再試行するか、閉じたあと「この端末に保存」でバックアップしてください。",
       "src": "1bfe7edb"
-    },
-    "editor.draft.fromLibrary": {
-      "text": "ライブラリのこのコール表",
-      "src": "81409e57"
     },
     "editor.draft.invalidChart": {
       "text": "コール表ファイルに誤りがあります：{issues}",
@@ -3677,10 +3609,6 @@
     "editor.paste.tooLarge": {
       "text": "貼り付けた内容が、コール表ファイルのサイズ上限（512 KB）を超えています。",
       "src": "e871ee72"
-    },
-    "editor.paste.source": {
-      "text": "貼り付けた下書き",
-      "src": "0952a4e4"
     },
     "editor.paste.empty": {
       "text": "まだ何も貼り付けられていません。",
@@ -4159,6 +4087,10 @@
     "editor.drafts.confirm": {
       "text": "削除する",
       "src": "a3ea3c17"
+    },
+    "editor.drafts.incomingFailed": {
+      "text": "取り込んだ応援を保存できませんでした。",
+      "src": "58e3de81"
     },
     "editor.drafts.failed": {
       "text": "この端末に下書きを保存できませんでした。",

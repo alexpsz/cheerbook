@@ -18,5 +18,10 @@
     "file": "tests/draft-backup.test.js",
     "kind": "delete",
     "reason": "草稿改为每首歌各存各的，取消单槽草稿与备份"
+  },
+  {
+    "file": "tests/video-autoload-browser.cjs",
+    "kind": "assert",
+    "reason": "草稿改为每首歌各存各的：换页释放本地音频，取消保留音频切稿"
   }
 ]

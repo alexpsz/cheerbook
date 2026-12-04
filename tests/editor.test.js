@@ -1139,13 +1139,24 @@ test('penlight colours can be typed as a code', () => {
   for (const bad of ['', '#', '#12345', '#1234567', 'red', 'rgb(1,2,3)', '#GGGGGG', '＃E4007F', null]) assert.equal(normalizedColor(bad), null, String(bad));
 });
 
-test('leaving asks only when unsaved work could not be kept in this browser', () => {
-  const { asksBeforeLeaving } = editorModule;
-  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: true }), false);
-  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: false }), true);
-  assert.equal(asksBeforeLeaving({ dirty: false, draftKept: false }), false);
-  // Nothing written yet (a change still waiting to be flushed is written before this is asked).
-  assert.equal(asksBeforeLeaving({ dirty: true, draftKept: null }), false);
+test('leaving checks the complete draft after a synchronous save', () => {
+  const D = require('../lib/drafts');
+  const memory = new Map();
+  let reject = false;
+  const doc = D.documentDraft(D.repository(() => ({
+    getItem: k => memory.get(k) ?? null,
+    setItem(k, v) { if (reject) throw Error(); memory.set(k, v); },
+  })));
+  const initial = { chart: editorModule.newChart({ title: '', artist: '', duration: 0 }, '') };
+  doc.open(null, initial);
+  assert.ok(doc.flush().ok);
+  doc.change({ ...initial, grid: { bpm: 90 } });
+  reject = true;
+  assert.equal(doc.flush().ok, false);
+  assert.ok(doc.pending);
+  reject = false;
+  assert.ok(doc.flush().ok);
+  assert.equal(doc.pending, false);
 });
 
 test('serialize keeps the content language of a file that names one, and writes nothing when it has none', () => {

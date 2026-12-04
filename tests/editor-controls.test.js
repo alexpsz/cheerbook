@@ -63,7 +63,9 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const storage = new Map();
   const transport = { on() {}, videoOffset: 2, paused: true };
   const context = vm.createContext({
-    lib: { browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    lib: { drafts: require('../lib/drafts'), browse: require('../lib/browse'), cheer: require('../lib/cheer'), editor: require('../lib/editor'), video: require('../lib/video'), lyricsview: require('../lib/lyricsview'), handoff: require('../lib/handoff'), i18n: require('../lib/i18n'), messages: require('../lib/messages'), paths: require('../lib/paths') },
+    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
+    sessionStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) },
     document, window: viewport,
     Audio: class {}, createTransport: () => transport, location: { hash, search, pathname: '/editor/' },
     history: { replaceState(state, title, url) { const [, query = '', fragment = ''] = /^[^?#]*(\?[^#]*)?(#.*)?$/.exec(url); Object.assign(context.location, { search: query, hash: fragment }); } },
@@ -227,6 +229,8 @@ function gestureEditor(phone = true) {
     state.ed.addMember('Gamma', '#ABC123');
     state.ed.edit(chart => { chart.offset = 1; });
     state.member = state.ed.currentMember;
+    documentDraft.open(null, draftRecord());
+    saveDraft(true);
   `);
   for (const stick of run('stickKeys()')) {
     const classes = new Set();
@@ -350,7 +354,7 @@ test('B → MIX → A: cancelling A restores B for the dot, draft, P and MIX', (
   assert.equal(ed.currentMember, 'm2');
   assert.equal(run('state.member'), 'm2');
   assert.equal(run('currentStick().id'), 'member:m2');
-  assert.equal(run('storage.get(DRAFT_KEY).member'), 'm2');
+  assert.equal(run('drafts.read(documentDraft.current.id).value.member'), 'm2');
   assert.equal(buttons.get('member:m2').dataset.current, 'true');
   assert.equal(buttons.get('member:m1').dataset.current, undefined);
   pointer('member:m2', 'pointerup', 1, 5);
@@ -1168,8 +1172,8 @@ test('a Liveglow draft is consumed in the original editor document', async () =>
   const made = await H.encode({ chart });
   const hash = '#draft=' + made.payload;
   const page = editor({ hash, search: '?cheer=%2Fcheers%2Fa.cheer.json' });
-  assert.equal(page.run('location.hash'), '');
-  page.run('globalThis.opened = 0; openParsed = () => { opened++; }; handedOver = () => {}; confirmReplace = () => true;');
+  assert.equal(page.run('location.hash'), hash);
+  page.run('globalThis.opened = 0; openParsed = () => { opened++; return true; }; handedOver = () => {};');
   assert.equal(await page.run(`receiveDraftPayload(${JSON.stringify(made.payload)})`), true);
   assert.equal(page.run('opened'), 1);
   assert.equal(page.run('globalThis.__cbArrival'), undefined);
@@ -1214,8 +1218,9 @@ function shareVideoPanel(videos, referenced = false) {
       draft.credits.permission = 'public-only';
       draft.credits.sources = [{ kind: 'video', url: 'https://example.com/source' }];
     }
-    storage.set(DRAFT_KEY, { chart: draft });
-    state.ed = new E.CheerEditor(readDraft().chart);
+    const stored = drafts.save("fixture", { chart: draft }).value;
+    state.ed = new E.CheerEditor(drafts.read(stored.id).value.chart);
+    documentDraft.open(stored, draftRecord());
     syncSource = renderIssues = renderAll = status = () => {};
     renderShare();
   `);
@@ -1369,4 +1374,11 @@ test('suggestion cards and gap rows speak the page language, and say in Chinese 
   assert.match(card.text, /Intro 15 s/);
   assert.match(card.text, /Gap only/);
   assert.equal(en.run(`gapLabel({ before: 0, start: 0, end: 15 })`), 'Intro · 15 seconds');
+});
+
+test('restoring a native source accepts the same path as the envelope', () => {
+  const { run } = editor();
+  const path = 'cheers/Group/Song#/File.cheer.json';
+  assert.ok(require('../lib/handoff').validSourcePath(path));
+  assert.equal(run('safeLibraryPath(' + JSON.stringify(path) + ')'), path);
 });

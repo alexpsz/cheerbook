@@ -114,7 +114,7 @@ async function viewer(browser, origin, phone) {
   watch(page, errors);
   // The short link lands in the viewer, with that chart open, watching.
   await page.goto(origin + SHARE);
-  await page.waitForURL(origin + '/editor/');
+  await page.waitForURL(url => url.pathname === '/editor/' && url.searchParams.has('cheer'));
   await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title && document.getElementById('editor').dataset.mode === 'watch', SONG_A.title);
   const item = page.locator('#copy-link');
   const openMenu = async () => { await page.locator('#more-button').click(); await page.locator('#more-menu:popover-open').waitFor(); };
@@ -129,8 +129,7 @@ async function viewer(browser, origin, phone) {
   // (The menu closes with a short animation.)
   await page.waitForFunction(() => !document.getElementById('more-menu').matches(':popover-open'));
   if (phone) assert.equal(await page.locator('#phone-toast').textContent(), message('editor', 'editor.status.share.linkCopied'));
-  // Unchanged, the draft keeps its link across a reload.
-  await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('cheerbook.editor.draft.v1')).sourceUnchanged === true; } catch { return false; } });
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('cheerbook.editor.draft.v2.'))), false);
   await page.reload();
   await page.waitForFunction(() => !document.getElementById('copy-link').hidden);
   if (!phone) {
@@ -155,7 +154,7 @@ async function viewer(browser, origin, phone) {
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, '合成之歌（改）');
     assert.equal(await item.evaluate(node => node.hidden), true);
     // Edited, it stays without a link after a reload.
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('cheerbook.editor.draft.v1')).sourceUnchanged === false; } catch { return false; } });
+    await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('cheerbook.editor.draft.v2.') && JSON.parse(localStorage[k]).chart.song.title === '合成之歌（改）'));
     const indexed = page.waitForResponse(reply => new URL(reply.url()).pathname === '/index.json');
     await page.reload();
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, '合成之歌（改）');
@@ -166,6 +165,7 @@ async function viewer(browser, origin, phone) {
     // published file says, not undone: it is that file again.
     page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + SHARE);
+    await page.locator('#draft-toggle').click();
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title && !document.getElementById('copy-link').hidden, SONG_A.title);
     await page.locator('#mode-edit').evaluate(button => button.click());
     await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');

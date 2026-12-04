@@ -489,10 +489,6 @@
       "text": "Save to device",
       "src": "1cfb7d34"
     },
-    "editor.menu.restoreBackup": {
-      "text": "Restore replaced draft",
-      "src": "9ea3a8af"
-    },
     "editor.menu.copyLink": {
       "text": "Copy link",
       "src": "8e86f9b1"
@@ -797,14 +793,6 @@
       "text": "Started a new, empty call guide.",
       "src": "0e0c6579"
     },
-    "editor.status.draft.backupKept": {
-      "text": "Your previous draft is backed up in this browser; restore it from More. ",
-      "src": "ad2c752b"
-    },
-    "editor.status.draft.declined": {
-      "text": "Didn't load the draft from Liveglow. Your current draft is unchanged.",
-      "src": "86950a7a"
-    },
     "editor.status.draft.decodeFailed": {
       "text": "Couldn't load the draft from Liveglow. {reason}Your current draft is unchanged.",
       "src": "e5fe362c"
@@ -827,13 +815,9 @@
       "text": "Pick a local audio file, or skip audio: enter the length and load lyrics to get started. Audio only plays in your browser and is never uploaded.",
       "src": "f09f5357"
     },
-    "editor.status.draft.storageFull": {
-      "text": "Couldn't save the draft in this browser (storage is full or disabled). Remember to use \"Save to device\".",
-      "src": "71f8ea6b"
-    },
     "editor.status.draft.unreadable": {
-      "text": "Couldn't read your last draft, so a new, empty call guide was started.",
-      "src": "60c5e0b7"
+      "text": "This draft couldn’t be read.",
+      "src": "2b90a2b5"
     },
     "editor.status.draft.unsupported": {
       "text": "This browser can't read drafts from Liveglow. Update your browser, then open it again from Liveglow. Your current draft is unchanged.",
@@ -3490,8 +3474,8 @@
       "src": "bf997f94"
     },
     "editor.more.newChart": {
-      "text": "New blank call guide…",
-      "src": "93dbe7c5"
+      "text": "New blank call guide",
+      "src": "f68bf9b0"
     },
     "editor.grid.title": {
       "text": "BPM & first beat",
@@ -3589,17 +3573,9 @@
       "text": "Your browser couldn't finish the clipboard handoff. The draft is still saved in this editor. Allow this site to write to the clipboard and try again, or close this and click \"Save to device\" to back it up.",
       "src": "1bfe7edb"
     },
-    "editor.draft.newAction": {
-      "text": "starting a blank call guide",
-      "src": "f68bf9b0"
-    },
     "editor.draft.fromLibrary": {
       "text": "this call guide from the library",
       "src": "81409e57"
-    },
-    "editor.draft.openSource": {
-      "text": "opening {source}",
-      "src": "cf96362a"
     },
     "editor.draft.invalidChart": {
       "text": "Problem with the cheer file: {issues}",
@@ -3616,10 +3592,6 @@
     "editor.draft.copied": {
       "text": "Copied. If Liveglow doesn't open on its own, click \"Open Liveglow\". If nothing happens after it opens, update Liveglow first.",
       "src": "6a0898b9"
-    },
-    "editor.draft.confirmWithoutBackup": {
-      "text": "Couldn't back up your current draft (browser storage is full or disabled). After {action}, it can't be recovered. Continue anyway?",
-      "src": "ac612289"
     },
     "editor.shout.callName": {
       "text": "Call name",
@@ -3779,14 +3751,6 @@
     "editor.paste.tooLarge": {
       "text": "The pasted content is over the 512 KB size limit for cheer files.",
       "src": "e871ee72"
-    },
-    "editor.paste.replaceAction": {
-      "text": "loading the pasted draft",
-      "src": "7bb2562c"
-    },
-    "editor.paste.declined": {
-      "text": "Nothing was loaded. Your current draft wasn't changed.",
-      "src": "c7e59b4a"
     },
     "editor.paste.source": {
       "text": "the pasted draft",
@@ -4024,10 +3988,6 @@
       },
       "src": "645765ac"
     },
-    "editor.draft.handoffAction": {
-      "text": "loading the draft from Liveglow",
-      "src": "d5cb599e"
-    },
     "editor.key.notice": {
       "text": "This browser automatically saves an edit key, used to mark you as the original creator when you edit later. Don't submit from a shared computer or browser.",
       "src": "ed305a11"
@@ -4248,6 +4208,70 @@
     "editor.share.retryUpdate": {
       "text": "The community file revision needs to be checked again. Your timing edits are still here. Verify again to submit the update here.",
       "src": "9302f98c"
+    },
+    "editor.drafts.menu": {
+      "text": "My drafts…",
+      "src": "c7bf5e75"
+    },
+    "editor.drafts.title": {
+      "text": "My drafts",
+      "src": "a1fb6102"
+    },
+    "editor.drafts.untitled": {
+      "text": "Untitled",
+      "src": "67bee6ac"
+    },
+    "editor.drafts.current": {
+      "text": "Current",
+      "src": "cb62ebd6"
+    },
+    "editor.drafts.see": {
+      "text": "View original",
+      "src": "9620b861"
+    },
+    "editor.drafts.back": {
+      "text": "Return to my draft",
+      "src": "9477be84"
+    },
+    "editor.drafts.delete": {
+      "text": "Delete",
+      "src": "2f9daa82"
+    },
+    "editor.drafts.confirm": {
+      "text": "Confirm deletion",
+      "src": "a3ea3c17"
+    },
+    "editor.drafts.failed": {
+      "text": "Couldn’t save this draft on this device.",
+      "src": "d66411f9"
+    },
+    "editor.drafts.quota": {
+      "text": "Storage is full. Your draft couldn’t be saved.",
+      "src": "ea35fd97"
+    },
+    "editor.drafts.leave": {
+      "text": "Your changes couldn’t be saved and will be lost. Leave anyway?",
+      "src": "8738bc5d"
+    },
+    "editor.drafts.lyrics": {
+      "text": "Lyrics loaded, but couldn’t be saved on this device.",
+      "src": "73146729"
+    },
+    "editor.drafts.busy": {
+      "text": "This draft is open in another tab. Edits will be saved as a new draft.",
+      "src": "8fa847e9"
+    },
+    "editor.drafts.deleteBusy": {
+      "text": "This draft is open in another tab and couldn’t be deleted.",
+      "src": "df2e214b"
+    },
+    "editor.drafts.corrupt": {
+      "text": "Unreadable draft",
+      "src": "6fa92943"
+    },
+    "editor.drafts.readDenied": {
+      "text": "Your browser blocked access to local drafts.",
+      "src": "72355d1e"
     }
   }
 }

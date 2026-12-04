@@ -54,7 +54,8 @@ export function formatClock(seconds) {
 export function debounce(fn, ms) {
   let timer = null;
   const run = (...args) => { clearTimeout(timer); timer = setTimeout(() => { timer = null; fn(...args); }, ms); };
-  run.flush = (...args) => { clearTimeout(timer); timer = null; fn(...args); };
+  run.flush = (...args) => { clearTimeout(timer); timer = null; return fn(...args); };
+  run.cancel = () => { clearTimeout(timer); timer = null; };
   run.pending = () => timer !== null;
   return run;
 }
@@ -75,34 +76,6 @@ export const storage = {
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } },
   remove(key) { try { localStorage.removeItem(key); } catch { /* nothing stored */ } },
 };
-
-/**
- * Before the draft is replaced: a pending (debounced) save is written first, then the backup is
- * made from the editor as it is now (`record()`), so it holds the last edit even when saving the
- * draft failed; with no editor yet, the stored draft is copied. Returns whether a backup was written.
- */
-export function backUpDraft(store, { save, record, draftKey, backupKey }) {
-  if (save && save.pending()) save.flush();
-  const value = record ? record() : store.get(draftKey);
-  return value ? store.set(backupKey, value) : false;
-}
-
-/**
- * Before the draft is replaced (opening a file, a draft from Liveglow, "新建"): a draft
- * with unsaved changes of any kind (members and their names count, not only cheers) is asked about
- * first, then backed up; if the backup cannot be written the maker is asked again, without the
- * promise. A draft with nothing unsaved is replaced as it is and the backup slot is left alone, so
- * an earlier backup is not overwritten by a file opened and left unchanged. True to go on.
- *
- * The backup can be brought back from the menu, so a draft that was backed up is
- * replaced without a question and `kept()` says where it went; only a backup that could not be
- * written still asks, because then the draft really would be gone.
- */
-export function confirmReplace({ unsaved, action, t, ask, backUp, kept = null }) {
-  if (!unsaved) return true;
-  if (backUp()) { kept?.(); return true; }
-  return ask(t('editor.draft.confirmWithoutBackup', { action }));
-}
 
 /** True while the keyboard belongs to a text field, a menu or a dialog rather than the editor. */
 export function typingTarget(target) {

@@ -33,6 +33,7 @@
 //   or control character is not shown.
 const crypto = require('node:crypto');
 const I = require('../lib/i18n');
+const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
 const { RESERVED, nameKey } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
@@ -176,7 +177,7 @@ function socialTags({ t, locale, origin, pathname, title, description, escapeHTM
 }
 
 /** The way into the web viewer for one cheer file, as every page links it ("在网页上观看") and as its short link (/s/<id>/) opens it. */
-const watchHref = (file, locale) => I.localePath(locale, '/editor/') + '?cheer=' + encodeURIComponent('/' + file.split('/').map(encodeURIComponent).join('/'));
+const watchHref = (file, locale) => I.localePath(locale, '/editor/') + editorSearch(file);
 /**
  * "复制链接" for one cheer file: a real button that /share.js shows and runs (written hidden: it does nothing
  * without the script), with the short link's path; the script puts the site's address in front. The second

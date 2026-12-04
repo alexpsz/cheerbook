@@ -189,7 +189,7 @@ function tileHTML(site, entry) {
   const authorPages = entry.pages?.authors;
   const videos = entry.videos || [];
   const title = plainUserText(entry.song.title);
-  const plain = to(`/editor/?cheer=${encodeURIComponent(href(entry.path))}`);
+  const plain = to('/editor/' + B.editorSearch(entry.path));
   const search = plainUserText([artistSearchText(entry.song.artist), entry.song.title, ...entry.authors].join(' '));
   const first = videos[0];
   const labels = B.videoLabels(videos, videoKinds(site));

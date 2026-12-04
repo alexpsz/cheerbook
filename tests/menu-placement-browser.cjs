@@ -1,6 +1,6 @@
 // Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
 // Every menu opens against the control that opened it, at the window sizes makers actually use, and
-// the draft a replacement backs up can be brought back from the menu the prompt names.
+// each local draft can be reopened from the same menu.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -53,11 +53,12 @@ async function menusStayByTheirButtons(page, where) {
   }
 }
 
-async function bringBack(page) {
-  await page.waitForTimeout(600);
+async function drafts(page) {
   await page.locator('#more-button').click();
-  await page.locator('#more-menu:popover-open').waitFor();
-  await page.locator('#restore-backup').click();
+  await page.locator('#my-drafts').click();
+  await page.locator('#drafts-dialog[open]').waitFor();
+  await page.locator('#more-menu').waitFor({ state: 'hidden' });
+  await assertAccessibleNames(page);
 }
 
 async function main() {
@@ -84,31 +85,30 @@ async function main() {
       }
       if (width !== desktop[0].width || height !== desktop[0].height) { await context.close(); assertNoErrors(); continue; }
 
-      // With no backup there is nothing to bring back, so the entry stays out of the menu.
       await page.locator('#mode-edit').evaluate(button => button.click());
-      await page.locator('#more-button').click();
-      assert.equal(await page.locator('#restore-backup').isVisible(), false);
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(600);
-      // An unsaved change, then another chart over it: no question, and the status says where the draft went.
       await page.locator('#song-summary').click();
       await page.locator('#song-title').fill('Synthetic Song A edited');
       await page.keyboard.press('Escape');
-      // The fields fold away with a short animation; the next click waits for it, as a person would.
-      await page.waitForTimeout(600);
       await importChart(page, 'Synthetic Song B', 'second draft');
-      assert.equal(asked.length, 0, 'a draft that was backed up is replaced without a question');
-      assert.match(await page.locator('#status').textContent(), /^上一份草稿已备份在这个浏览器里，可在“更多”里取回。/);
-      await bringBack(page);
+      assert.equal(asked.length, 0);
+      await drafts(page);
+      assert.equal(await page.locator('#draft-list li').count(), 2);
+      await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
       await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
-      // The two traded places: the chart that replaced it is now the one that can be brought back.
-      await bringBack(page);
-      await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song B');
-      assert.equal(asked.length, 0, 'bringing a backup back asks nothing: nothing is lost either way');
+      await drafts(page);
+      const row = page.locator('#draft-list li').filter({ hasText: 'Song B' });
+      await row.locator('.danger').click();
+      assert.equal(await row.locator('.danger').innerText(), '确认删除');
+      await row.locator('.danger').click();
+      await row.waitFor({ state: 'detached' });
+      assert.equal(await page.locator('#draft-list li').count(), 1);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#more-button').evaluate(el => el === document.activeElement), true);
+      assert.equal(asked.length, 0);
       await context.close();
       assertNoErrors();
     }
-    console.log('menu placement and draft backup restore: ok');
+    console.log('menu placement and local draft list: ok');
   } finally {
     await browser?.close();
     server?.close();

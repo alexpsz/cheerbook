@@ -35,7 +35,7 @@ async function review(browser, origin, scenario, width = 390) {
     await context.addInitScript(draft => {
       if (window !== window.top) return;
       window.turnstile = { render: (_, options) => { options.callback('fixture'); return 1; }, remove() {} };
-      localStorage.setItem('cheerbook.editor.draft.v1', JSON.stringify(draft));
+      localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ ...draft, version: 2, id: 'fixture', updatedAt: 1 }));
       sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
     }, { chart, lyricsText, lyricsOwned: true });
     const page = await context.newPage();

@@ -9,7 +9,7 @@ const { shareId } = require('../lib/library');
 const { desktop, phone, locales, colorSchemes, reducedMotion } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
-const draftKey = 'cheerbook.editor.draft.v1';
+const draftKey = 'cheerbook.editor.draft.v2.fixture';
 const shortLink = song => '/s/' + shareId(song.path.slice(1)) + '/';
 const shots = process.env.VIDEO_SHOTS && path.resolve('.local/shots');
 
@@ -117,7 +117,8 @@ async function review(browser, origin, viewport, chart) {
       const link = platform === 'bilibili' ? { ok: true, platform, bvid: 'BV1Fa4y1z7Qx', aid: null, page: 2, start: null }
         : { ok: true, platform, id, start: null };
       await page.evaluate(({ key, chart, link }) => {
-        localStorage.setItem(key, JSON.stringify({ chart: { ...chart, videos: [] } }));
+        sessionStorage.removeItem('cheerbook.editor.document.v2');
+        localStorage.setItem(key, JSON.stringify({ chart: { ...chart, videos: [] }, version: 2, id: 'fixture', updatedAt: 1 }));
         localStorage.setItem('cheerbook.editor.videos.v1', JSON.stringify({ [[chart.song.artist, chart.song.title].join('\n')]:
           { link, custom: true, offset: 4.5, start: 4, songStart: 4.5, marked: true } }));
       }, { key: draftKey, chart, link });
@@ -133,23 +134,14 @@ async function review(browser, origin, viewport, chart) {
       assert.equal(await page.locator('#play').getAttribute('data-playing'), 'false');
     }
 
-    // Conflict on startup, including the branch where a failed backup lets the user keep the draft.
+    // A matching source opens the local draft. An unrelated draft leaves the library choice alone.
     for (const keep of [false, true]) {
       await page.goto(origin + '/privacy/');
-      await page.evaluate(({ key, chart }) => {
-        localStorage.setItem(key, JSON.stringify({ chart, dirty: true }));
+      await page.evaluate(({ key, chart, sourcePath }) => {
+        sessionStorage.removeItem('cheerbook.editor.document.v2');
+        localStorage.setItem(key, JSON.stringify({ chart, sourcePath, version: 2, id: 'fixture', updatedAt: 1 }));
         localStorage.removeItem('cheerbook.editor.videos.v1');
-      }, { key: draftKey, chart });
-      if (keep) {
-        await page.addInitScript(() => {
-          const write = Storage.prototype.setItem;
-          Storage.prototype.setItem = function(key, value) {
-            if (key === 'cheerbook.editor.draft.backup.v1') throw new Error('quota');
-            return write.call(this, key, value);
-          };
-        });
-        page.once('dialog', dialog => dialog.dismiss());
-      }
+      }, { key: draftKey, chart, sourcePath: keep ? SONG_B.path.slice(1) : null });
       const opened = playerRequests(page);
       await page.goto(origin + shortLink(SONG_B));
       await player(page, keep ? 'Synth0Video' : 'SynthCover1');
@@ -207,7 +199,7 @@ async function audioChoice(browser, origin, viewport, chart) {
     await page.goto(origin + '/privacy/');
     const lyricsText = '[00:02.00]合成歌词';
     await page.evaluate(({ key, chart, lyricsText }) => localStorage.setItem(key, JSON.stringify({
-      chart: { ...chart, videos: [] }, lyricsText, lyricsOwned: true,
+      chart: { ...chart, videos: [] }, lyricsText, lyricsOwned: true, version: 2, id: 'fixture', updatedAt: 1,
     })), { key: draftKey, chart, lyricsText });
     await page.goto(origin + '/editor/');
     await page.locator('#audio-file').setInputFiles({ name: '合成.wav', mimeType: 'audio/wav', buffer: silentWave() });
@@ -218,7 +210,11 @@ async function audioChoice(browser, origin, viewport, chart) {
       name: '合成.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
     });
     for (const action of ['继续用音频', '关闭这条提示', '改用视频']) {
-      await open(chart);
+      if (action === '关闭这条提示') {
+        await page.locator('#more-button').click();
+        await page.locator('#my-drafts').click();
+        await page.locator('.draft-open[aria-current="true"]').click();
+      } else await open(chart);
       await change.waitFor({ timeout: 5000 });
       assert.match(await panel.innerText(), /这份应援带了视频。改用视频播放？已做的内容不会变。/);
       assert.equal(await page.locator('dialog[open]').count(), 0);
@@ -234,11 +230,12 @@ async function audioChoice(browser, origin, viewport, chart) {
     }
     if (shots) await page.screenshot({ path: path.join(shots, (mobile ? 'phone' : 'desktop') + '-audio-choice.png') });
     // Read an actual draft after each switch. The leave handler flushes the editor's pending save before reload.
-    const content = () => page.evaluate(key => {
+    const content = () => page.evaluate(() => {
       window.dispatchEvent(new Event('beforeunload'));
-      const { chart, lyricsText } = JSON.parse(localStorage.getItem(key));
+      const { id } = JSON.parse(sessionStorage.getItem('cheerbook.editor.document.v2'));
+      const { chart, lyricsText } = JSON.parse(localStorage.getItem('cheerbook.editor.draft.v2.' + id));
       return { chart, lyricsText };
-    }, draftKey);
+    });
     const before = await content();
     assert.equal(before.chart.videos.length, 2);
     assert.equal(before.chart.members.length, 2);
@@ -291,7 +288,7 @@ async function editorPage(t) {
 }
 async function seed(page, data, custom = null) {
   await page.evaluate(({ key, data, custom }) => {
-    localStorage.setItem(key, JSON.stringify({ chart: data }));
+    localStorage.setItem(key, JSON.stringify({ chart: data, version: 2, id: 'fixture', updatedAt: 1 }));
     const records = custom ? { [[data.song.artist, data.song.title].join('\n')]: custom } : {};
     localStorage.setItem('cheerbook.editor.videos.v1', JSON.stringify(records));
   }, { key: draftKey, data, custom });

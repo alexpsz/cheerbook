@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
-const DRAFT = 'cheerbook.editor.draft.v1';
+const { PREFIX, TAB } = require('../lib/drafts');
+const draftKey = page => page.evaluate(([prefix, tab]) => prefix + JSON.parse(sessionStorage.getItem(tab)).id, [PREFIX, TAB]);
 const CACHE = 'cheerbook.editor.lyrics.v1';
 const ARTIST = 'Synthetic Group';
 const A = 'Synthetic Song A';
@@ -65,13 +66,13 @@ async function expectLyrics(page, text, message) {
 const stored = (page, key) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
 
 async function seedDraft(page, lyricsText, lyricsOwned = true) {
-  await page.waitForFunction(key => !!localStorage.getItem(key), DRAFT);
+  await page.waitForFunction(key => !!localStorage.getItem(key), await draftKey(page));
   await page.evaluate(([key, lyricsText, lyricsOwned]) => {
     const draft = JSON.parse(localStorage.getItem(key));
     draft.lyricsText = lyricsText;
     if (lyricsOwned === null) delete draft.lyricsOwned;
     localStorage.setItem(key, JSON.stringify(draft));
-  }, [DRAFT, lyricsText, lyricsOwned]);
+  }, [await draftKey(page), lyricsText, lyricsOwned]);
   await page.reload();
   await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, A);
 }
@@ -101,13 +102,13 @@ const cases = {
   async reloadEmpty(page) {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);
-    await page.waitForFunction(([key, text]) => JSON.parse(localStorage.getItem(key))?.lyricsText === text, [DRAFT, A_LYRICS]);
+    await page.waitForFunction(([key, text]) => JSON.parse(localStorage.getItem(key))?.lyricsText === text, [await draftKey(page), A_LYRICS]);
     await seedDraft(page, '');
     await expectLyrics(page, A_LYRICS, 'empty same-song draft falls back to its populated cache on reload');
   },
   async replaceEmptySameSong(page) {
     await openChart(page, A);
-    await page.waitForFunction(([key, title]) => JSON.parse(localStorage.getItem(key))?.chart.song.title === title, [DRAFT, A]);
+    await page.waitForFunction(([key, title]) => JSON.parse(localStorage.getItem(key))?.chart.song.title === title, [await draftKey(page), A]);
     const other = await page.context().newPage();
     try {
       await other.goto(page.url());
@@ -144,7 +145,7 @@ const cases = {
     await page.waitForFunction(([key, entry]) => !JSON.parse(localStorage.getItem(key))?.[entry], [CACHE, A_KEY]);
     await openChart(page, B);
     await openChart(page, A);
-    await page.waitForFunction(([key, title]) => JSON.parse(localStorage.getItem(key))?.chart.song.title === title, [DRAFT, A]);
+    await page.waitForFunction(([key, title]) => JSON.parse(localStorage.getItem(key))?.chart.song.title === title, [await draftKey(page), A]);
     await page.reload();
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, A);
     await expectLyrics(page, '', 'lyrics explicitly cleared stay empty after switching away and reloading');
@@ -152,7 +153,7 @@ const cases = {
   async legacyUnknown(page) {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);
-    await page.waitForFunction(([key, text]) => JSON.parse(localStorage.getItem(key))?.lyricsText === text, [DRAFT, A_LYRICS]);
+    await page.waitForFunction(([key, text]) => JSON.parse(localStorage.getItem(key))?.lyricsText === text, [await draftKey(page), A_LYRICS]);
     await seedDraft(page, B_LYRICS, null);
     await openChart(page, A, 'Version Two');
     await expectLyrics(page, A_LYRICS, 'an older draft’s unverified lyrics do not carry into another A draft');
@@ -174,6 +175,7 @@ const cases = {
     await openChart(page, A);
     await expectLyrics(page, '', 'when the cache is inaccessible, chart opening remains usable');
     await applyFile(page, A_LYRICS);
+    assert.equal(await page.locator('#status').textContent(), '歌词已载入，但没能记在这台设备上。');
     await expectLyrics(page, A_LYRICS, 'a file still imports and displays without access to the cache');
   },
 };

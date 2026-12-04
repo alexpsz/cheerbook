@@ -87,7 +87,7 @@ function leaveByCover(cover, tile, intent) {
     // The cover plays what is remembered now, not when this page was opened.
     if (onCover) applyChoice(tile);
     const target = link.dataset.video === 'own' ? 'own' : tile.videos[Number(link.dataset.video)];
-    const path = safely(() => new URL(link.href).searchParams.get('cheer'));
+    const path = safely(() => B.editorLocation(new URL(link.href).search).wanted);
     const intent = target && path ? B.playIntent(path, target, Date.now(), !onCover) : null;
     if (intent && (intent.explicit || (onCover && leaveByCover(link, tile, intent)))) safely(() => sessionStorage.setItem(B.PLAY_KEY, JSON.stringify(intent)));
   }, true);

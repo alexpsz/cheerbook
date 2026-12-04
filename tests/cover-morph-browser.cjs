@@ -6,6 +6,8 @@
 // 3. 封面上的“重试”：API 脚本请求失败才给重试；Enter 重试后焦点仍在同一个封面节点；请求仍在进行时
 //    显示“正在连接 YouTube…”而不给重试；脚本到达后播放器接手，焦点交给播放器；
 // 4. “减少动态”：不留封面记录、不画遮层、没有过渡。
+// 5. 编辑器首帧被扣住太久（把 /editor/app.js 拖 5 秒），浏览器在 pagereveal 之前就放弃过渡：页面不报未处理的拒绝；
+// 6. 首页脚本还没到就点封面：编辑器一端的过渡同样被浏览器放弃，也不报。
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/cover-morph-browser.cjs
 // chromium 用本机 Chrome（channel: chrome），并去掉 Playwright 默认关闭往返缓存的参数；webkit 用 playwright 自带的 WebKit，版本须与 playwright-core 对应。
 'use strict';
@@ -257,6 +259,46 @@ async function main() {
       assert.equal(reveal.transition, false);
       assert.equal(reveal.cover, false);
       results.push('4 减少动态：无封面记录、无遮层、无过渡');
+      await context.close();
+    }
+
+    // 5. The first frame is held longer than the browser waits: it gives the transition up before `pagereveal`,
+    // which then carries none. The rejection of that transition's `ready` must not surface as a page error.
+    {
+      const { context, page } = await newPage();
+      await youtube(context);
+      await page.goto(site + '/');
+      const before = errors.length;
+      await context.route(url => url.origin === site && url.pathname === '/editor/app.js', async route => {
+        await new Promise(resolve => setTimeout(resolve, 5000));
+        await route.continue();
+      });
+      await openByEnter(page, SONG_A);
+      await page.waitForFunction(() => location.pathname === '/editor/' && window.__reveal, null, { timeout: 30000 });
+      await opened(page, SONG_A);
+      // Chrome gives up after about four seconds; this proves the path was taken, not passed by.
+      if (engine !== 'webkit') assert.equal((await page.evaluate(() => window.__reveal)).transition, false, 'the browser gave the transition up first');
+      assert.deepEqual(errors.slice(before), [], 'a transition given up before the first frame is not reported');
+      results.push('5 首帧被扣住到浏览器放弃过渡：不报未处理的拒绝');
+      await context.close();
+    }
+
+    // 6. A cover pressed before the home page's script arrived: nothing skipped or named that transition, and
+    // the browser drops it on the editor's side.
+    {
+      const { context, page } = await newPage();
+      await youtube(context);
+      await context.route(url => url.origin === site && url.pathname === '/browse.js', () => {});
+      const before = errors.length;
+      await page.goto(site + '/', { waitUntil: 'commit' });
+      await page.locator('a.cover[data-video]:visible').first().waitFor();
+      await openByEnter(page, SONG_A);
+      await opened(page, SONG_A);
+      await page.waitForFunction(() => window.__reveal, null, { timeout: 10000 });
+      // The rejection follows the reveal by a moment.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 300))));
+      assert.deepEqual(errors.slice(before), [], 'a transition the home page never prepared is not reported');
+      results.push('6 首页脚本未到就点封面：不报未处理的拒绝');
       await context.close();
     }
   } finally {

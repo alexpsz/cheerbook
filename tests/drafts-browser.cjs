@@ -169,7 +169,7 @@ async function createAndDelete(browser, origin) {
     const second = (await records(p)).find(r => r.id !== first.id);
     assert.equal(second.chart.song.artist, first.chart.song.artist);
     assert.equal(second.chart.song.duration, first.chart.song.duration);
-    assert.equal(Object.hasOwn(second, 'lyricsText'), false);
+    assert.equal(second.lyricsText, 'Synthetic line');
     assert.equal(second.grid, null);
     assert.equal(second.sourcePath, null);
     await list(p);

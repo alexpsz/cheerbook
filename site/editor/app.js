@@ -6024,7 +6024,7 @@ function initializeEditor(draft, prepared, song = {}) {
   if (typeof draft?.lyricsText === 'string') {
     const meta = parsedLyrics(draft.lyricsText)?.meta;
     setLoadedLyrics(draft.lyricsText, L.restoredLyricsOwned(draft, meta, chart().song));
-  } else if (draft) {
+  } else {
     const text = L.songLyrics(drafts.json(LYRICS_KEY).value, L.songLyricsKey(chart().song));
     setLoadedLyrics(text, true, !!text);
   }

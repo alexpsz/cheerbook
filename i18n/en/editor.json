@@ -859,6 +859,13 @@
       "text": "Couldn't open {source}: {issues}",
       "src": "dd326110"
     },
+    "editor.status.file.opened": {
+      "text": {
+        "one": "Opened {source} ({count} call). {lyricsNote}{tempo}{notes}",
+        "other": "Opened {source} ({count} calls). {lyricsNote}{tempo}{notes}"
+      },
+      "src": "03782c92"
+    },
     "editor.status.file.saveFailed": {
       "text": "Not saved: {issues}Your draft is still saved in this browser. Remove some calls, then save again.",
       "src": "7672e61b"

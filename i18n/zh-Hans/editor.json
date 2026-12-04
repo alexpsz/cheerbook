@@ -246,6 +246,9 @@
     "editor.status.event.wordDeleted": "已删去“{word}”（可以撤销）。",
     "editor.status.file.communityReadFailed": "没能读取社区库里的这份应援。",
     "editor.status.file.invalid": "无法打开{source}：{issues}",
+    "editor.status.file.opened": {
+      "other": "已打开{source}（{count} 条应援）。{lyricsNote}{tempo}{notes}"
+    },
     "editor.status.file.saveFailed": "没有保存：{issues}草稿仍保存在这个浏览器里，删掉一些应援后再保存。",
     "editor.status.file.saved": "本地已保存",
     "editor.status.file.savedWithIssues": "已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：{issues}",

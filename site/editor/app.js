@@ -18,6 +18,7 @@ import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
 
+const OPENED_FILE = 'cheerbook.editor.opened-file.';
 const LYRICS_NOTICE = 'cheerbook.editor.lyrics-not-remembered';
 const NEW_SONG = "cheerbook.editor.new-song";
 function sessionValue(key, value) {
@@ -67,7 +68,6 @@ window.addEventListener('hashchange', event => {
   }
 });
 
-const originalURL = (path, from) => lib.browse.editorSearch(path) + '&original' + (from ? '&from=' + encodeURIComponent(from) : '');
 const draftURL = d => '?draft=' + encodeURIComponent(d.id) +
   (d.legacyDigest && d.legacy ? '&from=' + encodeURIComponent(d.legacyDigest) : '');
 
@@ -397,22 +397,34 @@ function showDraftError(error) {
 function saveNow() {
   if (!documentDraft.pending) return true;
   const result = documentDraft.flush();
-  if (!result.ok) { showDraftError(result.error); return false; }
-  showDraftError(null);
-  identify(draftURL(result.value));
-  if (state.sourcePath) relatedId = result.value.id;
-  syncDraftSource();
-  $('my-drafts').hidden = false;
-  return true;
+  const current = documentDraft.current;
+  if (current) {
+    identify(draftURL(current));
+    if (state.sourcePath) relatedId = current.id;
+    syncDraftSource();
+    $('my-drafts').hidden = false;
+  }
+  showDraftError(result.error || null);
+  return result.ok;
 }
-const delayedSave = debounce(saveNow, 400);
+
+let videoSavePending = false;
+function finishSave() {
+  if (videoSavePending) {
+    videoSavePending = false;
+    try { rememberVideo(); } catch { /* video preference is optional */ }
+  }
+  return saveNow();
+}
+const delayedSave = debounce(finishSave, 400);
 function saveDraft(force = false) {
   if (!state.ed || navigating) return;
-  try { rememberVideo(); } catch { /* video preference is optional */ }
-  if (!documentDraft.change(draftRecord(), force)) return;
-  // The first edit gives a library view its durable identity immediately.
+  const changed = documentDraft.change(draftRecord(), force);
+  if (!changed && !documentDraft.pending) return;
+  videoSavePending = true;
+  // A first edit needs a durable ID immediately. Its song name can still be mid-input.
   if (!documentDraft.current) saveNow();
-  else delayedSave();
+  delayedSave();
 }
 
 let composing = null;
@@ -431,7 +443,7 @@ function flushPendingDraft() {
   commitPendingFields();
   if (shareEditsPending) storeShareEdits();
   delayedSave.cancel();
-  return saveNow();
+  return finishSave();
 }
 
 function canLeave(retryIdentity = null) {
@@ -706,6 +718,7 @@ function chartKey() {
 }
 
 function rememberVideo() {
+  if (videoSavePending) return;
   const key = chartKey(), video = state.video;
   // Not while it is still loading: the start it will have is not in place yet.
   if (!key || !video || !video.link || video.mode === 'failed' || video.loading) return;
@@ -717,26 +730,14 @@ function rememberVideo() {
     ...(video.mode === 'bilibili' ? { songStart } : {}), custom: !VD.matchesFile(video.link, songStart ?? 0, fileVideos()), v: VD.RECORD_VERSION, at: Date.now(),
   };
   drafts.updateJSON(VIDEOS_KEY, saved => {
-    const all = cleanVideoHistory(saved);
+    const all = lib.browse.cleanVideoHistory(saved);
     all[key] = entry;
     return Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 20));
   });
 }
 
-function videoHistory() {
-  return cleanVideoHistory(drafts.json(VIDEOS_KEY).value);
-}
-
-/** Older histories may include entries without a usable video. */
-function cleanVideoHistory(saved) {
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
-  return Object.fromEntries(Object.entries(saved)
-    .filter(([, entry]) => entry && typeof entry === 'object' && !Array.isArray(entry) && entry.link && typeof entry.link === 'object')
-    .map(([key, entry]) => [key, { ...entry, at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : 0 }]));
-}
-
 function rememberedVideo() {
-  return lib.browse.savedRecord(videoHistory(), chartKey(), chart().song);
+  return lib.browse.savedRecord(drafts.json(VIDEOS_KEY).value, chartKey(), chart().song);
 }
 
 function preferredVideo(files = fileVideos()) {
@@ -4103,7 +4104,7 @@ function importCheer(file) {
   return bring(async () => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const parsed = cheer.parse(bytes, { sharedFile: false });
-    if (parsed.valid) return { ...parsed, bytes };
+    if (parsed.valid) return { ...parsed, bytes, fileName: file.name };
     status(statusWord('editor.status.file.invalid', {
       source: `“${file.name}”`, issues: parsed.errors.slice(0, 2).map(issueText).join(' '),
     }), true);
@@ -4145,6 +4146,7 @@ async function bring(read) {
           opened = true;
           if (pageActive && !navigating && arrivals.length === 1 && (!payload || HO.fromHash(location.hash)?.payload === payload) && (!documentDraft.pending || documentDraft.pendingContent === approved || mayLeave(identity))) {
             if (payload) history.replaceState(null, '', location.pathname + location.search);
+            if (input.fileName) sessionValue(OPENED_FILE + saved.value.id, input.fileName);
             navigate(draftURL(saved.value) + '&edit', true);
           }
         } else status(statusWord('editor.drafts.incomingFailed'), true);
@@ -4316,17 +4318,19 @@ async function openDraftInLiveglow() {
 }
 
 let shareInitialCredits = null;
+let citationRows = [], repostRows = [];
 let shareEditsPending = false;
 const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
 
 function shareChoice() {
   if (!$('share-repost').checked) {
-    const referenceLinks = $('share-citations').value.split(/\r?\n/).map(link => link.trim()).filter(Boolean);
-    return { kind: 'selfMade', referenceLinks };
+    citationRows = E.editSourceRows(citationRows, $('share-citations').value.split(/\r?\n/));
+    return { kind: 'selfMade', rows: citationRows };
   }
   const consent = document.querySelector('input[name="consent"]:checked').value;
   const link = $('share-link').value.trim();
-  return { kind: 'referenced', link: link || undefined, consented: consent === 'yes' };
+  repostRows = E.editSourceRows(repostRows, [link]);
+  return { kind: 'referenced', rows: repostRows, link: link || undefined, consented: consent === 'yes' };
 }
 
 /**
@@ -4384,14 +4388,16 @@ function renderShare() {
   const editing = shareTarget(prepared);
   $('share-github').disabled = mode !== 'file';
   $('share-submit').textContent = t(editing ? 'editor.share.submitEdit' : 'editor.share.submit');
-  return { prepared, outcome, mode, author, editing };
+  return { prepared, outcome, mode, author, editing, choice };
 }
 
 function storeShareEdits() {
   if (!shareEditsPending || publishedShare()) return true;
   const before = chart();
-  const { prepared } = renderShare();
-  const complete = E.saveShareCredits(state.ed, prepared, shareChoice().referenceLinks);
+  const { prepared, choice } = renderShare();
+  const complete = E.saveShareCredits(state.ed, prepared, choice.rows);
+  if (choice.kind === 'referenced') repostRows = E.savedFormRows(repostRows, chart().credits.sources);
+  else citationRows = E.savedFormRows(citationRows, chart().credits.references);
   shareEditsPending = false;
   if (before !== chart()) changed({ panel: false });
   return complete;
@@ -4727,7 +4733,8 @@ async function calibrate() {
 function setCompensation(seconds) {
   state.ed.compensation = E.clampedCompensation(seconds);
   $('compensation').value = String(Math.round(state.ed.compensation * 1000) / 1000);
-  drafts.setCompensation(state.ed.compensation);
+  documentDraft.changeCompensation(state.ed.compensation);
+  saveNow();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -5259,7 +5266,9 @@ function wire() {
     $('share-repost').checked = source.kind !== 'selfMade';
     $('share-details').open = $('share-repost').checked;
     const citations = [...(credits.references || []), ...(credits.sources || []).filter(s => s.kind !== 'self')];
-    $('share-citations').value = [...new Set(citations.map(s => s.url).filter(Boolean))].join('\n');
+    citationRows = E.sourceFormRows(citations);
+    repostRows = E.sourceFormRows((credits.sources || []).filter(s => s.kind !== 'self')).slice(0, 1);
+    $('share-citations').value = citationRows.map(row => row.text).join('\n');
     $('share-link').value = source.link || '';
     $('share-note').value = credits.note || '';
     document.querySelector(`input[name="consent"][value="${source.consented ? 'yes' : 'unsure'}"]`).checked = true;
@@ -6189,7 +6198,7 @@ function wireDrafts() {
   for (const id of ['new-chart', 'draft-new']) $(id).addEventListener('click', newDocument);
   $('draft-toggle').addEventListener('click', () => {
     closeMenu($('more-menu'));
-    navigate(documentDraft.viewed ? originalURL(state.sourcePath, documentDraft.viewed.id) : draftURL({ id: relatedId }));
+    navigate(documentDraft.viewed ? lib.browse.originalSearch(state.sourcePath, documentDraft.viewed.id) : draftURL({ id: relatedId }));
   });
   $('more-menu').addEventListener('beforetoggle', event => { if (event.newState === 'open') refreshDraftList(); });
 }
@@ -6265,22 +6274,27 @@ async function start() {
     syncDraftSource();
   } else if (state.sourcePath) loadOriginal(state.sourcePath);
   const handed = params.has('edit');
-  if (source) identify(originalURL(source.path, params.get('from')));
+  if (source) identify(lib.browse.originalSearch(source.path, params.get('from')));
   else if (draft) identify(draftURL(draft), draft.legacy ? draft.legacyText : undefined);
   else if (!path && !choice.id && !problem && listing.ok) identify('?new');
-  if (problem || !listing.ok) status(statusWord(!listing.ok ? 'editor.drafts.readDenied' :
-    problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable'), true);
-  else if (prepared.busy) status(statusWord('editor.drafts.busy'));
-  else if (draft && !source) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored',
-    { count: chart().events.length, name: draft.audioName }));
-  else status(statusWord('editor.status.draft.start'));
   const notices = [];
   if (sessionValue(LYRICS_NOTICE)) {
     sessionValue(LYRICS_NOTICE, null);
     notices.push(t('editor.drafts.lyrics'));
   }
   notices.push(...documentDraft.takeWarnings().map(issueText));
-  if (notices.length) status(notices.join(' '), true);
+  const fileName = draft?.id && sessionValue(OPENED_FILE + draft.id);
+  if (fileName) sessionValue(OPENED_FILE + draft.id, null);
+  if (problem || !listing.ok) status(statusWord(!listing.ok ? 'editor.drafts.readDenied' :
+    problem === 'link' ? 'editor.drafts.badLink' : 'editor.status.draft.unreadable'), true);
+  else if (prepared.busy) status(statusWord('editor.drafts.busy'));
+  else if (fileName) status(statusWord('editor.status.file.opened', {
+    source: fileName, count: chart().events.length, lyricsNote: '', tempo: '', notes: notices.join(' '),
+  }), true, { kind: notices.length ? 'action' : 'done' });
+  else if (notices.length) status(notices.join(' '), true);
+  else if (draft && !source) status(statusWord(draft.audioName ? 'editor.status.draft.restoredAudio' : 'editor.status.draft.restored',
+    { count: chart().events.length, name: draft.audioName }));
+  else status(statusWord('editor.status.draft.start'));
   const chosenVideo = communityOpened && playIntent && lib.browse.fromHome(document.referrer, location.origin)
     ? lib.browse.acceptIntent(playIntent, wanted, fileVideos(), arrivedAt) : null;
   if (communityOpened) { state.notice = 'community'; setMode(true); }

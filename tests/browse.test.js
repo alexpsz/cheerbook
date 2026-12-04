@@ -168,3 +168,13 @@ test('the editor and home find both the source path and the previous song-key vi
   store[path] = newer;
   assert.equal(B.savedRecord(store, path, song), newer);
 });
+
+test('homepage lookup and editor history cleanup use the same readable video records', () => {
+  const valid = {link:{platform:'youtube',id:'Synth0Video'},at:5};
+  const old = {link:{platform:'youtube',id:'SynthCover1'}};
+  const history = {empty:{}, missing:{link:null}, valid, old};
+  assert.deepEqual(B.cleanVideoHistory(history), {valid, old:{...old, at:0}});
+  for (const key of Object.keys(history)) {
+    assert.equal(B.savedRecord(history, key), Object.hasOwn(B.cleanVideoHistory(history), key) ? history[key] : null);
+  }
+});

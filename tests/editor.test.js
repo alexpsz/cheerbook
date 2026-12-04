@@ -1225,3 +1225,29 @@ test('a clipboard handoff without a digest copies the chart and supplies no laun
   assert.equal(copied, serialize(chart));
   assert.equal(result.url, null);
 });
+
+test('editing a citation through another row’s URL keeps the identity of both rows', () => {
+  const [a, b] = ['a', 'b'].map(title => ({ title, kind: 'video', url: 'https://example.com/' + title }));
+  let rows = editorModule.sourceFormRows([a, b]);
+  rows = editorModule.editSourceRows(rows, [b.url, b.url]);
+  rows = editorModule.editSourceRows(rows, ['https://', b.url]);
+  assert.deepEqual(rows.map(row => row.saved), [a, b]);
+});
+
+test('unchanged citation rows with the same URL preserve both saved records', () => {
+  const chart = tappedChart();
+  const references = ['first', 'second'].map(title => ({ title, kind: 'video', url: 'https://example.com/source' }));
+  chart.credits.references = references;
+  const rows = editorModule.sourceFormRows(references);
+  assert.deepEqual(prepareForSharing(chart, '', { kind: 'selfMade', rows }).credits.references, references);
+});
+
+test('typing a citation before the first URL and then splitting the line preserves the original binding', () => {
+  const saved = { kind: 'video', title: 'First', url: 'https://example.com/first' };
+  const added = 'https://example.com/added';
+  let rows = editorModule.sourceFormRows([saved]);
+  rows = editorModule.editSourceRows(rows, [added + saved.url]);
+  rows = editorModule.editSourceRows(rows, [added, saved.url]);
+  assert.equal(rows[0].saved ?? null, null);
+  assert.deepEqual(rows[1].saved, saved);
+});

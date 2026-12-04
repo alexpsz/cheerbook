@@ -840,6 +840,12 @@
       "text": "{source}を開けません：{issues}",
       "src": "dd326110"
     },
+    "editor.status.file.opened": {
+      "text": {
+        "other": "{source}を開きました（コール{count}件）。{lyricsNote}{tempo}{notes}"
+      },
+      "src": "03782c92"
+    },
     "editor.status.file.saveFailed": {
       "text": "保存していません：{issues}下書きはこのブラウザに残っています。コールをいくつか削除してから保存してください。",
       "src": "7672e61b"

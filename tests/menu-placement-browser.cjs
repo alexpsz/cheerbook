@@ -98,6 +98,7 @@ async function main() {
       await drafts(page);
       await page.locator('.draft-open').filter({ hasText: 'Song B' }).click();
       await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song B');
+      assert.equal(asked.length, 0, 'reopening either saved draft asks nothing');
       await drafts(page);
       await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
       await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');

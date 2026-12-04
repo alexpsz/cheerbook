@@ -315,12 +315,15 @@ test('initial lock acquisition keeps input inert; hiding and restoring before gr
   const {page} = await setup(t);
   await importFile(page,'Locked');
   await page.addInitScript(() => {
-    if (sessionStorage.testLockDelayed) return;
-    sessionStorage.testLockDelayed = '1';
-    const request = navigator.locks.request.bind(navigator.locks);
-    navigator.locks.request = async (name,...args) => {
-      if(name.startsWith('cheerbook.draft.')) await new Promise(r => {window.unlockStartup = r;});
-      return request(name,...args);
+    const proto = Object.getPrototypeOf(navigator.locks);
+    const request = proto.request;
+    proto.request = async function (name, ...args) {
+      if (name.startsWith('cheerbook.draft.') && !sessionStorage.testLockDelayed) {
+        // Consume the gate at the lock request, not when WebKit installs the script.
+        sessionStorage.testLockDelayed = '1';
+        await new Promise(resolve => { window.unlockStartup = resolve; });
+      }
+      return request.call(this, name, ...args);
     };
   });
   await page.reload(); await page.waitForFunction(() => !!window.unlockStartup);
@@ -434,7 +437,7 @@ test('back to new after a hash navigation cannot modify the previous draft', asy
   await edit(page, 'First');
   await page.goBack();
   await page.waitForURL(url => url.searchParams.has('new'));
-  await page.waitForFunction(() => !document.querySelector('#editor').inert && document.querySelector('#song-title').value === '');
+  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#song-title').value === '');
   await edit(page, 'Second');
   assert.deepEqual((await records(page)).map(r => r.chart.song.title).sort(), ['First', 'Second']);
 });
@@ -444,7 +447,7 @@ test('invalid links show an unsaved blank and keep the unrelated draft intact', 
   await importFile(page, 'Unrelated');
   for (const query of ['?cheer=%2Fcheers%2FGroup%2F100%25%2Fs.cheer.json', '?draft=missing', '?draft=']) {
     await page.goto(origin + '/editor/' + query);
-    await page.waitForFunction(() => !document.querySelector('#editor').inert);
+    await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
     assert.equal(await page.locator('#song-title').inputValue(), '');
     assert.equal(new URL(page.url()).search, query);
     assert.match(await page.locator('#status').textContent(), /这个链接打不开|这份草稿读不出来/);
@@ -482,7 +485,7 @@ for (const legacy of [false, true]) test('denied startup preserves the requested
     Storage.prototype.getItem = function (k) { if (k === key) throw Error(); return get.call(this, k); };
   }, key);
   await page.goto(origin + target);
-  await page.waitForFunction(() => !document.querySelector('#editor').inert);
+  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
   assert.equal(page.url(), origin + target);
   assert.equal(await page.locator('#my-drafts').evaluate(el => el.hidden), false);
   assert.match(await page.locator('#status').textContent(), /不让读取/);
@@ -625,7 +628,7 @@ test('calibration on a blank page survives imports and new documents', async t =
   assert.equal(Object.hasOwn((await records(page))[0], 'compensation'), false);
   await click(page, '#new-chart');
   await page.waitForURL(u => u.searchParams.has('new'));
-  await page.waitForFunction(() => !document.querySelector('#editor').inert);
+  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
   assert.equal(Number(await page.locator('#compensation').inputValue()), 0.33);
 });
 
@@ -671,4 +674,48 @@ test('blur before leaving a repost preserves the two saved sources', async t => 
   await page.locator('#share-link').fill('https://');
   assert.ok(await leave(page));
   assert.deepEqual((await records(page))[0].chart.credits.sources, sources);
+});
+
+test('inserted citation and half-edited saved citation retain their identities on blur', async t => {
+  const {page} = await setup(t);
+  const data = chart('References');
+  const url = name => 'https://example.com/' + name;
+  const original = ['a','b'].map(name => ({kind:'video', url:url(name), title:name, retrieved:'2026-02-01'}));
+  data.credits.references = original;
+  await page.locator('#cheer-file').setInputFiles({name:'refs.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await untilTitle(page, 'References');
+  await click(page, '#open-share');
+  await page.locator('#share-details summary').click();
+  const field = page.locator('#share-citations');
+  await field.focus();
+  await field.evaluate(el => el.setSelectionRange(0, 0));
+  await page.keyboard.insertText(url('c') + '\n');
+  await field.evaluate(el => el.setSelectionRange(el.value.lastIndexOf('\n') + 1, el.value.length));
+  await page.keyboard.insertText('https://');
+  assert.ok(await leave(page));
+  assert.deepEqual((await records(page))[0].chart.credits.references, [{kind:'other',url:url('c')}, ...original]);
+});
+
+test('failed device calibration blocks leaving and retries with the next save', async t => {
+  const {page} = await setup(t);
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    window.full = true;
+    Storage.prototype.setItem = function(key, value) {
+      if (window.full && key === 'cheerbook.editor.compensation.v1') throw new DOMException('', 'QuotaExceededError');
+      return write.call(this,key,value);
+    };
+    const field = document.querySelector('#compensation');
+    field.value = '0.33'; field.dispatchEvent(new Event('change'));
+  });
+  assert.equal(await page.locator('#draft-failure').isVisible(), true);
+  assert.equal(await leave(page), false);
+  assert.equal((await records(page)).length, 0);
+  await page.evaluate(() => {window.full = false;});
+  await edit(page, 'Saved');
+  assert.ok(await leave(page));
+  assert.equal(await page.locator('#draft-failure').isVisible(), false);
+  await page.reload();
+  await untilTitle(page, 'Saved');
+  assert.equal(await page.locator('#compensation').inputValue(), '0.33');
 });

@@ -17,7 +17,6 @@ const A_KEY = 'syntheticgroup\nsyntheticsonga';
 const B_KEY = 'syntheticgroup\nsyntheticsongb';
 
 async function openChart(page, title, name = 'Version One') {
-  const before = page.url();
   const file = {
     format: 'liveglow-cheer', version: 1,
     song: { title, artist: ARTIST, duration: 90 },
@@ -29,9 +28,9 @@ async function openChart(page, title, name = 'Version One') {
   await chooser.setFiles({
     name: name + '.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)),
   });
-  await page.waitForURL(url => url.href !== before && url.searchParams.has('draft'));
-  await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, title);
-  assert.equal((await stored(page, draftKey(page))).chart.credits.authors[0].name, name);
+  await page.waitForFunction(([title, name]) =>
+    document.querySelector('#song-summary .song-title')?.textContent === title &&
+    document.querySelector('#status')?.textContent.includes(name + '.cheer.json'), [title, name]);
 }
 
 async function lyricsDialog(page) {
@@ -235,6 +234,8 @@ const cases = {
     await applyFile(page, A_LYRICS);
     assert.equal(await page.locator('#status').textContent(), '歌词已载入，但没能记在这台设备上。');
     await expectLyrics(page, A_LYRICS, 'a file still imports and displays without access to the cache');
+    await openChart(page, A);
+    await expectLyrics(page, A_LYRICS, 'the previously imported file has its own saved lyrics even without cache access');
   },
 };
 

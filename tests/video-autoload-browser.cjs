@@ -75,6 +75,9 @@ async function review(browser, origin, viewport, chart) {
     }
     await page.reload();
     await player(page, 'Synth0Video');
+    await page.goto(origin + '/editor/');
+    await page.waitForURL(url => url.searchParams.has('new'));
+    assert.equal(await page.locator('#video-frame iframe').count(), 0, 'viewing the original did not create a draft');
     await page.goto(origin + shortLink(SONG_A));
     await player(page, 'Synth0Video');
 
@@ -141,10 +144,16 @@ async function review(browser, origin, viewport, chart) {
         localStorage.removeItem('cheerbook.editor.videos.v1');
       }, { key: draftKey, chart, sourcePath: keep ? SONG_B.path.slice(1) : null });
       const opened = playerRequests(page);
-      await page.goto(origin + shortLink(SONG_B));
+      await page.goto(origin + '/editor/' + require('../lib/browse').editorSearch(SONG_B.path.slice(1)));
       await player(page, keep ? 'Synth0Video' : 'SynthCover1');
       assert.deepEqual(opened.map(url => url.pathname), ['/iframe_api', keep ? '/embed/Synth0Video' : '/embed/SynthCover1'], 'only the final chart requested a player');
     }
+
+    // The same browser still holds the private chart when it follows the public link.
+    const published = playerRequests(page);
+    await page.goto(origin + shortLink(SONG_B));
+    await player(page, 'SynthCover1');
+    assert.deepEqual(published.map(url => url.pathname), ['/iframe_api', '/embed/SynthCover1']);
 
     await youtube(context, route => route.fulfill({ contentType: 'text/javascript', body:
       'window.YT = {Player: class {constructor(m,o){queueMicrotask(()=>o.events.onError({data:101}))} destroy(){}}}; onYouTubeIframeAPIReady();' }));
@@ -480,3 +489,26 @@ async function switchSource(t, viewport) {
   assert.deepEqual(reopened.chart, before.chart);
   assert.equal(reopened.lyricsText, lyrics);
 }
+
+for (const sync of [false, true]) test('title typing never overwrites a different song video; sync=' + sync, async t => {
+  const page = await editorPage(t);
+  const original = {link:{platform:'youtube',id:'SynthCover1'},start:7,offset:7,marked:true,custom:true,at:1};
+  const key = 'cheerbook.editor.videos.v1';
+  await seed(page, {...chart, song:{...chart.song,title:'Other',artist:'Group'}});
+  await page.evaluate(([key,original]) => localStorage.setItem(key,JSON.stringify({'Group\nStar':original})), [key,original]);
+  await page.goto(origin + '/editor/?draft=fixture');
+  await player(page, 'Synth0Video');
+  await page.locator('#mode-edit').evaluate(el => el.click());
+  await page.locator('#song-summary').click();
+  await page.locator('#song-title').fill('');
+  await page.locator('#song-title').pressSequentially('Star 2');
+  if (sync) await page.evaluate(() => dispatchEvent(new Event('beforeunload')));
+  await page.waitForFunction(key => !!JSON.parse(localStorage[key])['Group\nStar 2'], key);
+  const history = await page.evaluate(key => JSON.parse(localStorage[key]), key);
+  assert.deepEqual(history['Group\nStar'], original);
+  assert.equal(history['Group\nStar 2'].link.id, 'Synth0Video');
+  assert.equal(history['Group\nStar 2'].offset, 2);
+  await page.reload();
+  assert.equal(await (await player(page, 'Synth0Video')).getAttribute('data-start'), '2');
+  for (const prefix of ['S','St','Sta']) assert.equal(history['Group\n' + prefix], undefined);
+});

@@ -840,6 +840,12 @@
       "text": "{source} 파일을 열 수 없어요: {issues}",
       "src": "dd326110"
     },
+    "editor.status.file.opened": {
+      "text": {
+        "other": "{source} 파일을 열었어요(항목 {count}개). {lyricsNote}{tempo}{notes}"
+      },
+      "src": "03782c92"
+    },
     "editor.status.file.saveFailed": {
       "text": "저장하지 않았어요: {issues}임시 저장본은 이 브라우저에 그대로 있어요. 항목을 일부 지운 뒤 다시 저장해 주세요.",
       "src": "7672e61b"

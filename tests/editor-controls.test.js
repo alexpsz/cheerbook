@@ -224,13 +224,12 @@ function gestureEditor(phone = true) {
     renderMembers = markCurrentStick;
     changed = renderHeldTags = () => {};
     state.ed = new E.CheerEditor(E.newChart({ title: 'Fixture', duration: 100 }, ''), { compensation: 0.25 });
+    documentDraft.open(null, draftRecord());
     state.ed.addMember('Alpha', '#ABCDEF');
     state.ed.addMember('Beta', '#FEDCBA');
     state.ed.addMember('Gamma', '#ABC123');
     state.ed.edit(chart => { chart.offset = 1; });
     state.member = state.ed.currentMember;
-    documentDraft.open(null, draftRecord());
-    saveDraft(true);
   `);
   for (const stick of run('stickKeys()')) {
     const classes = new Set();
@@ -1151,24 +1150,33 @@ test('phone blur commits the signed start once, desktop blur and Escape abandon 
     assert.equal(transport.videoOffset, seconds);
     assert.equal(input.hidden, true);
   }
-  open('6');
-  input.matches = () => true;
-  input.blur = blur;
-  input.focus();
-  run('commitPendingFields()');
-  assert.equal(transport.videoOffset, 6);
   open('bad');
   blur();
-  assert.equal(transport.videoOffset, 6);
+  assert.equal(transport.videoOffset, 62.4);
   assert.equal(input.hidden, false);
   input.value = '5';
   key('video-start-edit', 'Escape');
   blur();
-  assert.equal(transport.videoOffset, 6);
+  assert.equal(transport.videoOffset, 62.4);
   open('-0.5');
   key('video-start-edit', 'Enter');
   blur();
-  assert.deepEqual([...run('written')], [-1.25, 62.4, 6, -0.5]);
+  assert.deepEqual([...run('written')], [-1.25, 62.4, -0.5]);
+});
+
+test('saving commits a focused phone video start through its blur handler', () => {
+  const { run, get, root, transport } = editor();
+  root.dataset.phone = 'tall';
+  const field = get('video-start-edit');
+  field.select = () => {};
+  field.matches = () => true;
+  field.blur = () => field.dispatchEvent(new Event('blur'));
+  run("wireStartEdit(); status = () => {}; setStart = value => { transport.videoOffset = value; };");
+  get('video-mark-at').click();
+  field.value = '6';
+  field.focus();
+  run('commitPendingFields()');
+  assert.equal(transport.videoOffset, 6);
 });
 
 test('a Liveglow link supplies its decoded chart to incoming draft creation', async () => {

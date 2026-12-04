@@ -117,8 +117,10 @@ test('the share page opens what the song page\'s watch link opens, and escapes w
   const watch = decode(/<a class="button primary" href="([^"]*)">/.exec(song)[1]);
   assert.equal(watch, P.watchHref(real, 'zh-Hans'));
   assert.equal(new URLSearchParams(watch.split('?')[1]).get('cheer'), '/' + real.split('/').map(encodeURIComponent).join('/'));
-  assert.equal(decode(/<meta http-equiv="refresh" content="0; url=([^"]*)">/.exec(page)[1]), watch);
-  assert.equal(decode(/<a class="button primary" href="([^"]*)">/.exec(page)[1]), watch);
+  assert.equal(new URL(watch, S.SITE_ORIGIN).searchParams.has('original'), false);
+  const published = watch + '&original';
+  assert.equal(decode(/<meta http-equiv="refresh" content="0; url=([^"]*)">/.exec(page)[1]), published);
+  assert.equal(decode(/<a class="button primary" href="([^"]*)">/.exec(page)[1]), published);
   const canonical = decode(/<link rel="canonical" href="([^"]*)">/.exec(page)[1]);
   assert.equal(canonical, S.SITE_ORIGIN + '/' + path.join('songs', songs[0]).split(path.sep).slice(0, -1).map(encodeURIComponent).join('/') + '/');
   // No inline script or style, and it is not in the sitemap.

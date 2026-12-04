@@ -165,7 +165,6 @@ async function viewer(browser, origin, phone) {
     // published file says, not undone: it is that file again.
     page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + SHARE);
-    await page.locator('#draft-toggle').click();
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title && !document.getElementById('copy-link').hidden, SONG_A.title);
     await page.locator('#mode-edit').evaluate(button => button.click());
     await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
@@ -226,6 +225,32 @@ async function indexRetry(browser, origin) {
   await context.close();
 }
 
+async function publishedDespiteLocalCopies(browser, origin) {
+  const context = await newContext(browser, origin);
+  try {
+    const page = await context.newPage();
+    await page.goto(origin + '/privacy/');
+    const sourcePath = SONG_A.path.slice(1);
+    const saved = await page.evaluate(({path, chart}) => {
+      return [1, 2].map(i => {
+        const id = 'private-' + i;
+        const text = JSON.stringify({ version: 2, id, updatedAt: i, sourcePath: path,
+          chart: { ...chart, song: { ...chart.song, title: 'Private ' + i } } });
+        localStorage.setItem('cheerbook.editor.draft.v2.' + id, text);
+        return text;
+      });
+    }, {path:sourcePath, chart:require('./drafts-browser.cjs').chart('Source')});
+    await page.goto(origin + SHARE);
+    await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
+    assert.equal(await page.locator('#song-title').inputValue(), SONG_A.title);
+    assert.equal(new URL(page.url()).searchParams.has('from'), false);
+    assert.deepEqual(await page.evaluate(() => [1,2].map(i => localStorage.getItem('cheerbook.editor.draft.v2.private-' + i))), saved);
+    await page.locator('#draft-toggle').click();
+    await page.waitForFunction(() => document.querySelector('#song-title')?.value === 'Private 2');
+    assert.equal(new URL(page.url()).searchParams.get('draft'), 'private-2');
+  } finally { await context.close(); }
+}
+
 async function main() {
   const { work, out } = build();
   let server, browser;
@@ -233,6 +258,7 @@ async function main() {
     server = await serve(out);
     const origin = `http://127.0.0.1:${server.address().port}`;
     browser = engine === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    await publishedDespiteLocalCopies(browser, origin);
     await songPage(browser, origin, false);
     await songPage(browser, origin, true);
     console.log('song page copies the short link: ok');

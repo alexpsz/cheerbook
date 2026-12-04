@@ -84,6 +84,16 @@ async function editor(browser, origin) {
   await page.keyboard.press('Escape');
   assert.equal(await selected(), 0, 'the next one reaches the editor');
 
+  // The same from inside a part of the editor that closes itself on Escape: the menu first, then the part.
+  await page.locator('#song-summary').click();
+  await page.locator('#song-title').waitFor();
+  await globe.click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'song-title', 'the mouse left the focus in the field');
+  await page.keyboard.press('Escape');
+  assert.deepEqual([await isOpen(), await page.locator('#song-fields').isVisible()], [false, true], 'the song fields stay for the next Escape');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#song-fields').isVisible(), false);
+
   // A modal dialog opened over the open menu owns the key.
   await globe.click();
   await page.locator('#open-share').focus();

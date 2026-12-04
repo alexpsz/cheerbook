@@ -151,14 +151,15 @@
       if (menu?.contains(item)) close(returnFocus?.isConnected && returnFocus !== document.body ? returnFocus : menu.querySelector('summary'));
     });
     // A <details> does not close on Escape by itself. That press closes the list and does nothing else: the
-    // focus goes to the globe when it was inside the list, and stays where it was otherwise. A layer above
-    // keeps the key: a modal dialog, or the editor's phone sheet while it borrows this menu.
+    // focus goes to the globe when it was inside the list, and stays where it was otherwise. It is taken on
+    // the way down, before a field the focus was left in (the mouse does not move it) acts on the key itself.
+    // A layer above keeps the key: a modal dialog, or the editor's phone sheet while it borrows this menu.
     document.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || !menu?.open || menu.closest('[popover]') || document.querySelector(':modal') || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
       close(menu.contains(document.activeElement) ? menu.querySelector('summary') : null);
-    });
+    }, true);
     addEventListener('languagechange', () => { if (choice === 'auto') change(choice, false); });
     addEventListener('pageshow', event => { if (event.persisted) { choice = preferred(); change(choice, false); } });
   }

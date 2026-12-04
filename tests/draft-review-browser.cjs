@@ -771,3 +771,69 @@ test('failed device calibration blocks leaving and retries with the next save', 
   await untilTitle(page, 'Saved');
   assert.equal(await page.locator('#compensation').inputValue(), '0.33');
 });
+
+// Opening a published original next to local drafts, including a draft list that cannot be read.
+const published = 'cheers/Group/Song/V.cheer.json';
+const originalLink = () => origin + '/editor/?cheer=' + encodeURIComponent('/' + published) + '&original';
+const refuseRead = (page, key) => page.addInitScript(key => {
+  const get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (k) { if (k === key) throw Error(); return get.call(this, k); };
+}, key);
+const started = page => page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
+
+test('back to my draft from the original names the old slot by its content, not only by its reusable name', async t => {
+  const { page } = await setup(t);
+  await page.route('**/V.cheer.json', r => r.fulfill({ json: chart('Original') }));
+  // The copy to the new keys keeps failing, so the old slot stays listed under its old address.
+  await page.addInitScript(prefix => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k.startsWith(prefix)) throw new DOMException('', 'QuotaExceededError');
+      return set.call(this, k, v);
+    };
+  }, PREFIX);
+  await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({ chart, sourcePath }); }, [LEGACY[0], chart('Old local'), published]);
+  await page.goto(originalLink());
+  await untilTitle(page, 'Original');
+  await page.locator('#draft-toggle:enabled').waitFor({ state: 'attached' });
+  // A page still running the previous version reuses the same slot for another song.
+  await page.evaluate(([key, chart]) => { localStorage[key] = JSON.stringify({ chart }); }, [LEGACY[0], chart('Another song')]);
+  const leaving = page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).searchParams.has('draft'));
+  await click(page, '#draft-toggle');
+  assert.match(new URL((await leaving).url()).searchParams.get('from') || '', /^[a-f0-9]{64}$/);
+  await page.waitForURL(u => u.searchParams.has('draft'));
+  await started(page);
+  assert.equal(await page.locator('#song-title').inputValue(), '');
+  assert.match(await page.locator('#status').textContent(), /这份草稿读不出来/);
+});
+
+test('a link to the published version opens it although the local list cannot be read', async t => {
+  const { page } = await setup(t);
+  await page.route('**/V.cheer.json', r => r.fulfill({ json: chart('Original') }));
+  await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({ chart, sourcePath, version: 2, id: 'source', updatedAt: 1 }); }, [PREFIX + 'source', chart('Local'), published]);
+  await refuseRead(page, PREFIX + 'source');
+  await page.goto(originalLink());
+  await started(page);
+  await untilTitle(page, 'Original');
+  assert.equal(page.url(), originalLink());
+  assert.doesNotMatch(await page.locator('#status').textContent(), /不让读取/);
+  // The refusal took effect: a readable draft of this file would offer the way back to it.
+  assert.equal(await page.locator('#draft-toggle').evaluate(el => el.hidden), true);
+});
+
+test('pending import warnings are shown together with the storage read error', async t => {
+  const { page } = await setup(t);
+  await page.evaluate(([prefix, rows]) => rows.forEach(row => { localStorage[prefix + row.id] = JSON.stringify(row); }), [PREFIX, [
+    { id: 'warned', version: 2, updatedAt: 2, chart: chart('Warning'), importWarnings: [{ code: 'unknownKind', path: 'events[1].kind', detail: 'unknown-test' }] },
+    { id: 'blocked', version: 2, updatedAt: 1, chart: chart('Blocked') },
+  ]]);
+  await refuseRead(page, PREFIX + 'blocked');
+  await page.goto(origin + '/editor/?draft=warned');
+  await untilTitle(page, 'Warning');
+  await started(page);
+  const text = await page.locator('#status').textContent();
+  assert.match(text, /不让读取/);
+  assert.match(text, /已跳过/);
+  // Shown this once: the draft no longer carries them.
+  assert.equal(Object.hasOwn((await records(page)).find(row => row.id === 'warned'), 'importWarnings'), false);
+});

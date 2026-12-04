@@ -64,9 +64,12 @@ function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, son
   const source = fs.readFileSync(path.join(ROOT, 'site', 'editor', 'calltable-dialog.js'), 'utf8')
     .replace(/^import .*$/m, '')
     .replace('export function setupCalltableDialog', 'function setupCalltableDialog');
+  // The rule for giving the focus back when the dialog closes is dom.js's own, not a stand-in.
+  const dom = {};
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site', 'editor', 'dom.js'), 'utf8').replace(/^export /gm, '') + '\nthis.focusOnClose = focusOnClose;', dom);
   const context = {
     h, clear: node => { node.children = []; node.ownText = ''; return node; },
-    debounce: fn => fn, formatTime: seconds => seconds.toFixed(1), TextEncoder,
+    debounce: fn => fn, formatTime: seconds => seconds.toFixed(1), TextEncoder, focusOnClose: dom.focusOnClose,
   };
   vm.runInNewContext(source + '\nthis.setupCalltableDialog = setupCalltableDialog;', context);
   const chart = { members, events, song, offset };

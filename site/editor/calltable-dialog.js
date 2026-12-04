@@ -3,7 +3,7 @@
 // result. app.js hands over the editor's state through `context()` and adds the events through
 // `onImport(events, message)`. The pasted text stays in the page: nothing is sent or stored, and
 // the lyric text in it is used only to find lines (it never goes into the cheer file).
-import { h, clear, debounce, formatTime } from '/editor/dom.js';
+import { h, clear, debounce, formatTime, focusOnClose } from '/editor/dom.js';
 
 const PREVIEW_LIMIT = 300;
 const LINES_LISTED = 8;
@@ -262,10 +262,7 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
   cancel.addEventListener('click', () => dialog.close('cancel'));
   apply.addEventListener('click', importNow);
   lyricsButton.addEventListener('click', () => { dialog.close('lyrics'); loadLyrics(); });
-  dialog.addEventListener('close', () => {
-    if (dialog.returnValue === 'lyrics') return;
-    if (returnFocus && !returnFocus.hidden) returnFocus.focus({ preventScroll: true });
-  });
+  focusOnClose(dialog, returnFocus, () => dialog.returnValue !== 'lyrics');
   // A press and a release both on the backdrop close it, as the page's other dialogs do.
   let pressedOutside = false;
   const outside = event => {

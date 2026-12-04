@@ -328,6 +328,10 @@
       "text": "The edit key used to submit without an account is saved in this browser's local storage and sent along with the file when you submit. The submission service keeps only its hash, which it uses to mark you as \"the original creator\" when you later edit the same file. Clearing this site's data deletes the key, and it can't be recovered.",
       "src": "b3d053ca"
     },
+    "site.privacy.localSubmission": {
+      "text": "After a successful submission without an account, this browser remembers the display name and public contact you used, so you don't have to type them again. To remove them, clear this site's data in your browser.",
+      "src": "a41d82ac"
+    },
     "site.privacy.localVideoChoice": {
       "text": "A video selected on the home page is kept in this tab until the editor reads the selection.",
       "src": "dcf91c31"
@@ -615,6 +619,10 @@
     "site.home.footer.about": {
       "text": "About and help",
       "src": "7f965120"
+    },
+    "site.home.mypick": {
+      "text": "MyPick is an unofficial fan site by the same maintainer, with song info for these groups.",
+      "src": "71115e59"
     }
   }
 }

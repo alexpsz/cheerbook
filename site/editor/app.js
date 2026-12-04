@@ -18,6 +18,7 @@ import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { setupCueFill } from '/editor/cue-fill.js';
 import { splitInk, paintInk, settleInk } from '/editor/app-ink.js';
+import { setupSubtitleExport } from '/editor/subtitle-export.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
@@ -528,16 +529,14 @@ async function loadShareIds() {
   }
   syncShareLink();
 }
-/** The short link id of the chart on screen, or null: not from the library, changed since, or not in the index. */
-const shareLinkId = () => (sourceUnchanged() && shareIds ? shareIds.get(state.sourcePath) || null : null);
+const shareLink = () => { const id = sourceUnchanged() && shareIds ? shareIds.get(state.sourcePath) : null; return id ? `${location.origin}/s/${id}/` : null; }; // The short link of the chart on screen, or null: not from the library, changed since, or not in the index.
 function syncShareLink() {
   if (state.sourcePath && shareIdsWanted && !shareIdsLoading && Date.now() >= shareIdsNotBefore) loadShareIds();
-  $('copy-link').hidden = !shareLinkId();
+  $('copy-link').hidden = !shareLink();
 }
 async function copyShareLink() {
-  const id = shareLinkId();
-  if (!id) return;
-  const link = `${location.origin}/s/${id}/`;
+  const link = shareLink();
+  if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
     const said = statusWord('editor.status.share.linkCopied');
@@ -5114,6 +5113,7 @@ function wire() {
   $('word-tap-cancel').addEventListener('click', () => cancelWordTap());
   wireDrafts();
   $('copy-link').addEventListener('click', copyShareLink);
+  setupSubtitleExport({ $, t, lib, chart, shareLink, describeStart, returnFocus: $('more-button'), songStart: () => (state.video ? songStartOf(state.video) : null), fileName: extension => fileName(chart().song).replace(/\.cheer\.json$/, extension) });
   $('open-draft').addEventListener('click', () => { resetDraftLink(); $('draft-dialog').showModal(); });
   $('draft-dialog').addEventListener('close', resetDraftLink);
   $('draft-copy').addEventListener('click', openDraftInLiveglow);

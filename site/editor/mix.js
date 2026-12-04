@@ -31,7 +31,6 @@ function markLang(input) {
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const DRAFT_KEY = 'cheerbook.mixform.draft.v1';
 const URL_LIMIT = 7500;
-const LICENSE_NAMES = { 'CC0-1.0': 'CC0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' };
 // The groups problems are shown next to (`data-group` in mix.html); a problem's field names one.
 const GROUP_KEYS = {
   artist: 'mixForm.group.artist', songs: 'mixForm.group.songs', name: 'mixForm.group.name', kind: 'mixForm.group.kind', text: 'mixForm.group.text',
@@ -51,7 +50,7 @@ const str = value => (isString(value) ? value : '');
 const strings = value => (Array.isArray(value) ? value.map(str) : []);
 const blank = value => cheer.isBlank(str(value));
 const clean = value => cheer.trimmed(str(value));
-const licenseName = id => LICENSE_NAMES[id] || id;
+const licenseName = P.licenseName;
 const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
 
 /** Today in the visitor's time zone, YYYY-MM-DD. */

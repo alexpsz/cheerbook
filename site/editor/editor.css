@@ -518,9 +518,29 @@ dialog::backdrop { background: var(--cb-scrim); }
 .row-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
 .row-actions button { padding: 0.125rem 0.6875rem; min-height: 0; font-size: var(--cb-type-body); }
 .editor[data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: 4.2em 0.375rem minmax(0, 1fr); }
-.editor[data-mode="watch"][data-lyrics="none"] .row .time, .editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: revert; }
+.editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: revert; }
 .editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: flex; margin-top: 0; }
 .editor[data-mode="watch"][data-lyrics="none"] .tag { font-size: var(--cb-type-title); padding: 0.25rem 0.875rem; }
+/* Watching without lyrics, the cheers are the whole list, set as the phone sets it (without its rules between rows):
+   a small kind badge and the name in running text, the whole width theirs. No time is shown: the list follows the
+   player, the dock shows the position, and each cheer's spoken name still carries its time. */
+.editor .tag :is(.kind, .when) { white-space: nowrap; }
+.editor[data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: minmax(0, 1fr); padding-block: 0; padding-inline: 1.25rem; }
+.editor[data-mode="watch"][data-lyrics="none"] .row :is(.time, .singers) { display: none; }
+.editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: grid; gap: 0; margin: 0; }
+.editor[data-mode="watch"][data-lyrics="none"] .tag-wrap { display: block; }
+.editor[data-mode="watch"][data-lyrics="none"] .tag {
+  display: block; width: 100%; padding: 0.3125rem 0; border: 0; border-radius: var(--cb-radius-square); background: none;
+  text-align: start; font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); line-height: 1.4; letter-spacing: -0.01em; color: var(--cb-text); opacity: 0.78;
+}
+.editor[data-mode="watch"][data-lyrics="none"] .tag:hover:not(:disabled) { background: none; opacity: 1; }
+.editor[data-mode="watch"][data-lyrics="none"] .tag .kind {
+  display: inline-block; margin-inline-end: 0.5rem; padding: 0.1875rem 0.375rem; border-radius: var(--cb-radius-control); vertical-align: 0.125rem; line-height: 1;
+  letter-spacing: 0.02em; color: var(--cb-text); background: var(--cb-canvas);
+}
+.editor[data-mode="watch"][data-lyrics="none"] .tag .when { display: none; }
+.editor[data-mode="watch"][data-lyrics="none"] .tag > span:nth-child(2) { word-break: auto-phrase; }
+.editor[data-mode="watch"][data-lyrics="none"] .row.focus .tag { opacity: 1; }
 
 /* A pasted video. YouTube's terms: the player is at least 200 by 200, nothing is drawn over
    any part of it (no menu, frame or rounded corner clipping it), and it stays in view while it plays.

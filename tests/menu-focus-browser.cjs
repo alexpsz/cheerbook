@@ -17,6 +17,9 @@ async function choose(page, button, item, keyboard) {
   if (keyboard) {
     await page.locator(button).focus();
     await page.keyboard.press('Enter');
+    // The menu takes the focus on its `toggle` event, a moment after it opens: only then is the item focused,
+    // or the menu would take the focus back to its first item.
+    await page.waitForFunction(() => document.activeElement?.closest('.menu:popover-open'));
     await page.locator(item).focus();
     await page.keyboard.press('Enter');
   } else {

@@ -1,11 +1,12 @@
 // Recording, member editing, name calls, the MIX library and the recording keys.
 import { storage, formatTime, h, setText, clear } from '/editor/dom.js';
-import { chart, E, t, root, state, transport, position, saveDraft, changed, playbackTime, $, fileWord, N, G, cheer, spans, duration, seek, MX, S, V } from '/editor/app.js';
+import { chart, E, t, root, state, transport, position, playbackTime, $, fileWord, N, G, cheer, spans, duration, seek, MX, S, V } from '/editor/app.js';
 import { status, statusWord } from '/editor/app-status.js';
 import { renderHeldTags, renderTimeline } from '/editor/app-timeline.js';
 import { revealSelectedTab, focusField } from '/editor/app-phone.js';
 import { cancelWordTap } from '/editor/app-wordtap.js';
 import { positions, moveFrom, paintedShift, clamp, moves } from '/editor/app-motion.js';
+import { saveDraft, changed } from '/editor/app-drafts.js';
 
 // 现场喊法写成片假名还是平假名（默认片假名，与 MIX 库一致），添加全员与“换成现场喊法”共用。
 const CALLNAME_SCRIPT_KEY = 'cheerbook.editor.callname-script.v1';

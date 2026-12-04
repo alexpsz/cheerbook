@@ -1,5 +1,5 @@
 // Local audio, video players, source controls and video timing.
-import { $, state, t, audio, transport, chart, cheer, updateSong, renderAll, VD, videoMemory, drafts, root, hasAudio, frame, duration, seek, position, playbackTime, showRate, syncLineButtons, syncPlayLabel, changed, S, setLoop } from '/editor/app.js';
+import { $, state, t, audio, transport, chart, cheer, updateSong, renderAll, VD, videoMemory, drafts, root, hasAudio, frame, duration, seek, position, playbackTime, showRate, syncLineButtons, syncPlayLabel, S, setLoop } from '/editor/app.js';
 import { cancelWordTap } from '/editor/app-wordtap.js';
 import { status, statusWord } from '/editor/app-status.js';
 import { formatClock, formatTime, h, clear, setText } from '/editor/dom.js';
@@ -16,6 +16,7 @@ import { dropHeld } from '/editor/app-members.js';
 import { cover } from '/editor/cover.js';
 import { renderShare } from '/editor/app-share.js';
 import { issueText, renderSelected, renderTimeline } from '/editor/app-timeline.js';
+import { changed } from '/editor/app-drafts.js';
 
 // ---------------------------------------------------------------------------------------------
 // Audio: local file only, played through a blob: URL; the beat is analysed in a worker.

@@ -6,7 +6,7 @@
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
-import { h, refreshLabels, formatTime, formatClock, debounce, storage, typingTarget } from '/editor/dom.js';
+import { h, refreshLabels, formatTime, formatClock, storage, typingTarget } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { youtubeAPILoading } from '/editor/youtube.js';
 import { cover } from '/editor/cover.js';
@@ -21,12 +21,12 @@ import { syncTapButton, click, tapTempo, syncMetronomeTitle, adjustGrid, openGri
 import { syncModal } from '/editor/app-menus.js';
 import { renderIssues, issueText, renderSelected, renderTimeline, rows, renderHeldTags, syncSuggestLabel, computeSuggestions, showPhoneEmpty } from '/editor/app-timeline.js';
 import { syncPhone, phoneDevice, videoChoices, sizeVideo, syncTiming, syncPhoneMaking, syncPhoneFold, sticksOpen, wireModeSwitch, chosenMode, syncPhoneWatchRows, phoneLayout, wireLayout } from '/editor/app-phone.js';
-import { keepSongLyrics, follow, renderBand, syncFocus, updateFill, resetBandKey, openLyrics, importLyricsFile, lookupLyrics, lyricsDocument, applyLyrics, lyricsBox, noteManualScroll, setLoadedLyrics, parsedLyrics } from '/editor/app-lyrics.js';
+import { keepSongLyrics, follow, renderBand, syncFocus, updateFill, resetBandKey, openLyrics, importLyricsFile, lookupLyrics, lyricsDocument, applyLyrics, lyricsBox, noteManualScroll } from '/editor/app-lyrics.js';
 import { cancelWordTap, renderWordTap, pressWord, finishWordTap, wordTapEvent, startWordTap, resetWordTapKey, fitAllMix, wireWordTapNext } from '/editor/app-wordtap.js';
-import { shareEditsPending, storeShareEdits, draftSnapshot, resetDraftLink, renderShare, syncShareLink, saveLocal, copyShareLink, shareLink, fileName, openDraftInLiveglow, loadPasted, receivePastedText, wireShare, wantShareIds, receiveHash } from '/editor/app-share.js';
+import { draftSnapshot, resetDraftLink, renderShare, syncShareLink, saveLocal, copyShareLink, shareLink, fileName, openDraftInLiveglow, loadPasted, receivePastedText, wireShare, wantShareIds, receiveHash } from '/editor/app-share.js';
 import { memberColor, dropHeld, cycleMember, press, release, stickKeys, renderMembers, renderSticks, renderLibrary, resetLibraryKey, refreshStickWords, syncGroupPreset, addGroup, artistEntries, resetSticksKey, wireMemberOrder, removeMember, openCallNames, countCallNames, changeCallNameScript, applyCallNames, renameMember } from '/editor/app-members.js';
 import { loadVideo, renderVideo, rememberVideo, manual, syncSource, manualStart, setStart, markName, fillLengthFromVideo, renderFileVideoRow, forgetSourceKey, shareVideoRows, pickAudio, loadAudio, dropAudio, openVideoDialog, startExternal, changeBilibiliStart, typedVideoLink, renderVideoDialog, loadFromDialog, setMode, writeVideo, removeFileVideos, closeVideo, bilibiliLost, markStart, alignFirstLine, nudgeStart, fileStartFor, startWords, previewStart, wireStartEdit, markEnd, manualNudge, manualReset, firstLine, pastEnd, describeStart, songStartOf, fileVideos, preferredVideo } from '/editor/app-video.js';
-import { incomingError, failedImportIdentity, refreshDraftList, importCheer, wireDrafts, safeLibraryPath, fetchOriginal, loadOriginal, openedDocumentAudio } from '/editor/app-drafts.js';
+import { refreshDraftList, importCheer, wireDrafts, safeLibraryPath, fetchOriginal, loadOriginal, openedDocumentAudio, mayLeave, changed, flushPendingDraft, syncDraftSource, showDraftError, draftError, delayedSave, watchComposition, initializeEditor, relateTo, check, canLeave } from '/editor/app-drafts.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G, watchview: W } = lib;
 
@@ -121,9 +121,6 @@ cover.bind({ words: key => t(key), connecting: () => youtubeAPILoading(), retry:
 const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
-let relatedId = null;
-let relatedDraft = null;
-let draftError = null;
 let pageActive = true;
 const REPO = 'https://github.com/alexpsz/cheerbook';
 const $ = id => document.getElementById(id);
@@ -237,100 +234,7 @@ const lyricLines = () => (state.lyrics && state.lyrics.lines.filter(line => Numb
 const lyricTexts = () => (state.lyrics ? state.lyrics.lines.map(line => line.text) : []);
 const spans = () => (lyricLines().length ? S.spans(state.lyrics) : []);
 
-// ---------------------------------------------------------------------------------------------
-// Draft and editor lifecycle.
-
-function newChart(song = {}) {
-  const base = { title: song.title || '', artist: song.artist || '', duration: song.duration || 0 };
-  return E.newChart(base, '');
-}
-
-function useChart(next, { compensation, quiet } = {}) {
-  // A pending lift belongs to the chart where the finger went down, even across a resize.
-  if (root.dataset.phone || [...state.held.values()].some(held => held.pointerId !== undefined)) dropHeld(null);
-  cancelWordTap(null);
-  setLoop(null);
-  const keep = state.ed ? state.ed.compensation : E.DEFAULT_COMPENSATION;
-  state.ed = new E.CheerEditor(next, { compensation: compensation ?? keep });
-  if (state.member && !next.members.some(member => member?.id === state.member)) state.member = null;
-  // The page's current member and the editor's are one (P, and a MIX's name).
-  if (state.member) state.ed.selectMember(state.member);
-  state.selected = null;
-  state.suggestions = null;
-  state.choices.clear();
-  state.dismissed.clear();
-  state.skippedShareVideos.clear();
-  syncSongFields(true);
-  if (!quiet) changed({ save: false });
-  else renderAll();
-}
-
-function showDraftError(error) {
-  draftError = error;
-  $('draft-failure').hidden = !error && !incomingError;
-  $('draft-manage').hidden = error !== 'quota' && incomingError !== 'quota';
-  $('draft-export').hidden = !error;
-  $('draft-error-text').textContent = incomingError ? t('editor.drafts.incomingFailed') :
-    error ? t(error === 'quota' ? 'editor.drafts.quota' : 'editor.drafts.failed') : '';
-}
-
-function saveNow() {
-  if (!documentDraft.pending) return true;
-  const result = documentDraft.flush();
-  const current = documentDraft.current;
-  if (current) {
-    identify(draftURL(current));
-    if (state.sourcePath) relatedId = current.id;
-    syncDraftSource();
-    $('my-drafts').hidden = false;
-  }
-  showDraftError(result.error || null);
-  return result.ok;
-}
-
 const videoMemory = setupVideoMemory({ fields: () => [$('song-title'), $('song-artist')], write: () => rememberVideo() });
-function finishSave() {
-  videoMemory.settle();
-  return saveNow();
-}
-const delayedSave = debounce(finishSave, 400);
-function saveDraft(force = false) {
-  if (!state.ed || navigating) return;
-  const changed = documentDraft.change(draftRecord(), force);
-  if (!changed && !documentDraft.pending) return;
-  videoMemory.hold();
-  // A first edit needs a durable ID immediately. Its song name can still be mid-input.
-  if (!documentDraft.current) saveNow();
-  delayedSave();
-}
-
-let composing = null;
-
-function commitPendingFields() {
-  const field = document.activeElement;
-  if (composing) {
-    const target = composing;
-    composing = null;
-    target.dispatchEvent(new Event('compositionend', { bubbles: true }));
-  }
-  if (field?.matches('input, textarea, select, [contenteditable]')) field.blur();
-}
-function flushPendingDraft() {
-  if (!state.ed) return true;
-  commitPendingFields();
-  if (shareEditsPending) storeShareEdits();
-  delayedSave.cancel();
-  return finishSave();
-}
-
-function canLeave(retryIdentity = null) {
-  return flushPendingDraft() && (!incomingError || (retryIdentity && retryIdentity === failedImportIdentity));
-}
-
-function mayLeave(retryIdentity = null) {
-  return canLeave(retryIdentity) || confirm(t('editor.drafts.leave'));
-}
-
 function navigate(target, confirmed = false) {
   if (!confirmed && !mayLeave()) return false;
   if (state.ed && state.lyricsText.trim() && state.lyricsOwned && keepSongLyrics() === 'refused') {
@@ -340,77 +244,6 @@ function navigate(target, confirmed = false) {
   root.inert = true;
   location.assign(target);
   return true;
-}
-
-function syncDraftSource() {
-  const local = !!documentDraft.viewed;
-  $('draft-toggle').hidden = !relatedId || !state.sourcePath;
-  $('draft-toggle').textContent = t(local ? 'editor.drafts.see' : 'editor.drafts.back');
-  $('draft-toggle').disabled = local && !state.sourceChart;
-}
-
-/**
- * Whether the chart on screen is still the community file it was opened from, with nothing changed.
- * undo gives the opened object back, so identity answers first; a chart typed back to what the file
- * says is a new object with the same content, so content answers next. That answer is kept per chart
- * object, since this is asked on every render.
- */
-let sourceDiffers = null;
-function sourceUnchanged() {
-  if (!state.ed || !state.sourcePath || !state.sourceChart) return false;
-  const now = chart();
-  if (now === state.sourceChart) return true;
-  if (sourceDiffers && sourceDiffers.chart === now && sourceDiffers.from === state.sourceChart) return false;
-  if (E.same(state.sourceChart, now)) { state.sourceChart = now; return true; }
-  sourceDiffers = { chart: now, from: state.sourceChart };
-  return false;
-}
-/** The draft as this browser keeps it, from the editor as it is now. */
-function draftRecord() {
-  return {
-    chart: chart(), ...(state.lyricsAssigned && { lyricsText: state.lyricsText }), lyricsOwned: state.lyricsOwned,
-    audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid,
-  };
-}
-
-/** After any change to the chart: re-check, re-render and remember the draft. */
-function changed({ save = true, panel = true } = {}) {
-  if (draftSnapshot && draftSnapshot !== chart()) resetDraftLink();
-  if (save && hasAudio()) state.heard = true;
-  if (save && (transport.kind === 'video' || manual())) state.watched = true;
-  syncSource();
-  check();
-  renderAll({ panel });
-  if ($('share-dialog').open) renderShare();
-  if (save) saveDraft();
-}
-
-function markExported() {
-  state.ed.markSaved();
-}
-
-function commit(next, coalescing) {
-  if (!next) return;
-  state.ed.apply(next, coalescing);
-  changed();
-}
-
-// ---------------------------------------------------------------------------------------------
-// Live check: the same reader the community checks use, plus the lyric check (spec §10).
-
-const check = debounce(() => {
-  const result = E.validateChart(chart(), { sharing: false });
-  const issues = result.valid ? result.warnings.slice() : result.errors.slice();
-  if (state.lyrics && lyricLines().length) {
-    for (const found of L.lyricIssues(chart(), lyricTexts())) if (found.code === 'lyricOverlap') issues.push(found);
-  }
-  state.issues = issues.map(found => ({ ...found, error: !M.isWarning(found) }));
-  renderIssues();
-}, 120);
-
-function eventIndexOf(path) {
-  const match = /^events\[(\d+)\]/.exec(path || '');
-  return match ? Number(match[1]) : null;
 }
 
 // 按歌记住的歌词（lib/lyrics.js songLyricsKey），只在这个浏览器里。
@@ -1154,42 +987,8 @@ function wire() {
     return { chart: outcome.kind === 'unchecked' ? E.serialize(prepared) : outcome.text, ...(target ? { target } : {}), ...editKey.fields(!!target) };
   }, result => editKey.report(result));
   wireShare(editKey, submission);
-  document.addEventListener('compositionstart', event => { composing = event.target; });
-  document.addEventListener('compositionend', () => { composing = null; });
+  watchComposition();
 
-}
-
-function initializeEditor(draft, prepared, song = {}) {
-  setLoadedLyrics('', true, false);
-  state.heard = draft ? draft.heard !== false : hasAudio();
-  state.watched = draft?.watched === true;
-  useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : newChart(song),
-    { compensation: drafts.compensation(), quiet: true });
-  state.member = chart().members.some(m => m?.id === draft?.member) ? draft.member : null;
-  if (state.member) state.ed.selectMember(state.member);
-  state.sourcePath = safeLibraryPath(draft?.sourcePath);
-  state.sourceSha256 = /^[a-f0-9]{64}$/.test(draft?.sourceSha256) ? draft.sourceSha256 : null;
-  forgetSourceKey();
-  const typed = draft?.grid;
-  state.manualGrid = typed && typeof typed.audioName === 'string' && typed.duration > 0 &&
-    S.gridFromBPM(typed.bpm, typed.anchor, typed.duration) ? typed : null;
-  if (typeof draft?.lyricsText === 'string') {
-    const meta = parsedLyrics(draft.lyricsText)?.meta;
-    setLoadedLyrics(draft.lyricsText, L.restoredLyricsOwned(draft, meta, chart().song));
-  } else {
-    const text = L.songLyrics(drafts.json(LYRICS_KEY).value, L.songLyricsKey(chart().song));
-    setLoadedLyrics(text, true, !!text);
-  }
-  documentDraft.open(prepared.record, draftRecord(), prepared);
-  if (prepared.record?.sourcePath) relatedId = prepared.record.id;
-  if (draft?.legacy) {
-    documentDraft.change(draftRecord(), true);
-    showDraftError(draft.error);
-  }
-  syncDraftSource();
-  syncSource();
-  renderAll();
-  check();
 }
 
 async function start() {
@@ -1258,8 +1057,7 @@ async function start() {
     communityOpened = false;
   }
   if (source) {
-    relatedDraft = choice.related;
-    relatedId = choice.related?.id;
+    relateTo(choice.related);
     state.sourceChart = chart();
     wantShareIds();
     syncShareLink();
@@ -1336,4 +1134,4 @@ let startup = start().finally(() => {
   cover.settle(state.video);
 });
 
-export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, saveDraft, position, E, documentDraft, saveNow, V, W, chart, playbackTime, cueFill, seek, frame, changed, cheer, N, spans, commit, M, eventIndexOf, L, VD, SPRING, cheerTime, songBegun, drafts, LYRICS_KEY, updateSong, sourceUnchanged, HO, fileWord, P, markExported, lyricTexts, REPO, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, mayLeave, showDraftError, draftError, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, syncDraftSource, NEW_SONG, relatedDraft, relatedId };
+export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft, V, W, chart, playbackTime, cueFill, seek, frame, cheer, N, spans, M, L, VD, SPRING, cheerTime, songBegun, drafts, LYRICS_KEY, updateSong, HO, fileWord, P, lyricTexts, REPO, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, NEW_SONG, syncSongFields, identify };

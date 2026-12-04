@@ -1,12 +1,12 @@
 // Share links, Liveglow handoffs, exports and the share form.
-import { sourceUnchanged, state, $, root, t, HO, cheer, fileWord, P, chart, E, markExported, hasAudio, duration, lyricTexts, changed, REPO } from '/editor/app.js';
+import { state, $, root, t, HO, cheer, fileWord, P, chart, E, hasAudio, duration, lyricTexts, REPO } from '/editor/app.js';
 import { statusWord, status, phoneToast } from '/editor/app-status.js';
 import { issueText, issueParts } from '/editor/app-timeline.js';
 import { focusField } from '/editor/app-phone.js';
 import { download, setText } from '/editor/dom.js';
 import { handMade, barLineInside } from '/editor/app-beat.js';
 import { renderShareVideos } from '/editor/app-video.js';
-import { bring } from '/editor/app-drafts.js';
+import { bring, sourceUnchanged, markExported, changed } from '/editor/app-drafts.js';
 
 // The short links of the community library (index.json `share`, by path), read only when a file from the
 // library is open: the editor makes no link of its own, so it can never name a page that is not there.

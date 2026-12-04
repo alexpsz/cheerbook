@@ -1,7 +1,8 @@
 // The beat: analysing the audio, the grid and its corrections, the metronome, tap tempo and reaction calibration.
-import { $, root, t, state, transport, S, duration, lyricLines, hasAudio, saveDraft, position, E, documentDraft, saveNow } from '/editor/app.js';
+import { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft } from '/editor/app.js';
 import { status, statusWord } from '/editor/app-status.js';
 import { syncSuggestLabel, renderTimeline } from '/editor/app-timeline.js';
+import { saveDraft, saveNow } from '/editor/app-drafts.js';
 
 // Keep the original desktop wording, including the initial MIX hint before a grid is set.
 let desktopMixHint = 'editor.mix.libraryHint';

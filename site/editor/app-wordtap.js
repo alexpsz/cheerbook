@@ -1,5 +1,5 @@
 // Tapping the words of one cheer and fitting MIX to the beat.
-import { state, chart, root, E, transport, t, playbackTime, spans, cheer, seek, $, position, S, changed, V } from '/editor/app.js';
+import { state, chart, root, E, transport, t, playbackTime, spans, cheer, seek, $, position, S, V } from '/editor/app.js';
 import { status, statusWord } from '/editor/app-status.js';
 import { syncTapButton, setGrid, handNote } from '/editor/app-beat.js';
 import { phoneSeg } from '/editor/app-phone.js';
@@ -7,6 +7,7 @@ import { reducedMotion } from '/editor/app-motion.js';
 import { h, clear } from '/editor/dom.js';
 import { dropHeld } from '/editor/app-members.js';
 import { manual } from '/editor/app-video.js';
+import { changed } from '/editor/app-drafts.js';
 
 // ---------------------------------------------------------------------------------------------
 // 逐词跟拍 (word-by-word tapping), as in Liveglow's editor: on the selected MIX or call, playback

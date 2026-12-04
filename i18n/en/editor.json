@@ -3789,17 +3789,9 @@
       "text": "@XUsername or a public https:// page",
       "src": "2b1a7cf6"
     },
-    "editor.share.contactNotice": {
-      "text": "Your nickname and optional contact link appear in the public GitHub submission record. New call guides also include them. Updates keep the original submitter credit.",
-      "src": "fd0fadfd"
-    },
-    "editor.share.lyricsNotice": {
-      "text": "When you submit, song info (title, artist, length, etc.) is sent to LRCLIB to check for lyrics. Audio and any lyrics loaded in the editor stay in your browser. Text that can't be checked may need manual review.",
-      "src": "59fbdaf9"
-    },
     "editor.share.rights": {
-      "text": "I have the right to submit under the license above, I've checked the credits, I confirm there are no song lyrics, and I agree to make the info I entered public.",
-      "src": "a8f1dbcc"
+      "text": "I have read and agree to the submission guide.",
+      "src": "0c65b055"
     },
     "editor.share.receipt": {
       "text": "View the submission (GitHub)",
@@ -4118,9 +4110,9 @@
       "text": "Add references or source notes",
       "src": "6c319b9a"
     },
-    "editor.share.licenseDetails": {
-      "text": "View sharing terms",
-      "src": "d59ffab8"
+    "editor.share.guideDetails": {
+      "text": "Read the submission guide",
+      "src": "3f3d3899"
     },
     "editor.share.confirmExport": {
       "text": "Please confirm that the chant text in your file contains no copied lyrics before exporting.",

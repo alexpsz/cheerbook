@@ -3716,17 +3716,9 @@
       "text": "@X사용자이름 또는 https:// 공개 페이지",
       "src": "2b1a7cf6"
     },
-    "editor.share.contactNotice": {
-      "text": "닉네임과 선택 입력한 연락처는 공개 GitHub 제출 기록에 표시됩니다. 새 응원법에도 이 정보가 포함되며, 업데이트할 때는 원래 제출자 표기가 유지됩니다.",
-      "src": "fd0fadfd"
-    },
-    "editor.share.lyricsNotice": {
-      "text": "제출할 때 곡명, 아티스트, 길이 등 곡 정보를 LRCLIB에 보내 가사를 확인해요. 음원과 편집기에서 불러온 가사는 브라우저에 남아요. 확인할 수 없는 텍스트는 사람이 직접 검토해야 할 수도 있어요.",
-      "src": "59fbdaf9"
-    },
     "editor.share.rights": {
-      "text": "위 라이선스로 제출할 권리가 있고, 크레딧을 확인했으며, 가사 원문이 들어 있지 않음을 확인하고, 입력한 정보를 공개하는 데 동의해요.",
-      "src": "a8f1dbcc"
+      "text": "제출 가이드를 확인했고, 동의해요.",
+      "src": "0c65b055"
     },
     "editor.share.receipt": {
       "text": "생성된 제출 보기(GitHub)",
@@ -4038,9 +4030,9 @@
       "text": "참고 링크나 출처 설명 추가",
       "src": "6c319b9a"
     },
-    "editor.share.licenseDetails": {
-      "text": "공유 조건 보기",
-      "src": "d59ffab8"
+    "editor.share.guideDetails": {
+      "text": "제출 가이드 보기",
+      "src": "3f3d3899"
     },
     "editor.share.confirmExport": {
       "text": "응원 문구에 가사를 그대로 옮긴 부분이 없는지 확인한 후 내보내세요.",

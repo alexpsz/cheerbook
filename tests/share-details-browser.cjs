@@ -160,14 +160,22 @@ async function review(browser, origin, scenario, width = 390) {
     await summary.click();
     assert.match(await page.locator('#share-outcome').innerText(), /CC BY 4\.0.*署名.*分享和改编/);
     await page.locator('#share-submit').click();
-    const terms = page.locator('#submission-panel a[href="/guide/#guide-license"]');
+    // One sentence to agree to and a link to the page it names; what there is to know is on that page, not in
+    // paragraphs here. The reminder about shared computers stays with the key it is about.
+    const panel = page.locator('#submission-panel');
+    const terms = panel.locator('a[href="/guide/"]');
     assert.ok(await terms.isVisible());
     assert.equal(await terms.getAttribute('target'), '_blank');
+    assert.equal((await panel.locator('label.check').innerText()).trim(), '我已知悉并同意投稿说明。');
+    assert.deepEqual(await panel.locator(':scope > p.meta').evaluateAll(list => list.filter(p => p.checkVisibility() && !p.querySelector('a')).map(p => p.textContent)), []);
+    assert.equal(await panel.locator('#edit-key .ed-key-notice').count(), 1);
     await page.locator('#submission-name').fill('合成投稿者');
+    assert.equal(await page.locator('#submission-send').isDisabled(), true, 'agreeing is still a step of its own');
     await page.locator('#submission-rights').check();
     const request = page.waitForRequest(req => req.url() === origin + '/api/submissions' && req.method() === 'POST');
     await page.locator('#submission-send').click();
     const payload = (await request).postDataJSON();
+    assert.equal(payload.rightsConfirmed, true);
     assert.equal(JSON.parse(payload.chart).events[0].text, chart.events[0].text);
     assert.ok(!JSON.stringify(payload).includes(syntheticLine));
     assert.ok(!Object.hasOwn(payload, 'lyricsText'));

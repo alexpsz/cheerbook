@@ -453,8 +453,8 @@
       "src": "55cc764c"
     },
     "site.guide.howEditor": {
-      "text": "<editor>만들기 페이지</editor>에서 다 만들었으면 '공유 / 제출'을 누르고 계정 없이 제출을 골라요. 공개 닉네임을 입력하고(SNS 프로필은 선택 사항이며 파일과 함께 공개돼요), 라이선스와 가사 미포함을 확인한 다음 봇 방지 확인을 마치고 제출해요. 돌려받은 링크를 저장해 두면 로그인하지 않고도 검사 결과와 게시 진행 상황을 볼 수 있어요.",
-      "src": "6d82906b"
+      "text": "<editor>만들기 페이지</editor>에서 다 만들었으면 '공유 / 제출'을 누르고 계정 없이 제출을 골라요. 공개 닉네임을 입력하고(SNS 프로필은 선택 사항이며 파일과 함께 공개돼요), 이 가이드에 동의한다고 체크한 다음 봇 방지 확인을 마치고 제출해요. 돌려받은 링크를 저장해 두면 로그인하지 않고도 검사 결과와 게시 진행 상황을 볼 수 있어요.",
+      "src": "a4e4631f"
     },
     "site.guide.howLiveglow": {
       "text": "Liveglow에서 만들었다면 '응원법' 탭에서 '공유…'를 눌러 파일을 내보낸 뒤, 만들기 페이지에서 열어 제출해요.",
@@ -463,6 +463,18 @@
     "site.guide.howGithub": {
       "text": "GitHub에 익숙하다면 GitHub에 있는 <contributing>전체 제출 가이드</contributing>를 따라 직접 Pull Request를 보내도 돼요.",
       "src": "b5589502"
+    },
+    "site.guide.publicHeading": {
+      "text": "제출 후 공개되는 것",
+      "src": "fc601f7e"
+    },
+    "site.guide.publicText": {
+      "text": "제출한 응원법 파일, 입력한 닉네임, 자발적으로 적은 공개 연락처는 공개 파일과 GitHub 제출 기록에 나타나며 오랫동안 볼 수 있어요. 응원법 파일에 기록한 영상(플랫폼, 영상 ID, 영상 속 곡 시작점)도 파일의 일부이므로 마찬가지로 공개돼요. 내려야 할 때는 <takedown>게시 중단 요청</takedown>을 보세요.",
+      "src": "68a320b0"
+    },
+    "site.guide.publicEdit": {
+      "text": "기존 파일을 수정할 때는 파일에 원래 제출자 표기가 유지되고, 입력한 닉네임과 연락처는 GitHub 제출 기록에만 나타나요.",
+      "src": "e6cf76d3"
     },
     "site.guide.licenseHeading": {
       "text": "라이선스",
@@ -487,6 +499,10 @@
     "site.guide.reviewMix": {
       "text": "공통 MIX(제안 포함): 모두 사람이 직접 검토해요.",
       "src": "217a68af"
+    },
+    "site.guide.reviewLyrics": {
+      "text": "계정 없이 제출하면 제출 서비스가 곡명, 아티스트, 곡 길이로 <strong>LRCLIB</strong>에 조회해 파일에 가사 원문이 없는지 확인해요. 음원과 만들기 페이지에서 불러온 가사는 브라우저에 남고 업로드되지 않아요. 확인할 수 없는 경우에는 사람이 직접 검토해요.",
+      "src": "ea4335b3"
     },
     "site.guide.reviewAfter": {
       "text": "게시되면 사이트가 자동으로 다시 생성되고, 파일이 홈에 나타나요.",

@@ -371,7 +371,7 @@ ${list([['site.privacy.localAudio'], ['site.privacy.localLyrics'], ['site.privac
 ${list([['site.privacy.thirdLrclib'], ['site.privacy.thirdTurnstile'], ['site.privacy.thirdYoutube', { terms: anchor(YOUTUBE_TERMS), google: anchor('https://policies.google.com/privacy') }], ['site.privacy.thirdBilibili'], ['site.privacy.thirdNiconico'], ['site.privacy.thirdCovers']])}
 <p>${escapeHTML(t('site.privacy.thirdVideos'))}</p></section>
 <section aria-labelledby="privacy-public"><h2 id="privacy-public">${escapeHTML(t('site.privacy.publicHeading'))}</h2>
-<p>${rich('site.privacy.publicText', { guide: anchor(to('/guide/#guide-what')) })}</p></section>
+<p>${rich('site.privacy.publicText', { guide: anchor(to('/guide/#guide-public')) })}</p></section>
 <section aria-labelledby="privacy-contact"><h2 id="privacy-contact">${escapeHTML(t('site.privacy.contactHeading'))}</h2>
 <p>${rich('site.privacy.contactText', { github: anchor(`${REPO}/issues`) })}</p></section>`;
   return layout({ ...site, page: 'p-doc', styles: ['/information.css'], title: t('site.privacy.title'), description: t('site.privacy.description'), current: '', body, scripts: [] });
@@ -406,8 +406,10 @@ function guidePage(site) {
       list: [
         ['guide-what', 'site.guide.whatHeading', ['site.guide.whatOriginal', 'site.guide.whatRepost', 'site.guide.whatOfficial', 'site.guide.whatNoLyrics', 'site.guide.whatCredit', 'site.guide.whatVideos']],
         ['guide-how', 'site.guide.howHeading', 'site.guide.howEditor', 'site.guide.howLiveglow', 'site.guide.howGithub'],
+        // The submission panel asks for agreement to this page in one sentence: what that makes public is here.
+        ['guide-public', 'site.guide.publicHeading', 'site.guide.publicText', 'site.guide.publicEdit'],
         ['guide-license', 'site.guide.licenseHeading', 'site.guide.licenseText'],
-        ['guide-review', 'site.guide.reviewHeading', ['site.guide.reviewNew', 'site.guide.reviewEdit', 'site.guide.reviewMix'], 'site.guide.reviewAfter'],
+        ['guide-review', 'site.guide.reviewHeading', ['site.guide.reviewNew', 'site.guide.reviewEdit', 'site.guide.reviewMix'], 'site.guide.reviewLyrics', 'site.guide.reviewAfter'],
         ['guide-update', 'site.guide.updateHeading', 'site.guide.updateText'],
         ['guide-mix', 'site.guide.mixHeading', 'site.guide.mixText'],
       ],

@@ -5,5 +5,4 @@
 .ed-key-row { display: flex; flex-wrap: wrap; gap: var(--cb-space-2); align-items: center; }
 .ed-key-row > .field { flex: 1 1 14rem; inline-size: auto; }
 .ed-key-warning { color: var(--cb-text); }
-.ed-key-notice { margin-block-start: var(--cb-space-2); }
 .ed-key-outcome .button { margin-block-start: var(--cb-space-2); }

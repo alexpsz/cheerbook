@@ -486,6 +486,13 @@ test('隐私页合并托管与验证，公开内容链接到现有投稿说明',
   assert.equal(route, '/guide/');
   const guide = fs.readFileSync(path.join(out, route, 'index.html'), 'utf8');
   assert.ok(id && guide.includes('id="' + id + '"'));
+  // The submission panel asks for agreement to this page alone, so what a submission makes public is told here:
+  // the public record, what an edit keeps, and what the lyrics check sends where.
+  const section = name => guide.split(`<section aria-labelledby="${name}">`)[1]?.split('</section>')[0] || '';
+  assert.equal(id, 'guide-public');
+  assert.match(section('guide-public'), /GitHub[^]*<a href="\/takedown\/"/);
+  assert.equal((section('guide-public').match(/<p>/g) || []).length, 2);
+  assert.match(section('guide-review'), /LRCLIB/);
 });
 
 test('README 说明打开带视频的应援会直接连接视频网站', () => {

@@ -457,8 +457,8 @@
       "src": "55cc764c"
     },
     "site.guide.howEditor": {
-      "text": "When you're done in the <editor>editor</editor>, click \"Share / submit\" and choose to submit without an account: enter a public display name (a social profile is optional and will be published with the file), confirm the license and that there are no lyrics, complete the verification, and submit. Save the link you get back; you can use it to check the results and progress without signing in.",
-      "src": "6d82906b"
+      "text": "When you're done in the <editor>editor</editor>, click \"Share / submit\" and choose to submit without an account: enter a public display name (a social profile is optional and will be published with the file), tick that you agree to this guide, complete the verification, and submit. Save the link you get back; you can use it to check the results and progress without signing in.",
+      "src": "a4e4631f"
     },
     "site.guide.howLiveglow": {
       "text": "If you made it in Liveglow, click \"Share…\" on the Calls tab to export the file, then open it in the editor to submit.",
@@ -467,6 +467,18 @@
     "site.guide.howGithub": {
       "text": "If you know GitHub, you can also open a pull request yourself by following the <contributing>full submission guide</contributing> on GitHub.",
       "src": "b5589502"
+    },
+    "site.guide.publicHeading": {
+      "text": "What becomes public after you submit",
+      "src": "fc601f7e"
+    },
+    "site.guide.publicText": {
+      "text": "The cheer file you submit, the display name you enter, and any public contact info you choose to add appear in the public files and GitHub submission history, and stay viewable long term. Videos you write into the cheer file (platform, video ID, and where the song starts in the video) are part of the file and are public too. To have something removed, see <takedown>Takedown requests</takedown>.",
+      "src": "68a320b0"
+    },
+    "site.guide.publicEdit": {
+      "text": "When you edit an existing file, the file keeps the original submitter credit; the display name and contact you enter appear only in the GitHub submission history.",
+      "src": "e6cf76d3"
     },
     "site.guide.licenseHeading": {
       "text": "Licenses",
@@ -491,6 +503,10 @@
     "site.guide.reviewMix": {
       "text": "Common MIXes (including proposals): always reviewed manually.",
       "src": "217a68af"
+    },
+    "site.guide.reviewLyrics": {
+      "text": "When you submit without an account, the submission service looks up the song's title, artist, and length on <strong>LRCLIB</strong> to make sure the file contains no lyrics. Audio and any lyrics you loaded in the editor stay in your browser and are not uploaded. Anything that can't be checked goes to manual review.",
+      "src": "ea4335b3"
     },
     "site.guide.reviewAfter": {
       "text": "Once added, the site rebuilds automatically and the file shows up on the home page.",

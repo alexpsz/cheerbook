@@ -48,7 +48,7 @@ async function menusStayByTheirButtons(page, where) {
     assert.ok(at.inside, `${where}: ${menu} runs off the window`);
     await assertAccessibleNames(page);
     await page.keyboard.press('Escape');
-    await page.evaluate(menu => { const details = document.querySelector(menu).closest('details'); if (details) details.open = false; }, menu);
+    assert.ok(!await page.evaluate(menu => document.querySelector(menu).closest('details')?.open, menu), `${where}: ${menu} stays open after Escape`);
     await page.waitForTimeout(150);
   }
 }

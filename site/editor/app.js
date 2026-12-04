@@ -4255,12 +4255,12 @@ const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
 
 function shareChoice() {
   if (!$('share-repost').checked) {
-    citationRows = E.rebindSourceRows(E.editSourceRows(citationRows, $('share-citations').value.split(/\r?\n/)), chart().credits.references);
+    citationRows = E.followSourceRows(citationRows, $('share-citations').value.split(/\r?\n/), chart().credits);
     return { kind: 'selfMade', rows: citationRows };
   }
   const consent = document.querySelector('input[name="consent"]:checked').value;
   const link = $('share-link').value.trim();
-  repostRows = E.rebindSourceRows(E.editSourceRows(repostRows, [link]), (chart().credits.sources || []).filter(s => s.kind !== 'self'));
+  repostRows = E.followSourceRows(repostRows, [link], chart().credits, true);
   return { kind: 'referenced', rows: repostRows, link: link || undefined, consented: consent === 'yes' };
 }
 
@@ -4327,8 +4327,8 @@ function storeShareEdits() {
   const before = chart();
   const { prepared, choice } = renderShare();
   const complete = E.saveShareCredits(state.ed, prepared, choice.rows);
-  if (choice.kind === 'referenced') repostRows = E.savedFormRows(repostRows, chart().credits.sources);
-  else citationRows = E.savedFormRows(citationRows, chart().credits.references);
+  if (choice.kind === 'referenced') repostRows = E.savedFormRows(repostRows, chart().credits, true);
+  else citationRows = E.savedFormRows(citationRows, chart().credits);
   shareEditsPending = false;
   if (before !== chart()) changed({ panel: false });
   return complete;
@@ -5196,9 +5196,8 @@ function wire() {
     $('share-note-fill').disabled = published;
     $('share-repost').checked = source.kind !== 'selfMade';
     $('share-details').open = $('share-repost').checked;
-    const citations = [...(credits.references || []), ...(credits.sources || []).filter(s => s.kind !== 'self')];
-    citationRows = E.sourceFormRows(citations);
-    repostRows = E.sourceFormRows((credits.sources || []).filter(s => s.kind !== 'self')).slice(0, 1);
+    citationRows = E.shareFormRows(credits);
+    repostRows = E.shareFormRows(credits, true);
     $('share-citations').value = citationRows.map(row => row.text).join('\n');
     $('share-link').value = source.link || '';
     $('share-note').value = credits.note || '';

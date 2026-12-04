@@ -1255,11 +1255,26 @@ test('typing a citation before the first URL and then splitting the line preserv
 test('a source line removed and typed back keeps its saved title, kind and date', () => {
   const a = { kind: 'video', url: 'https://example.com/a', title: 'A', retrieved: '2026-01-01' };
   const b = { kind: 'video', url: 'https://example.com/b', title: 'B', retrieved: '2026-01-02' };
-  let rows = editorModule.sourceFormRows([a, b]);
-  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url]), [a, b]);
-  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(rows, [a.url, b.url]), [a, b]);
+  // The record may be a reference or another source: the citation box lists both.
+  const credits = { references: [a], sources: [{ kind: 'self' }, b] };
+  let rows = editorModule.shareFormRows(credits);
+  rows = editorModule.followSourceRows(rows, [a.url], credits);
+  rows = editorModule.followSourceRows(rows, [a.url, b.url], credits);
   assert.deepEqual(JSON.parse(JSON.stringify(rows.map(row => row.saved))), [a, b]);
   // Two lines with one address cannot both claim the single saved record.
-  rows = editorModule.rebindSourceRows(editorModule.editSourceRows(editorModule.sourceFormRows([a]), [b.url, b.url]), [a, b]);
+  rows = editorModule.followSourceRows(editorModule.sourceFormRows([a]), [b.url, b.url], credits);
   assert.equal(rows.filter(row => row.saved && row.saved.url === b.url).length, 1);
+});
+
+test('each share form field takes its rows from one list, which the page does not assemble itself', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map(title => ({ kind: 'video', title, url: 'https://example.com/' + title }));
+  const credits = { authors: [{ name: 'A' }], references: [a, { kind: 'official', title: 'no link' }], sources: [{ kind: 'self' }, { kind: 'official', title: 'offline' }, b, c], permission: 'public-only' };
+  assert.deepEqual(editorModule.shareFormRows(credits).map(row => row.saved), [a, b, c]);
+  assert.deepEqual(editorModule.shareFormRows(credits, true).map(row => row.saved), [b]);
+  assert.equal(shareOrigin(credits).link, b.url);
+  // Opening the form and preparing without rows read the same records in the same order.
+  const chart = { ...tappedChart(), credits };
+  assert.deepEqual(prepareForSharing(chart, '', { kind: 'selfMade', rows: editorModule.shareFormRows(credits) }), prepareForSharing(chart, '', { kind: 'selfMade' }));
+  const app = require('./fixtures/editor-words').editorAppSource();
+  assert.doesNotMatch(app, /kind !== 'self'|\.references \|\| \[\]|E\.(?:sourceFormRows|editSourceRows|rebindSourceRows)\(/);
 });

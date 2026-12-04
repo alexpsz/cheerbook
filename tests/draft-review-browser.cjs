@@ -696,6 +696,43 @@ test('inserted citation and half-edited saved citation retain their identities o
   assert.deepEqual((await records(page))[0].chart.credits.references, [{kind:'other',url:url('c')}, ...original]);
 });
 
+const shareForm = async (t, credits) => {
+  const {page} = await setup(t);
+  const data = chart('Sources');
+  Object.assign(data.credits, credits);
+  await page.locator('#cheer-file').setInputFiles({name:'sources.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await untilTitle(page, 'Sources');
+  await click(page, '#open-share');
+  return page;
+};
+const savedCredits = async page => { assert.ok(await leave(page)); return (await records(page))[0].chart.credits; };
+const linked = name => ({kind:'video', title:name, url:'https://example.com/' + name, retrieved:'2026-02-01'});
+
+test('a citation line removed and typed back in the page keeps its saved title, kind and date', async t => {
+  const original = [linked('a'), linked('b')];
+  const page = await shareForm(t, {references: original});
+  await page.locator('#share-details summary').click();
+  const field = page.locator('#share-citations');
+  await field.focus();
+  await field.evaluate(el => el.setSelectionRange(el.value.indexOf('\n'), el.value.length));
+  await page.keyboard.press('Backspace');
+  assert.equal(await field.inputValue(), original[0].url);
+  await page.keyboard.insertText('\n' + original[1].url);
+  await page.keyboard.press('Tab');
+  assert.deepEqual((await savedCredits(page)).references, original);
+});
+
+test('turning repost off lists every other source in the citation box and keeps their records', async t => {
+  const sources = [linked('v'), linked('w')], unlinked = {kind:'official', title:'offline'};
+  const page = await shareForm(t, {sources, references:[unlinked], permission:'public-only'});
+  assert.equal(await page.locator('#share-link').inputValue(), sources[0].url);
+  await page.locator('#share-repost').uncheck();
+  assert.equal(await page.locator('#share-citations').inputValue(), sources.map(s => s.url).join('\n'));
+  const saved = await savedCredits(page);
+  assert.deepEqual(saved.references, [unlinked, ...sources]);
+  assert.deepEqual(saved.sources, [{kind:'self'}]);
+});
+
 test('failed device calibration blocks leaving and retries with the next save', async t => {
   const {page} = await setup(t);
   await page.evaluate(() => {

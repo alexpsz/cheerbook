@@ -8,6 +8,7 @@ const desktop = [
 // Short windows: menus have little room below their buttons.
 const short = [{ width: 1512, height: 600 }, { width: 1280, height: 560 }];
 const phone = { portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } };
+const tablet = { portrait: { width: 820, height: 1180 } };
 const colorSchemes = ['light', 'dark'];
 const locales = ['zh-Hans', 'ja', 'en', 'ko'];
 const reducedMotion = ['no-preference', 'reduce'];
@@ -43,4 +44,4 @@ async function assertAccessibleNames(page) {
   assert.deepEqual(missing, [], '可见控件缺少读屏名称：' + missing.join('\n'));
 }
 
-module.exports = { desktop, short, phone, colorSchemes, locales, reducedMotion, common, watchPageErrors, assertAccessibleNames };
+module.exports = { desktop, short, phone, tablet, colorSchemes, locales, reducedMotion, common, watchPageErrors, assertAccessibleNames };

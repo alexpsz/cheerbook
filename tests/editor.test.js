@@ -1296,3 +1296,24 @@ test('each share form field takes its rows from one list, which the page does no
   const app = require('./fixtures/editor-words').editorAppSource();
   assert.doesNotMatch(app, /kind !== 'self'|\.references \|\| \[\]|E\.(?:sourceFormRows|editSourceRows|rebindSourceRows)\(/);
 });
+
+test('the watching list calls a cheer by its real name, else by all its words', () => {
+  const W = require('../lib/watchview');
+  const chart = { members: [{ id: 'a', name: '合成甲' }, { id: 'b', name: '合成乙' }] };
+  const library = require('./fixtures/snapshot/spec/mix-library.json');
+  const E = editorModule;
+  const hint = '合成提示：副歌前把应援棒换成红色，听到鼓点再一起举高';
+  const words = 'あー！よっしゃいくぞー！合成タイガー！合成ファイヤー！';
+  // No name of its own: the whole text, where the title would be cut short.
+  assert.equal(E.eventTitle({ kind: 'note', text: hint }, chart, library), '提示：合成提示：副歌前…');
+  assert.equal(W.watchTitle({ kind: 'note', start: 1, end: 2, text: hint }, chart, library), hint);
+  assert.equal(W.watchTitle({ kind: 'note', start: 1, end: 2, text: '短提示' }, chart, library), '短提示');
+  assert.equal(W.watchTitle({ kind: 'call', start: 1, end: 2, text: '{name}ちゃーん', members: ['a', 'b'] }, chart, library), '合成甲・合成乙ちゃーん');
+  assert.equal(E.eventTitle({ kind: 'mix', text: words }, chart, library), 'あー！よっしゃいくぞー！…');
+  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, text: words }, chart, library), words);
+  // A real name stays: the event's own, or the library's by reference or by the same text.
+  assert.equal(W.watchTitle({ kind: 'call', start: 1, end: 2, name: ' 合成口号 ', text: 'おーれーの合成' }, chart, library), '合成口号');
+  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, mixRef: 'tradition:synthetic-one', text: 'ゴウセイ！ミックス！' }, chart, library), 'ゴウセイMIX');
+  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, text: 'ゴウセイ！ミックス！' }, chart, library), 'ゴウセイMIX');
+  assert.equal(E.eventName({ kind: 'note', text: hint }, library), '');
+});

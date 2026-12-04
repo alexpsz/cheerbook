@@ -19,7 +19,7 @@ import { setupVideoChoices } from '/editor/video-choices.js';
 import { setupVideoMemory } from '/editor/video-memory.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, closeOnChoice, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
-const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
+const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G, watchview: W } = lib;
 
 const OPENED_FILE = 'cheerbook.editor.opened-file.';
 const LYRICS_NOTICE = 'cheerbook.editor.lyrics-not-remembered';
@@ -2644,7 +2644,7 @@ function singersByLine() {
 function eventTag({ event, index }) {
   const color = memberColor(event.members);
   const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
-  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : describe(event);
+  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : root.dataset.mode === 'watch' ? W.watchTitle(event, chart(), state.library) : describe(event);
   const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
     'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),

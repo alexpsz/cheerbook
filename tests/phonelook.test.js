@@ -6,10 +6,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { editorSource, t } = require('./fixtures/editor-words');
+const { editorSource, editorAppSource, t } = require('./fixtures/editor-words');
 const html = editorSource('page.html');
 const css = fs.readFileSync(path.join(__dirname, '../site/editor/editor.css'), 'utf8');
-const app = fs.readFileSync(path.join(__dirname, '../site/editor/app.js'), 'utf8');
+const app = editorAppSource();
 const button = id => (html.match(new RegExp(`<button[^>]*\\bid="${id}"[^>]*>[\\s\\S]*?</button>`)) || [''])[0];
 
 test('the bar\'s keys carry drawn icons, not characters iOS shows as emoji', () => {

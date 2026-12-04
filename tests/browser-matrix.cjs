@@ -11,6 +11,7 @@ const phone = { portrait: { width: 390, height: 844 }, landscape: { width: 844, 
 const colorSchemes = ['light', 'dark'];
 const locales = ['zh-Hans', 'ja', 'en', 'ko'];
 const reducedMotion = ['no-preference', 'reduce'];
+const contrast = ['no-preference', 'more'];
 const common = [
   { viewport: desktop[0], colorScheme: colorSchemes[0], locale: locales[0], reducedMotion: reducedMotion[0] },
   { viewport: desktop[2], colorScheme: colorSchemes[1], locale: locales[2], reducedMotion: reducedMotion[1] },
@@ -43,4 +44,4 @@ async function assertAccessibleNames(page) {
   assert.deepEqual(missing, [], '可见控件缺少读屏名称：' + missing.join('\n'));
 }
 
-module.exports = { desktop, short, phone, colorSchemes, locales, reducedMotion, common, watchPageErrors, assertAccessibleNames };
+module.exports = { desktop, short, phone, colorSchemes, locales, reducedMotion, contrast, common, watchPageErrors, assertAccessibleNames };

@@ -2,6 +2,7 @@
 // split into characters measured once, each character's ink (--b: 0 the dim ink, 1 the full ink)
 // written only when it changes. What the ink is at a time is lib/lyricsview.js's to say.
 import { h, clear } from '/editor/dom.js';
+import { reducedMotion } from '/editor/app-motion.js';
 
 /** Splits `node`'s text into `chars` and measures them, once: `{ spans, widths, along, size, last }`. */
 export function splitInk(node, chars) {
@@ -15,10 +16,15 @@ export function splitInk(node, chars) {
   return { spans: marks, widths, along, size: parseFloat(getComputedStyle(node).fontSize) || 16, last: [] };
 }
 
-/** Sets each character's ink (`values`, or one number for them all); only changed values touch the page. */
-export function writeInk(fill, values) {
+/**
+ * Sets each character's ink for this frame; only changed values touch the page. `inksAt(fill, time)`
+ * says each character's (lib/lyricsview.js's `fillInks`). Reduce Motion: no sweep, the whole text is
+ * lit at once while `on`.
+ */
+export function paintInk(fill, on, inksAt, time) {
+  const values = reducedMotion() ? null : inksAt(fill, time);
   for (let i = 0; i < fill.spans.length; i++) {
-    const b = typeof values === 'number' ? values : values[i];
+    const b = values ? values[i] : on ? 1 : 0;
     if (fill.last[i] !== b) { fill.last[i] = b; fill.spans[i].style.setProperty('--b', String(b)); }
   }
 }
@@ -26,5 +32,5 @@ export function writeInk(fill, values) {
 /** What was just sung or shouted eases back to the dim ink. */
 export function settleInk(node) {
   node.classList.add('settling');
-  for (const mark of node.querySelectorAll('.ink, .ch')) mark.style.setProperty('--b', '0');
+  for (const mark of node.querySelectorAll('.ch')) mark.style.setProperty('--b', '0');
 }

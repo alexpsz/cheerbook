@@ -17,7 +17,7 @@ import { parseSignedStart, formatSignedStart, startActions, typedStart } from '/
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { setupCueFill } from '/editor/cue-fill.js';
-import { splitInk, writeInk, settleInk } from '/editor/app-ink.js';
+import { splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { px, clamp, motionLib, motionOptions, menuClosings, closeMenu, moves, positions, paintedShift, moveFrom, reducedMotion } from '/editor/app-motion.js';
 
 const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G } = lib;
@@ -2762,15 +2762,8 @@ function prepareFill(index) {
   const ink = splitInk(node, chars);
   let words = null;
   if (row.line.words && row.line.words.length) {
-    let at = 0;
-    words = row.line.words.map((word, i) => {
-      const count = graphemes(word.text).length;
-      const next = row.line.words[i + 1];
-      const range = { start: word.start, end: Number.isFinite(word.end) ? word.end : next ? next.start : row.end, from: at, to: at + count };
-      at += count;
-      return range;
-    });
-    if (at !== chars.length) words = null;
+    words = V.wordRanges(row.line.words.map(word => ({ start: word.start, end: word.end, count: graphemes(word.text).length })), row.end);
+    if (words[words.length - 1].to !== chars.length) words = null;
   }
   const lines = lyricLines();
   const lineSweep = words ? null : V.sweep(lines, row.lineIndex, duration());
@@ -2780,9 +2773,7 @@ function prepareFill(index) {
 /** Sets each character's ink for the current time; only changed values touch the page. */
 function updateFill(pos) {
   const fill = follow.fill;
-  if (!fill) return;
-  // Reduce Motion: no sweep, the whole line lights at once.
-  writeInk(fill, reducedMotion() ? (pos >= rows[fill.index].start - 0.02 ? 1 : 0) : V.fillInks(fill, pos));
+  if (fill) paintInk(fill, pos >= rows[fill.index].start - 0.02, V.fillInks, pos);
 }
 
 /** The line just sung eases back to the dim ink. */
@@ -2803,13 +2794,14 @@ function noteManualScroll() {
 
 let bandKey = '';
 const increasedContrast = () => matchMedia('(prefers-contrast: more)').matches;
+// Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset.
+const songBegun = pos => !(pos < 0);
 function renderBand(pos) {
   const band = $('band');
   if (!state.ed) return;
   const view = E.bandItems(chart(), cheerTime(pos), { lead: BAND_LEAD, library: state.library, lyrics: state.lyrics, increasedContrast: increasedContrast() });
-  // Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset;
-  // what comes next and its countdown still show.
-  if (pos < 0) { view.current = []; view.singers = []; }
+  // What comes next and its countdown still show before the song starts.
+  if (!songBegun(pos)) { view.current = []; view.singers = []; }
   // Rebuilt only when what it shows changes, not on every frame.
   const key = JSON.stringify([view, transport.ready, state.display, root.dataset.mode]);
   if (key === bandKey) return;
@@ -5625,7 +5617,7 @@ function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
-  cueFill = setupCueFill({ E, V, graphemes, memberColor, cheerTime });
+  cueFill = setupCueFill({ E, V, graphemes, memberColor, cheerTime, songBegun });
   videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
   wireMenu($('source-menu'), $('source-pick'), { up: true, start: true });
   wireTabSlider();

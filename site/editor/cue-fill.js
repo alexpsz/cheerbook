@@ -5,20 +5,22 @@
 // line with `line()`, forgets the lines of a list it is about to redraw with `reset()`, and gives every
 // frame's time to `update()`.
 import { h, clear } from '/editor/dom.js';
-import { splitInk, writeInk, settleInk } from '/editor/app-ink.js';
-import { motionOptions, reducedMotion } from '/editor/app-motion.js';
+import { splitInk, paintInk, settleInk } from '/editor/app-ink.js';
+import { motionOptions } from '/editor/app-motion.js';
 
-export function setupCueFill({ E, V, graphemes, memberColor, cheerTime }) {
+export function setupCueFill({ E, V, graphemes, memberColor, cheerTime, songBegun }) {
   // Every cheer with words in the list as drawn, sorted by start before the first frame reads them;
   // `lit` are the few whose text is split into characters: under way, or easing back to the dim ink.
   let entries = [], sorted = true;
   const lit = new Set();
+  /** A cheer's words as one piece of text, in the dim ink. */
+  const resting = text => h('span', { class: 'ink' }, text);
 
   /** The cheers under a row on one line: "MIX いち！にー！ · Call ハイ！". Hidden from screen readers: the row's name says them. */
   function line(cues) {
     return h('p', { class: 'cues', 'aria-hidden': 'true' }, cues.map(cue => {
       const color = memberColor(cue.members);
-      const say = cue.text ? h('span', { class: 'say', lang: 'ja' }, h('span', { class: 'ink' }, cue.text)) : null;
+      const say = cue.text ? h('span', { class: 'say', lang: 'ja' }, resting(cue.text)) : null;
       if (say) { entries.push({ cue, start: cue.start, end: cue.end, say, fill: null, restore: 0 }); sorted = false; }
       return h('span', { class: 'cue', dataset: { kind: cue.kind }, style: color ? { '--member': color } : undefined },
         h('span', { class: 'kind' }, cue.label), say);
@@ -33,48 +35,42 @@ export function setupCueFill({ E, V, graphemes, memberColor, cheerTime }) {
     sorted = true;
   }
 
-  /** One piece of text again, in the dim ink: only cheers being filled are kept as characters. */
-  function whole(entry) {
-    clearTimeout(entry.restore);
-    entry.restore = 0;
-    entry.fill = null;
-    entry.say.classList.remove('settling');
-    clear(entry.say).append(h('span', { class: 'ink' }, entry.cue.text));
-  }
-
   /** A cheer starts (or the list was redrawn, or the song moved, inside one): split and measured once. */
   function begin(entry) {
-    whole(entry);
+    clearTimeout(entry.restore);
+    entry.say.classList.remove('settling');
     lit.add(entry);
-    // Reduce Motion: no sweep. The text stays one piece and lights at once.
-    if (reducedMotion()) { entry.fill = { spans: [entry.say.firstChild], last: [], still: true }; return; }
     const chars = graphemes(entry.cue.text);
     const ink = splitInk(entry.say, chars);
-    entry.fill = { ...ink, words: V.cueWordRanges(chars, entry.cue), feather: ink.size * V.FILL_FEATHER };
+    entry.fill = { ...ink, ...V.cueFill(chars, entry.cue, ink) };
   }
 
-  /** A cheer is over (or the song moved out of it): it eases back, then is one piece of text again. */
+  /** Eased back: one piece of text again. Only cheers being filled are kept as characters. */
+  function rest(entry) {
+    lit.delete(entry);
+    entry.say.classList.remove('settling');
+    clear(entry.say).append(resting(entry.cue.text));
+  }
+
+  /** A cheer is over (or the song moved out of it): it eases back to the dim ink, then rests. */
   function end(entry) {
     entry.fill = null;
     settleInk(entry.say);
     const wait = motionOptions('enter').duration;
-    if (wait > 0) entry.restore = setTimeout(() => { lit.delete(entry); whole(entry); }, wait + 50);
-    else { lit.delete(entry); whole(entry); }
+    if (wait > 0) entry.restore = setTimeout(rest, wait + 50, entry);
+    else rest(entry);
   }
 
-  /**
-   * Every frame, with the song time the band is drawn for. Before the song starts in a video
-   * that time is negative and nothing is under way, whatever the file's offset — as on the band.
-   */
+  /** Every frame, with the song time the band is drawn for: what is under way there is under way here. */
   function update(song) {
     if (!entries.length) return;
     if (!sorted) { entries.sort((a, b) => a.start - b.start); sorted = true; }
-    const time = song < 0 ? -Infinity : cheerTime(song);
-    const now = E.activeAt(entries, time);
+    const time = cheerTime(song);
+    const now = songBegun(song) ? E.activeAt(entries, time) : [];
     for (const entry of lit) if (entry.fill && !now.includes(entry)) end(entry);
     for (const entry of now) {
       if (!entry.fill) begin(entry);
-      writeInk(entry.fill, entry.fill.still ? 1 : V.fillInks(entry.fill, time));
+      paintInk(entry.fill, true, V.fillInks, time);
     }
   }
 

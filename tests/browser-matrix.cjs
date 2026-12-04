@@ -8,6 +8,8 @@ const desktop = [
 // Short windows: menus have little room below their buttons.
 const short = [{ width: 1512, height: 600 }, { width: 1280, height: 560 }];
 const phone = { portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } };
+// Headless Playwright WebKit does not paint backdrop-filter in screenshots: a frosted surface (the phone
+// video menus) looks as if the page showed through it. Judge such surfaces in Chromium or the iOS Simulator.
 const colorSchemes = ['light', 'dark'];
 const locales = ['zh-Hans', 'ja', 'en', 'ko'];
 const reducedMotion = ['no-preference', 'reduce'];

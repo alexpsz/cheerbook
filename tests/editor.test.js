@@ -1206,3 +1206,22 @@ test('a partial reference does not discard complete share form rows', () => {
   saveShareCredits(ed, prepared);
   assert.deepEqual(ed.chart.credits.references.map(row => row.url), [url]);
 });
+
+test('an unfinished replacement keeps both complete repost source records', () => {
+  const chart = tappedChart();
+  const sources = ['a', 'b'].map(name => ({ kind: 'video', url: 'https://example.com/' + name, title: name, retrieved: '2026-01-01' }));
+  chart.credits.sources = sources;
+  const editor = new CheerEditor(chart);
+  const prepared = prepareForSharing(chart, '', { kind: 'referenced', link: 'https://', consented: true });
+  assert.equal(saveShareCredits(editor, prepared), false);
+  assert.deepEqual(editor.chart.credits.sources, sources);
+});
+
+test('a clipboard handoff without a digest copies the chart and supplies no launch URL', async t => {
+  t.mock.method(globalThis.crypto.subtle, 'digest', async () => { throw Error('unavailable'); });
+  let copied;
+  const chart = editorModule.newChart({ title:'Synthetic', artist:'Group', duration:20 }, '');
+  const result = await editorModule.copyLocalDraft(chart, text => { copied = text; });
+  assert.equal(copied, serialize(chart));
+  assert.equal(result.url, null);
+});

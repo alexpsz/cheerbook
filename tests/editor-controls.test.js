@@ -1388,3 +1388,31 @@ test('restoring a native source accepts the same path as the envelope', () => {
   assert.ok(require('../lib/handoff').validSourcePath(path));
   assert.equal(run('safeLibraryPath(' + JSON.stringify(path) + ')'), path);
 });
+
+test('restoring analysis for a different same-length recording keeps the typed grid', () => {
+  const {run, transport} = editor();
+  transport.kind = 'audio';
+  transport.duration = () => 90;
+  run(`state.audioName = 'A.wav'; saveDraft = () => {}; rememberManualGrid({ bpm: 102, anchor: 1 });
+    state.audioName = 'B.wav'; state.autoGrid = { bpm: 95 }; setGrid = () => {};
+    status = () => {}; $('grid-dialog').close = () => {}; restoreAutoGrid();`);
+  assert.equal(run('typedForThisAudio()'), false);
+  run("state.audioName = 'A.wav'");
+  assert.ok(run('typedForThisAudio()'));
+  assert.equal(run('state.manualGrid.bpm'), 102);
+  transport.duration = () => 95;
+  assert.equal(run('typedForThisAudio()'), false);
+});
+
+test('video history refuses to overwrite other songs after a read failure', () => {
+  const { run, storage, transport } = editor();
+  const key = run('VIDEOS_KEY');
+  const existing = JSON.stringify({ A: { link: {platform:'youtube', id:'Synth0Video'}, at:1 } });
+  storage.set(key, existing);
+  transport.duration = () => 90;
+  run(`state.ed = new E.CheerEditor(E.newChart({ title: 'B', artist: 'Group', duration: 90 }, ''));
+    state.video = { mode: 'youtube', link: { platform: 'youtube', id: 'Synth1Video' } };
+    const oldRead = localStorage.getItem; localStorage.getItem = () => { throw Error(); };
+    rememberVideo(); localStorage.getItem = oldRead;`);
+  assert.equal(storage.get(key), existing);
+});

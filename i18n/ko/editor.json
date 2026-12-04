@@ -3444,6 +3444,10 @@
       "text": "먼저 응원법 파일을 수정해 주세요: {issues}",
       "src": "90de4ebc"
     },
+    "editor.draft.copiedNoLink": {
+      "text": "응원보를 복사했습니다. Liveglow 링크를 만들 수 없었습니다.",
+      "src": "18f81f28"
+    },
     "editor.draft.copiedWithoutSource": {
       "text": "복사했어요. Liveglow가 자동으로 열리지 않으면 'Liveglow 열기'를 눌러 주세요. 열린 뒤에도 반응이 없으면 먼저 Liveglow를 업데이트해 주세요. 라이브러리 원본 파일의 경로가 너무 길어서 이번에는 원본 파일 정보를 함께 보내지 않았어요.",
       "src": "ca8a9451"

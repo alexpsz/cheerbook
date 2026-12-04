@@ -88,7 +88,10 @@ test('refresh after owner closes acquires original key, pagehide releases and pa
   assert.ok(await held(b, id));
   await edit(b, 'After close', 'pagehide');
   assert.equal(await held(b, id), false);
-  await b.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  // Returning from the back/forward cache reloads the page: wait for the new document before reading it.
+  await Promise.all([b.waitForEvent('load'),
+    b.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))).catch(() => {})]);
+  await untilTitle(b, 'After close');
   await b.waitForFunction(async id => (await navigator.locks.query()).held.some(lock => lock.name.endsWith(id)), id);
   assert.equal((await records(b))[0].chart.song.title, 'After close');
   assert.equal((await records(b))[0].id, id);
@@ -216,7 +219,7 @@ test('members-only draft retains names across a document switch', async t => {
   const { page } = await setup(t);
   const members = chart('Members');
   members.events = [];
-  members.members = [{ id: 'sample', name: 'Synthetic member', color: '#123456' }];
+  members.members = Array.from({length:12}, (_, i) => ({id:'sample' + i, name:'Synthetic ' + i, color:'#123456'}));
   await page.evaluate(([p, chart]) => {
     localStorage[p + 'members'] = JSON.stringify({ id: 'members', version: 2, updatedAt: 1, chart });
   }, [PREFIX, members]);
@@ -238,7 +241,9 @@ test('members-only draft retains names across a document switch', async t => {
   await list(page); await page.locator('.draft-open').filter({ hasText: 'Members' }).click();
   await untilTitle(page, 'Members');
   assert.match(await page.locator('#members').textContent(), /New synthetic name/);
-  assert.equal((await records(page)).find(r => r.id === 'members').chart.events.length, 0);
+  const restored = (await records(page)).find(r => r.id === 'members').chart;
+  assert.equal(restored.events.length, 0);
+  assert.deepEqual(restored.members.map(m => m.name), ['New synthetic name', ...members.members.slice(1).map(m => m.name)]);
 });
 test('a render exception falls back to a usable blank editor without deleting the draft', async t => {
   const { page } = await setup(t);
@@ -500,8 +505,11 @@ test('tap a playing original eight times and recover the grid', async t => {
   });
   const [saved] = await records(page);
   assert.equal(Math.round(saved?.grid?.bpm), 120);
+  await click(page, '#grid-half');
+  assert.ok(await leave(page));
+  assert.equal(Math.round((await records(page))[0].grid.bpm), 60);
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('#grid-status')?.textContent.includes('120'));
+  await page.waitForFunction(() => document.querySelector('#grid-status')?.textContent.includes('60'));
 });
 
 test('beforeunload saves completed reference lines from the focused share form', async t => {
@@ -569,7 +577,11 @@ test('repeated incoming file opens its existing draft and reader warnings are sh
 
 test('capture every native arrival during a delayed startup', async t => {
   const { page } = await setup(t);
-  const [a,b] = await Promise.all(['Early','Later'].map(name => encode({chart:chart(name)})));
+  const [a,b] = await Promise.all(['Early','Later'].map(name => {
+    const data = chart(name);
+    if (name === 'Early') data.events.push({kind:'unknown-test', start:2, end:3});
+    return encode({chart:data});
+  }));
   let entered, release;
   const gate = new Promise(resolve => { release = resolve; });
   const waiting = new Promise(resolve => { entered = resolve; });
@@ -580,6 +592,13 @@ test('capture every native arrival during a delayed startup', async t => {
   release();
   await untilTitle(page, 'Later');
   assert.deepEqual((await records(page)).map(r => r.chart.song.title).sort(), ['Early','Later']);
+  const early = (await records(page)).find(row => row.chart.song.title === 'Early');
+  await page.goto(origin + '/editor/?draft=' + early.id);
+  await untilTitle(page, 'Early');
+  assert.match(await page.locator('#status').textContent(), /已跳过/);
+  await page.reload();
+  await untilTitle(page, 'Early');
+  assert.doesNotMatch(await page.locator('#status').textContent(), /已跳过/);
 });
 
 test('the same pasted content reopens its edited draft instead of duplicating it', async t => {
@@ -594,4 +613,62 @@ test('the same pasted content reopens its edited draft instead of duplicating it
   await untilTitle(page, 'Work in progress');
   assert.equal(new URL(page.url()).searchParams.get('draft'), id);
   assert.equal((await records(page)).length, 2);
+});
+
+test('calibration on a blank page survives imports and new documents', async t => {
+  const {page} = await setup(t);
+  await page.locator('#compensation').evaluate(el => { el.value = '0.33'; el.dispatchEvent(new Event('change')); });
+  assert.equal((await records(page)).length, 0);
+  await importFile(page, 'One');
+  assert.equal(Number(await page.locator('#compensation').inputValue()), 0.33);
+  await edit(page, 'Edited');
+  assert.equal(Object.hasOwn((await records(page))[0], 'compensation'), false);
+  await click(page, '#new-chart');
+  await page.waitForURL(u => u.searchParams.has('new'));
+  await page.waitForFunction(() => !document.querySelector('#editor').inert);
+  assert.equal(Number(await page.locator('#compensation').inputValue()), 0.33);
+});
+
+test('staying on a blocked history reload restores the writable draft address', async t => {
+  const {page} = await setup(t);
+  await page.evaluate(() => { location.hash = 'paste'; });
+  await page.locator('#paste-dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await edit(page, 'Original');
+  const id = new URL(page.url()).searchParams.get('draft');
+  await storageFailure(page, 'QuotaExceededError');
+  await edit(page, 'Pending');
+  page.on('dialog', d => d.dismiss());
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(id => new URL(location.href).searchParams.get('draft') === id && !location.hash &&
+    document.querySelector('#song-title').value === 'Pending', id);
+  await storageFailure(page, null);
+  await edit(page, 'Recovered');
+  assert.equal(new URL(page.url()).searchParams.get('draft'), id);
+  assert.deepEqual((await records(page)).map(row => row.chart.song.title), ['Recovered']);
+});
+
+test('local file import and exact-content deduplication without crypto.subtle', async t => {
+  const {page} = await setup(t);
+  await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', {value:undefined}));
+  await page.reload();
+  await importFile(page, 'No crypto');
+  const id = new URL(page.url()).searchParams.get('draft');
+  await importFile(page, 'Another');
+  await importFile(page, 'No crypto');
+  assert.equal(new URL(page.url()).searchParams.get('draft'), id);
+  assert.equal((await records(page)).length, 2);
+});
+
+test('blur before leaving a repost preserves the two saved sources', async t => {
+  const {page} = await setup(t);
+  const data = chart('Repost');
+  const sources = ['a', 'b'].map(title => ({ kind:'video', title, url:'https://example.com/' + title, retrieved:'2026-01-01' }));
+  Object.assign(data.credits, {sources, permission:'consented'});
+  await page.locator('#cheer-file').setInputFiles({name:'sources.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await untilTitle(page, 'Repost');
+  await click(page, '#open-share');
+  await page.locator('#share-link').fill('https://');
+  assert.ok(await leave(page));
+  assert.deepEqual((await records(page))[0].chart.credits.sources, sources);
 });

@@ -358,3 +358,81 @@ test('the drafts list shows an artist by the one display-name rule, never the di
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site/editor/app.js'), 'utf8');
   assert.match(app, /const name = \[title, d\.chart\?\.song\.artist && G\.artistName\(d\.chart\.song\.artist\)\]/);
 });
+
+test('migration recovers device calibration even from a skipped blank chart', async () => {
+  for (const key of D.LEGACY) {
+    const { store, raw } = setup();
+    raw.setItem(key, JSON.stringify({ ...record(), compensation: 0.33 }));
+    if (key === D.LEGACY[0]) raw.setItem(D.LEGACY[1], JSON.stringify({ ...record(), compensation: 0.1 }));
+    assert.ok((await store.migrate()).ok);
+    assert.equal(store.list().items.length, 0);
+    assert.equal(store.compensation(), 0.33);
+    store.setCompensation(0);
+    await store.migrate();
+    assert.equal(store.compensation(), 0);
+  }
+});
+
+test('a detached edit never claims the migration origin of its parent', async () => {
+  const { store, raw } = setup(), manager = locks();
+  raw.setItem(D.LEGACY[0], JSON.stringify(record('Migrated')));
+  await store.migrate();
+  const [copy] = store.list().items;
+  const owner = D.documentDraft(store, manager), reader = D.documentDraft(store, manager);
+  owner.open(copy, copy, await owner.prepare(copy));
+  reader.open(copy, copy, await reader.prepare(copy));
+  reader.change(record('Fork')); reader.flush();
+  assert.equal(reader.current.legacyDigest, undefined);
+  const query = new URLSearchParams({ draft: D.LEGACY[0], from: copy.legacyDigest });
+  assert.equal(D.choose(store.list().items, query).draft.id, owner.current.id);
+  reader.release(); owner.release();
+});
+
+test('no Web Crypto still migrates changed raw records once and respects deletion', async t => {
+  t.mock.method(globalThis.crypto.subtle, 'digest', async () => { throw Error('unavailable'); });
+  const { store, raw } = setup();
+  const old = JSON.stringify(record('First'));
+  raw.setItem(D.LEGACY[0], old); raw.setItem(D.LEGACY[1], old);
+  assert.ok((await store.migrate()).ok);
+  await store.migrate();
+  assert.equal(store.list().items.length, 1);
+  assert.ok(store.remove(store.list().items[0]).ok);
+  raw.setItem(D.LEGACY[0], JSON.stringify(record('Later')));
+  assert.ok((await store.migrate()).ok);
+  assert.deepEqual(store.list().items.map(d => d.chart.song.title), ['Later']);
+});
+
+test('switching documents flushes the edited video start once and preserves it on return', () => {
+  const { store, tab } = setup(), doc = tab(), base = record('Video');
+  base.chart.videos = [{platform:'youtube', id:'Synth0Video', start:3}];
+  const original = store.save('video', base).value;
+  doc.open(original, base);
+  const next = structuredClone(base);
+  next.chart.videos[0].start = 9;
+  doc.change(next);
+  assert.equal(doc.flush().ok, true);
+  const text = store.raw(D.PREFIX + 'video').value;
+  assert.ok(doc.flush().ok);
+  assert.equal(store.raw(D.PREFIX + 'video').value, text);
+  doc.open(null, record('Other'));
+  assert.equal(store.read('video').value.chart.videos[0].start, 9);
+});
+
+test('previously saved v2 calibration is recovered if the device and old slots have no value', async () => {
+  const { store, raw } = setup();
+  raw.setItem(D.PREFIX + 'early', JSON.stringify({...record('Early'), id:'early', version:2, updatedAt:1, compensation:0.2}));
+  raw.setItem(D.PREFIX + 'later', JSON.stringify({...record('Later'), id:'later', version:2, updatedAt:2, compensation:0.33}));
+  await store.migrate();
+  assert.equal(store.compensation(), 0.33);
+  const edited = store.save('later', store.read('later').value);
+  assert.ok(edited.ok);
+  assert.equal(Object.hasOwn(edited.value, 'compensation'), false);
+});
+
+test('a hashless legacy address follows the exact raw source when its slot has since changed', () => {
+  const query = new URLSearchParams({draft:D.LEGACY[0]});
+  const copied = {id:'copied',legacyText:'first'};
+  const newer = {id:D.LEGACY[0],legacyText:'later'};
+  assert.equal(D.choose([newer, copied], query, null, {text:'first'}).draft, copied);
+  assert.ok(D.choose([newer], query, null, {text:'first'}).error);
+});

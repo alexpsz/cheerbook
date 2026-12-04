@@ -31,6 +31,7 @@ async function openChart(page, title, name = 'Version One') {
   });
   await page.waitForURL(url => url.href !== before && url.searchParams.has('draft'));
   await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, title);
+  assert.equal((await stored(page, draftKey(page))).chart.credits.authors[0].name, name);
 }
 
 async function lyricsDialog(page) {
@@ -98,6 +99,20 @@ const cases = {
     await expectLyrics(page, A_LYRICS, 'A is restored after A → B → A');
     await openChart(page, A, 'Version Two');
     await expectLyrics(page, A_LYRICS, 'another A draft keeps A lyrics');
+  },
+  async migratedEmpty(page) {
+    await openChart(page, A);
+    await applyFile(page, A_LYRICS);
+    const key = draftKey(page);
+    await page.waitForFunction(([key, text]) => JSON.parse(localStorage[key]).lyricsText === text, [key, A_LYRICS]);
+    await page.evaluate(key => {
+      localStorage['cheerbook.editor.draft.v1'] = JSON.stringify({ chart: JSON.parse(localStorage[key]).chart, lyricsText: '' });
+    }, key);
+    await page.goto(new URL('/editor/', page.url()).href);
+    await expectLyrics(page, A_LYRICS, 'the empty v1 field restores its same-song lyrics');
+    const migrated = await stored(page, draftKey(page));
+    assert.ok(migrated.legacyDigest);
+    assert.equal(Object.hasOwn(migrated, 'lyricsText'), false);
   },
   async reloadEmpty(page) {
     await openChart(page, A);

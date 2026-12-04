@@ -3444,6 +3444,10 @@
       "text": "先にコール表ファイルを修正してください：{issues}",
       "src": "90de4ebc"
     },
+    "editor.draft.copiedNoLink": {
+      "text": "譜面をコピーしました。Liveglowへのリンクは作成できませんでした。",
+      "src": "18f81f28"
+    },
     "editor.draft.copiedWithoutSource": {
       "text": "コピーしました。Liveglowが自動で開かない場合は「Liveglowを開く」を押してください。開いても反応がない場合は、先にLiveglowをアップデートしてください。ライブラリの元ファイルのパスが長すぎるため、今回は元ファイルの情報を含めていません。",
       "src": "ca8a9451"

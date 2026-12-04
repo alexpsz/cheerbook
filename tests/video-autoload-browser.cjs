@@ -211,8 +211,8 @@ test.after(async () => {
   if (work) fs.rmSync(work, { recursive: true, force: true });
 });
 
-async function editorPage(t) {
-  const context = await browser.newContext({ viewport: desktop[0], locale: locales[0], reducedMotion: reducedMotion[1] });
+async function editorPage(t, viewport = desktop[0]) {
+  const context = await browser.newContext({ viewport, isMobile: viewport === phone.portrait, hasTouch: viewport === phone.portrait, locale: locales[0], reducedMotion: reducedMotion[1] });
   t.after(() => context.close());
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await youtube(context);
@@ -338,7 +338,7 @@ test('恢复的手动节拍用于无声播放和随后选择的本地音频，�
   await seed(page, source);
   await page.evaluate(key => {
     const r = JSON.parse(localStorage[key]);
-    r.grid = {bpm:102, anchor:1, duration:12, audioName:'之前.wav'};
+    r.grid = {bpm:102, anchor:1, duration:12, audioName:'合成.wav'};
     localStorage[key] = JSON.stringify(r);
   }, draftKey);
   await page.goto(origin+'/editor/?draft=fixture');
@@ -351,6 +351,40 @@ test('恢复的手动节拍用于无声播放和随后选择的本地音频，�
   await page.waitForURL(u => u.searchParams.get('draft') && u.searchParams.get('draft') !== 'fixture');
   await player(page,'Synth0Video');
   assert.equal(await page.locator('#source').textContent(),'YouTube');
+});
+
+test('同长的另一个 WAV 使用自己的分析，回到原文件仍有手填节拍', async t => {
+  const page = await editorPage(t);
+  await seed(page, {...chart, videos:[], events:[]});
+  await page.context().route('**/analysis-worker.js*', route => route.fulfill({
+    contentType:'text/javascript',
+    body:'self.onmessage = () => self.postMessage({ok:true,result:{bpm:120,beat:0.5,anchor:0,confidence:1}})',
+  }));
+  await page.goto(origin + '/editor/?draft=fixture');
+  await page.waitForFunction(() => !document.querySelector('#editor').inert);
+  const choose = name => page.locator('#audio-file').setInputFiles({name,mimeType:'audio/wav',buffer:silentWave()});
+  const beat = bpm => page.waitForFunction(bpm => document.querySelector('#grid-status').textContent.includes(bpm), String(bpm));
+  const click = id => page.locator('#' + id).evaluate(button => button.click());
+  await choose('A.wav');
+  await beat(120);
+  await click('grid-set');
+  await page.locator('#grid-bpm').fill('102');
+  await page.locator('#grid-anchor').fill('1');
+  await page.locator('#grid-dialog button[value=apply]').click();
+  await beat(102);
+  await choose('B.wav');
+  await beat(120);
+  await click('grid-half');
+  await beat(60);
+  await click('grid-set');
+  await page.locator('#grid-auto').click();
+  const grid = await page.evaluate(key => {
+    dispatchEvent(new Event('beforeunload'));
+    return JSON.parse(localStorage[key]).grid;
+  }, draftKey);
+  assert.deepEqual(grid, {bpm:102,anchor:1,audioName:'A.wav',duration:12});
+  await choose('A.wav');
+  await beat(102);
 });
 
 test('跨平台请求计数和手动对时', async t => {
@@ -393,10 +427,11 @@ test('附件与自选视频共存时优先自选，主动关闭后调整窗口�
 
 for (const viewport of [desktop[0], phone.portrait]) {
   test('直接加载与失败回退 ' + viewport.width, () => review(browser, origin, viewport, chart));
+  test('同一稿从本地音频改用视频保留完整谱与歌词 ' + viewport.width, t => switchSource(t, viewport));
 }
 
-test('同一稿从本地音频改用视频保留完整谱与歌词', async t => {
-  const page = await editorPage(t);
+async function switchSource(t, viewport) {
+  const page = await editorPage(t, viewport);
   const lyrics = '[00:02.00]Synthetic line';
   await seed(page, chart);
   await page.evaluate(([key, text]) => {
@@ -415,19 +450,26 @@ test('同一稿从本地音频改用视频保留完整谱与歌词', async t => 
   const location = page.url();
   await page.locator('#audio-file').setInputFiles({name:'synthetic.wav',mimeType:'audio/wav',buffer:silentWave()});
   await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
+  const localPlaybackRequests = playerRequests(page);
   const before = await saved();
   assert.equal(before.id, original.id);
   assert.equal(before.lyricsText, lyrics);
   assert.ok(before.lyricsOwned);
+  assert.equal(before.chart.videos.length, 2);
+  assert.equal(before.chart.members.length, 2);
+  assert.equal(before.chart.events.length, 3);
+  assert.equal(await page.locator('dialog[open]').count(), 0);
   assert.equal(await page.locator('#video-frame iframe').count(), 0);
   await page.locator('#more-button').click();
   const sources = page.locator('#source-videos');
   assert.ok(await sources.isVisible());
+  assert.deepEqual(localPlaybackRequests, []);
   await sources.getByRole('button', {name:/YouTube/}).first().click();
   await player(page, 'Synth0Video');
   const after = await saved();
   assert.equal(page.url(), location);
   assert.equal(after.id, before.id);
+  assert.equal(await page.locator('#notice').isVisible(), false);
   assert.deepEqual(after.chart, before.chart);
   assert.equal(after.lyricsText, before.lyricsText);
   assert.equal(after.lyricsOwned, before.lyricsOwned);
@@ -437,4 +479,4 @@ test('同一稿从本地音频改用视频保留完整谱与歌词', async t => 
   const reopened = await saved();
   assert.deepEqual(reopened.chart, before.chart);
   assert.equal(reopened.lyricsText, lyrics);
-});
+}

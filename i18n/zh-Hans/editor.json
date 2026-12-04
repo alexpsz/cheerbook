@@ -975,6 +975,7 @@
     "editor.draft.copyFailed": "浏览器未能完成剪贴板交接，草稿仍保存在此编辑器。可以允许本站写入剪贴板后重试，或关闭后点“保存到本机”备份。",
     "editor.draft.invalidChart": "应援文件有误：{issues}",
     "editor.draft.fixChart": "请先修正应援文件：{issues}",
+    "editor.draft.copiedNoLink": "谱面已复制，无法生成映场链接。",
     "editor.draft.copiedWithoutSource": "已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。社区原文件的路径太长，这次没有带上原文件信息。",
     "editor.draft.copied": "已复制。如果映场没有自动打开，请点“打开映场”；若打开后没有反应，请先更新映场。",
     "editor.shout.callName": "现场喊名",

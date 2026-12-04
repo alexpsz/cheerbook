@@ -3515,6 +3515,10 @@
       "text": "Fix the cheer file first: {issues}",
       "src": "90de4ebc"
     },
+    "editor.draft.copiedNoLink": {
+      "text": "Chart copied. The Liveglow link could not be created.",
+      "src": "18f81f28"
+    },
     "editor.draft.copiedWithoutSource": {
       "text": "Copied. If Liveglow doesn't open on its own, click \"Open Liveglow\". If nothing happens after it opens, update Liveglow first. The path to the original library file is too long, so the original file info wasn't included this time.",
       "src": "ca8a9451"

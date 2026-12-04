@@ -96,6 +96,12 @@ async function main() {
       await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
       await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
       await drafts(page);
+      await page.locator('.draft-open').filter({ hasText: 'Song B' }).click();
+      await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song B');
+      await drafts(page);
+      await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
+      await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
+      await drafts(page);
       const row = page.locator('#draft-list li').filter({ hasText: 'Song B' });
       await row.locator('.danger').click();
       assert.equal(await row.locator('.danger').innerText(), '确认删除');

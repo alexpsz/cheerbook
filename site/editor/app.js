@@ -5351,7 +5351,7 @@ function videoMenuPosition(anchor, frame, viewport, width, height) {
  * A menu (a popover) by its button, right-aligned to it, closed by any choice in it (except tools used
  * several times in a row), by Esc, a scroll or a resize. Keep all menus clear of the player, including on a single-column page.
  */
-function wireMenu(menu, button, { up = false } = {}) {
+function wireMenu(menu, button, { up = false, start = false } = {}) {
   button.setAttribute('aria-expanded', 'false');
   // Safari keeps the closing menu in the top layer until its animation finishes.
   // Finish that close before the button's native toggle decides which way to go.
@@ -5406,7 +5406,7 @@ function wireMenu(menu, button, { up = false } = {}) {
       Object.assign(menu.style, { left: sheet.left + 'px', right: sheet.right + 'px', top: 'auto', bottom: '0px', maxHeight: sheet.maxHeight + 'px' });
       return;
     }
-    const left = Math.max(8, Math.min(width - menuWidth - 8, at.right - menuWidth));
+    const left = Math.max(8, Math.min(width - menuWidth - 8, start ? at.left : at.right - menuWidth));
     menu.style.left = left + 'px';
     const frame = $('video-frame').getBoundingClientRect();
     const alongside = frame.width > 0 && left < frame.right && left + menuWidth > frame.left;
@@ -5700,7 +5700,7 @@ function wireLayout() {
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
   videoChoices = setupVideoChoices({ $, t, state, VD, fileVideos, preferredVideo, platformName, videoKinds, describeFileVideo, fileVideoChoice, loadVideo });
-  wireMenu($('source-menu'), $('source-pick'), { up: true });
+  wireMenu($('source-menu'), $('source-pick'), { up: true, start: true });
   wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();

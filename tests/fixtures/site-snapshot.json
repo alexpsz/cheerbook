@@ -30,6 +30,7 @@
     "editor/submission.js": true,
     "editor/timesource.js": true,
     "editor/video-choices.js": true,
+    "editor/video-memory.js": true,
     "editor/videostart.js": true,
     "editor/youtube.js": true,
     "embed/合成组合/合成之歌/合成作者/index.html": "0118dc4c6b16ac6763b833d201709950fae31f22103ba270b35c22e26d00f2e9",

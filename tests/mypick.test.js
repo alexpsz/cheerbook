@@ -119,6 +119,16 @@ test('a built site links to MyPick from the home page’s help and from a group�
   }
 });
 
+test('the title searched for on MyPick is the title the page shows, without direction controls', () => {
+  // A title may carry a direction control; the heading drops it, and so must the search, or MyPick finds nothing.
+  const root = makeRepo({ 'cheers/equal-love/合成曲目/甲.cheer.json': chart({ title: '合成‮曲目', artist: 'equal-love', duration: 120 }) });
+  const out = path.join(root, '_site');
+  buildSite(root, out);
+  const song = read(out, path.join('songs/equal-love', fs.readdirSync(path.join(out, 'songs/equal-love'))[0], 'index.html'));
+  assert.match(song, /<h1><bdi[^>]*>合成曲目<\/bdi><\/h1>/);
+  assert.deepEqual(mypickLinks(song).map(link => new URL(link[1]).searchParams.get('q')), ['合成曲目']);
+});
+
 test('the four languages each have the MyPick words, and none calls the sites official', () => {
   const words = locale => ({ ...require(`../i18n/${locale}/site.json`).messages, ...require(`../i18n/${locale}/pages.json`).messages });
   const text = value => (typeof value === 'string' ? value : value.text);

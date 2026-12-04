@@ -273,8 +273,9 @@ ${actions(entry)}
 </li>`;
     }).join('\n');
     // The song's facts on the maintainer's MyPick site of that group, when the artist is one of the groups
-    // that has one (tools/mypick.js); marked as a fan site, never as the group's own.
-    const mypick = MP.songSearchURL(first.artist, first.title);
+    // that has one (tools/mypick.js); marked as a fan site, never as the group's own. Searched by the title as the
+    // heading shows it.
+    const mypick = MP.songSearchURL(first.artist, title);
     const related = mypick ? `<p class="related"><a href="${escapeHTML(mypick)}"${MP.LINK_ATTRIBUTES}>${escapeHTML(t('pages.song.mypick'))}</a><span class="meta">${escapeHTML(t('pages.song.mypickNote'))}</span></p>` : '';
     const body = `${crumbs([name(artist)])}
 <div class="hero"><h1>${name(title)}</h1><p class="byline">${name(artist)}</p>${related}</div>

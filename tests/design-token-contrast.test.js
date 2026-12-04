@@ -66,6 +66,9 @@ for (const dark of [false, true]) {
         for (const text of ['text', 'muted', 'accent']) check(text, background, 4.5);
         check('focus', background, 3);
       }
+      // 焦点环也会落在纯黑底上（编辑器的视频区、观看页）：对纯黑同样要到 3∶1。
+      const onBlack = ink('focus');
+      assert.ok(onBlack >= 3, `focus / #000000 为 ${onBlack.toFixed(2)}，至少需要 3`);
       check('on-accent', 'accent-fill', 4.5);
       // 增强对比时，输入框与按钮的边界（强线）在两种表面上都要到 3∶1。
       if (highContrast) {

@@ -42,16 +42,19 @@ function build() {
 }
 
 /** Clicks `link` and returns the outside address the new tab asked for; the page that was clicked stays put. */
-async function opensInNewTab(context, page, link, outside) {
+async function opensInNewTab(context, page, link, origin, outside) {
   const before = page.url();
   outside.length = 0;
-  const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
-  await assert.doesNotReject(popup.waitForLoadState('domcontentloaded').catch(() => {}));
-  for (let i = 0; i < 50 && !outside.length; i++) await page.waitForTimeout(100);
+  const [popup, request] = await Promise.all([
+    context.waitForEvent('page'),
+    context.waitForEvent('request', asked => new URL(asked.url()).origin !== origin),
+    link.click(),
+  ]);
+  assert.notEqual(request.frame().page(), page, '外站地址应由新标签页请求，不是原页面');
   await popup.close();
   assert.equal(page.url(), before, '原页面不应离开');
-  assert.equal(outside.length, 1, '新标签页应只请求一个外站地址：' + outside.join(' '));
-  return outside[0];
+  assert.deepEqual([...new Set([...outside, request.url()])], [request.url()], '新标签页应只请求一个外站地址');
+  return request.url();
 }
 
 async function review(browser, origin, site, combo) {
@@ -86,7 +89,7 @@ async function review(browser, origin, site, combo) {
     await matrix.assertAccessibleNames(page);
     // 2. 新标签页打开，原页面不动。
     const first = M.siteList()[0];
-    assert.equal(await opensInNewTab(context, page, links.first(), outside), first.url, label);
+    assert.equal(await opensInNewTab(context, page, links.first(), origin, outside), first.url, label);
 
     // 3. 三团歌曲的歌曲页。
     await page.goto(origin + site.groupSong);
@@ -103,7 +106,7 @@ async function review(browser, origin, site, combo) {
     assert.ok(box.y >= byline.y + byline.height - 1 && box.y + box.height <= versions.y + 1, label + '：链接应在艺人名与应援列表之间');
     await fits();
     await matrix.assertAccessibleNames(page);
-    const asked = new URL(await opensInNewTab(context, page, related, outside));
+    const asked = new URL(await opensInNewTab(context, page, related, origin, outside));
     assert.equal(asked.origin + asked.pathname, 'https://mypick-nearly-equal-joy.kozueginko.com/songs/', label);
     assert.equal(asked.searchParams.get('q'), TITLE, label);
 

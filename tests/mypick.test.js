@@ -34,8 +34,12 @@ const mypickLinks = html => [...html.matchAll(/<a [^>]*href="(https:\/\/mypick[^
 
 test('the MyPick addresses are one https origin per built-in group, listed in the groups’ own order', () => {
   const list = M.siteList();
-  assert.deepEqual(list.map(site => site.id), G.GROUPS.map(group => group.id));
-  assert.deepEqual(list.map(site => site.name), G.GROUPS.map(group => group.name));
+  // The three sites that exist; a group without one is simply not listed.
+  assert.deepEqual(Object.keys(M.SITES).sort(), ['equal-love', 'nearly-equal-joy', 'not-equal-me']);
+  const linked = G.GROUPS.filter(group => Object.hasOwn(M.SITES, group.id));
+  assert.deepEqual(list.map(site => site.id), linked.map(group => group.id));
+  assert.deepEqual(list.map(site => site.name), linked.map(group => group.name));
+  assert.deepEqual(M.siteList({ 'not-equal-me': 'https://one.example.com' }).map(site => site.id), ['not-equal-me']);
   for (const site of list) {
     assert.match(site.url, /^https:\/\/[a-z0-9.-]+\.kozueginko\.com\/$/, site.id);
     assert.equal(new URL(site.url).pathname, '/');
@@ -95,7 +99,6 @@ test('a built site links to MyPick from the home page’s help and from a group�
   for (const [tag] of mypickLinks(help)) assert.match(tag, / target="_blank" rel="noopener noreferrer"/);
   assert.match(help, /<nav class="help-sister" aria-label="MyPick"><a [^>]*>MyPick ＝LOVE<\/a><a [^>]*>MyPick ≠ME<\/a><a [^>]*>MyPick ≒JOY<\/a><\/nav>/);
   assert.match(help, /<p>MyPick is an unofficial fan site by the same maintainer, with song info for these groups\.<\/p>/);
-  assert.doesNotMatch(help, /\bofficial MyPick|MyPick[^<]*官方网站/i);
 
   // The song page of a group's song: one link under the title, to that group's catalogue searched for the title.
   const songFile = path.join('songs/nearly-equal-joy', fs.readdirSync(path.join(out, 'songs/nearly-equal-joy'))[0], 'index.html');
@@ -139,6 +142,11 @@ test('the four languages each have the MyPick words, and none calls the sites of
   const unofficial = { 'zh-Hans': '非官方', ja: '非公式', en: /unofficial/i, ko: '비공식' };
   for (const [locale, word] of Object.entries(unofficial)) {
     for (const key of ['site.home.mypick', 'pages.song.mypickNote']) assert.match(text(words(locale)[key]), new RegExp(word), `${locale} ${key}`);
+  }
+  // And "official" appears nowhere in them except inside that word.
+  const official = { 'zh-Hans': /(?<!非)官方/, ja: /(?<!非)公式/, en: /(?<!un)official/i, ko: /(?<!비)공식/ };
+  for (const [locale, word] of Object.entries(official)) {
+    for (const key of ['site.home.mypick', 'pages.song.mypick', 'pages.song.mypickNote']) assert.doesNotMatch(text(words(locale)[key]), word, `${locale} ${key}`);
   }
 });
 

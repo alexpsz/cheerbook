@@ -138,10 +138,17 @@ async function shortVideoMenu(browser, origin) {
     await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.id === 'video-more'));
     const at = await page.evaluate(() => {
       const b = document.getElementById('video-more-button').getBoundingClientRect(), m = document.getElementById('video-more').getBoundingClientRect();
-      return { gap: Math.max(0, m.top - b.bottom, b.top - m.bottom), above: m.bottom <= b.top };
+      const f = document.getElementById('video-frame').getBoundingClientRect();
+      return {
+        gap: Math.max(0, m.top - b.bottom, b.top - m.bottom), above: m.bottom <= b.top,
+        inside: m.left >= 0 && m.top >= 0 && m.right <= innerWidth && m.bottom <= innerHeight,
+        overPlayer: f.width > 0 && m.left < f.right && m.right > f.left && m.top < f.bottom && m.bottom > f.top,
+      };
     });
     assert.ok(at.above, `${where}: the video's menu opens above its button (this checks a menu cut above it)`);
     assert.ok(at.gap <= 12, `${where}: #video-more opened ${Math.round(at.gap)}px from its button`);
+    assert.ok(at.inside, `${where}: #video-more runs off the window`);
+    assert.ok(!at.overPlayer, `${where}: #video-more lies over the player`);
     assert.ok(await assertCutBetweenRows(page, '#video-more', where), `${where}: the video's menu has more than fits (this checks the cut)`);
     await context.close();
     assertNoErrors();

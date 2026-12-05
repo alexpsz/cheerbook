@@ -51,7 +51,7 @@ node tools/ass-to-lrc.js 字幕.ass 对照歌词.lrc > 逐字歌词.lrc
 
 [MIX 页](https://cheerbook.kozueginko.com/mix/)收录两种 MIX：
 
-- **通用 MIX**：偶像现场通用的口号（内置 MIX 库，CC0，映场内置同一份）。任何人都可以在[制作 MIX](https://cheerbook.kozueginko.com/editor/mix/?type=proposal) 页面提议新的通用 MIX，附上至少两个能看到它的公开网页；维护者审核合并后自动并入内置库，网页编辑器的插入和推荐马上就能用，映场随下个版本更新。
+- **通用 MIX**：偶像现场通用的口号（内置 MIX 库，CC0，映场也内置这份库）。任何人都可以在[制作 MIX](https://cheerbook.kozueginko.com/editor/mix/?type=proposal) 页面提议新的通用 MIX，附上至少两个能看到它的公开网页；维护者审核合并后自动并入内置库，网页编辑器的插入和推荐马上就能用，映场之后的版本会带上。
 - **艺人专属 MIX**：某个组合或某首歌自己的口号，可以只用于指定的歌。在[制作 MIX](https://cheerbook.kozueginko.com/editor/mix/?type=artist) 页面填写后投稿，审核后公开；制作这位艺人的歌时，网页编辑器把它排在 MIX 库最前面，推荐也会用到。
 
 文件格式见 [`mix/README.md`](./mix/README.md)。

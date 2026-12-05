@@ -49,8 +49,8 @@
       "src": "1a730fd1"
     },
     "mixForm.type.proposalHint": {
-      "text": "Once a maintainer reviews and merges it, it's added to the built-in library, used by the editor's insert and suggestion features, and synced to Liveglow in its next version. Only chants common across the idol scene that don't belong to any one group are accepted, and you need to include at least two public web pages where the chant can be seen.",
-      "src": "28f4c202"
+      "text": "Once a maintainer reviews and merges it, it's added to the built-in library, used by the editor's insert and suggestion features, and included in a later Liveglow version. Only chants common across the idol scene that don't belong to any one group are accepted, and you need to include at least two public web pages where the chant can be seen.",
+      "src": "8fff4df5"
     },
     "mixForm.import": {
       "text": "Import file…",

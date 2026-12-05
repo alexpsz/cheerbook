@@ -195,8 +195,8 @@
       "src": "f774e054"
     },
     "site.mix.builtinText": {
-      "text": "互いに独立した複数の公開情報で共通と確認できたフレーズを、「<credit>{credit}</credit>」のクレジットでCC0として公開しています。Liveglowにも同じライブラリが内蔵されています。提案はすべて人の手でレビューします。機械可読：<json>mix-library.json</json>",
-      "src": "4ff9f701"
+      "text": "互いに独立した複数の公開情報で共通と確認できたフレーズを、「<credit>{credit}</credit>」のクレジットでCC0として公開しています。Liveglowにもこのライブラリが内蔵されています。提案はすべて人の手でレビューします。機械可読：<json>mix-library.json</json>",
+      "src": "e399e1e8"
     },
     "site.mix.propose": {
       "text": "共通MIXを提案",

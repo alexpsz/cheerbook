@@ -1,6 +1,6 @@
 'use strict';
-// lib/handoff.js: the draft hand-over envelope (docs/draft-handoff.md) against the shared fixtures
-// that Liveglow's CheerDraftEnvelopeTests.swift reads too, plus the launch link for Liveglow.
+// lib/handoff.js: the draft hand-over envelope (docs/draft-handoff.md) against the fixtures
+// (Liveglow's CheerDraftEnvelopeTests.swift reads the copy it pinned), plus the launch link.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');

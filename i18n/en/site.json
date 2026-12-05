@@ -198,8 +198,8 @@
       "src": "f774e054"
     },
     "site.mix.builtinText": {
-      "text": "Chants confirmed as common across several independent public sources, credited as \"<credit>{credit}</credit>\" and released under CC0. Liveglow ships the same library. Every proposal is reviewed manually. Machine-readable: <json>mix-library.json</json>",
-      "src": "4ff9f701"
+      "text": "Chants confirmed as common across several independent public sources, credited as \"<credit>{credit}</credit>\" and released under CC0. Liveglow also ships this library. Every proposal is reviewed manually. Machine-readable: <json>mix-library.json</json>",
+      "src": "e399e1e8"
     },
     "site.mix.propose": {
       "text": "Propose a common MIX",

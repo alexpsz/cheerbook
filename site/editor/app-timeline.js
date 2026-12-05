@@ -578,8 +578,8 @@ function lyricHit(text, options, near) {
   return Number.isFinite(line.start) ? t('editor.issues.lyricHit', { time: formatTime(line.start), text: clip(line.text) }) : t('editor.issues.lyricHitUntimed', { text: clip(line.text) });
 }
 
-// "查看" also closes the issues list (it covers "这一条") and scrolls the timeline to the cheer:
-// changing the selection alone looked like nothing happened.
+// Opening an issue (its whole row is the button) also closes the issues list, which covers "这一条",
+// and scrolls the timeline to the cheer: changing the selection alone looked like nothing happened.
 function openIssue(index) {
   state.selected = index;
   state.fresh = index;

@@ -36,7 +36,7 @@ function agree(state) {
 test('a first nudge from 0, without marking, is the start the file and this browser get', () => {
   assert.equal(agree(startAt(0 - 0.1)), -0.1);
   assert.equal(agree(startAt(0 + 0.1)), 0.1);
-  // A video never marked, already nudged, must not report 0 for the file.
+  // A case that once went wrong: a video never marked, already nudged, used to report 0 for the file.
   assert.equal(songStartOf({ mode: 'youtube', link, marked: false }, -0.1), -0.1);
 });
 

@@ -5,6 +5,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { parseArgs } = require('node:util');
 const { quote: quoteText } = require('../lib/contributors');
+const { BASELINE: publicText, countHits, scanContent, validateBaseline } = require('./check-public-text');
 // The runner also recognizes the legacy command prefix inside a log line.
 const quote = value => quoteText(value).replaceAll('##[', '#\\u0023[');
 
@@ -46,7 +47,7 @@ function snapshot(base, inspect) {
       const file = status.startsWith('R') ? fields[i++] : oldFile;
       changes.push({ oldFile, file, oldId, newId, status });
     }
-    return inspect(run, changes);
+    return inspect(run, changes, base);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -87,6 +88,27 @@ function balance(file, source) {
   return [counts.length, counts.reduce((sum, n) => sum + n, 0), file === cjk ? Object.keys(data.exempt).length : 0];
 }
 
+// On first registration only, derive the ceiling from blobs that existed before the
+// checker was introduced. This also works when the comparison base predates its introduction.
+function originalTextDebt(run, base, requested) {
+  if (run(['ls-tree', base, '--', 'tools/check-public-text.js'])) return {};
+  const first = run(['log', '--first-parent', '--reverse', '--diff-filter=A', '--format=%H',
+    base + '..HEAD', '--', publicText]).split('\n')[0];
+  const revision = first ? first + '^1' : 'HEAD';
+  const counts = Object.create(null);
+  for (const row of run(['ls-tree', '-r', '-z', revision]).split('\0').filter(Boolean)) {
+    const tab = row.indexOf('\t'), file = row.slice(tab + 1);
+    if (!Object.hasOwn(requested, file)) continue;
+    const [mode, , id] = row.slice(0, tab).split(' ');
+    if (mode === '120000') counts[file] = { 'symbolic link': 1 };
+    if (mode.startsWith('100')) {
+      const hits = scanContent(file, Buffer.from(run(['cat-file', 'blob', id])));
+      counts[file] = countHits(hits)[file];
+    }
+  }
+  return counts;
+}
+
 // Preserve line positions while ignoring comments and quoted fixture data in test scripts.
 function codeLines(source) {
   return source.replace(/"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
@@ -123,7 +145,7 @@ function waits(source) {
   return { total, unknown };
 }
 
-function check(run, changes) {
+function check(run, changes, base) {
   const blob = id => zero(id) ? '' : run(['cat-file', 'blob', id]);
   const entries = run(['ls-files', '--', exceptionsFile]) ? readExceptions(run(['show', ':' + exceptionsFile])) : [];
   const modified = changes.find(c => c.file === exceptionsFile || c.oldFile === exceptionsFile);
@@ -155,9 +177,20 @@ function check(run, changes) {
   const delays = [];
   for (const { file, oldFile, oldId, newId, status } of changes) {
     if (status === 'D' && file.startsWith('tests/')) report(file, 1, 'delete', '测试文件被删除，请恢复文件。');
-    if (![oldFile, file].some(f => testScript(f) || f === style || f === cjk)) continue;
+    if (![oldFile, file].some(f => testScript(f) || f === style || f === cjk || f === publicText)) continue;
     const before = blob(oldId), after = blob(newId);
     const { added, removed } = changedLines(run, oldId, newId, before, after);
+    if (file === publicText && after) {
+      const current = validateBaseline(JSON.parse(after));
+      const previous = oldFile === file && before ? validateBaseline(JSON.parse(before)) : originalTextDebt(run, base, current);
+      for (const [name, rules] of Object.entries(current)) {
+        for (const [rule, count] of Object.entries(rules)) {
+          const limit = previous[name]?.[rule] ?? 0;
+          if (count > limit) report(file, added[0]?.line || 1, 'baseline',
+            `请把 ${quote(name)} 的 ${quote(rule)} 从 ${count} 调低到 ${limit} 或更少。`);
+        }
+      }
+    }
     if (file === style || file === cjk) {
       const previous = balance(file, oldFile === file ? before : '');
       const current = balance(file, after);

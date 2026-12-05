@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube } = require('./cover-morph-browser.cjs');
 const { watchHref } = require('../tools/build-pages');
+const { MAX_FILE_VIDEOS } = require('../lib/video');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
 const { desktop, short, phone, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
@@ -87,23 +88,58 @@ async function assertSolid(page, selector, where) {
 
 // A phone making a cheer from the library, its video loaded: the video's own menu (centered under its
 // timing row) holds more than fits there, and it and the passing notice are solid.
+// Every row of a phone's menu reads alike, links (原站打开, 隐私说明) and buttons (关闭视频) the same: the size,
+// weight and height of a row of "⋯".
+const rowLooks = (page, selector) => page.locator(selector).evaluate(menu => [...menu.querySelectorAll('.menu-group > :is(button, a)')]
+  .filter(row => row.checkVisibility()).map(row => { const style = getComputedStyle(row); return { row: row.id || row.textContent.trim(), look: [style.fontSize, style.fontWeight, style.minHeight].join(' ') }; }));
+async function assertRowsAlike(page, selector, look, where) {
+  const odd = (await rowLooks(page, selector)).filter(row => row.look !== look);
+  assert.deepEqual(odd, [], `${where}: every row of ${selector} reads like a row of “⋯” (${look})`);
+}
+
 async function phoneVideoMenu(browser, origin) {
   for (const colorScheme of ['light', 'dark']) {
     const where = `phone ${colorScheme}`;
     const context = await browser.newContext({ viewport: phone.portrait, colorScheme, locale: 'zh-CN', isMobile: !process.env.BROWSER || process.env.BROWSER === 'chromium', hasTouch: true });
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await youtube(context);
+    // The most videos a cheer may carry: the video's menu then holds more rows than a phone has room for, and
+    // the cut below is checked (with fewer it fits, now that the menu holds no explanations).
+    await context.route(url => decodeURIComponent(url.pathname).endsWith('/合成之歌/合成作者.cheer.json'), async route => {
+      const response = await route.fetch(), chart = await response.json();
+      chart.videos.push({ platform: 'youtube', id: 'SynthCover1', kind: 'performance' }, { platform: 'youtube', id: 'Synth1Video', kind: 'audio' });
+      assert.equal(chart.videos.length, MAX_FILE_VIDEOS);
+      await route.fulfill({ response, json: chart });
+    });
     await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } }));
     const page = await context.newPage();
     const assertNoErrors = watchPageErrors(page);
     page.setDefaultTimeout(8000);
     await page.goto(origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
     await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
+    await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
+    await page.locator('#more-button').click();
+    await page.locator('#more-menu:popover-open').waitFor();
+    const look = (await rowLooks(page, '#more-menu')).find(row => row.row === 'copy-link').look;
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('more-menu').matches(':popover-open'));
+    // A phone opens the timing bar (where the video's menu is) from "⋯".
+    if (!await page.locator('#video-more-button').isVisible()) {
+      await page.locator('#more-button').click();
+      await page.locator('#phone-timing').click();
+      await page.locator('#video-more-button').waitFor();
+    }
+    await page.locator('#video-more-button').click();
+    await page.locator('#video-more:popover-open').waitFor();
+    await assertRowsAlike(page, '#video-more', look, where + ' watching');
+    await page.locator('#video-more-button').click();
+    await page.waitForFunction(() => !document.getElementById('video-more').matches(':popover-open') && !document.getAnimations().some(animation => animation.effect?.target?.id === 'video-more'));
     await page.locator('#phone-edit').click();
     await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
     await page.locator('#video-more-button').click();
     await page.locator('#video-more:popover-open').waitFor();
     await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.id === 'video-more'));
+    await assertRowsAlike(page, '#video-more', look, where + ' making');
     assert.ok(await assertCutBetweenRows(page, '#video-more', where), `${where}: the video's menu has more than fits (this checks the cut)`);
     await assertSolid(page, '#video-more', where);
     await page.keyboard.press('Escape');

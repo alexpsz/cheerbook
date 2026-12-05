@@ -2902,10 +2902,6 @@
       "text": "Open original",
       "src": "bc8e15b5"
     },
-    "editor.video.attachment.unchecked": {
-      "text": "Videos are provided by the submitter and haven't been checked.",
-      "src": "c93e81e3"
-    },
     "editor.video.panelTitle": {
       "text": "Video & sync",
       "src": "a0e1acbb"
@@ -2999,16 +2995,16 @@
       "src": "a56ccbf0"
     },
     "editor.timing.manual.earlierHint": {
-      "text": "Calls appear 0.1 s sooner",
-      "src": "abb754d5"
+      "text": "Calls appear 0.1 s earlier (this playback only, not saved)",
+      "src": "95bc6581"
     },
     "editor.timing.manual.earlier": {
       "text": "0.1 s earlier",
       "src": "f5ea94ac"
     },
     "editor.timing.manual.laterHint": {
-      "text": "Calls appear 0.1 s later",
-      "src": "744a5688"
+      "text": "Calls appear 0.1 s later (this playback only, not saved)",
+      "src": "cd99f9e1"
     },
     "editor.timing.manual.later": {
       "text": "0.1 s later",
@@ -3114,17 +3110,9 @@
       "text": "Help",
       "src": "4262c45d"
     },
-    "editor.video.help.youtube": {
-      "text": "Calls follow YouTube's playback, so you can play, pause, and seek in the video. If the video starts mid-song, the start can be negative.",
-      "src": "06f49e89"
-    },
     "editor.video.help.bilibiliManual": {
-      "text": "This page can't read Bilibili's playback position: if you pause or seek in the video, the calls won't follow. Click \"Re-sync from start\" to sync again. To start from a different point in the video, click \"Change start…\" to reload.",
-      "src": "ed2931a8"
-    },
-    "editor.video.help.bilibiliSynced": {
-      "text": "Following Bilibili automatically: the playback position is read by a local script and never leaves your browser.",
-      "src": "6ebfa0ad"
+      "text": "After pausing or seeking, use “Re-sync from start”.",
+      "src": "7714fc44"
     },
     "editor.video.help.waveLightStick": {
       "text": "Wave a penlight",
@@ -3449,37 +3437,6 @@
     "editor.timing.collapsed": {
       "text": "Sync, collapsed",
       "src": "a9ce4268"
-    },
-    "editor.video.attachment.written": {
-      "text": "Attached to this call guide ({start}). It'll be made public with the file when you share/submit.",
-      "src": "e30775e9"
-    },
-    "editor.video.attachment.writtenBilibili": {
-      "text": "Attached to this call guide ({start}). It'll be made public with the file when you share/submit. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
-      "src": "4a8d4c6c"
-    },
-    "editor.video.attachment.localStart": {
-      "text": "The current start ({start}) differs from the one saved in this call guide and is stored only in this browser.",
-      "src": "ffd797ec"
-    },
-    "editor.video.attachment.localStartBilibili": {
-      "text": "The current start ({start}) differs from the one saved in this call guide and is stored only in this browser. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
-      "src": "4e7fa1a7"
-    },
-    "editor.video.attachment.localLink": {
-      "text": "For now this is stored only in this browser. Once attached, it'll be made public with the file when you share/submit.",
-      "src": "1f8bb649"
-    },
-    "editor.video.attachment.localLinkBilibili": {
-      "text": "For now this is stored only in this browser. Once attached, it'll be made public with the file when you share/submit. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
-      "src": "8f3685ce"
-    },
-    "editor.video.attachment.limitBilibili": {
-      "text": {
-        "one": "{count} video is already attached. To use the current video instead, remove it first. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync.",
-        "other": "{count} videos are already attached. To use the current video instead, remove one first. For Bilibili, what gets attached is the song start you entered when loading; \"0.1 s earlier / later\" only adjusts this session's manual sync."
-      },
-      "src": "262a7210"
     },
     "editor.noscript": {
       "text": "The web editor needs JavaScript turned on.",
@@ -4209,10 +4166,6 @@
       "text": "Your browser blocked playback. Click play in the video itself once, and then the play button at the bottom will work.",
       "src": "1a9bb746"
     },
-    "editor.niconico.help": {
-      "text": "The calls follow niconico's playback, so you can play, pause, and seek in the video. niconico's player can't change speed, so playback is fixed at 1×. If the video starts partway into the song, the start can be negative.",
-      "src": "c53623d6"
-    },
     "editor.niconico.switched": {
       "text": "The player switched to a different video, so the calls stopped following it. Click \"Retry\" to reload the original video, or use a different video.",
       "src": "8661a2ef"
@@ -4328,6 +4281,10 @@
     "editor.drafts.badLink": {
       "text": "This link couldn’t be opened.",
       "src": "ed95fc9d"
+    },
+    "editor.transport.rateFixed": {
+      "text": "Speed can't be changed for this video",
+      "src": "1ff9c742"
     }
   }
 }

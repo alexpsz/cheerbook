@@ -2834,10 +2834,6 @@
       "text": "元のサイトで開く",
       "src": "bc8e15b5"
     },
-    "editor.video.attachment.unchecked": {
-      "text": "動画は投稿者が指定したもので、確認されていません。",
-      "src": "c93e81e3"
-    },
     "editor.video.panelTitle": {
       "text": "動画と同期",
       "src": "a0e1acbb"
@@ -2931,16 +2927,16 @@
       "src": "a56ccbf0"
     },
     "editor.timing.manual.earlierHint": {
-      "text": "コールを0.1秒早く表示",
-      "src": "abb754d5"
+      "text": "コールを0.1秒早く表示（今回の再生のみ、保存されません）",
+      "src": "95bc6581"
     },
     "editor.timing.manual.earlier": {
       "text": "0.1秒早める",
       "src": "f5ea94ac"
     },
     "editor.timing.manual.laterHint": {
-      "text": "コールを0.1秒遅く表示",
-      "src": "744a5688"
+      "text": "コールを0.1秒遅く表示（今回の再生のみ、保存されません）",
+      "src": "cd99f9e1"
     },
     "editor.timing.manual.later": {
       "text": "0.1秒遅らせる",
@@ -3046,17 +3042,9 @@
       "text": "説明",
       "src": "4262c45d"
     },
-    "editor.video.help.youtube": {
-      "text": "コールはYouTubeの再生位置についていきます。動画の再生・一時停止・シークはどれも使えます。動画が曲の途中から始まる場合は、開始位置にマイナスを入力できます。",
-      "src": "06f49e89"
-    },
     "editor.video.help.bilibiliManual": {
-      "text": "このページではBilibiliの再生位置を読み取れません。動画を一時停止やシークしてもコールはついてこないので、「頭から合わせ直す」で同期し直してください。動画の別の位置から始めるには「開始位置を変える…」で読み込み直します。",
-      "src": "ed2931a8"
-    },
-    "editor.video.help.bilibiliSynced": {
-      "text": "Bilibiliに自動で追従しています。再生位置はこの端末のスクリプトが読み取り、ブラウザの外には出ません。",
-      "src": "6ebfa0ad"
+      "text": "一時停止やシーク後は「頭から合わせ直す」を押してください。",
+      "src": "7714fc44"
     },
     "editor.video.help.waveLightStick": {
       "text": "ペンライトを振る",
@@ -3377,36 +3365,6 @@
     "editor.timing.collapsed": {
       "text": "同期、折りたたみ中",
       "src": "a9ce4268"
-    },
-    "editor.video.attachment.written": {
-      "text": "このコール表に添付しました（{start}）。共有・投稿時にファイルと一緒に公開されます。",
-      "src": "e30775e9"
-    },
-    "editor.video.attachment.writtenBilibili": {
-      "text": "このコール表に添付しました（{start}）。共有・投稿時にファイルと一緒に公開されます。Bilibiliで添付されるのは読み込み時に入力した曲の開始位置で、「早める／遅らせる」は今回の手動同期だけを調整します。",
-      "src": "4a8d4c6c"
-    },
-    "editor.video.attachment.localStart": {
-      "text": "今の開始位置（{start}）はこのコール表に記録されたものと違い、この端末のブラウザにだけ保存されています。",
-      "src": "ffd797ec"
-    },
-    "editor.video.attachment.localStartBilibili": {
-      "text": "今の開始位置（{start}）はこのコール表に記録されたものと違い、この端末のブラウザにだけ保存されています。Bilibiliで添付されるのは読み込み時に入力した曲の開始位置で、「早める／遅らせる」は今回の手動同期だけを調整します。",
-      "src": "4e7fa1a7"
-    },
-    "editor.video.attachment.localLink": {
-      "text": "今はこの端末のブラウザにだけ保存されています。添付すると、共有・投稿時にファイルと一緒に公開されます。",
-      "src": "1f8bb649"
-    },
-    "editor.video.attachment.localLinkBilibili": {
-      "text": "今はこの端末のブラウザにだけ保存されています。添付すると、共有・投稿時にファイルと一緒に公開されます。Bilibiliで添付されるのは読み込み時に入力した曲の開始位置で、「早める／遅らせる」は今回の手動同期だけを調整します。",
-      "src": "8f3685ce"
-    },
-    "editor.video.attachment.limitBilibili": {
-      "text": {
-        "other": "動画はすでに{count}本添付されています。今の動画に差し替えるには、先にどれかを外してください。Bilibiliで添付されるのは読み込み時に入力した曲の開始位置で、「早める／遅らせる」は今回の手動同期だけを調整します。"
-      },
-      "src": "262a7210"
     },
     "editor.noscript": {
       "text": "Webエディタを使うにはJavaScriptを有効にしてください。",
@@ -4128,10 +4086,6 @@
       "text": "ブラウザが再生をブロックしました。先に動画の画面内で一度再生を押すと、下の再生ボタンが使えるようになります。",
       "src": "1a9bb746"
     },
-    "editor.niconico.help": {
-      "text": "コールはniconicoの再生位置についていきます。動画の再生・一時停止・シークはどれも使えます。niconicoのプレーヤーは速度を変えられず、再生速度は1×に固定です。動画が曲の途中から始まる場合は、開始位置にマイナスを入力できます。",
-      "src": "c53623d6"
-    },
     "editor.niconico.switched": {
       "text": "プレーヤーで別の動画に切り替わったため、コールは追従していません。「再試行」で元の動画を読み込み直すか、別の動画にしてください。",
       "src": "8661a2ef"
@@ -4247,6 +4201,10 @@
     "editor.drafts.badLink": {
       "text": "このリンクを開けません。",
       "src": "ed95fc9d"
+    },
+    "editor.transport.rateFixed": {
+      "text": "この動画は速度を変えられません",
+      "src": "1ff9c742"
     }
   }
 }

@@ -2,8 +2,12 @@
 // Watching without lyrics, the cheers are the whole list. Each row is two lines from one left
 // edge: small, the dot, the kind and the cheer's name if it has one; under them all its words, with members'
 // names filled in, never a shortened title, wrapping back to that edge. Read out, the row says the same.
-// On a phone the time column stays, the words take the rest of the width, and the rule between rows starts
-// where the words do.
+// No layout has a time column, a phone's included: the words take the row's whole width, and on a phone the
+// rule between rows starts where the words do.
+// Making, a capsule that wraps is a rounded rectangle (its corners half a one-line capsule's height), its
+// words start on the left and its kind sits on its first line; without lyrics it shows no time of its own,
+// the time column beside it has it. A phone's rows the same: a row that wraps keeps its kind and its
+// time on its first line.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,6 +17,9 @@ const { desktop, tablet, phone, watchPageErrors } = require('./browser-matrix.cj
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 
 const HINT = '合成提示：副歌前把应援棒换成红色，听到鼓点再一起举高';
+// The longest words a cheer may have (120 characters, lib/cheer.js TEXT_LIMIT), and with no "！" one word:
+// the editor's capsule keeps them whole.
+const LONG = 'ゴウセイ'.repeat(30);
 const MIX = 'あー！よっしゃいくぞー！合成タイガー！合成ファイヤー！合成サイバー！合成ファイバー！合成ダイバー！合成バイバー！合成ジャージャー！';
 const CHART = {
   format: 'liveglow-cheer', version: 1,
@@ -26,6 +33,7 @@ const CHART = {
     { start: 22, end: 30, kind: 'mix', text: MIX },
     { start: 32, end: 40, kind: 'mix', mixRef: 'tradition:synthetic-one', text: 'ゴウセイ！ミックス！' },
     { start: 42, end: 46, kind: 'call', echo: true },
+    { start: 50, end: 58, kind: 'mix', text: LONG },
   ],
   credits: { authors: [{ name: '合成作者' }], permission: 'original' },
 };
@@ -37,6 +45,7 @@ const ROWS = [
   ['call', '合成口号', 'おーれーの合成', '合成口号'],
   ['mix', '', MIX, 'あー！よっしゃいくぞー！…'],
   ['mix', 'ゴウセイMIX', 'ゴウセイ！ミックス！', 'ゴウセイMIX'],
+  ['mix', '', LONG, LONG],
 ];
 
 const tags = page => page.locator('#timeline .tag:not([data-kind="part"])').evaluateAll(all => all.filter(tag => tag.checkVisibility()).map(tag => {
@@ -47,7 +56,12 @@ const tags = page => page.locator('#timeline .tag:not([data-kind="part"])').eval
   range.selectNodeContents(words);
   const lines = [...range.getClientRects()].filter(rect => rect.width > 0)
     .filter((rect, i, all) => all.findIndex(other => Math.abs(other.top - rect.top) < rect.height / 2) === i);
+  const when = tag.querySelector('.when');
   return {
+    whenShown: !!when && when.checkVisibility() && when.getBoundingClientRect().width > 0,
+    radius: parseFloat(getComputedStyle(tag).borderTopLeftRadius), height: box.height,
+    firstLine: lines[0] && { top: lines[0].top, bottom: lines[0].bottom }, kindTop: kind.top, kindMid: (kind.top + kind.bottom) / 2,
+    timeMid: time && (time.getBoundingClientRect().top + time.getBoundingClientRect().bottom) / 2,
     kind: tag.dataset.kind, name: name ? name.textContent : '', text: words.textContent, label: tag.getAttribute('aria-label'),
     width: box.width, list: document.querySelector('#timeline').clientWidth, spills: tag.scrollWidth > tag.clientWidth + 1,
     time: !!time && time.checkVisibility() && time.getBoundingClientRect().width > 0,
@@ -57,13 +71,18 @@ const tags = page => page.locator('#timeline .tag:not([data-kind="part"])').eval
   };
 }));
 
-async function review(browser, origin, viewport) {
+async function open(browser, origin, viewport, lyricsText = '') {
   const small = viewport === phone.portrait || viewport === phone.landscape;
   const context = await browser.newContext({ viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) });
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await context.addInitScript(chart => {
-    localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-  }, CHART);
+  await context.addInitScript(({ chart, lyricsText }) => {
+    localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1, ...(lyricsText ? { lyricsText, lyricsOwned: true } : {}) }));
+  }, { chart: CHART, lyricsText });
+  return { context, small };
+}
+
+async function review(browser, origin, viewport) {
+  const { context, small } = await open(browser, origin, viewport);
   const page = await context.newPage();
   const assertNoErrors = watchPageErrors(page);
   page.setDefaultTimeout(8000);
@@ -82,20 +101,51 @@ async function review(browser, origin, viewport) {
     assert.ok(tag.lineLefts.every(left => Math.abs(left - tag.kindLeft) <= 0.5), `${where}: every line of “${tag.text}” starts where its kind does (${tag.lineLefts} / ${tag.kindLeft})`);
     if (small) {
       assert.ok(Math.abs(tag.ruleLeft - tag.kindLeft) <= 0.5, `${where}: the rule between rows starts where the words do`);
-      assert.ok(tag.time, `${where}: the time column is shown`);
-      assert.ok(tag.width > tag.list / 2, `${where}: the words take the width beside the time (${Math.round(tag.width)} of ${tag.list})`);
     }
+    assert.ok(!tag.time, `${where}: no time column beside “${tag.text}”`);
+    if (small) assert.ok(tag.width > tag.list * 0.8, `${where}: the words take the row's whole width (${Math.round(tag.width)} of ${tag.list})`);
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where}: the page does not scroll sideways`);
   // The long ones wrap on a phone, and the wrapped lines are the ones checked above.
   if (small && viewport === phone.portrait) assert.ok(shown.find(tag => tag.text === MIX).wraps > 1, `${where}: the long MIX wraps`);
+  if (small && viewport === phone.portrait) {
+    // Making on a phone: a row that wraps keeps its kind and its time on its first line.
+    await page.locator('#phone-edit').click();
+    await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
+    const long = (await tags(page)).find(tag => tag.text === LONG);
+    const onFirst = mid => mid >= long.firstLine.top && mid <= long.firstLine.bottom;
+    assert.ok(long.wraps > 1, `${where}: making, the longest words wrap (${long.wraps})`);
+    assert.ok(onFirst(long.kindMid) && onFirst(long.timeMid), `${where}: making, the kind and the time sit on the first line (${long.kindMid} / ${long.timeMid} / ${JSON.stringify(long.firstLine)})`);
+  }
   if (!small) {
     // The editor's capsules keep their short titles.
     await openMenu(page);
     await page.locator('#mode-edit').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
-    assert.deepEqual((await tags(page)).filter(tag => !/跟唱/.test(tag.label)).map(tag => tag.text), ROWS.map(row => row[3]), `${where}: editing shows the short titles`);
+    const capsules = (await tags(page)).filter(tag => !/跟唱/.test(tag.label));
+    assert.deepEqual(capsules.map(tag => tag.text), ROWS.map(row => row[3]), `${where}: editing shows the short titles`);
+    assert.deepEqual(capsules.filter(tag => tag.whenShown).map(tag => tag.text), [], `${where}: without lyrics a capsule shows no time of its own`);
+    const one = capsules.find(tag => tag.text === ROWS[0][3]), long = capsules.find(tag => tag.text === LONG);
+    assert.ok(one.wraps === 1 && one.radius >= one.height / 2 - 0.5, `${where}: a one-line capsule stays a capsule (${one.radius} / ${one.height})`);
+    assert.ok(long.wraps > 1, `${where}: the longest words wrap (${long.wraps})`);
+    assert.ok(Math.abs(long.radius - one.height / 2) <= 0.5, `${where}: a wrapped capsule's corners are half a one-line capsule's height (${long.radius} / ${one.height})`);
+    assert.ok(long.lineLefts.every(left => Math.abs(left - long.lineLefts[0]) <= 0.5), `${where}: a wrapped capsule's lines start on the left (${long.lineLefts})`);
+    assert.ok(long.kindTop >= long.firstLine.top - 1 && long.kindTop < long.firstLine.bottom, `${where}: the kind sits on the first line (${long.kindTop} / ${JSON.stringify(long.firstLine)})`);
   }
+  await context.close();
+  assertNoErrors();
+}
+
+// With lyrics a capsule sits under its line, whose time is not its own: it keeps its time.
+async function withLyrics(browser, origin) {
+  const { context } = await open(browser, origin, desktop[0], '[00:00.00]合成第一行\n[00:30.00]合成第二行\n');
+  const page = await context.newPage();
+  const assertNoErrors = watchPageErrors(page);
+  page.setDefaultTimeout(8000);
+  await page.goto(origin + '/editor/');
+  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'edit' && document.querySelector('#editor').dataset.lyrics !== 'none');
+  const capsules = (await tags(page)).filter(tag => !/跟唱/.test(tag.label));
+  assert.ok(capsules.length && capsules.every(tag => tag.whenShown), 'with lyrics every capsule shows its time: ' + JSON.stringify(capsules.map(tag => [tag.text, tag.whenShown])));
   await context.close();
   assertNoErrors();
 }
@@ -108,6 +158,7 @@ async function main() {
     const origin = 'http://127.0.0.1:' + server.address().port;
     browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
     for (const viewport of [desktop[0], tablet.portrait, tablet.landscape, phone.portrait, phone.landscape]) await review(browser, origin, viewport);
+    await withLyrics(browser, origin);
     console.log('watching without lyrics shows whole cheers: ok');
   } finally {
     await browser?.close();

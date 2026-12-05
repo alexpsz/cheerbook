@@ -68,7 +68,7 @@ async function review(browser, origin, viewport, chart) {
       if (colorScheme === colorSchemes[0]) {
         await expandVideoTiming(page);
         await page.locator('#video-more-button').press('Enter');
-        await page.locator('#video-more:popover-open').getByText('视频由投稿者提供，未经核对。', { exact: true }).waitFor();
+        await page.locator('#video-more:popover-open').waitFor();
         await shot('video-menu');
         await page.keyboard.press('Escape');
       }
@@ -303,22 +303,47 @@ for (const handoff of ['paste', 'paste-cancel', 'draft']) {
   });
 }
 
-test('附件来源提示随播放器菜单和手贴链接切换', async t => {
+// The video's menu holds what can be done, not explanations: no note on who gave the videos, how the
+// cheers follow the player or that attaching publishes the video; a Bilibili video timed by hand keeps one
+// short line (at most 16 characters, checked here) naming the button that re-syncs. The privacy link stays
+// (YouTube's API terms). No group is left standing empty.
+test('视频菜单只放操作：没有来源声明、跟随说明和随文件公开，Bilibili 手动对时只留一句短话', async t => {
   const page = await editorPage(t);
-  await page.goto(origin + shortLink(SONG_A));
-  await player(page, 'Synth0Video');
-  const label = '视频由投稿者提供，未经核对。';
-  assert.equal(await page.getByText(label, { exact: true }).isVisible(), false);
-  const menu = await videoMenu(page);
-  await menu.getByText(label, { exact: true }).waitFor();
-  await page.keyboard.press('Escape');
-  await page.locator('#more-button').click();
-  await page.locator('#open-video').click();
-  await page.locator('#video-link').fill('https://www.youtube.com/watch?v=Synth0Video');
-  await page.locator('#video-load').click();
-  await player(page, 'Synth0Video');
-  await videoMenu(page);
-  assert.equal(await page.getByText(label, { exact: true }).isVisible(), false);
+  const explained = /未经核对|应援会跟着|随文件公开|加载时填的歌曲起点|不能变速|起点可填负数|本机脚本/;
+  const manualNote = '暂停或拖动后，点“从头对齐”。';
+  for (const entry of [chart.videos[0], chart.videos[1], { platform: 'niconico', id: 'sm12345' }]) {
+    await seed(page, { ...chart, videos: [entry] });
+    await page.goto(origin + '/editor/');
+    await page.locator('#video-frame iframe').waitFor();
+    await page.waitForFunction(() => document.getElementById('editor').inert === false);
+    // YouTube's player answers before its start and the attached video's row are known.
+    if (entry.platform === 'youtube') await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
+    // While making, where the attached video's row (取消附带) shows.
+    await page.locator('#mode-edit').evaluate(button => button.click());
+    await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    await expandVideoTiming(page);
+    await page.locator('#video-more-button').click();
+    await page.locator('#video-more:popover-open').waitFor();
+    const shown = await page.locator('#video-more').evaluate(menu => [...menu.querySelectorAll('p, span, a, button')]
+      .filter(node => node.checkVisibility() && !node.querySelector('p, span, a, button')).map(node => node.textContent.trim()).filter(Boolean));
+    assert.deepEqual(shown.filter(text => explained.test(text)), [], entry.platform + ' 的视频菜单里没有说明文字：' + shown.join(' | '));
+    assert.ok(shown.includes('隐私说明'), entry.platform + ' 保留隐私说明：' + shown.join(' | '));
+    const notes = shown.filter(text => text === manualNote);
+    assert.equal(notes.length, entry.platform === 'bilibili' ? 1 : 0, entry.platform + ' 的手动对时说明：' + shown.join(' | '));
+    assert.ok(manualNote.length <= 16, '手动对时说明不超过 16 个字：' + manualNote.length);
+    if (entry.platform === 'youtube') assert.ok(shown.includes('取消附带'), '附带的视频可以取消：' + shown.join(' | '));
+    // Nothing left of a group whose only line is gone: no empty band with a rule over it.
+    const empty = await page.locator('#video-more').evaluate(menu => [...menu.querySelectorAll('.menu-group')]
+      .filter(group => group.checkVisibility() && ![...group.children].some(child => child.checkVisibility() && child.getBoundingClientRect().height > 0))
+      .map(group => group.id || group.getAttribute('aria-label')));
+    assert.deepEqual(empty, [], entry.platform + ' 的视频菜单里没有空着的一组');
+    await page.keyboard.press('Escape');
+    // A speed the page cannot change is said by the speed itself, on hover and to a screen reader, and only then.
+    const rate = await page.locator('#rate').evaluate(button => ({ disabled: button.disabled, said: button.getAttribute('aria-description'), hover: button.parentElement.getAttribute('title') }));
+    const fixed = '这个视频不能变速';
+    assert.deepEqual(rate, entry.platform === 'youtube' ? { disabled: false, said: null, hover: null } : { disabled: true, said: fixed, hover: fixed }, entry.platform + ' 的速度按钮');
+    await page.goto(origin + '/privacy/');
+  }
 });
 
 test('播放器放不下时保留无声提示，恢复宽度后加载', async t => {
@@ -748,6 +773,6 @@ for (const viewport of Object.values(phone)) {
       return { open: menu.matches(':popover-open'), over: m.left < f.right && m.right > f.left && m.top < f.bottom && m.bottom > f.top };
     }), { open: true, over: false }, 'the menu with the videos stays open, off the player');
     assert.deepEqual(await group.evaluate(node => [...node.children].filter(child => child.checkVisibility()).map(child => [child.tagName, child.textContent])),
-      [['P', 'YouTube · MV'], ['P', '视频由投稿者提供，未经核对。']]);
+      [['P', 'YouTube · MV']]);
   });
 }

@@ -2834,10 +2834,6 @@
       "text": "원본 사이트에서 열기",
       "src": "bc8e15b5"
     },
-    "editor.video.attachment.unchecked": {
-      "text": "영상은 제출자가 제공했으며, 별도로 확인하지 않았어요.",
-      "src": "c93e81e3"
-    },
     "editor.video.panelTitle": {
       "text": "영상과 싱크",
       "src": "a0e1acbb"
@@ -2931,16 +2927,16 @@
       "src": "a56ccbf0"
     },
     "editor.timing.manual.earlierHint": {
-      "text": "응원법이 0.1초 일찍 나와요",
-      "src": "abb754d5"
+      "text": "응원법이 0.1초 일찍 나와요(이번 재생만, 저장되지 않아요)",
+      "src": "95bc6581"
     },
     "editor.timing.manual.earlier": {
       "text": "0.1초 앞당기기",
       "src": "f5ea94ac"
     },
     "editor.timing.manual.laterHint": {
-      "text": "응원법이 0.1초 늦게 나와요",
-      "src": "744a5688"
+      "text": "응원법이 0.1초 늦게 나와요(이번 재생만, 저장되지 않아요)",
+      "src": "cd99f9e1"
     },
     "editor.timing.manual.later": {
       "text": "0.1초 늦추기",
@@ -3046,17 +3042,9 @@
       "text": "안내",
       "src": "4262c45d"
     },
-    "editor.video.help.youtube": {
-      "text": "응원법은 YouTube 재생 위치를 따라가요. 영상에서 재생, 일시 정지, 위치 이동을 해도 돼요. 영상이 곡 중간부터 시작하면 시작점에 음수를 입력할 수 있어요.",
-      "src": "06f49e89"
-    },
     "editor.video.help.bilibiliManual": {
-      "text": "페이지에서 Bilibili의 재생 위치를 읽을 수 없어요. 영상에서 일시 정지하거나 위치를 옮기면 응원법이 따라가지 않으니 '처음부터 맞추기'를 눌러 다시 싱크를 맞춰 주세요. 영상의 다른 지점부터 시작하려면 '시작 위치 변경…'을 눌러 다시 불러오세요.",
-      "src": "ed2931a8"
-    },
-    "editor.video.help.bilibiliSynced": {
-      "text": "Bilibili를 자동으로 따라가고 있어요. 재생 위치는 이 기기의 스크립트가 읽으며 브라우저 밖으로 나가지 않아요.",
-      "src": "6ebfa0ad"
+      "text": "멈추거나 위치를 옮긴 뒤엔 '처음부터 맞추기'를 눌러요.",
+      "src": "7714fc44"
     },
     "editor.video.help.waveLightStick": {
       "text": "응원봉 흔들어 보기",
@@ -3377,36 +3365,6 @@
     "editor.timing.collapsed": {
       "text": "싱크, 접힘",
       "src": "a9ce4268"
-    },
-    "editor.video.attachment.written": {
-      "text": "이 응원법에 첨부했어요({start}). 공유 / 제출할 때 파일과 함께 공개돼요.",
-      "src": "e30775e9"
-    },
-    "editor.video.attachment.writtenBilibili": {
-      "text": "이 응원법에 첨부했어요({start}). 공유 / 제출할 때 파일과 함께 공개돼요. Bilibili는 불러올 때 입력한 곡 시작점이 첨부되며, '0.1초 앞당기기 / 늦추기'는 이번 수동 싱크만 조정해요.",
-      "src": "4a8d4c6c"
-    },
-    "editor.video.attachment.localStart": {
-      "text": "현재 시작점({start})이 이 응원법에 기록된 것과 달라요. 이 기기의 브라우저에만 저장되어 있어요.",
-      "src": "ffd797ec"
-    },
-    "editor.video.attachment.localStartBilibili": {
-      "text": "현재 시작점({start})이 이 응원법에 기록된 것과 달라요. 이 기기의 브라우저에만 저장되어 있어요. Bilibili는 불러올 때 입력한 곡 시작점이 첨부되며, '0.1초 앞당기기 / 늦추기'는 이번 수동 싱크만 조정해요.",
-      "src": "4e7fa1a7"
-    },
-    "editor.video.attachment.localLink": {
-      "text": "지금은 이 기기의 브라우저에만 저장되어 있어요. 첨부하면 공유 / 제출할 때 파일과 함께 공개돼요.",
-      "src": "1f8bb649"
-    },
-    "editor.video.attachment.localLinkBilibili": {
-      "text": "지금은 이 기기의 브라우저에만 저장되어 있어요. 첨부하면 공유 / 제출할 때 파일과 함께 공개돼요. Bilibili는 불러올 때 입력한 곡 시작점이 첨부되며, '0.1초 앞당기기 / 늦추기'는 이번 수동 싱크만 조정해요.",
-      "src": "8f3685ce"
-    },
-    "editor.video.attachment.limitBilibili": {
-      "text": {
-        "other": "영상이 이미 {count}개 첨부되어 있어요. 현재 영상으로 바꾸려면 먼저 하나를 제거해 주세요. Bilibili는 불러올 때 입력한 곡 시작점이 첨부되며, '0.1초 앞당기기 / 늦추기'는 이번 수동 싱크만 조정해요."
-      },
-      "src": "262a7210"
     },
     "editor.noscript": {
       "text": "웹 편집기를 쓰려면 JavaScript를 켜야 해요.",
@@ -4128,10 +4086,6 @@
       "text": "브라우저가 재생을 막았어요. 먼저 영상 화면에서 재생을 한 번 누르면 그다음부터 아래쪽 재생 버튼을 쓸 수 있어요.",
       "src": "1a9bb746"
     },
-    "editor.niconico.help": {
-      "text": "응원법이 niconico 재생 위치를 따라가요. 영상에서 재생, 일시 정지, 위치 이동을 해도 돼요. niconico 플레이어는 속도를 바꿀 수 없어 재생 속도가 1×로 고정돼요. 영상이 곡 중간부터 시작하면 시작점에 음수를 입력할 수 있어요.",
-      "src": "c53623d6"
-    },
     "editor.niconico.switched": {
       "text": "플레이어에서 다른 영상으로 바뀌어 응원법이 더 이상 따라가지 않아요. '다시 시도'를 눌러 원래 영상을 다시 불러오거나 다른 영상으로 바꿔 주세요.",
       "src": "8661a2ef"
@@ -4247,6 +4201,10 @@
     "editor.drafts.badLink": {
       "text": "이 링크를 열 수 없어요.",
       "src": "ed95fc9d"
+    },
+    "editor.transport.rateFixed": {
+      "text": "이 영상은 속도를 바꿀 수 없어요",
+      "src": "1ff9c742"
     }
   }
 }

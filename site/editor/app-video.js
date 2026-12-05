@@ -511,7 +511,7 @@ export function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   if (video.bridge) video.bridge.destroy();
   clearVideoFrame();
   state.video = null;
-  $('rate').disabled = false;
+  fixRate(false);
   syncSource();
   renderVideo();
   frame(true);
@@ -770,11 +770,21 @@ export function renderVideo() {
   // niconico's player has one speed (site/editor/niconico.js): the clock keeps to 1× with it too.
   const oneSpeed = video.mode === 'niconico' && !failed;
   if (oneSpeed && $('rate').value !== '1') { showRate('1'); transport.setRate(1); }
-  $('rate').disabled = !!hand || oneSpeed;
+  fixRate(!!hand || oneSpeed);
   syncLineButtons();
   syncTiming();
   syncPlayLabel();
   requestAnimationFrame(sizeVideo);
+}
+
+/** The speed stays at 1× for a video the page cannot slow (timed by hand, or niconico's one-speed player). The
+    control itself says so, on hover and to a screen reader, and nothing else does. */
+function fixRate(fixed) {
+  const rate = $('rate'), field = $('rate-field'), why = fixed ? t('editor.transport.rateFixed') : null;
+  rate.disabled = fixed;
+  if (why) rate.setAttribute('aria-description', why); else rate.removeAttribute('aria-description');
+  // A disabled button gets no pointer events in some browsers: the hover text sits on its field.
+  if (why) field.setAttribute('title', why); else field.removeAttribute('title');
 }
 
 /** Whether the loaded video is written into the cheer file, and the buttons to write or remove it. */
@@ -815,17 +825,11 @@ export function renderFileVideoRow() {
     $('share-video-attach').hidden = attach.disabled;
     setText($('share-video-skip'), t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach'));
   }
-  const manualBilibili = writable && video.mode === 'bilibili' && !video.synced;
+  // Under the buttons only why attaching cannot be done. What attaching publishes is said where the file is
+  // shared or submitted (the share dialog's list, the privacy page), not while playing or making.
   const fileState = $('video-file-state');
-  if (written) {
-    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.writtenBilibili' : 'editor.video.attachment.written', { start: describeStart(start) });
-  } else if (!writable || full) {
-    fileState.textContent = manualBilibili ? t('editor.video.attachment.limitBilibili', { count: VD.MAX_FILE_VIDEOS }) : hint.textContent;
-  } else if (present) {
-    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.localStartBilibili' : 'editor.video.attachment.localStart', { start: describeStart(start) });
-  } else {
-    fileState.textContent = t(manualBilibili ? 'editor.video.attachment.localLinkBilibili' : 'editor.video.attachment.localLink');
-  }
+  fileState.textContent = !written && (!writable || full) ? hint.textContent : '';
+  fileState.hidden = !fileState.textContent;
 }
 
 /** "附带到这份应援": the loaded video and its start go into the file, as one step that can be undone. */

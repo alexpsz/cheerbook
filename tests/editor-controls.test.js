@@ -18,7 +18,7 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
     Object.assign(node, {
       id: tag[1], before(other) { other.nextElementSibling = this; }, dataset: {}, style: new Map(), hidden: /\shidden\b/.test(tag[0]),
       tabIndex: Number(attributes.get('tabindex') || 0),
-      setAttribute: (k, v) => attributes.set(k, v), getAttribute: k => attributes.get(k),
+      setAttribute: (k, v) => attributes.set(k, v), getAttribute: k => attributes.get(k), removeAttribute: k => attributes.delete(k),
       click: () => node.dispatchEvent(new Event('click')), focus: () => { document.activeElement = node; },
     });
     node.style.setProperty = node.style.set;

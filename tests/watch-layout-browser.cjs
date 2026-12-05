@@ -1,13 +1,17 @@
 // Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
 // Watching with a video on a tablet: held upright the player takes the whole width with the list
 // under it; held sideways the player and the list sit side by side. Turning the tablet follows.
+// A phone held sideways: the bar runs along the whole foot of the screen, under the player and the list,
+// in the same frosted material as upright; the list runs on under it, its last row scrolls clear of it, and
+// the row under way stays clear of it.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { tablet, watchPageErrors } = require('./browser-matrix.cjs');
+const { tablet, phone, watchPageErrors } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
+const { CHART } = require('./watch-list-browser.cjs');
 
 const measure = page => page.evaluate(() => {
   const box = selector => document.querySelector(selector).getBoundingClientRect();
@@ -20,6 +24,55 @@ const measure = page => page.evaluate(() => {
 });
 const laidOut = (page, layout) => page.waitForFunction(layout => document.querySelector('#editor').dataset.layout === layout, layout);
 
+async function phoneSideways(browser, origin) {
+  const context = await browser.newContext({ viewport: phone.landscape, locale: 'zh-CN', isMobile: true, hasTouch: true });
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await youtube(context);
+  await context.addInitScript(chart => {
+    localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
+  }, { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] });
+  const page = await context.newPage();
+  const assertNoErrors = watchPageErrors(page);
+  page.setDefaultTimeout(8000);
+  await page.goto(origin + '/editor/');
+  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').matches('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
+  await page.locator('#video-frame iframe').waitFor();
+  await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.equal(await page.locator('#editor').getAttribute('data-ph-bar-right'), null, 'sideways: the player and the bar both fit on the left (this checks the full-width bar)');
+  const bar = () => page.evaluate(() => {
+    const at = selector => document.querySelector(selector).getBoundingClientRect(), node = document.querySelector('.transport'), style = getComputedStyle(node);
+    return {
+      bar: at('.transport').toJSON(), video: at('#video-frame').toJSON(), list: at('.ed-lyrics').toJSON(), seek: at('#seek').width, width: innerWidth, height: innerHeight,
+      frosted: (style.backdropFilter || style.webkitBackdropFilter || 'none') !== 'none', line: parseFloat(style.borderTopWidth),
+      sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+  const at = await bar();
+  assert.ok(at.bar.left <= 0.5 && at.bar.right >= at.width - 0.5 && at.bar.bottom >= at.height - 0.5, 'sideways: the bar runs along the whole foot: ' + JSON.stringify(at.bar));
+  assert.ok(at.bar.top >= at.video.bottom - 0.5, `sideways: the bar is under the player, never over it (${at.bar.top} / ${at.video.bottom})`);
+  assert.ok(at.seek >= at.width / 2, `sideways: the progress takes the bar's room (${at.seek} of ${at.width})`);
+  assert.ok(at.frosted && at.line >= 1, 'sideways: the bar is frosted with a line above it, as upright');
+  assert.ok(at.list.bottom >= at.bar.top - 0.5 && !at.sideways, `sideways: the list runs on under the bar (${at.list.bottom} / ${at.bar.top})`);
+  // Its last row scrolls clear of the bar.
+  const last = await page.evaluate(() => {
+    const box = document.querySelector('.ed-lyrics');
+    box.scrollTop = box.scrollHeight;
+    return document.querySelector('#timeline > li:last-child').getBoundingClientRect().bottom;
+  });
+  assert.ok(last <= at.bar.top + 0.5, `sideways: the last row scrolls clear of the bar (${last} / ${at.bar.top})`);
+  // The row under way stays clear of it.
+  const end = CHART.events.at(-1).start + 1;
+  await page.evaluate(time => { const node = document.querySelector('#seek'); node.value = String(time); node.dispatchEvent(new Event('input', { bubbles: true })); }, end);
+  await page.waitForFunction(() => document.querySelector('#timeline > li:last-child').classList.contains('focus'));
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const focus = await page.evaluate(() => document.querySelector('#timeline > li.focus').getBoundingClientRect().bottom);
+  assert.ok(focus <= at.bar.top + 0.5, `sideways: the row under way stays clear of the bar (${focus} / ${at.bar.top})`);
+  await context.close();
+  assertNoErrors();
+  console.log('watching on a phone held sideways: the bar along the whole foot: ok');
+}
+
 async function main() {
   const { work, out } = build();
   let server, browser;
@@ -27,6 +80,7 @@ async function main() {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
     browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    await phoneSideways(browser, origin);
     const context = await browser.newContext({ viewport: tablet.portrait, locale: 'zh-CN', hasTouch: true });
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await youtube(context);

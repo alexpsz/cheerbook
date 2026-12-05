@@ -67,7 +67,6 @@ export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, prefer
       // Nothing to switch to: the group still says which video this is, where the dock has no source label (a
       // phone; editor.css shows it only there).
       if (!next.length) next.push(h('p', { class: 'menu-note video-source' }, names(files)[files.findIndex(playing)].text));
-      next.push(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
     }
     // The same again (the page renders for many reasons) leaves the group as it is: one of its buttons
     // may hold the focus of an open menu.

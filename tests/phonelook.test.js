@@ -65,7 +65,8 @@ test('landscape watching reserves the measured timing row beside a loaded player
   const grid = css.match(/#editor\[data-phone="wide"\]\[data-mode="watch"\]\[data-video="frame"\]:has\(#video-panel:not\(\[hidden\]\)\) \{([^}]*)\}/);
   assert.ok(grid);
   assert.match(grid[1], /grid-template-rows:[^;]*var\(--ph-timing-h/);
-  assert.match(grid[1], /grid-template-areas: "video top" "video timing" "video list" "band list" "bar list"/);
+  // The bar runs along the whole foot, under the player and the list.
+  assert.match(grid[1], /grid-template-areas: "video top" "video timing" "video list" "band list" "bar bar"/);
 });
 
 test('only a landscape player paints the safe strip outside its hit area', () => {

@@ -315,9 +315,16 @@ async function bare(browser, origin, options, label) {
     if (!await watching(page)) await page.locator('#mode-watch').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#editor').dataset.lyrics === 'none' && document.querySelectorAll('#timeline .tag').length === 6);
     assert.equal(await page.locator('#timeline .cues').count(), 0);
-    // The words have the row's width (a phone keeps its narrow time column beside them, not around them).
+    // The words have the row's width.
     const [tagWidth, rowWidth] = await page.evaluate(() => { const row = document.querySelector('#timeline .row'); return [row.querySelector('.tag').getBoundingClientRect().width, row.getBoundingClientRect().width]; });
     assert.ok(tagWidth > rowWidth * 0.6, `应援的文字占这一行的大半，不挤在时间列里：${tagWidth} / ${rowWidth}`);
+    // No time column in any layout, a phone's included: the words start at the row's own edge, and the
+    // time stays in the spoken name (below).
+    const column = await page.evaluate(() => [...document.querySelectorAll('#timeline .row')].map(row => {
+      const style = getComputedStyle(row), words = row.querySelector('.tag').getBoundingClientRect();
+      return { time: !!row.querySelector('.time')?.getClientRects().length, inset: words.left - row.getBoundingClientRect().left - parseFloat(style.borderInlineStartWidth) - parseFloat(style.paddingInlineStart) };
+    }));
+    for (const row of column) assert.ok(!row.time && Math.abs(row.inset) <= 1, '没有歌词的观看列表不显示时间列，文字从这一行的起点开始：' + JSON.stringify(row));
     const names = () => page.evaluate(() => [...document.querySelectorAll('#timeline > li, #timeline .tag')].map(node => node.getAttribute('aria-label')));
     const named = await names();
     // Spoken and shown alike, a row says the words in full; spoken, with its times.

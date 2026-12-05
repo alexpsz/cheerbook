@@ -48,6 +48,9 @@
   --cb-radius-group: 16px;
   --cb-radius-panel: 22px;
   --cb-radius-pill: 999px;
+  /* Half a one-line capsule (its line, 0.125rem padding and 1px border above and below): one line stays a
+     capsule, two become a rectangle with the same round ends. `lh` is the line of the element that uses it. */
+  --cb-radius-line: calc(0.5lh + 0.125rem + 1px);
   --cb-radius-circle: 50%;
 
   --cb-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;

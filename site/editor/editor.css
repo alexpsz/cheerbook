@@ -49,8 +49,11 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor .song-summary { flex: 0 1 auto; max-width: 48%; min-width: min(100%, calc(6em + 1.25rem + 2px)); text-align: left; border-color: transparent; background: transparent; padding: 0.375rem 0.625rem; font-weight: var(--cb-weight-emphasis); font-size: var(--cb-type-title); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #song-summary-text { display: inline-flex; align-items: baseline; gap: 0.625rem; max-width: 100%; min-width: 0; }
 #song-summary-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.song-summary .song-title { font-weight: var(--cb-weight-emphasis); color: var(--cb-text); flex: 0 1 auto; min-width: min(6em, 100%); }
-.song-summary .song-artist { font-weight: var(--cb-weight-control); font-size: var(--cb-type-body); color: var(--cb-muted); flex: 0 1 auto; min-width: 0; }
+/* Both take their own width while the line has room. Short of room the artist gives way first and the title
+   last, down to the button's floor (a min-width with a percentage here counted as 0 while the button sized
+   itself, then as 6em: a short title took room it did not need from the artist). */
+.song-summary .song-title { font-weight: var(--cb-weight-emphasis); color: var(--cb-text); flex: 0 1 auto; min-width: 0; }
+.song-summary .song-artist { font-weight: var(--cb-weight-control); font-size: var(--cb-type-body); color: var(--cb-muted); flex: 0 1000 auto; min-width: 0; }
 .song-summary .song-missing { font-weight: var(--cb-weight-control); font-size: var(--cb-type-body); color: var(--cb-muted); border: 1px dashed var(--cb-line-strong); border-radius: var(--cb-radius-pill); padding: 0 0.5rem; flex: none; }
 .editor .song-summary:hover:not(:disabled) { background-color: var(--cb-hover); border-color: transparent; }
 
@@ -90,8 +93,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .watch-controls::after { content: ""; flex: none; }
 .watch-controls > :not([hidden]) { flex: none; }
 #editor .watch-controls #phone-timing { gap: var(--cb-space-2); }
-/* Messages share the toolbar's line, cut short when long (the whole text on hover, and read out). */
-.ed-topline .ed-status { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; }
+/* Messages share the toolbar's line, cut short when long (the whole text on hover, and read out), and give
+   way before the song's name does (a long one once squeezed the artist to "合…"). */
+.ed-topline .ed-status { flex: 0 1000 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 0; }
 .editor button.icon { width: 2.25rem; padding: 0.375rem 0; font-size: var(--cb-type-title); line-height: 1.2; }
 /* "更多" is a mark in every layout and mode, so not one of the phone's own drawings; its name is the
    label and the tooltip. On a computer it is round, and its press area is the full --cb-hit whatever it
@@ -222,8 +226,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .row.gap .text { font-style: italic; font-size: var(--cb-type-body); font-weight: var(--cb-weight-body); color: var(--cb-muted); transform: none; }
 .row .tags { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.25rem; }
 /* Capsules outlined in the cheer's colour, as on Liveglow's lyric rows: a member's colour for a part,
-   the kind's colour otherwise. */
-.editor .tag { --tint: var(--member, var(--cb-accent-fill)); display: inline-flex; align-items: center; gap: 0.375rem; border: 1px solid var(--cb-line-strong); border-radius: var(--cb-radius-pill); padding: 0.125rem 0.6875rem; background: var(--cb-canvas); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); max-width: 100%; }
+   the kind's colour otherwise. Words that wrap make a rounded rectangle, not a blob: the corners stay a
+   one-line capsule's, the words start on the left, and the kind and time sit on the first line. */
+.editor .tag { --tint: var(--member, var(--cb-accent-fill)); display: inline-flex; align-items: first baseline; gap: 0.375rem; border: 1px solid var(--cb-line-strong); border-radius: var(--cb-radius-line); padding: 0.125rem 0.6875rem; text-align: start; background: var(--cb-canvas); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); max-width: 100%; }
 .editor .tag[data-kind="mix"] { --tint: var(--cb-kind-mix); }
 .editor .tag[data-kind="call"] { --tint: var(--cb-kind-call); }
 .editor .tag[data-kind="note"] { --tint: var(--cb-kind-note); }
@@ -235,6 +240,10 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 }
 .editor .tag .kind { font-size: var(--cb-type-caption); font-weight: var(--cb-weight-emphasis); letter-spacing: 0.04em; color: var(--cb-muted); }
 .editor .tag .when { font-size: var(--cb-type-caption); color: var(--cb-muted); font-variant-numeric: tabular-nums; }
+/* Without lyrics each cheer has a row of its own, whose time column (or, watching, its spoken name) has the
+   time: the capsule does not repeat it. In every layout and mode, here only. With lyrics a capsule sits under
+   a line whose time is not its own, and keeps it; recording and suggested capsules keep theirs. */
+#editor[data-lyrics="none"] button.tag .when { display: none; }
 .editor .tag.recording { border-style: dashed; border-color: var(--cb-error); color: var(--cb-error); }
 .editor .tag.ghost { border-style: dashed; border-color: var(--cb-suggestion); color: var(--cb-suggestion); background: transparent; }
 .editor .tag.ghost { flex-wrap: wrap; }
@@ -607,7 +616,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor[data-mode="watch"][data-lyrics="none"] .tag :is(.kind, .name) { grid-row: 1; font-size: var(--cb-type-caption); line-height: 1.4; color: var(--cb-text); }
 .editor[data-mode="watch"][data-lyrics="none"] .tag .kind { letter-spacing: 0.02em; }
 .editor[data-mode="watch"][data-lyrics="none"] .tag .name { font-weight: var(--cb-weight-control); letter-spacing: 0; overflow-wrap: anywhere; }
-.editor[data-mode="watch"][data-lyrics="none"] .tag .when { display: none; }
 .editor[data-mode="watch"][data-lyrics="none"] .tag > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; word-break: auto-phrase; }
 .editor[data-mode="watch"][data-lyrics="none"] .row.focus .tag { opacity: 1; }
 /* A cheer with words fills them as it is shouted (app-cue-fill.js): the words carry the ink, resting at
@@ -667,13 +675,10 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor .start-stepper input.start-edit { inline-size: 7em; font-variant-numeric: tabular-nums; }
 .editor[data-mode="watch"] #video-mark-more:has(#video-file-start[hidden]):has(#video-mark-here[hidden]),
 .editor[data-mode="watch"] #video-mark-end, .editor[data-mode="watch"] #video-file-row { display: none; }
-/* Less frequent video actions and the explanations wait in "⋯": a menu that opens downward only. */
+/* Less frequent video actions wait in "⋯": a menu that opens downward only. */
 .editor .video-more-button { width: 2.125rem; padding: 0.25rem 0; font-weight: var(--cb-weight-emphasis); letter-spacing: 0.05em; }
 .video-menu { max-width: min(24em, calc(100vw - 1rem)); }
 .menu-note { margin: 0; padding: 0.25rem 0.75rem; font-size: var(--cb-type-body); line-height: 1.5; color: var(--cb-muted); }
-.video-help-body [data-for] { display: none; }
-#video-panel[data-platform="youtube"] .video-help-body [data-for="youtube"] { display: block; }
-#video-panel[data-platform="niconico"] .video-help-body [data-for="niconico"] { display: block; }
 
 /* The site gives every section 2.5rem above (style.css); inside the editor the grids space them. */
 .editor section { margin-top: 0; }
@@ -837,8 +842,9 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 /* The video's place for its check is kept on every row, so the menu's width does not change with the choice. */
 #editor :is(.rate-menu [aria-checked="true"], .menu .video-choice)::after { content: ""; flex: none; width: .375rem; height: .625rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 #editor .menu .video-choice:not([aria-checked="true"], [aria-current="true"])::after { visibility: hidden; }
-/* With one video there is nothing to switch to: on a phone, whose dock has no source label, its row says which video plays. */
-#editor:not([data-phone]) .menu .video-source { display: none; }
+/* With one video there is nothing to switch to: on a phone, whose dock has no source label, its row says which video plays.
+   Elsewhere the bar's label says it, and the group that holds only that row stays out of the menu with it. */
+#editor:not([data-phone]) .menu :is(.video-source, .menu-group:has(> .video-source:only-child)) { display: none; }
 /* The unselected radio exposes the track; only the active mode occupies a paper segment. */
 #editor .mode-switch button { padding: .1875rem .625rem; border-color: transparent; background: transparent; color: var(--cb-muted); }
 #editor .mode-switch [aria-checked="true"] { background: var(--cb-paper); color: var(--cb-text); }
@@ -967,8 +973,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
   }
 }
 
-/* "Bilibili 自动跟随": the synced note, and the hidden way in under the Bilibili note. */
-#video-panel[data-sync="on"] .video-help-body [data-for="sync"] { display: block; }
+/* "Bilibili 自动跟随": the hidden way in, in the Bilibili video's menu. */
 .bili-egg { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .25rem; }
 .video-menu .bili-egg-tap {
   width: auto; min-width: 0; margin-left: .5rem; padding: 0 .375rem; border: 0; background: none;
@@ -1090,11 +1095,10 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary:is(:hover, [aria-expanded="true"]):not(:active) { background: none; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #song-summary-text { gap: 0.5rem; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary .song-title { font-weight: var(--cb-weight-emphasis); letter-spacing: -0.02em; min-width: min(4em, 100%); }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary .song-title { font-weight: var(--cb-weight-emphasis); letter-spacing: -0.02em; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary .song-artist { font-size: var(--cb-type-label); font-weight: var(--cb-weight-body); letter-spacing: 0; }
 /* Short of room, the artist gives way to the title. */
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary { container: ph-song / inline-size; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary .song-artist { flex: 0 1000 auto; min-width: 0; }
 @container ph-song (max-width: 12.5rem) { #editor[data-phone] .song-summary .song-artist { display: none; } }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-actions { flex: none; flex-basis: auto; flex-wrap: nowrap; margin-left: auto; gap: 0; }
 #editor[data-phone][data-mode="watch"] .phone-edit { display: inline-flex; align-items: center; font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); color: var(--cb-text); border-radius: var(--cb-radius-control); }
@@ -1177,8 +1181,9 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
 #editor[data-phone][data-mode="watch"][data-cues="below"] .cue .kind { font-size: var(--cb-type-caption); }
 #editor[data-phone][data-mode="watch"] .timeline-empty { padding: 1rem var(--cb-space-4); font-size: var(--cb-type-body); }
-/* A chart without lyrics: the cheers as a plain list, the time quiet in tabular figures, the kind a small
-   label; the row under way only a shade darker. A quiet way to lyrics above it. */
+/* A chart without lyrics: the cheers as a plain list across the whole row, the kind a small label, no time
+   column (as on a computer: the time stays in each row's spoken name); the row under way marked by its line
+   at the start and a shade darker. A quiet way to lyrics above it. */
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .phone-lyrics {
   display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0; padding: 0.25rem 0.5rem 0.25rem var(--cb-space-4);
   font-size: var(--cb-type-label); color: var(--cb-muted);
@@ -1193,9 +1198,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   -webkit-mask-image: linear-gradient(to bottom, var(--cb-ink-black) calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to bottom, var(--cb-ink-black) calc(100% - 1.5rem), transparent);
 }
 #editor[data-phone][data-mode="watch"] .phone-lyrics:has(~ #timeline-empty:not([hidden])) { display: none; }
-#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: 3.25rem minmax(0, 1fr); gap: 0 0.75rem; padding-block: 0; }
+#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 0; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .singers { display: none; }
-#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .time { display: block; padding-top: 0.875rem; font-size: var(--cb-type-label); line-height: 1.4; color: var(--cb-muted); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .body { border-top: 1px solid var(--cb-line); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row:first-child .body { border-top-color: transparent; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .tags { display: grid; gap: 0; margin: 0; }
@@ -1205,7 +1209,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .tag .when { display: none; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus { border-inline-start: 2px solid var(--cb-accent); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus .tag { opacity: 1; }
-#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus .time { color: var(--cb-text); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus .body, #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus + .row .body { border-top-color: transparent; }
 
 /* The bar: the progress, then 重复这一段, 上一句, play (the one filled key), 下一句 and the speed; every key
@@ -1295,9 +1298,11 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   padding: var(--cb-space-1); margin: var(--cb-space-2) var(--cb-space-3);
   background: var(--cb-paper); border: 1px solid var(--cb-line); border-radius: var(--cb-radius-group);
 }
+/* Every row of a phone's menu, a sheet or a menu by its button, reads alike: links (原站打开, 隐私说明) and
+   buttons (关闭视频) at one size, weight and height. Here only. */
+#editor[data-phone] .menu :is(button, a) { min-height: var(--cb-hit); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); }
 #editor[data-phone] .menu[data-sheet] :is(button, a) {
-  min-height: var(--cb-hit); padding: var(--cb-space-1) var(--cb-space-3); border-radius: var(--cb-radius-control);
-  font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); line-height: 1.4; display: flex; align-items: center;
+  padding: var(--cb-space-1) var(--cb-space-3); border-radius: var(--cb-radius-control); line-height: 1.4; display: flex; align-items: center;
 }
 #editor[data-phone] .menu[data-sheet] :is(button, a):hover:not(:active) { background: transparent; }
 #editor[data-phone] .menu[data-sheet] :is(button, a):active { background: var(--cb-press); }
@@ -1315,15 +1320,15 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   content: ""; width: 6px; height: 11px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 
-/* Landscape: the player flush with the safe edge, what is shouted now filling the room under it, then the
-   bar; the tools and the lyrics on the right. */
+/* Landscape: the player flush with the safe edge, what is shouted now filling the room under it; the tools
+   and the lyrics on the right; the bar along the whole foot, under both. */
 #editor[data-phone="wide"][data-mode="watch"] { --ph-bar: 3.5rem; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] {
   --ph-watch-video-w: clamp(356px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ph-bar) - 5.25rem) * 16 / 9), 60vw);
   --ph-video-w: var(--ph-watch-video-w);
   display: grid; grid-template-columns: var(--ph-video-w) minmax(0, 1fr);
   grid-template-rows: 3rem auto minmax(3.5rem, 1fr) auto;
-  grid-template-areas: "video top" "video list" "band list" "bar list"; column-gap: 0.75rem; overflow-y: auto;
+  grid-template-areas: "video top" "video list" "band list" "bar bar"; column-gap: 0.75rem; overflow-y: auto;
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-toolbar { grid-area: top; padding-left: 0.25rem; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-video { grid-area: video; align-self: start; }
@@ -1331,11 +1336,14 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   grid-area: band; min-height: 0; max-height: none; margin: 0.5rem 0 0; border: 0; border-radius: var(--cb-radius-group); padding: 0.5rem 0.875rem; font-size: var(--cb-type-input);
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-lyrics.group { grid-area: list; }
+/* The list runs on under the bar: its last row scrolls clear of it (the list's room below its rows,
+   .ed-lyrics .timeline), and the row under way is held well above it (app-lyrics.js syncFocus). */
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:not([data-ph-bar-right]) .ed-lyrics.group { grid-row-end: -1; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .transport { grid-area: bar; }
 /* A loaded player spans the first three rows. Measure the timing bar at its natural height on the lyrics side. */
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:has(#video-panel:not([hidden])) {
   grid-template-rows: 3rem var(--ph-timing-h, 0px) max(0px, calc(var(--ph-video-w) * 9 / 16 - 3rem - var(--ph-timing-h, 0px))) minmax(3.5rem, 1fr) auto;
-  grid-template-areas: "video top" "video timing" "video list" "band list" "bar list";
+  grid-template-areas: "video top" "video timing" "video list" "band list" "bar bar";
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-panel:not([hidden]) { display: contents; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-frame {
@@ -1364,9 +1372,18 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right] #band {
   grid-area: stage; margin-top: 56.25%; padding-bottom: max(.5rem, env(safe-area-inset-bottom));
 }
+/* One line. Along the foot it keeps the upright bar's frosted material (above) from screen edge to screen
+   edge, over the list running on under it, its keys clear of the safe areas. Short of room it keeps to the
+   list's column, bare. */
 #editor[data-phone="wide"][data-mode="watch"] .transport {
   grid-template-columns: auto auto auto auto minmax(0, 1fr) auto; grid-template-areas: "loop prev play next time rate"; gap: 0 0.125rem;
-  padding: 0.25rem 0 max(0.25rem, env(safe-area-inset-bottom)); border-top: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: 0.25rem max(0.75rem, env(safe-area-inset-right)) max(0.25rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:not([data-ph-bar-right]) .transport {
+  position: relative; z-index: var(--cb-layer-sticky); margin-inline: calc(-1 * env(safe-area-inset-left)) calc(-1 * env(safe-area-inset-right));
+}
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right] .transport {
+  padding-inline: 0; border-top: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 #editor[data-phone="wide"][data-mode="watch"] .transport .play { width: 2.75rem; height: 2.75rem; box-shadow: none; }
 #editor[data-phone="wide"][data-mode="watch"] .transport .play .ph-icon { width: 1.375rem; height: 1.375rem; }
@@ -1379,12 +1396,12 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) > :where(:not(dialog)) { width: 100%; max-width: 40rem; align-self: center; }
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .ed-notice { width: calc(100% - 1.5rem); max-width: 38.5rem; }
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .band { border-radius: var(--cb-radius-group); margin-top: 0.375rem; border: 0; }
-#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .transport { max-width: none; border-top: 1px solid var(--cb-line); background: var(--cb-material); -webkit-backdrop-filter: var(--cb-blur); backdrop-filter: var(--cb-blur); padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right)); }
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .transport { max-width: none; }
 #editor[data-phone="wide"] .phone-toast:not([hidden]) { left: auto; width: min(24rem, calc(100% - 1.5rem)); }
 /* Beside a player the message keeps to the lyrics' side, never over the player, its shadow included. */
 #editor[data-phone][data-video="frame"] .phone-toast { box-shadow: none; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .phone-toast:not([hidden]) {
-  left: calc(env(safe-area-inset-left) + var(--ph-video-w) + 1rem); right: calc(env(safe-area-inset-right) + 0.75rem); width: auto; bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  left: calc(env(safe-area-inset-left) + var(--ph-video-w) + 1rem); right: calc(env(safe-area-inset-right) + 0.75rem); width: auto; bottom: calc(env(safe-area-inset-bottom) + var(--ph-bar) + 0.5rem);
 }
 
 /* Reduced transparency: the bars and the sheet are solid. More contrast: firmer lines and labels. Reduced
@@ -1581,7 +1598,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone][data-ph-seg] .row .tag-wrap { min-width: 0; min-height: 2.75rem; align-items: center; }
 #editor[data-phone][data-ph-seg] .tag :is(.kind, .when) { flex: none; white-space: nowrap; }
 #editor[data-phone][data-ph-seg] .tag > span:nth-child(2) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#editor[data-phone][data-ph-seg][data-lyrics="none"] button.tag .when { display: none; }
 #editor[data-phone][data-ph-seg] .row-add {
   width: 2.75rem; height: 2.75rem; padding: 0; opacity: 1; border: 0;
   border-radius: var(--cb-radius-circle); background: radial-gradient(circle, var(--cb-canvas) .875rem, transparent .9rem);
@@ -2024,13 +2040,15 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   min-height: var(--cb-hit); border-radius: var(--cb-radius-square); background: var(--cb-paper); border-bottom: 1px solid var(--cb-line);
 }
 #editor[data-phone][data-ph-seg] .row.focus { border-inline-start: 2px solid var(--cb-accent); }
-#editor[data-phone][data-ph-seg] .row.event { grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--cb-space-2); padding-inline: var(--cb-space-4); }
+/* A cheer that wraps keeps its time and its kind on its first line, as a wrapped capsule does on a computer. */
+#editor[data-phone][data-ph-seg] .row.event { grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--cb-space-2); padding-inline: var(--cb-space-4); align-items: first baseline; }
 #editor[data-phone][data-ph-seg] .row.event .singers { display: none; }
 #editor[data-phone][data-ph-seg] .row .time { padding-top: 0; color: var(--cb-muted); font-size: var(--cb-type-label); }
 #editor[data-phone][data-ph-seg] .row.event .tags { margin: 0; }
 #editor[data-phone][data-ph-seg] .row .tag-wrap { width: 100%; }
 #editor[data-phone][data-ph-seg] .row button.tag {
-  position: relative; display: flex; align-items: center; gap: var(--cb-space-2); width: 100%; min-width: 0; min-height: var(--cb-hit);
+  position: relative; display: grid; grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr); align-items: first baseline; align-content: center;
+  gap: var(--cb-space-2); width: 100%; min-width: 0; min-height: var(--cb-hit);
   padding: .375rem 1.75rem .375rem .5rem; border: 1px solid transparent; border-radius: var(--cb-radius-control);
   background: transparent; box-shadow: none; color: var(--cb-text); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); text-align: start;
 }

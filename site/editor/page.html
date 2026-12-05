@@ -198,10 +198,7 @@
               <button type="button" id="video-close">{{t:editor.video.close}}</button>
             </div>
             <div class="menu-group video-help-body" id="video-help" role="group" aria-label="{{t:editor.video.help.label}}">
-              <p class="menu-note" data-for="youtube">{{t:editor.video.help.youtube}}</p>
-              <p class="menu-note" data-for="niconico">{{t:editor.niconico.help}}</p>
               <p class="menu-note" id="video-manual-note" hidden>{{t:editor.video.help.bilibiliManual}}</p>
-              <p class="menu-note" data-for="sync">{{t:editor.video.help.bilibiliSynced}}</p>
               <div id="bili-egg" class="bili-egg" hidden>
                 <button type="button" id="bili-egg-tap" class="bili-egg-tap" data-keep-open aria-label="{{t:editor.video.help.waveLightStick}}" aria-expanded="false" aria-controls="bili-egg-body" title="{{t:editor.video.help.wave}}"><span aria-hidden="true">✦</span></button>
                 <span id="bili-egg-hint" class="menu-note" role="status" aria-live="polite"></span>
@@ -310,7 +307,7 @@
     </div>
     <!-- With two or more videos, choosing among them: beside the speed, at the bar's right. -->
     <button type="button" id="source-pick" class="source source-pick" popovertarget="source-menu" aria-haspopup="menu" aria-expanded="false" hidden></button>
-    <div class="ed-field rate"><span aria-hidden="true">{{t:editor.transport.rateLabel}}</span>
+    <div class="ed-field rate" id="rate-field"><span aria-hidden="true">{{t:editor.transport.rateLabel}}</span>
       <button type="button" id="rate" value="1" popovertarget="rate-menu" aria-haspopup="menu" aria-expanded="false" aria-label="{{t:editor.transport.rateAria}}">1×</button>
     </div>
     <div id="source-menu" class="menu rate-menu source-menu" popover role="menu" aria-label="{{t:editor.video.label}}"><div class="menu-group" role="none"></div></div>

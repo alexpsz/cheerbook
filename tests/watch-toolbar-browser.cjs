@@ -14,7 +14,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
-const { desktop, short, narrow, phone, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, narrow, phone, tablet, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { chart, localOnly, untilTitle } = require('./drafts-browser.cjs');
 const { PREFIX } = require('../lib/drafts');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
@@ -372,6 +372,28 @@ async function version(browser, origin) {
 }
 
 // 5. A phone keeps its own arrangement, and a computer's window made as narrow as a phone takes it over and gives it back.
+// The song's name and its artist show whole while the line has room for both, in both modes and on every
+// size (a title shorter than its floor once squeezed the artist to "合…").
+async function names(browser, origin) {
+  const whole = page => page.evaluate(() => ['.song-title', '.song-artist'].map(selector => document.querySelector('#song-summary ' + selector))
+    .filter(node => !node || node.scrollWidth > node.clientWidth + 0.5).map(node => node ? node.className + ' ' + node.textContent + ' ' + node.clientWidth + '/' + node.scrollWidth : 'missing'));
+  for (const viewport of [desktop[0], tablet.landscape, tablet.portrait, phone.portrait]) {
+    const small = viewport === phone.portrait;
+    const where = `${engine} ${viewport.width}x${viewport.height}`;
+    const { context, page, assertNoErrors } = await open(browser, origin, { ...common[small ? 2 : 0], viewport, locale: locales[0] }, songUrl(origin, SONG_B));
+    try {
+      await watching(page);
+      assert.deepEqual(await whole(page), [], where + ': 观看时歌名与艺人显示完整');
+      await page.locator(small ? '#phone-edit' : '#mode-edit').evaluate(button => button.click());
+      await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
+      assert.deepEqual(await whole(page), [], where + ': 制作时歌名与艺人显示完整');
+      assertNoErrors();
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function phones(browser, origin) {
   for (const options of [common[2], common[3]]) {
     const where = `${engine} 手机 ${options.viewport.width}x${options.viewport.height}`;
@@ -478,6 +500,7 @@ async function main() {
       await folded(browser, origin, options);
     }
     await version(browser, origin);
+    await names(browser, origin);
     await phones(browser, origin);
     // WebKit has no forced-colours mode to emulate.
     if (engine === 'chromium') await forcedColors(browser, origin);

@@ -818,7 +818,6 @@
     "editor.video.load": "加载视频",
     "editor.video.label": "视频",
     "editor.video.openOriginal": "原站打开",
-    "editor.video.attachment.unchecked": "视频由投稿者提供，未经核对。",
     "editor.video.panelTitle": "视频与对时",
     "editor.timing.label": "对时",
     "editor.timing.adjustStart": "微调歌曲起点",
@@ -842,9 +841,9 @@
     "editor.timing.loadLyrics": "载入同步歌词…",
     "editor.timing.manual.firstLineHint": "首句开唱时点按，计时从首句开始",
     "editor.timing.manual.firstLine": "首句起跑",
-    "editor.timing.manual.earlierHint": "应援早 0.1 秒出现",
+    "editor.timing.manual.earlierHint": "应援早 0.1 秒出现（仅本次播放，不保存）",
     "editor.timing.manual.earlier": "提前 0.1 秒",
-    "editor.timing.manual.laterHint": "应援晚 0.1 秒出现",
+    "editor.timing.manual.laterHint": "应援晚 0.1 秒出现（仅本次播放，不保存）",
     "editor.timing.manual.later": "推后 0.1 秒",
     "editor.timing.manual.resetHint": "在视频上暂停或拖动后，点这里从歌的开头重新对时",
     "editor.timing.manual.reset": "从头对齐",
@@ -871,9 +870,7 @@
     "editor.video.openOriginalHint": "在原网站打开视频",
     "editor.video.close": "关闭视频",
     "editor.video.help.label": "说明",
-    "editor.video.help.youtube": "应援会跟着 YouTube 的进度走，在视频里播放、暂停、拖动都可以。若视频从歌曲中途开始，起点可填负数。",
-    "editor.video.help.bilibiliManual": "页面读不到 Bilibili 的进度：在视频上暂停或拖动后，应援不会跟着变，点“从头对齐”重新对时。要从视频的另一处开始，点“改起点…”重新加载。",
-    "editor.video.help.bilibiliSynced": "已自动跟随 Bilibili：进度由本机脚本读取，不离开浏览器。",
+    "editor.video.help.bilibiliManual": "暂停或拖动后，点“从头对齐”。",
     "editor.video.help.waveLightStick": "挥一挥应援棒",
     "editor.video.help.wave": "挥一挥",
     "editor.video.help.bilibiliHeading": "Bilibili 自动跟随",
@@ -960,15 +957,6 @@
     "editor.timing.collapsedFrom": "对时，起点 {start}，已收起",
     "editor.timing.expanded": "对时，已展开",
     "editor.timing.collapsed": "对时，已收起",
-    "editor.video.attachment.written": "已附带到这份应援（{start}），分享/投稿时会随文件公开。",
-    "editor.video.attachment.writtenBilibili": "已附带到这份应援（{start}），分享/投稿时会随文件公开。 Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。",
-    "editor.video.attachment.localStart": "当前起点（{start}）与这份应援里记的不同，仅存在本机浏览器里。",
-    "editor.video.attachment.localStartBilibili": "当前起点（{start}）与这份应援里记的不同，仅存在本机浏览器里。 Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。",
-    "editor.video.attachment.localLink": "目前只存在本机浏览器里；附带后会在分享/投稿时随文件公开。",
-    "editor.video.attachment.localLinkBilibili": "目前只存在本机浏览器里；附带后会在分享/投稿时随文件公开。 Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。",
-    "editor.video.attachment.limitBilibili": {
-      "other": "已附带 {count} 个视频。要换成当前视频，请先移除一个。 Bilibili 附带的是加载时填的歌曲起点，“提前 / 推后”只调这一次的手动对时。"
-    },
     "editor.noscript": "网页编辑器需要开启 JavaScript。",
     "editor.dialog.close": "关闭",
     "editor.more.title": "设置与工具",
@@ -1161,7 +1149,6 @@
     "editor.cover.loading": "正在连接 YouTube…",
     "editor.niconico.frameTitle": "niconico 视频",
     "editor.niconico.playBlocked": "浏览器拦截了播放：先在视频画面里点一下播放，之后底部播放键就能用。",
-    "editor.niconico.help": "应援会跟着 niconico 的进度走，在视频里播放、暂停、拖动都可以；niconico 的播放器不能变速，播放速度固定为 1×。若视频从歌曲中途开始，起点可填负数。",
     "editor.niconico.switched": "播放器里已切换到别的视频，应援不再跟随。点“重试”重新加载原来的视频，或换一个视频。",
     "editor.niconico.recognized": "已识别：niconico 视频（页面会自动跟随视频进度）。",
     "editor.niconico.connecting": "正在连接 niconico…",
@@ -1190,6 +1177,7 @@
     "editor.drafts.deleteBusy": "另一页正开着这份，没有删除",
     "editor.drafts.corrupt": "读不出来的草稿",
     "editor.drafts.readDenied": "浏览器不让读取本地草稿",
-    "editor.drafts.badLink": "这个链接打不开"
+    "editor.drafts.badLink": "这个链接打不开",
+    "editor.transport.rateFixed": "这个视频不能变速"
   }
 }

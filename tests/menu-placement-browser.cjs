@@ -131,8 +131,13 @@ async function shortVideoMenu(browser, origin) {
     await page.goto(origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
     await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
     await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
+    // The player has answered (the timing button names the song's start in the video): the rows under the
+    // player have their final contents, so the button stays where the menu is placed against it.
+    await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
     await page.locator('#mode-edit').evaluate(button => button.click());
     await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    // The player follows the new layout a frame later (app.js commits sizeVideo in the frame after its ResizeObserver).
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     await page.locator('#video-more-button').click();
     await page.locator('#video-more:popover-open').waitFor();
     await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.id === 'video-more'));

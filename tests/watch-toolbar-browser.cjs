@@ -409,6 +409,9 @@ async function phones(browser, origin) {
     // A narrow window that is still a computer's: watching stays on one line.
     await page.setViewportSize(narrow[0]);
     await page.waitForFunction(width => document.querySelector('.ed-toolbar').clientWidth <= width - 16, narrow[0].width);
+    // The player follows the new width a frame later (app.js commits sizeVideo in the frame after its
+    // ResizeObserver): measured before that, the old width is still there for one frame.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     const line = await page.evaluate(() => {
       const [song, more, line] = ['#song-summary', '#more-button', '.ed-topline'].map(selector => document.querySelector(selector).getBoundingClientRect());
       return { level: Math.abs((song.top + song.bottom) / 2 - (more.top + more.bottom) / 2), height: line.height, right: line.right - more.right };

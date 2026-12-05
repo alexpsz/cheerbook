@@ -6,7 +6,8 @@
 // 4. 打开 /s/<id>/ 直接进入观看页，打开的是那份应援，处于观看模式；
 // 5. 观看页“更多”里的“复制链接”：社区库的应援才有；改动后消失，撤销或改回原样后回来；刷新后仍在；新建后消失；
 // 6. 观看页里浏览器拒绝写剪贴板时，链接出现在对话框的只读框里并被选中（电脑与手机宽度）；
-// 7. 第一次读 index.json 失败时，稍后会再读一次，“复制链接”随后出现。
+// 7. 第一次读 index.json 失败时，稍后会再读一次，“复制链接”随后出现；
+// 8. 刚“保存到本机”、“已保存”还显示着时再存一份有问题的文件，问题提示立刻显示，不排在“已保存”后面。
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/share-link-browser.cjs
 // chromium 给剪贴板权限后读真实剪贴板；webkit 没有这项权限，用替身记录 writeText 收到的文字。
 'use strict';
@@ -200,6 +201,40 @@ async function viewer(browser, origin, phone) {
   await context.close();
 }
 
+/**
+ * Saved, then saved again with a problem while "已保存" still shows: the warning answers the click just made
+ * and shows at once. Only reports nobody asked for wait behind a confirmation.
+ */
+async function savedThenWarned(browser, origin) {
+  const context = await newContext(browser, origin);
+  const page = await context.newPage();
+  const errors = [];
+  watch(page, errors);
+  page.setDefaultTimeout(8000);
+  await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(SONG_A.path));
+  await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
+  // Its start already in place, the loaded video leaves the line empty.
+  await page.waitForFunction(() => document.getElementById('status').textContent === '');
+  await page.locator('#mode-edit').evaluate(button => button.click());
+  await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+  const save = async () => {
+    await page.locator('#more-button').click();
+    await Promise.all([page.waitForEvent('download'), page.locator('#save-local').click()]);
+  };
+  const status = () => page.locator('#status').textContent();
+  await save();
+  assert.equal(await status(), message('editor', 'editor.status.file.saved'));
+  await page.locator('#song-summary').click();
+  await page.locator('#song-title').fill('');
+  await page.keyboard.press('Escape');
+  assert.equal(await status(), message('editor', 'editor.status.file.saved'), 'the confirmation still shows (this checks a warning arriving under it)');
+  await save();
+  const warning = message('editor', 'editor.status.file.savedWithIssues').split('{issues}')[0];
+  assert.ok((await status()).startsWith(warning), 'the warning about the file just saved shows at once: ' + await status());
+  assert.deepEqual(withoutEngineErrors(errors, engine), []);
+  await context.close();
+}
+
 /** The viewer when the browser refuses the clipboard: the link stays on screen in a dialog's field, selected. */
 async function viewerRefused(browser, origin, phone) {
   const context = await newContext(browser, origin, { phone, refuse: true });
@@ -293,6 +328,8 @@ async function main() {
     console.log('viewer with a refused clipboard shows the link to copy by hand: ok');
     await indexRetry(browser, origin);
     console.log('a failed read of the index is tried again: ok');
+    await savedThenWarned(browser, origin);
+    console.log('a warning about a file just saved is not held behind "已保存": ok');
   } finally {
     await browser?.close();
     server?.close();

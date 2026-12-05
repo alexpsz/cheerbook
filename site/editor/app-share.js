@@ -153,7 +153,8 @@ export function saveLocal() {
   if (saved.text === null) { status(statusWord('editor.status.file.saveFailed', { issues: saved.errors.map(issueText).join(' ') }), true); return; }
   download(fileName(chart().song), saved.text);
   markExported();
-  if (saved.errors.length) { status(statusWord('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(issueText).join(' ') }), true, { kind: 'done' }); return; }
+  // A file that cannot be opened again is a problem with the click just made: it shows at once.
+  if (saved.errors.length) { status(statusWord('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(issueText).join(' ') }), true); return; }
   status(statusWord('editor.status.file.saved'), true, { kind: 'reply' });
 }
 

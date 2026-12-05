@@ -1,7 +1,8 @@
 // Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
 // Every menu opens against the control that opened it, at the window sizes makers actually use, is cut
-// between two rows where it has to scroll, and each local draft can be reopened from the same menu. On a
-// phone the video's own menu and the passing notice are solid.
+// between two rows where it has to scroll (and, cut above its button, still ends by it), and each local
+// draft can be reopened from the same menu. On a phone the video's own menu and the passing notice are
+// solid.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -116,6 +117,37 @@ async function phoneVideoMenu(browser, origin) {
   }
 }
 
+// A short window making a cheer with its videos loaded: the video's menu holds more than the room above its
+// button, so it is cut to whole rows there and still ends by its button, like every other menu.
+async function shortVideoMenu(browser, origin) {
+  for (const viewport of short) {
+    const where = `${viewport.width}x${viewport.height} with videos`;
+    const context = await browser.newContext({ viewport, locale: 'zh-CN' });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await youtube(context);
+    const page = await context.newPage();
+    const assertNoErrors = watchPageErrors(page);
+    page.setDefaultTimeout(8000);
+    await page.goto(origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
+    await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
+    await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
+    await page.locator('#mode-edit').evaluate(button => button.click());
+    await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    await page.locator('#video-more-button').click();
+    await page.locator('#video-more:popover-open').waitFor();
+    await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.id === 'video-more'));
+    const at = await page.evaluate(() => {
+      const b = document.getElementById('video-more-button').getBoundingClientRect(), m = document.getElementById('video-more').getBoundingClientRect();
+      return { gap: Math.max(0, m.top - b.bottom, b.top - m.bottom), above: m.bottom <= b.top };
+    });
+    assert.ok(at.above, `${where}: the video's menu opens above its button (this checks a menu cut above it)`);
+    assert.ok(at.gap <= 12, `${where}: #video-more opened ${Math.round(at.gap)}px from its button`);
+    assert.ok(await assertCutBetweenRows(page, '#video-more', where), `${where}: the video's menu has more than fits (this checks the cut)`);
+    await context.close();
+    assertNoErrors();
+  }
+}
+
 async function drafts(page) {
   await page.locator('#more-button').click();
   await page.locator('#my-drafts').click();
@@ -179,6 +211,7 @@ async function main() {
       assertNoErrors();
     }
     await phoneVideoMenu(browser, origin);
+    await shortVideoMenu(browser, origin);
     console.log('menu placement and local draft list: ok');
   } finally {
     await browser?.close();

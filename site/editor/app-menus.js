@@ -99,7 +99,9 @@ export function wireMenu(menu, button, { up = false, start = false, stay = false
       setOrigin(fit.left,
         fit.top + Math.min(wanted, fit.height) / 2 < (at.top + at.bottom) / 2 ? 'bottom' : 'top');
       const height = wanted > fit.height ? wholeRows(menu, fit.height) : fit.height;
-      Object.assign(menu.style, { left: fit.left + 'px', top: fit.top + 'px', bottom: 'auto', maxHeight: height + 'px' });
+      // Above its button, cut to whole rows, it still ends by the button: the cut comes off its top.
+      const top = fit.top + fit.height <= at.top ? fit.top + fit.height - height : fit.top;
+      Object.assign(menu.style, { left: fit.left + 'px', top: top + 'px', bottom: 'auto', maxHeight: height + 'px' });
       return true;
     }
     // Phone menus rise from the bottom, clear of the player.

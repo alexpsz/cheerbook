@@ -111,7 +111,7 @@ npm run site      # 生成网站到 _site/
 
 | 内容 | 许可 |
 | --- | --- |
-| 代码（`lib/`、`site/`、`tools/`、`worker/`、`tests/` 等） | [PolyForm Noncommercial 1.0.0](./LICENSE)：仅限非商业用途；分发任何一部分都要带上这份许可和 [NOTICE.md](./NOTICE.md) 开头的两行 `Required Notice:` |
+| 代码（`lib/`、`site/`、`tools/`、`worker/`、`tests/` 等） | [PolyForm Noncommercial 1.0.0](./LICENSE)：仅限非商业用途；分发任何一部分都要带上这份许可（全文或链接）和 [NOTICE.md](./NOTICE.md) 开头的两行 `Required Notice:` |
 | 格式说明、Schema 与样例（`spec/`） | [CC0 1.0](./spec/LICENSE) |
 | 内置 MIX 库（`spec/mix-library.json`） | CC0 1.0，署名“应援圈传统” |
 | 社区投稿（`cheers/`、`mix/artists/`） | 每个文件自己的许可：个人版本默认 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，转载的按来源许可或原作者同意的条件；见 `index.json` 中的 `license` |

@@ -174,7 +174,7 @@ function report(changed, folder, before, after) {
     return '<section><h2>' + escapeHTML(name) + '</h2><ul>' + lines.map(line => '<li>' + escapeHTML(line) + '</li>').join('') +
       '</ul><div class="pair">' +
       figure('认可版', 'approved/' + url, matched && fs.existsSync(path.join(approved, file)),
-        Object.hasOwn(before, name) ? '本机缺少与指纹配套的认可截图，请复制认可版目录。' : '新增画面') +
+        Object.hasOwn(before, name) ? '本机缺少与指纹配套的认可截图：请从记录这份指纹（npm run check:screens -- --update）的那台机器，把 .local/screens/' + path.basename(folder) + '/approved/ 复制到本机同一位置。' : '新增画面') +
       figure('本次', 'current/' + url, Object.hasOwn(after, name), '画面已移除') + '</div></section>';
   });
   return '<!doctype html><html lang="zh-Hans"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +

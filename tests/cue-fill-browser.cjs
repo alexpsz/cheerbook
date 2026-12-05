@@ -152,7 +152,6 @@ async function scenario(browser, origin, options, label) {
     // The words still to come (held by npm run check:browser): 0.66 on light, 0.60 on dark, on a
     // computer and a phone alike; never under the lyric's dim ink.
     const standard = restInk(options.colorScheme);
-    const before = await onPhone(page) ? 0.6 : 0.72;
     const dim = Math.max(standard, lyric);
 
     // Screen readers: the line of cheers stays hidden and the row keeps its one name.

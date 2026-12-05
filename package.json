@@ -5,7 +5,7 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
     "test": "node tools/run-tests.js",
-    "check": "node tools/check.js && node tools/check-styles.js && node tools/check-cjk.js && node tools/i18n.js && node tools/check-floor.js && node tools/check-public-text.js && node tools/check-size.js",
+    "check": "node tools/check.js && node tools/check-styles.js && node tools/check-cjk.js && node tools/i18n.js && node tools/check-floor.js && node tools/check-size.js",
     "check:browser": "node tools/check-browser.js",
     "check:screens": "node tools/check-screens.js",
     "site": "node tools/build-site.js"

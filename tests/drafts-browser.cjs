@@ -271,6 +271,7 @@ async function migration(browser, origin) {
   }
 }
 
+// `origin`: a running site, e.g. http://127.0.0.1:8788; the shots are written to .local/shots.
 async function previewShots(browser, origin) {
   fs.mkdirSync('.local/shots', { recursive: true });
   for (const viewport of [desktop[0], phone.portrait]) for (const colorScheme of colorSchemes) {
@@ -310,7 +311,7 @@ async function run() {
     await migration(browser, origin);
     await createAndDelete(browser, origin);
     for (const options of [...common, { ...common[0], viewport: short[0] }]) await review(browser, origin, options);
-    if (process.env.DRAFTS_PREVIEW_DIR) await previewShots(browser, process.env.DRAFTS_PREVIEW_DIR);
+    if (process.env.DRAFTS_PREVIEW_ORIGIN) await previewShots(browser, process.env.DRAFTS_PREVIEW_ORIGIN);
   } finally {
     await browser?.close(); server?.close(); fs.rmSync(work, { recursive: true, force: true });
   }

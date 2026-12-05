@@ -267,6 +267,17 @@ async function folded(browser, origin, options) {
     await page.keyboard.press('Shift+Tab');
     await menuClosed(page);
     assert.deepEqual(await onLine(page), ['song-summary', 'more-button']);
+    // The focus on the revealed row, the menu closed by the window changing size (still a computer's): the
+    // row folds away, and the focus goes to "⋯", the way back to it, not to the top of the page.
+    await openMenu(page);
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await active(page), 'mode-watch');
+    await page.setViewportSize({ width: options.viewport.width - 40, height: options.viewport.height });
+    await menuClosed(page);
+    assert.equal(await active(page), 'more-button', where + ': 菜单因窗口变化收起时，焦点从左侧控件交给“更多”');
+    await page.setViewportSize(options.viewport);
+    await page.waitForFunction(width => document.documentElement.clientWidth === width, options.viewport.width);
 
     // The three ways to load something, from the menu; and "导出字幕…", which gives the focus back to the button.
     for (const [item, dialog] of [['open-video', 'video-dialog'], ['open-lyrics', 'lyrics-dialog'], ['open-export', 'export-dialog']]) {

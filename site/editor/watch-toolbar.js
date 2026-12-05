@@ -19,7 +19,13 @@ export function setupWatchToolbar({ $, root }) {
   let menuOpen = false, hadTiming = false;
 
   function updateReveal() {
-    reveal.inert = !folded() || !(menuOpen || timingOpen());
+    const hide = !folded() || !(menuOpen || timingOpen());
+    // Folding the row away while one of its controls holds the focus (the menu closed by a resize, a
+    // scroll, the player's room) hands the focus to "⋯", the way back to it, not to the page.
+    if (hide && !reveal.inert && folded() && root.dataset.mode === 'watch' && reveal.contains(document.activeElement)) {
+      more.focus({ preventScroll: true });
+    }
+    reveal.inert = hide;
   }
 
   function sync() {

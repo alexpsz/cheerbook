@@ -2,6 +2,7 @@
 // Watching a chart with no lyrics loaded, the list of cheers is the whole page: on every layout the
 // words of a cheer get most of the row's width. On the phone they once fell into the 52px time
 // column (the time was hidden by a rule written for the wide layout) and broke every few characters.
+// No layout shows a time column, a phone's included.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -50,14 +51,13 @@ async function main() {
         return {
           row: row.getBoundingClientRect().width, body: body.getBoundingClientRect().width,
           lines: Math.round(body.getBoundingClientRect().height / parseFloat(getComputedStyle(body).lineHeight || '20')),
-          time: time ? getComputedStyle(time).display !== 'none' : false, phone: document.querySelector('#editor').hasAttribute('data-phone'),
+          time: time ? getComputedStyle(time).display !== 'none' : false,
         };
       }));
       assert.ok(rows.length >= 3, `${where}: the list shows the cheers`);
       for (const [index, row] of rows.entries()) {
         assert.ok(row.body >= row.row * 0.6, `${where}: row ${index + 1} gives its words ${Math.round(row.body)} of ${Math.round(row.row)}px`);
-        // The phone keeps its time column; the wide layout shows no times.
-        assert.equal(row.time, row.phone, `${where}: row ${index + 1} ${row.phone ? 'shows' : 'hides'} its time`);
+        assert.equal(row.time, false, `${where}: row ${index + 1} shows no time column`);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${where}: no sideways scrolling`);
       await context.close();

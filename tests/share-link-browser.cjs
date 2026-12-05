@@ -129,7 +129,11 @@ async function viewer(browser, origin, phone) {
   await openMenu();
   assert.equal(await item.isVisible(), true);
   assert.equal((await item.innerText()).trim(), message('editor', 'editor.menu.copyLink'));
-  if (phone) assert.ok((await item.boundingBox()).height >= 44);
+  if (phone) {
+    // Measured where it rests: in the middle of its slide up, the sheet's moving box reads 43.99994.
+    await page.waitForFunction(() => document.getElementById('more-menu').getAnimations().every(motion => motion.playState === 'finished'));
+    assert.ok((await item.boundingBox()).height >= 44);
+  }
   const said = message('editor', 'editor.status.share.linkCopied');
   const line = () => page.locator('#status').textContent();
   await item.click();

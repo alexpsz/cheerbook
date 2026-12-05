@@ -25,6 +25,7 @@ export function closeMenu(menu) {
   menu.style.pointerEvents = 'none';
   const closing = menu.animate([{ transform: 'none', opacity: 1 }, { transform: closed, opacity: 0 }], { duration, easing, fill: 'forwards' });
   menuClosings.set(menu, closing);
+  menu.dispatchEvent(new Event('menuclosing'));
   closing.finished.then(() => { if (menuClosings.get(menu) === closing && menu.matches(':popover-open')) menu.hidePopover(); }, () => {})
     .finally(() => { if (menuClosings.get(menu) === closing) endClosing(menu, closing); });
 }
@@ -53,6 +54,15 @@ export function closeMenuAtOnce(menu) {
   if (menu.matches(':popover-open')) menu.hidePopover();
   for (const motion of menu.getAnimations()) motion.finish();
 }
+
+export function dismissMenuOnEscape(event, menu, button) {
+  event.preventDefault();
+  event.stopPropagation();
+  closeMenu(menu);
+  button.focus({ preventScroll: true });
+}
+
+export const menuItems = menu => [...menu.querySelectorAll('button, a[href], input')].filter(node => !node.disabled && node.checkVisibility());
 
 /** A closed popover has no rendered size: its layout size with its actual visible items, measured before the first paint. */
 export function menuSize(menu) {

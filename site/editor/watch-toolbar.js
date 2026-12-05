@@ -1,80 +1,125 @@
-// Where the controls beside the song's name sit. Making on a computer, they are on the song's line.
-// Watching on a computer, that line is the song's alone: the switch back to making, the way into the
-// timing bar and "看原版" are in the "更多" menu, in the order they are reached for (the switch, timing,
-// the version, then what the menu held already). A phone keeps its own arrangement: its switch and its
-// timing entry belong to its layout, and only "看原版" is in the menu, as it always was there.
-//
-// The mode and the layout are read from the editor root (data-mode, data-phone), which app.js alone
-// writes; whenever either changes this module puts the controls in their places (app.js setMode also
-// asks at once, `sync()`: a choice made inside the menu takes the menu away and is back on the line
-// before the menu's own closing would start).
-// Whether the line is folded is decided here and nowhere else: the root carries data-folded, and the
-// stylesheet and the mode switch's keys (app.js wireModeSwitch) read that instead of working it out
-// again from the mode and the layout.
-//
-// It owns where the controls sit and where the focus goes when that moves them: into the timing bar
-// when the menu opens it, back onto a control that was moved while holding it (to the "更多" button
-// when its new place does not show it, as when a window is narrowed to a phone), and on a computer to
-// the "更多" button when the control holding it leaves the screen (anything on the song's line that
-// watching hides, or in the timing bar, which watching hides when folded). Leaving the fold from the
-// open menu, it closes that menu at once. What each control does stays in app.js; the line's own
-// shortcuts, which only press the menu entry of the same name, are wired here.
+// Watching on a computer, the song's line keeps only the name and "⋯": the controls it had while making
+// (the mode switch, timing, "看原版") wait folded to the left of "⋯" and slide out while its menu is open,
+// or while the timing bar they open is. A phone keeps its own arrangement. The root's data-folded is
+// written here and nowhere else; the stylesheet reads it. This module also owns where the focus goes
+// when folding hides the control that held it, and the one dismissal boundary for the menu and the row.
+import { closeMenu, closeMenuAtOnce, dismissMenuOnEscape, menuItems } from '/editor/app-motion.js';
 
-import { closeMenuAtOnce } from '/editor/app-motion.js';
-
-/** Whether watching folds the song's line into the menu: on a computer, not on a phone. */
-const folds = root => root.dataset.mode === 'watch' && !root.dataset.phone;
-
-const sits = {
-  before: (node, at) => node.nextElementSibling === at,
-  after: (node, at) => node.previousElementSibling === at,
-  append: (node, at) => node.parentNode === at,
-};
-function put(node, how, at) {
-  if (!sits[how](node, at)) at[how](node);
+function putBefore(node, sibling) {
+  if (node.nextElementSibling !== sibling) sibling.before(node);
 }
 
 export function setupWatchToolbar({ $, root }) {
-  const more = $('more-button'), menu = $('more-menu'), version = $('draft-toggle'), bar = $('timing-bar');
-  const homes = [more.closest('.ed-toolbar'), bar];
-  let timing = false; // the timing bar is open under a folded line
+  const more = $('more-button'), menu = $('more-menu'), version = $('draft-toggle');
+  const toolbar = more.closest('.ed-toolbar'), reveal = $('watch-reveal'), controls = $('watch-controls');
+  const mode = $('mode-switch'), timing = $('phone-timing'), bar = $('timing-bar'), toggle = $('timing-toggle');
+  const timingGroup = $('phone-menu-timing');
+  const folded = () => root.hasAttribute('data-folded');
+  const timingOpen = () => !toggle.hidden && !bar.hidden;
+  let menuOpen = false, hadTiming = false;
+
+  function updateReveal() {
+    reveal.inert = !folded() || !(menuOpen || timingOpen());
+  }
 
   function sync() {
-    const folded = folds(root);
+    const watching = root.dataset.mode === 'watch' && !root.dataset.phone;
+    const entering = watching && !folded();
     const active = document.activeElement;
-    const held = homes.some(home => home.contains(active)) ? active : null;
-    // Unfolding from the open menu ("编辑" chosen in it): the menu goes at once, before its content
-    // changes under it, instead of fading out with the making menu's entries in it.
-    if (!folded && root.hasAttribute('data-folded')) closeMenuAtOnce(menu);
-    root.toggleAttribute('data-folded', folded);
-    put($('mode-switch'), folded ? 'append' : 'before', folded ? $('menu-mode') : $('phone-edit'));
-    put($('phone-menu-timing'), folded ? 'after' : 'before', folded ? $('menu-mode') : menu.querySelector('.menu-display'));
-    put(version, 'before', folded || root.dataset.phone ? $('my-drafts') : $('song-summary-hint'));
-    // On the line "看原版" told at a glance that this song has another version here; folded away, a dot
-    // on the button (and its description, for a screen reader) says the menu holds it, once it can be used.
-    const noted = folded && !version.hidden && !version.disabled;
+    const hadFocus = toolbar.contains(active) || bar.contains(active);
+    if (!watching && folded()) closeMenuAtOnce(menu);
+    root.toggleAttribute('data-folded', watching);
+    const popover = watching ? 'manual' : 'auto';
+    if (menu.popover !== popover) menu.popover = popover;
+
+    if (watching) {
+      if (mode.parentElement !== controls) controls.append(version, timing, mode);
+    } else {
+      putBefore(mode, $('phone-edit'));
+      if (timing.parentElement !== timingGroup) timingGroup.append(timing);
+      putBefore(version, root.dataset.phone ? $('my-drafts') : $('song-summary-hint'));
+    }
+    timing.hidden = watching && toggle.hidden;
+    // setMode sets the mode and moves focus before updating the bar for that mode. Read
+    // its final state before painting, so the outgoing bar cannot reveal the row briefly.
+    if (entering) queueMicrotask(updateReveal);
+    else updateReveal();
+
+    const noted = watching && !version.hidden && !version.disabled;
     more.toggleAttribute('data-noted', noted);
     if (noted) more.setAttribute('aria-describedby', version.id);
     else more.removeAttribute('aria-describedby');
-    // The bar opened while the menu was open, so its timing entry opened it (the menu closes right after;
-    // Safari gives a clicked button no focus, so the focus cannot tell): the focus goes into the bar, to
-    // the button that folds it again.
-    const opened = folded && !bar.hidden && !timing && menu.matches(':popover-open');
-    timing = folded && !bar.hidden;
-    if (opened) $('timing-toggle').focus();
-    // A control that held the focus keeps it where it went (moving a node drops the focus); one that
-    // left the screen hands it to the button that now holds everything, never to the top of the page.
-    // A phone hides and shows its own controls as it always did: there only a control moved here counts.
-    else if (held && (document.activeElement !== held || (!root.dataset.phone && !held.checkVisibility()))) (held.checkVisibility() ? held : more).focus();
+
+    const open = watching && timingOpen();
+    const timingJustClosed = watching && hadTiming && !open;
+    hadTiming = open;
+    // Moving a node drops its focus. A hidden control hands focus to the way back to it.
+    if (timingJustClosed && (bar.contains(active) || controls.contains(active) || active === document.body)) {
+      more.focus({ preventScroll: true });
+    } else if (hadFocus && (active !== document.activeElement || (!root.dataset.phone && (!active.checkVisibility() || active.closest('[inert]'))))) {
+      (active.checkVisibility() && !active.closest('[inert]') ? active : more).focus({ preventScroll: true });
+    }
   }
 
-  // 顶栏的常用入口转给“更多”里的同名项，行为只有一处定义。
-  for (const quick of homes[0].querySelectorAll('.quick-actions [data-proxy]')) quick.addEventListener('click', () => $(quick.dataset.proxy).click());
+  // Use one dismissal boundary for this popover and the controls that share its trigger.
+  // Native light dismiss would hide the row before the pointer could click one of its controls.
+  const inside = node => more.contains(node) || reveal.contains(node) || menu.contains(node);
+  function dismissOutside(event) {
+    if (folded() && menuOpen && !inside(event.target)) closeMenu(menu);
+  }
+  document.addEventListener('click', dismissOutside, true);
+  document.addEventListener('focusin', dismissOutside);
+  window.addEventListener('blur', () => {
+    if (document.activeElement?.tagName === 'IFRAME') dismissOutside({ target: document.activeElement });
+  });
+  document.addEventListener('keydown', event => {
+    if (!folded() || reveal.inert) return;
+    if (event.key === 'Escape' && menuOpen && !menu.contains(event.target)) {
+      dismissMenuOnEscape(event, menu, more);
+    }
+    // Browsers place a top-layer popover differently in the tab order. Join it to the
+    // toolbar at its trigger in both directions, and leave the outside ends to normal Tab.
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const first = menuOpen ? menuItems(menu)[0] : null;
+    const row = [...controls.querySelectorAll('button')].filter(button => button.tabIndex >= 0 && !button.disabled && !button.hidden);
+    const at = row.indexOf(event.target);
+    let next;
+    if (event.target === more) next = event.shiftKey ? row.at(-1) : first;
+    else if (event.shiftKey && event.target === first) next = more;
+    else if (at >= 0) next = event.shiftKey ? row[at - 1] : row[at + 1] || more;
+    if (next) { event.preventDefault(); next.focus({ preventScroll: true }); }
+  }, true);
+
+  function setMenuOpen(open) {
+    menuOpen = open;
+    updateReveal();
+  }
+  menu.addEventListener('beforetoggle', event => {
+    if (!event.defaultPrevented) setMenuOpen(event.newState === 'open');
+  });
+  // Safari's scripted exit runs before the popover's native close event.
+  menu.addEventListener('menuclosing', () => setMenuOpen(false));
+
+  // Safari does not focus a button on mouse click. Take focus before switching to making,
+  // so the same button can keep it while it moves to its usual place.
+  $('mode-edit').addEventListener('click', event => {
+    if (folded()) event.currentTarget.focus({ preventScroll: true });
+  }, true);
+  timing.addEventListener('click', () => {
+    if (!folded()) return;
+    closeMenu(menu);
+    (timingOpen() ? toggle : more).focus({ preventScroll: true });
+  });
+
+  for (const quick of toolbar.querySelectorAll('.quick-actions [data-proxy]')) {
+    quick.addEventListener('click', () => $(quick.dataset.proxy).click());
+  }
 
   const watcher = new MutationObserver(sync);
   watcher.observe(root, { attributes: true, attributeFilter: ['data-mode', 'data-phone'] });
   watcher.observe(version, { attributes: true, attributeFilter: ['hidden', 'disabled'] });
   watcher.observe(bar, { attributes: true, attributeFilter: ['hidden'] });
+  watcher.observe(toggle, { attributes: true, attributeFilter: ['hidden'] });
   sync();
   return { sync };
 }

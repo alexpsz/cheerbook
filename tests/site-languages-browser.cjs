@@ -6,6 +6,7 @@ const path = require('node:path');
 const { build, serve, youtube, openByEnter, SONG_A } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const { desktop, phone, withoutEngineErrors } = require('./browser-matrix.cjs');
+const { openMenu } = require('./watch-toolbar-browser.cjs');
 const evidence = process.env.LANGUAGE_EVIDENCE_DIR;
 const message = (locale, ns, key) => {
   const value = require('../i18n/' + locale + '/' + ns + '.json').messages[key];
@@ -156,8 +157,8 @@ async function acceptance(browser, origin) {
     assert.equal(await recovery.locator('html').getAttribute('lang'), expected);
     await recovery.locator('#mode-watch').click();
     assert.equal(await recovery.locator('#mode-watch').getAttribute('aria-checked'), 'true');
-    // Watching, the switch is in the "更多" menu.
-    await recovery.locator('#more-button').click();
+    // Watching, “更多” reveals the switch beside the trigger.
+    await openMenu(recovery);
     await recovery.locator('#mode-edit').click();
     assert.equal(await recovery.locator('#mode-edit').getAttribute('aria-checked'), 'true');
     assert.equal(await recovery.locator('#mode-edit').textContent(), message(expected,'editor','editor.toolbar.modeEdit'));

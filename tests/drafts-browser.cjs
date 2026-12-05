@@ -219,7 +219,7 @@ async function review(browser, origin, options, shot) {
     await p.goto(libraryUrl(origin)); await untilTitle(p, long);
     const toggle = p.locator('#draft-toggle');
     const showToggle = async () => {
-      if (await toggle.evaluate(el => !!el.closest('#more-menu'))) await p.locator('#more-button').click();
+      if (!await toggle.isVisible()) await p.locator('#more-button').click();
       await p.locator('#draft-toggle:enabled').waitFor();
     };
     await showToggle();

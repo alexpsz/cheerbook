@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const { tablet, watchPageErrors } = require('./browser-matrix.cjs');
+const { openMenu } = require('./watch-toolbar-browser.cjs');
 
 const measure = page => page.evaluate(() => {
   const box = selector => document.querySelector(selector).getBoundingClientRect();
@@ -51,6 +52,7 @@ async function main() {
     await laidOut(page, 'page');
     assert.ok((await measure(page)).video >= upright.work - 1, 'upright again: the whole width again');
     // Editing keeps its two columns at the same size.
+    await openMenu(page);
     await page.locator('#mode-edit').click();
     await laidOut(page, 'bench');
     await context.close();

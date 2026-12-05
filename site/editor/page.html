@@ -27,6 +27,8 @@
       <button type="button" id="phone-edit" class="phone-edit">{{t:editor.toolbar.make}}</button>
       <button type="button" id="phone-watch" class="phone-watch">{{t:editor.toolbar.watch}}</button>
       <button type="button" id="phone-language" class="phone-language" aria-label="{{t:common.locale.label}}" aria-haspopup="dialog" popovertarget="phone-language-menu" hidden><svg class="ph-icon ph-stroke" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></button>
+      <!-- Watching on a computer, watch-toolbar.js moves the line's controls in here: hidden until "⋯" opens. -->
+      <div class="watch-reveal" id="watch-reveal" inert><div class="watch-controls" id="watch-controls"></div></div>
       <button type="button" id="more-button" aria-label="{{t:editor.toolbar.more}}" title="{{t:editor.toolbar.more}}" popovertarget="more-menu"><svg class="more-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
       <button type="button" id="open-share" class="button primary" aria-label="{{t:editor.toolbar.share}}" data-edit-only><span class="label-full">{{t:editor.toolbar.shareFull}}</span><span class="label-short">{{t:editor.toolbar.shareShort}}</span></button>
     </div>
@@ -42,8 +44,6 @@
     <h2 id="phone-language-title">{{t:common.locale.label}}</h2>
   </div>
   <div id="more-menu" class="menu" popover aria-label="{{t:editor.toolbar.more}}">
-    <!-- Watching on a computer, watch-toolbar.js brings the mode switch here and the timing group right under it. -->
-    <div class="menu-mode" id="menu-mode"></div>
     <div class="menu-group draft-menu-group">
       <button type="button" id="my-drafts" aria-haspopup="dialog" hidden>{{t:editor.drafts.menu}}</button>
     </div>

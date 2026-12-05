@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const { desktop, tablet, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { openMenu } = require('./watch-toolbar-browser.cjs');
 
 const HINT = '合成提示：副歌前把应援棒换成红色，听到鼓点再一起举高';
 const MIX = 'あー！よっしゃいくぞー！合成タイガー！合成ファイヤー！合成サイバー！合成ファイバー！合成ダイバー！合成バイバー！合成ジャージャー！';
@@ -74,6 +75,7 @@ async function review(browser, origin, viewport) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where}: the page does not scroll sideways`);
   if (!small) {
     // The editor's capsules keep their short titles.
+    await openMenu(page);
     await page.locator('#mode-edit').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
     assert.deepEqual((await tags(page)).filter(tag => !/跟唱/.test(tag.label)).map(tag => tag.text), ROWS.map(row => row[2]), `${where}: editing shows the short titles`);

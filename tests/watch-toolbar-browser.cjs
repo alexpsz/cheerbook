@@ -1,12 +1,12 @@
 // 观看时歌名一行只留歌名与“更多”图标按钮的真实浏览器验收（不进入 npm test）。用合成数据自建网站，
 // YouTube 播放器由测试替身代答（不联网）。依次核对：
 // 1. 电脑观看：歌名一行可见的控件只有歌名与“更多”；按钮有读屏名称、aria-expanded、44px 的点按范围；
-//    菜单里依次是“编辑 / 观看”、对时、载入各项，组间有分隔线，菜单不盖播放器；每一项都能触发；
+//    分段、对时和版本在“更多”左边展开；载入各项进入下拉菜单，组间有分隔线，菜单不盖播放器；
 // 2. 电脑制作：歌名一行的项目与改动前一致；两种模式之间歌名的位置与这一行的高度不变；
 // 3. 焦点与按键：控件被收起时焦点落到“更多”，回到制作时焦点留在“编辑”上，收起对时后焦点落到“更多”；
-//    菜单里 Home / End 到首尾项、不切模式不关菜单；在菜单里选“编辑”后菜单立即消失；
+//    菜单里 Home / End 到首尾项，Shift+Tab 到左边；点左边的“编辑”后菜单立即消失；
 //    “导出字幕…”在观看和制作的菜单里都能开，关掉后焦点回到“更多”；
-// 4. “看原版”：有本地修改时在菜单里并在按钮上有圆点，没有时菜单里不留空位；
+// 4. “看原版”：有本地修改时在左侧一排并在按钮上有圆点，没有时菜单里不留空位；
 // 5. 手机与窄窗口：手机的收纳方式不变；窄窗口观看时仍是一行；窗口缩到手机宽度时，被搬走的控件上的
 //    焦点交给“更多”。
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/watch-toolbar-browser.cjs
@@ -14,7 +14,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
-const { desktop, short, narrow, phone, locales, colorSchemes, common, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, narrow, phone, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { chart, localOnly, untilTitle } = require('./drafts-browser.cjs');
 const { PREFIX } = require('../lib/drafts');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
@@ -48,6 +48,7 @@ const actions = page => page.evaluate(() => [...document.querySelector('.ed-acti
   .filter(node => node.checkVisibility()).map(node => node.id || node.className));
 const menuItems = page => page.evaluate(() => [...document.querySelectorAll('#more-menu :is(button, a[href], input)')]
   .filter(node => node.checkVisibility()).map(node => node.id || node.getAttribute('href')));
+const revealSettled = page => page.waitForFunction(() => !document.querySelector('#watch-reveal').getAnimations({ subtree: true }).length);
 async function openMenu(page) {
   await page.locator('#more-button').click();
   await page.locator('#more-menu:popover-open').waitFor();
@@ -55,8 +56,13 @@ async function openMenu(page) {
   // Measured where it rests: its opening motion (none with reduced motion) has finished.
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#more-menu')).opacity === '1'
     && document.querySelector('#more-menu').getAnimations().every(motion => motion.playState === 'finished'));
+  await revealSettled(page);
 }
-const menuClosed = page => page.locator('#more-menu').waitFor({ state: 'hidden' });
+async function menuClosed(page) {
+  await page.locator('#more-menu').waitFor({ state: 'hidden' });
+  await page.locator('#more-button[aria-expanded="false"]').waitFor();
+  await revealSettled(page);
+}
 
 async function open(browser, origin, options, url) {
   const context = await browser.newContext(options);
@@ -103,14 +109,19 @@ async function folded(browser, origin, options) {
     assert.equal(mark.round, '50%');
     assert.ok(mark.icon > 0 && mark.fill === mark.color, where + ': 图标用文字颜色画出');
 
-    // The menu, opened by the pointer: the switch, timing, then what it held before; clear of the player.
+    // The menu and the controls beside its trigger, opened by the pointer; clear of the player.
     await openMenu(page);
     assert.equal(await more.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('#more-menu #mode-switch').count(), 0, where + ': 分段在歌名行，菜单中没有分段');
+    assert.deepEqual(await onLine(page), ['song-summary', 'phone-timing', 'mode-edit', 'mode-watch', 'more-button'], where + ': 对时和分段恢复到“更多”左侧');
+    assert.equal(await page.locator('#watch-reveal').evaluate(node => getComputedStyle(node).transitionProperty),
+      options.reducedMotion === reducedMotion[1] ? 'none' : 'grid-template-columns', where + ': 减少动态时直接展开');
     const items = await menuItems(page);
-    assert.deepEqual(items.slice(0, 3), ['mode-edit', 'mode-watch', 'phone-timing'], where);
+    assert.deepEqual(items.slice(0, 4), ['pick-audio', 'open-video', 'open-lyrics', 'open-import'], where + ': 载入各项顺序不变');
     for (const id of ['open-video', 'open-lyrics', 'open-import']) assert.ok(items.includes(id), where + ': 菜单里有 ' + id);
     assert.ok(!items.includes('draft-toggle') && !items.includes('my-drafts'), where + ': 没有别的版本时不出现“看原版”');
-    assert.ok(items.indexOf('open-video') > 2 && items.indexOf('open-video') < items.indexOf('show-band'), where);
+    assert.ok(items.indexOf('open-video') < items.indexOf('show-band'), where + ': 载入组在显示组前');
+    assert.equal(await page.locator('#more-menu #phone-timing').count(), 0);
     assert.ok(!items.some(id => ['save-local', 'open-draft', 'open-more', 'open-calltable'].includes(id)), where + ': 制作专用的项目观看时不出现');
     const layout = await page.evaluate(() => {
       const box = node => node.getBoundingClientRect();
@@ -119,7 +130,7 @@ async function folded(browser, origin, options) {
       return {
         apart: menu.right <= frame.left || menu.left >= frame.right || menu.bottom <= frame.top || menu.top >= frame.bottom,
         inside: menu.left >= 0 && menu.top >= 0 && menu.right <= innerWidth && menu.bottom <= innerHeight,
-        lines: [line('#phone-menu-timing'), parseFloat(getComputedStyle(document.querySelector('#pick-audio').parentNode).borderTopWidth)],
+        lines: [line('.menu-display'), line('.menu-links')],
         gap: getComputedStyle(document.querySelector('.draft-menu-group')).display,
         timing: document.querySelector('#phone-timing').textContent,
       };
@@ -131,14 +142,32 @@ async function folded(browser, origin, options) {
     assert.match(layout.timing, /\d:\d\d\.\d/, where + ': 对时一项写着当前起点');
     await assertAccessibleNames(page);
 
-    // Keys: Esc gives the focus back; Enter opens onto the current mode; the arrow goes back to making.
+    // Esc returns focus and removes the folded controls from the accessibility tree.
     await page.keyboard.press('Escape');
     await menuClosed(page);
     assert.equal(await active(page), 'more-button');
     assert.equal(await more.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.getByRole('radiogroup', { name: message(options.locale, 'editor.toolbar.modeSwitch') }).count(), 0);
+    assert.ok(await page.locator('#watch-reveal').evaluate(node => node.inert), where + ': 退出动效期间也移出键盘与读屏路径');
     await page.keyboard.press('Enter');
     await page.locator('#more-menu:popover-open').waitFor();
-    await page.waitForFunction(() => document.activeElement?.id === 'mode-watch');
+    await page.waitForFunction(() => document.activeElement?.id === 'pick-audio');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await active(page), 'more-button');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await active(page), 'mode-watch');
+    assert.equal(await page.locator('#more-menu:popover-open').count(), 1, where + ': 焦点移进分段时菜单保持打开');
+    await page.keyboard.press('Escape');
+    await menuClosed(page);
+    assert.equal(await active(page), 'more-button', where + ': 在左侧一排按 Esc 也回到“更多”');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.activeElement?.id === 'pick-audio');
+    await more.click();
+    await menuClosed(page);
+    assert.deepEqual(await onLine(page), ['song-summary', 'more-button']);
+    await more.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(() => document.activeElement?.id === 'pick-audio');
     // Home and End are the menu's, as on every item of it: its first and last entry, nothing chosen, nothing closed.
     const ends = await menuItems(page);
     await page.keyboard.press('End');
@@ -154,7 +183,7 @@ async function folded(browser, origin, options) {
     await menuClosed(page);
     assert.equal(await active(page), 'mode-edit', where + ': 回到制作，焦点留在“编辑”上');
     assert.equal(await page.locator('.ed-actions > #mode-switch + #phone-edit').count(), 1, where + ': 切换回到歌名一行原处');
-    // Chosen in the open menu, making takes the menu away at once: it does not fade with the making menu's items in it.
+    // Choosing the toolbar's edit button takes the menu away at once.
     await setMode(page, 'watch');
     await openMenu(page);
     const gone = await page.evaluate(() => {
@@ -162,7 +191,7 @@ async function folded(browser, origin, options) {
       const menu = document.querySelector('#more-menu');
       return { open: menu.matches(':popover-open'), display: getComputedStyle(menu).display, moving: menu.getAnimations().length };
     });
-    assert.deepEqual(gone, { open: false, display: 'none', moving: 0 }, where + ': 在菜单里点“编辑”后菜单立即消失');
+    assert.deepEqual(gone, { open: false, display: 'none', moving: 0 }, where + ': 在左侧点“编辑”后菜单立即消失');
     assert.equal(await page.locator('#editor').getAttribute('data-mode'), 'edit');
     await page.locator('#more-button[aria-expanded="false"]').waitFor();
 
@@ -170,7 +199,7 @@ async function folded(browser, origin, options) {
     // (what is under the line keeps each mode's own spacing, as before).
     const wide = await page.evaluate(() => document.querySelector('.ed-toolbar').clientWidth) > QUICK_FROM;
     assert.deepEqual(await actions(page), wide ? ['quick-actions', ...MAKING] : MAKING, where + ': 制作时歌名一行的项目不变');
-    assert.equal(await page.locator('#menu-mode').evaluate(node => node.childElementCount + getComputedStyle(node).display), '0none');
+    assert.equal(await page.locator('#more-menu #mode-switch').count(), 0);
     assert.equal(await page.locator('#phone-menu-timing + .menu-display').count(), 1);
     const place = () => page.evaluate(() => ['#song-summary', '.ed-toolbar'].map(selector => {
       const at = document.querySelector(selector).getBoundingClientRect();
@@ -191,26 +220,52 @@ async function folded(browser, origin, options) {
       assert.equal(await active(page), 'more-button', where + ': 焦点在常用入口上时切到观看');
     }
 
-    // Timing: the menu's entry opens the bar under the player and takes the focus there; Esc folds it away.
+    // Timing: the entry beside the trigger opens the bar and keeps the row exposed; Esc folds it away.
     await openMenu(page);
     await page.locator('#phone-timing').click();
     await menuClosed(page);
     await page.locator('#video-timing').waitFor();
     assert.equal(await page.locator('#timing-bar > #timing-toggle').getAttribute('aria-expanded'), 'true');
     assert.equal(await active(page), 'timing-toggle');
+    assert.deepEqual(await onLine(page), ['song-summary', 'phone-timing', 'mode-edit', 'mode-watch', 'more-button']);
     assert.equal(await page.locator('#timing-caption').textContent(), message(options.locale, 'editor.timing.fold'));
     await openMenu(page);
     assert.equal(await page.locator('#phone-timing').textContent(), message(options.locale, 'editor.timing.collapse'));
     await page.keyboard.press('Escape');
     await menuClosed(page);
+    assert.equal(await page.locator('#timing-bar').isVisible(), true, where + ': 两个都打开时 Esc 先关菜单');
+    assert.equal(await page.locator('#mode-watch').isVisible(), true);
     await page.locator('#video-mark-at').focus();
     await page.keyboard.press('Escape');
     await page.locator('#timing-bar').waitFor({ state: 'hidden' });
     assert.equal(await active(page), 'more-button', where + ': 收起对时后焦点落到“更多”');
     await openMenu(page);
     await page.locator('#phone-timing').click();
+    await menuClosed(page);
+    await page.reload();
+    await watching(page);
+    assert.equal(await page.locator('#timing-bar').isVisible(), true, where + ': 对时从存储恢复');
+    assert.equal(await page.locator('#watch-reveal').evaluate(node => node.inert), false, where + ': 恢复对时也展开左侧');
+    assert.equal(await more.getAttribute('aria-expanded'), 'false');
     await page.locator('#timing-toggle').click();
     await page.locator('#timing-bar').waitFor({ state: 'hidden' });
+    await revealSettled(page);
+    assert.deepEqual(await onLine(page), ['song-summary', 'more-button']);
+    assert.equal(await active(page), 'more-button');
+
+    // A real outside click closes in WebKit too. Moving focus outside has the same effect.
+    await openMenu(page);
+    await page.locator('#song-summary').click();
+    await menuClosed(page);
+    assert.deepEqual(await onLine(page), ['song-summary', 'more-button'], where + ': 点在外面收回左侧控件');
+    await page.locator('#song-done').click();
+    await openMenu(page);
+    for (const id of ['more-button', 'mode-watch', 'phone-timing']) {
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await active(page), id, where + ': 向后 Tab 经过 ' + id);
+    }
+    await page.keyboard.press('Shift+Tab');
+    await menuClosed(page);
     assert.deepEqual(await onLine(page), ['song-summary', 'more-button']);
 
     // The three ways to load something, from the menu; and "导出字幕…", which gives the focus back to the button.
@@ -232,6 +287,7 @@ async function folded(browser, origin, options) {
     await page.locator('#mode-edit').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
     await menuClosed(page);
+    assert.equal(await active(page), 'mode-edit', where + ': 鼠标点左侧“编辑”，进入编辑并保留焦点');
     assert.deepEqual(await actions(page), wide ? ['quick-actions', ...MAKING] : MAKING);
     // Making: "导出字幕…" is in the menu too, and the line's shortcuts open what the menu's entries open.
     await openMenu(page);
@@ -250,7 +306,7 @@ async function folded(browser, origin, options) {
   } finally { await context.close(); }
 }
 
-// 4. "看原版": a song with a local draft of it says so on the button and in the menu; making shows it on the line.
+// 4. "看原版": a song with a local draft of it says so on the button and in the revealed row.
 async function version(browser, origin) {
   const source = '/cheers/synthetic/example/source.cheer.json';
   const context = await browser.newContext(common[0]);
@@ -288,14 +344,17 @@ async function version(browser, origin) {
     assert.notEqual(await more.evaluate(button => getComputedStyle(button, '::after').content), 'none', '按钮上有圆点');
     await openMenu(page);
     const items = await menuItems(page);
-    assert.deepEqual(items.slice(0, 4), ['mode-edit', 'mode-watch', 'draft-toggle', 'my-drafts']);
+    assert.deepEqual(items.slice(0, 3), ['my-drafts', 'pick-audio', 'open-video']);
+    assert.equal(await page.locator('#more-menu #draft-toggle').count(), 0);
+    assert.equal(await page.locator('#watch-controls > #draft-toggle + #phone-timing + #mode-switch').count(), 1);
+    assert.deepEqual(await onLine(page), ['song-summary', 'draft-toggle', 'mode-edit', 'mode-watch', 'more-button']);
     assert.equal(await page.locator('#draft-toggle').textContent(), '看原版');
     await assertAccessibleNames(page);
     await page.locator('#draft-toggle').click();
     await untilTitle(page, 'Synthetic Original');
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#more-button').hasAttribute('data-noted'));
     await openMenu(page);
-    assert.equal(await page.locator('#more-menu #draft-toggle').textContent(), '回我的草稿');
+    assert.equal(await page.locator('#watch-controls #draft-toggle').textContent(), '回我的草稿');
     await page.keyboard.press('Escape');
     assertNoErrors();
   } finally { await context.close(); }
@@ -313,7 +372,7 @@ async function phones(browser, origin) {
       const line = await actions(page);
       assert.deepEqual(line.filter(id => id !== 'phone-language'), ['phone-edit', 'more-button'], where + ': 手机观看时歌名一行不变');
       assert.equal(await page.locator('.ed-actions > #mode-switch').count(), 1, where + ': 手机的切换不进菜单');
-      assert.equal(await page.locator('#menu-mode').evaluate(node => node.childElementCount + getComputedStyle(node).display), '0none');
+      assert.equal(await page.locator('#more-menu #mode-switch').count(), 0);
       assert.equal(await page.locator('#phone-menu-timing + .menu-display').count(), 1, where + ': 对时一项仍在原处');
       assert.equal(await page.locator('#more-button').getAttribute('data-noted'), null);
       const size = await page.locator('#more-button').evaluate(button => { const at = button.getBoundingClientRect(); return [at.width, at.height]; });
@@ -328,12 +387,15 @@ async function phones(browser, origin) {
   const { context, page, assertNoErrors } = await open(browser, origin, common[0], songUrl(origin, SONG_B));
   try {
     await watching(page);
-    assert.equal(await page.locator('#menu-mode > #mode-switch').count(), 1);
-    // The menu open, the focus on the switch in it: narrowed to a phone, the switch goes back to a line that
+    assert.equal(await page.locator('#watch-controls > #mode-switch').count(), 1);
+    // The menu open, the focus on the revealed switch: narrowed to a phone, the switch goes back to a line that
     // does not show it there, and the focus goes to the button, not to the top of the page.
     await page.locator('#more-button').focus();
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.activeElement?.id === 'mode-watch');
+    await page.waitForFunction(() => document.activeElement?.id === 'pick-audio');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await active(page), 'mode-watch');
     await page.setViewportSize(phone.portrait);
     await page.waitForFunction(() => !!document.querySelector('#editor').dataset.phone);
     await menuClosed(page);
@@ -342,8 +404,8 @@ async function phones(browser, origin) {
     assert.equal(await page.locator('#phone-menu-timing + .menu-display').count(), 1);
     await page.setViewportSize(desktop[0]);
     await page.waitForFunction(() => !document.querySelector('#editor').dataset.phone);
-    assert.equal(await page.locator('#menu-mode > #mode-switch').count(), 1);
-    assert.equal(await page.locator('#menu-mode + #phone-menu-timing').count(), 1);
+    assert.equal(await page.locator('#watch-controls > #mode-switch').count(), 1);
+    assert.equal(await page.locator('#watch-controls > #phone-timing + #mode-switch').count(), 1);
     // A narrow window that is still a computer's: watching stays on one line.
     await page.setViewportSize(narrow[0]);
     await page.waitForFunction(width => document.querySelector('.ed-toolbar').clientWidth <= width - 16, narrow[0].width);
@@ -353,6 +415,21 @@ async function phones(browser, origin) {
     });
     assert.ok(line.level <= 4 && line.height <= 48 && line.right <= 1, '窄窗口观看时歌名与“更多”同在一行：' + JSON.stringify(line));
     assert.deepEqual(await onLine(page), ['song-summary', 'more-button']);
+    const fitsViewport = () => page.evaluate(() => document.scrollingElement.scrollWidth <= document.documentElement.clientWidth);
+    assert.ok(await fitsViewport(), '收起的控件不撑宽页面');
+    await page.locator('#song-summary .song-title').evaluate(title => { title.textContent = '合成长歌名'.repeat(15); });
+    await openMenu(page);
+    const expanded = await page.evaluate(() => {
+      const title = document.querySelector('.song-title');
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return {
+        height: box('.ed-topline').height, right: box('.ed-topline').right - box('#more-button').right,
+        ellipsis: getComputedStyle(title).textOverflow === 'ellipsis' && title.scrollWidth > title.clientWidth,
+        fits: box('#song-summary').right <= box('#phone-timing').left && box('#mode-switch').right <= box('#more-button').left,
+      };
+    });
+    assert.deepEqual(expanded, { height: line.height, right: line.right, ellipsis: true, fits: true }, '窄桌面展开时歌名截短、按钮不重叠且行高不变');
+    assert.ok(await fitsViewport(), '展开的控件与长歌名不撑宽页面');
     assertNoErrors();
   } finally { await context.close(); }
 }
@@ -395,4 +472,5 @@ async function main() {
     await browser?.close(); server?.close(); fs.rmSync(work, { recursive: true, force: true });
   }
 }
+module.exports = { openMenu };
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

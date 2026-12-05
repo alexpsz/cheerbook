@@ -1,6 +1,6 @@
 // Popover menus: where one opens by its button (never over the player), how it closes, and what a modal does to the page.
 import { $, root, state, position, transport, V, W } from '/editor/app.js';
-import { closeMenu, finishClosing, clamp, motionLib, menuSize, px, closeOnChoice } from '/editor/app-motion.js';
+import { closeMenu, finishClosing, clamp, motionLib, menuSize, px, closeOnChoice, dismissMenuOnEscape, menuItems } from '/editor/app-motion.js';
 import { follow, syncFocus } from '/editor/app-lyrics.js';
 import { cancelWordTap } from '/editor/app-wordtap.js';
 
@@ -98,17 +98,13 @@ export function wireMenu(menu, button, { up = false, start = false, stay = false
     Object.assign(menu.style, up ? { top: 'auto', bottom: (window.innerHeight - room.bottom) + 'px' } : { bottom: 'auto', top: room.top + 'px' });
     menu.style.maxHeight = room.height + 'px';
   });
-  const items = () => [...menu.querySelectorAll('button, a[href], input')].filter(node => !node.disabled && node.checkVisibility());
   menu.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu(menu);
-      button.focus();
+      dismissMenuOnEscape(event, menu, button);
       return;
     }
     if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-    const choices = items();
+    const choices = menuItems(menu);
     if (!choices.length) return;
     const index = choices.indexOf(document.activeElement);
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1
@@ -121,7 +117,9 @@ export function wireMenu(menu, button, { up = false, start = false, stay = false
     const open = event.newState === 'open';
     button.setAttribute('aria-expanded', String(open));
     if (open) {
-      const first = items().find(choice => choice.getAttribute('aria-checked') === 'true' || choice.getAttribute('aria-current') === 'true') || items()[0];
+      const choices = menuItems(menu);
+      const selected = menu.popover === 'auto' && choices.find(choice => choice.getAttribute('aria-checked') === 'true' || choice.getAttribute('aria-current') === 'true');
+      const first = selected || choices[0];
       if (first) first.focus();
     }
     syncModal();

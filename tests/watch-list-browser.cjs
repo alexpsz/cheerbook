@@ -1,7 +1,9 @@
 // Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
-// Watching without lyrics, the cheers are the whole list. A cheer with a name shows that name; one
-// without shows all its words, with members' names filled in, never a shortened title. On a phone the
-// time column stays and the words take the rest of the width.
+// Watching without lyrics, the cheers are the whole list. Each row is two lines from one left
+// edge: small, the dot, the kind and the cheer's name if it has one; under them all its words, with members'
+// names filled in, never a shortened title, wrapping back to that edge. Read out, the row says the same.
+// On a phone the time column stays, the words take the rest of the width, and the rule between rows starts
+// where the words do.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -27,22 +29,31 @@ const CHART = {
   ],
   credits: { authors: [{ name: '合成作者' }], permission: 'original' },
 };
-// [kind, what the list shows while watching, the short title the editor's capsules keep]
+// [kind, the name above (none: ''), the words under it while watching, the short title the editor's capsules keep]
 const ROWS = [
-  ['note', '短提示', '提示：短提示'],
-  ['note', HINT, '提示：合成提示：副歌前…'],
-  ['call', '合成甲・合成乙ちゃーん', 'Call：合成甲・合成乙ち…'],
-  ['call', '合成口号', '合成口号'],
-  ['mix', MIX, 'あー！よっしゃいくぞー！…'],
-  ['mix', 'ゴウセイMIX', 'ゴウセイMIX'],
+  ['note', '', '短提示', '提示：短提示'],
+  ['note', '', HINT, '提示：合成提示：副歌前…'],
+  ['call', '', '合成甲・合成乙ちゃーん', 'Call：合成甲・合成乙ち…'],
+  ['call', '合成口号', 'おーれーの合成', '合成口号'],
+  ['mix', '', MIX, 'あー！よっしゃいくぞー！…'],
+  ['mix', 'ゴウセイMIX', 'ゴウセイ！ミックス！', 'ゴウセイMIX'],
 ];
 
 const tags = page => page.locator('#timeline .tag:not([data-kind="part"])').evaluateAll(all => all.filter(tag => tag.checkVisibility()).map(tag => {
   const box = tag.getBoundingClientRect(), row = tag.closest('.row'), time = row.querySelector('.time');
+  const words = tag.children[1], kind = tag.querySelector('.kind').getBoundingClientRect(), name = tag.querySelector('.name');
+  // Every line the words take, including the ones they wrap onto: the text's own line boxes, one per line.
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  const lines = [...range.getClientRects()].filter(rect => rect.width > 0)
+    .filter((rect, i, all) => all.findIndex(other => Math.abs(other.top - rect.top) < rect.height / 2) === i);
   return {
-    kind: tag.dataset.kind, text: tag.children[1].textContent, label: tag.getAttribute('aria-label'),
+    kind: tag.dataset.kind, name: name ? name.textContent : '', text: words.textContent, label: tag.getAttribute('aria-label'),
     width: box.width, list: document.querySelector('#timeline').clientWidth, spills: tag.scrollWidth > tag.clientWidth + 1,
     time: !!time && time.checkVisibility() && time.getBoundingClientRect().width > 0,
+    kindLeft: kind.left, kindBottom: kind.bottom, nameBeside: !name || Math.abs(name.getBoundingClientRect().top - kind.top) < kind.height,
+    wraps: lines.length, lineLefts: lines.map(rect => rect.left), wordsTop: lines[0]?.top,
+    ruleLeft: row.querySelector('.body').getBoundingClientRect().left,
   };
 }));
 
@@ -63,22 +74,27 @@ async function review(browser, origin, viewport) {
   await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch');
   const where = `${viewport.width}x${viewport.height}`;
   const shown = (await tags(page)).filter(tag => !/跟唱/.test(tag.label));
-  assert.deepEqual(shown.map(tag => [tag.kind, tag.text]), ROWS.map(([kind, text]) => [kind, text]), `${where}: what each cheer shows`);
+  assert.deepEqual(shown.map(tag => [tag.kind, tag.name, tag.text]), ROWS.map(([kind, name, text]) => [kind, name, text]), `${where}: what each cheer shows`);
   for (const [i, tag] of shown.entries()) {
-    assert.ok(tag.label.includes(ROWS[i][1]), `${where}: the spoken name of “${ROWS[i][1]}” carries the same words`);
+    assert.ok(tag.label.includes(ROWS[i][1]) && tag.label.includes(ROWS[i][2]), `${where}: the spoken name of “${ROWS[i][2]}” carries the same name and words`);
     assert.ok(!tag.spills, `${where}: “${tag.text}” stays inside its row`);
+    assert.ok(tag.nameBeside && tag.wordsTop >= tag.kindBottom - 0.5, `${where}: “${tag.text}” sits under the line of its kind and name`);
+    assert.ok(tag.lineLefts.every(left => Math.abs(left - tag.kindLeft) <= 0.5), `${where}: every line of “${tag.text}” starts where its kind does (${tag.lineLefts} / ${tag.kindLeft})`);
     if (small) {
+      assert.ok(Math.abs(tag.ruleLeft - tag.kindLeft) <= 0.5, `${where}: the rule between rows starts where the words do`);
       assert.ok(tag.time, `${where}: the time column is shown`);
       assert.ok(tag.width > tag.list / 2, `${where}: the words take the width beside the time (${Math.round(tag.width)} of ${tag.list})`);
     }
   }
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where}: the page does not scroll sideways`);
+  // The long ones wrap on a phone, and the wrapped lines are the ones checked above.
+  if (small && viewport === phone.portrait) assert.ok(shown.find(tag => tag.text === MIX).wraps > 1, `${where}: the long MIX wraps`);
   if (!small) {
     // The editor's capsules keep their short titles.
     await openMenu(page);
     await page.locator('#mode-edit').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
-    assert.deepEqual((await tags(page)).filter(tag => !/跟唱/.test(tag.label)).map(tag => tag.text), ROWS.map(row => row[2]), `${where}: editing shows the short titles`);
+    assert.deepEqual((await tags(page)).filter(tag => !/跟唱/.test(tag.label)).map(tag => tag.text), ROWS.map(row => row[3]), `${where}: editing shows the short titles`);
   }
   await context.close();
   assertNoErrors();

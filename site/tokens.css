@@ -6,6 +6,8 @@
   --cb-ink-black: #000000;
   --cb-ink-white: #FFFFFF;
   --cb-lyric-rest-opacity: .5;
+  /* 观看时还没喊到的应援文字。增强对比时取歌词的暗墨，两者取较深的一个。 */
+  --cb-cue-rest-opacity: .66;
   --cb-canvas: #F5F5F7;
   --cb-paper: #FFFFFF;
   --cb-material: rgba(255, 255, 255, 0.78);
@@ -94,6 +96,7 @@
     --cb-canvas: #101114;
     --cb-paper: #1A1C20;
     --cb-material: rgba(24, 26, 30, 0.82);
+    --cb-cue-rest-opacity: .60;
     --cb-scrim: rgb(0 0 0 / 56%);
     --cb-text: #F5F5F7;
     --cb-muted: #AFB2BC;

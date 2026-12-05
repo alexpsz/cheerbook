@@ -1361,7 +1361,7 @@ test('a menu keeps to its button\'s side of the player when it fits there, and n
   assert.deepEqual(placed(room({ left: 1300, right: 1400, top: 60, bottom: 92 })), { top: 98, bottom: undefined, height: 721 });
 });
 
-test('the watching list calls a cheer by its real name, else by all its words', () => {
+test('the watching list says a cheer\'s real name over all its words', () => {
   const W = require('../lib/watchview');
   const chart = { members: [{ id: 'a', name: '合成甲' }, { id: 'b', name: '合成乙' }] };
   const library = require('./fixtures/snapshot/spec/mix-library.json');
@@ -1370,14 +1370,16 @@ test('the watching list calls a cheer by its real name, else by all its words', 
   const words = 'あー！よっしゃいくぞー！合成タイガー！合成ファイヤー！';
   // No name of its own: the whole text, where the title would be cut short.
   assert.equal(E.eventTitle({ kind: 'note', text: hint }, chart, library), '提示：合成提示：副歌前…');
-  assert.equal(W.watchTitle({ kind: 'note', start: 1, end: 2, text: hint }, chart, library), hint);
-  assert.equal(W.watchTitle({ kind: 'note', start: 1, end: 2, text: '短提示' }, chart, library), '短提示');
-  assert.equal(W.watchTitle({ kind: 'call', start: 1, end: 2, text: '{name}ちゃーん', members: ['a', 'b'] }, chart, library), '合成甲・合成乙ちゃーん');
+  assert.deepEqual(W.watchRow({ kind: 'note', start: 1, end: 2, text: hint }, chart, library), { name: '', text: hint });
+  assert.deepEqual(W.watchRow({ kind: 'note', start: 1, end: 2, text: '短提示' }, chart, library), { name: '', text: '短提示' });
+  assert.deepEqual(W.watchRow({ kind: 'call', start: 1, end: 2, text: '{name}ちゃーん', members: ['a', 'b'] }, chart, library), { name: '', text: '合成甲・合成乙ちゃーん' });
   assert.equal(E.eventTitle({ kind: 'mix', text: words }, chart, library), 'あー！よっしゃいくぞー！…');
-  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, text: words }, chart, library), words);
-  // A real name stays: the event's own, or the library's by reference or by the same text.
-  assert.equal(W.watchTitle({ kind: 'call', start: 1, end: 2, name: ' 合成口号 ', text: 'おーれーの合成' }, chart, library), '合成口号');
-  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, mixRef: 'tradition:synthetic-one', text: 'ゴウセイ！ミックス！' }, chart, library), 'ゴウセイMIX');
-  assert.equal(W.watchTitle({ kind: 'mix', start: 1, end: 2, text: 'ゴウセイ！ミックス！' }, chart, library), 'ゴウセイMIX');
+  assert.deepEqual(W.watchRow({ kind: 'mix', start: 1, end: 2, text: words }, chart, library), { name: '', text: words });
+  // A real name is said too, above the words: the event's own, or the library's by reference or by the same text.
+  assert.deepEqual(W.watchRow({ kind: 'call', start: 1, end: 2, name: ' 合成口号 ', text: 'おーれーの合成' }, chart, library), { name: '合成口号', text: 'おーれーの合成' });
+  assert.deepEqual(W.watchRow({ kind: 'mix', start: 1, end: 2, mixRef: 'tradition:synthetic-one', text: 'ゴウセイ！ミックス！' }, chart, library), { name: 'ゴウセイMIX', text: 'ゴウセイ！ミックス！' });
+  assert.deepEqual(W.watchRow({ kind: 'mix', start: 1, end: 2, text: 'ゴウセイ！ミックス！' }, chart, library), { name: 'ゴウセイMIX', text: 'ゴウセイ！ミックス！' });
   assert.equal(E.eventName({ kind: 'note', text: hint }, library), '');
+  // A cheer without words of its own shows its title once, not as a name over the same words.
+  assert.deepEqual(W.watchRow({ kind: 'call', start: 1, end: 2, name: '合成口号' }, chart, library), { name: '', text: '合成口号' });
 });

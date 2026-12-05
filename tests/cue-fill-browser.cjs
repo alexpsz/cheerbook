@@ -90,7 +90,7 @@ const legibility = (page, holder = '.cue') => page.evaluate(holder => {
   const text = numbers(getComputedStyle(node).color);
   const light = c => { const [r, g, b] = c.slice(0, 3).map(v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = alpha => { const [a, b] = [light(text.slice(0, 3).map((v, i) => v * alpha + ground[i] * (1 - alpha))), light(ground)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
-  return { ink: Math.round(ink * 1000) / 1000, ratio: ratio(ink), at: Object.fromEntries([0.5, 0.6, 0.72, 0.78, 1].map(alpha => [alpha, ratio(alpha)])) };
+  return { ink: Math.round(ink * 1000) / 1000, ratio: ratio(ink), at: Object.fromEntries([0.5, 0.6, 0.66, 0.72, 0.78, 1].map(alpha => [alpha, ratio(alpha)])) };
 }, holder);
 async function seek(page, time) {
   await page.evaluate(time => {
@@ -102,6 +102,8 @@ async function seek(page, time) {
   // A frame after the seek has landed, so what is read is what is drawn.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
+/** The resting ink of cheer words still to come. */
+const restInk = colorScheme => (colorScheme === 'dark' ? 0.6 : 0.66);
 const whole = (cue, ink) => cue.pieces.length === 1 && cue.pieces[0].kind === 'ink' && cue.pieces[0].ink === ink && !cue.settling;
 /** A cheer that is over is one piece of text in the dim ink again, once it has eased back. */
 async function rested(page, index, dim, holder = '.cue') {
@@ -147,10 +149,11 @@ async function scenario(browser, origin, options, label) {
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .cue').length === 5);
     const lyric = await lyricDim(page);
     assert.ok(lyric > 0.3 && lyric < 1, '歌词行的暗墨：' + lyric);
-    // The words still to come: never fainter than the line was before it filled (0.72, a phone 0.6), nor than the lyric's dim ink.
-    // A phone's is a little over what it was, to read at 4.5:1 on its light ground.
+    // The words still to come (held by npm run check:browser): 0.66 on light, 0.60 on dark, on a
+    // computer and a phone alike; never under the lyric's dim ink.
+    const standard = restInk(options.colorScheme);
     const before = await onPhone(page) ? 0.6 : 0.72;
-    const dim = Math.max(before === 0.6 ? 0.62 : before, lyric);
+    const dim = Math.max(standard, lyric);
 
     // Screen readers: the line of cheers stays hidden and the row keeps its one name.
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#timeline .cues')].map(node => node.getAttribute('aria-hidden'))), ['true', 'true', 'true', 'true']);
@@ -163,8 +166,9 @@ async function scenario(browser, origin, options, label) {
     await rested(page, 0, dim);
     const read = await legibility(page);
     assert.equal(read.ink, dim, '还没喊到的应援文字的墨色');
-    assert.ok(read.ratio >= read.at[before] - 1e-9, `未填文字的对比度 ${read.ratio.toFixed(2)} 不低于改动前的 ${read.at[before].toFixed(2)}`);
-    if (options.colorScheme === 'light') assert.ok(read.ratio >= 4.5, '浅色下未填文字的对比度：' + read.ratio.toFixed(2));
+    assert.ok(read.ratio >= 4.5, `未填文字的对比度 ${read.ratio.toFixed(2)} 不低于 4.5:1`);
+    // The dot and the kind beside the words rest as quiet as the words, until the row is the one being sung.
+    assert.equal(await page.evaluate(() => Number(getComputedStyle(document.querySelector('#timeline .row:not(.focus) .cue .kind')).opacity)), standard, '种类与文字同样安静');
     let drawn = await cues(page);
     assert.deepEqual(drawn.map(cue => cue && cue.text), [MIX, 'はい！', 'せーの！ 合成甲！', null, 'Oi! Oi! Go!']);
     for (const cue of drawn.filter(Boolean)) assert.ok(whole(cue, dim), '开始前是暗墨的一整块：' + JSON.stringify(cue));
@@ -316,15 +320,23 @@ async function bare(browser, origin, options, label) {
     assert.ok(tagWidth > rowWidth * 0.6, `应援的文字占这一行的大半，不挤在时间列里：${tagWidth} / ${rowWidth}`);
     const names = () => page.evaluate(() => [...document.querySelectorAll('#timeline > li, #timeline .tag')].map(node => node.getAttribute('aria-label')));
     const named = await names();
-    // Spoken, a row keeps its short name and its times; shown, it says the words in full.
-    assert.ok(named.some(name => name && name.includes('あか！しろ！…')), named.join(' | '));
+    // Spoken and shown alike, a row says the words in full; spoken, with its times.
+    assert.ok(named.some(name => name && name.includes(MIX) && name.includes('0:02.0')), named.join(' | '));
     await seek(page, 1);
     let drawn = await cues(page, TAG);
     assert.deepEqual(drawn.map(cue => cue && cue.text), [MIX, 'はい！', 'せーの！ 合成甲！', null, 'Oi! Oi! Go!', null]);
     const read = await legibility(page, TAG);
     const dim = read.ink;
-    assert.ok(dim >= 0.78, '没有歌词的列表里未填文字不比改动前淡：' + dim);
-    assert.ok(read.ratio >= read.at[0.78] - 1e-9);
+    assert.equal(dim, restInk(options.colorScheme), '没有歌词的列表里未填文字的墨色');
+    assert.ok(read.ratio >= 4.5, `未填文字的对比度 ${read.ratio.toFixed(2)} 不低于 4.5:1`);
+    // Two lines from one left edge: the dot and the kind small above, the words under them.
+    const lines = await page.evaluate(() => [...document.querySelectorAll('#timeline .tag:has(.say)')].map(tag => {
+      const kind = tag.querySelector('.kind').getBoundingClientRect(), say = tag.querySelector('.say').getBoundingClientRect();
+      return { left: Math.abs(kind.left - say.left), below: say.top - kind.bottom, smaller: parseFloat(getComputedStyle(tag.querySelector('.kind')).fontSize) < parseFloat(getComputedStyle(tag.querySelector('.say')).fontSize) };
+    }));
+    assert.equal(lines.length, 4);
+    for (const line of lines) assert.ok(line.left <= 0.5 && line.below >= -0.5 && line.smaller, '种类在上、全文在下，左边对齐：' + JSON.stringify(line));
+    assert.equal(await page.locator('#timeline .tag .name').count(), 0, '没有名称的应援不另起名称');
     for (const cue of drawn.filter(Boolean)) assert.ok(whole(cue, dim), '开始前是一整块：' + JSON.stringify(cue));
     // A tenth of a second before the MIX its row is already the one the list rests on, the words not yet split.
     await seek(page, 1.9);
@@ -369,36 +381,8 @@ async function bare(browser, origin, options, label) {
     await seek(page, 23.5);
     await rested(page, 4, dim, TAG);
 
-    // A row may show something other than the cheer's words (its name; which one a row shows is not this
-    // module's to decide). That has no words to follow: it is lit whole while the cheer is under way, never
-    // split, and eases back after. Tried on the page's own styles with the module itself.
-    const titled = await page.evaluate(async () => {
-      const { setupCueFill } = await import('/editor/app-cue-fill.js');
-      const fill = setupCueFill({ tint: () => null, cheerAt: time => time + 0.5, begun: time => time >= 0 });
-      const cue = { kind: 'mix', label: 'MIX', text: 'あか！しろ！', words: ['あか！', 'しろ！'], steps: [10, 11], start: 10, end: 12, members: [] };
-      const node = fill.say(cue, true, '合成MIX');
-      const holder = document.querySelector('#timeline .row:last-child .tag');
-      const before = holder.getBoundingClientRect().height;
-      holder.append(node);
-      const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const look = () => ({ text: node.textContent, pieces: [...node.children].map(child => child.className), ink: Number(getComputedStyle(node.firstElementChild).opacity) });
-      const seen = {};
-      fill.update(9); await frame(); seen.ahead = look();
-      fill.update(9.6); await frame(); seen.first = look();
-      fill.update(10.9); await frame(); seen.second = look();
-      // Before the song starts nothing is under way; back inside the cheer it is lit again at once.
-      fill.update(-1); await frame(); seen.unbegun = look().pieces;
-      fill.update(10.9); await frame(); seen.again = look();
-      fill.update(11.6); await new Promise(resolve => setTimeout(resolve, 500)); seen.after = look();
-      seen.settled = !node.classList.contains('settling');
-      node.remove();
-      seen.same = holder.getBoundingClientRect().height === before;
-      return seen;
-    });
-    const piece = ink => ({ text: '合成MIX', pieces: ['ink'], ink });
-    assert.deepEqual(titled, { ahead: piece(dim), first: piece(1), second: piece(1), unbegun: ['ink'], again: piece(1), after: piece(dim), settled: true, same: true }, '显示名称的行：进行中整行点亮，不拆字，结束回暗');
     noErrors();
-    console.log('PASS no lyrics', label, `未填 ${read.ink}（对比度 ${read.ratio.toFixed(2)}，改动前 ${read.at[0.78].toFixed(2)}）`);
+    console.log('PASS no lyrics', label, `未填 ${read.ink}（对比度 ${read.ratio.toFixed(2)}，0.78 时 ${read.at[0.78].toFixed(2)}）`);
   } finally {
     await context.close();
   }
@@ -438,7 +422,7 @@ async function beforeSong(browser, origin) {
   try {
     if (!await watching(page)) await page.locator('#mode-watch').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .cue').length === 6);
-    const dim = 0.72;
+    const dim = restInk(colorSchemes[1]);
     // Well into the song first, so the steps back are jumps the player reports.
     await videoAt(3 + 4.02, '0:04.0');
     assert.equal((await cues(page))[1].pieces.length, 12);

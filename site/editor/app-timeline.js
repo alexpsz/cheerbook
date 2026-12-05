@@ -239,14 +239,19 @@ function singersByLine() {
 function eventTag({ event, index }, cue = null, onPage = false) {
   const color = memberColor(event.members);
   const kind = { mix: t('editor.kind.mix'), call: t(event.echo ? 'editor.kind.echo' : 'editor.timeline.callTag'), part: t('editor.kind.part'), note: t('editor.kind.note') }[event.kind] || event.kind;
-  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : root.dataset.mode === 'watch' ? W.watchTitle(event, chart(), state.library) : describe(event);
+  // Watching, a cheer's row says its name (if it has one) over all its words (lib/watchview.js watchRow).
+  const watched = root.dataset.mode === 'watch' && event.kind !== 'part' && !event.echo ? W.watchRow(event, chart(), state.library) : null;
+  const text = event.kind === 'part' ? memberNames(event.members).join(t('editor.timeline.memberSeparator')) : event.echo ? t('editor.timeline.echoLine') : watched ? watched.text : describe(event);
+  const name = watched?.name;
+  const spoken = name ? t('editor.timeline.cueLabel', { kind: name, text }) : text;
   const tag = h('button', { type: 'button', class: 'tag', dataset: { event: String(index), kind: event.kind }, 'aria-pressed': state.selected === index ? 'true' : 'false',
     style: color ? { '--member': color } : undefined,
-    'aria-label': t('editor.timeline.eventTime', { kind, text, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
+    'aria-label': t('editor.timeline.eventTime', { kind, text: spoken, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
     onclick: () => select(index) },
-  h('span', { class: 'kind' }, kind), cueFill.say(cue, onPage, cue?.text || text) || h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))));
+  h('span', { class: 'kind' }, kind), cueFill.say(cue, onPage) || h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))),
+  name ? h('span', { class: 'name' }, name) : null);
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
-  const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text }), title: t('editor.timeline.removeTitle'),
+  const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text: spoken }), title: t('editor.timeline.removeTitle'),
     onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');
   return h('span', { class: 'tag-wrap' }, tag, remove);
 }

@@ -5,7 +5,7 @@
 
 This directory is the public specification for cheer / MIX files shared by Liveglow (映场) and CheerBook: the format description (this document), the JSON Schema, synthetic samples with expected results, and the built-in MIX library. Liveglow, CheerBook and other readers all treat this as authoritative. The authoritative copy is `spec/` in the [CheerBook repository](https://github.com/alexpsz/cheerbook); `spec/cheer/` in the Liveglow repository is a byte-for-byte copy of it. Format changes are made in CheerBook first and then synced to Liveglow.
 
-- License: every file in this directory is CC0 1.0 (see [LICENSE](../../../spec/LICENSE)); the code that reads them (Liveglow, CheerBook) remains GPL-3.0-only.
+- License: every file in this directory is CC0 1.0 (see [LICENSE](../../../spec/LICENSE)); the code that reads them is under each repository's own licence: GPL-3.0-only for Liveglow, PolyForm Noncommercial 1.0.0 for CheerBook.
 - Implementations: Liveglow (Swift, `CheerChart.parse` in [`CheerChart.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Sources/MiraStageHost/CheerChart.swift), the reference implementation) and CheerBook (JavaScript, [`lib/cheer.js`](https://github.com/alexpsz/cheerbook/blob/main/lib/cheer.js)). When an implementation disagrees with this document, propose a fix based on this document and the samples; do not quietly change either side.
 - The format semantics of version 1 are fixed (§11); edge cases are unified as described in §14.
 

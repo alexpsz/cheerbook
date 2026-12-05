@@ -138,7 +138,7 @@ test('the published script is plain, asks for nothing, and lets no other host in
   assert.deepEqual(all('require'), []);
   assert.deepEqual(all('include'), []);
   assert.deepEqual(all('connect'), []);
-  assert.deepEqual(all('license'), ['GPL-3.0-only']);
+  assert.deepEqual(all('license'), ['PolyForm-Noncommercial-1.0.0']);
   assert.deepEqual(all('updateURL'), ['https://cheerbook.kozueginko.com/' + USER_SCRIPT]);
   assert.deepEqual(all('downloadURL'), ['https://cheerbook.kozueginko.com/' + USER_SCRIPT]);
   // No network, no storage, no cookies, and no message to any origin but the site's.

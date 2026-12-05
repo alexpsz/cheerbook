@@ -3,7 +3,7 @@
 // @namespace    https://cheerbook.kozueginko.com/
 // @version      1.0.0
 // @description  在 CheerBook 制作页内嵌的 Bilibili 播放器里读取播放进度，让应援跟着视频走。只在被 CheerBook 内嵌时工作，不联网。
-// @license      GPL-3.0-only
+// @license      PolyForm-Noncommercial-1.0.0
 // @homepageURL  https://github.com/alexpsz/cheerbook
 // @supportURL   https://github.com/alexpsz/cheerbook/issues
 // @downloadURL  https://cheerbook.kozueginko.com/extras/bilibili-sync.user.js
@@ -13,7 +13,7 @@
 // @run-at       document-start
 // ==/UserScript==
 
-// CheerBook (https://github.com/alexpsz/cheerbook), GPL-3.0-only. What this script does, all of it:
+// CheerBook (https://github.com/alexpsz/cheerbook), PolyForm Noncommercial License 1.0.0. What this script does, all of it:
 //
 // - It runs only in Bilibili's own embed player, and only when that player is the direct child of a
 //   CheerBook page (https://cheerbook.kozueginko.com). Anywhere else it stops at once: no listener,

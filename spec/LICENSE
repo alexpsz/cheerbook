@@ -12,8 +12,8 @@ the Japanese idol scene, written down after cross-checking the public pages list
 "sources". Crediting "应援圈传统" and those sources is appreciated but not required.
 
 Everything else in the Liveglow and CheerBook repositories, including the Swift and JavaScript
-code that reads these files, stays under GPL-3.0-only (see the LICENSE file at each repository's
-root).
+code that reads these files, is under the licence in the LICENSE file at each repository's root
+(Liveglow: GPL-3.0-only; CheerBook: PolyForm Noncommercial License 1.0.0).
 
 ------------------------------------------------------------------------------------------------
 

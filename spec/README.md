@@ -2,7 +2,7 @@
 
 本目录是映场（Liveglow）与 CheerBook 共用的应援 / MIX 文件公开规格：格式说明（本文）、JSON Schema、合成样例与期望结果、内置 MIX 库。映场、CheerBook 和其他读取方都以这里为准。权威副本是 [CheerBook 仓库](https://github.com/alexpsz/cheerbook)的 `spec/`，格式变更只在这里改；映场等读取方可以复制某一版使用。
 
-- 许可：本目录全部文件为 CC0 1.0（见 [LICENSE](./LICENSE)）；读取它们的代码（映场、CheerBook）仍是 GPL-3.0-only。
+- 许可：本目录全部文件为 CC0 1.0（见 [LICENSE](./LICENSE)）；读取它们的代码按各自仓库的许可：映场为 GPL-3.0-only，CheerBook 为 PolyForm Noncommercial 1.0.0。
 - 实现：CheerBook（JavaScript，[`lib/cheer.js`](https://github.com/alexpsz/cheerbook/blob/main/lib/cheer.js)，为参考实现）跑本目录的全部样例；映场（Swift，[`CheerChart.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Sources/MiraStageHost/CheerChart.swift) 中的 `CheerChart.parse`）按它复制的那一版跑同一组样例。实现与本文不一致时以本文与样例为准提出修正，不悄悄改任何一方。
 - 第 1 版的格式语义已经固定（§11）；边界情况按 §14统一。
 

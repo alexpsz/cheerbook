@@ -41,8 +41,8 @@
       "src": "3a262945"
     },
     "common.footer.licenses": {
-      "text": "Code: GPL-3.0-only. Format spec and built-in MIX library: CC0. Submissions use each file's own license (personal versions default to CC BY 4.0).",
-      "src": "8b009b59"
+      "text": "Code: PolyForm Noncommercial 1.0.0, noncommercial use only. Format spec and built-in MIX library: CC0. Submissions use each file's own license (personal versions default to CC BY 4.0).",
+      "src": "8a8867ab"
     },
     "common.footer.label": {
       "text": "Site info",

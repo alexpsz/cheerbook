@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { build, serve, youtube, openByEnter, SONG_A } = require('./cover-morph-browser.cjs');
+const { build, serve, youtube, openByEnter, SONG_A, SONG_B } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const { desktop, phone, withoutEngineErrors } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
@@ -276,7 +276,9 @@ async function run() {
           'Escape after arriving from another control returns to the globe');
       }
       if (!mobile && wanted === 'ja') {
-        await openByEnter(page, SONG_A);
+        // A video whose start is not set yet says what to do on the status line; one already in place says
+        // nothing, so the line that has to follow the language is this song's.
+        await openByEnter(page, SONG_B);
         await page.waitForSelector('#video-frame iframe');
         await page.waitForFunction(() => !!window.firstEditor);
         assert.equal(await page.evaluate(() => window.firstEditor), message(wanted,'editor','editor.toolbar.more'));
@@ -305,7 +307,7 @@ async function run() {
         assert.equal(await toggle.textContent(),message('ko','editor',toggleKey));
         if (evidence) await page.screenshot({path:path.join(evidence,'editor-preserved.png')});
         await page.locator('#undo').click();
-        assert.equal(await page.locator('#song-title').inputValue(), SONG_A.title);
+        assert.equal(await page.locator('#song-title').inputValue(), SONG_B.title);
         await page.locator('#redo').click();
         await page.waitForFunction(() => document.querySelector('#song-title').value === 'Synthetic edit');
         await page.reload();

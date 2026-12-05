@@ -5,6 +5,7 @@ Required Notice: CheerBook (https://github.com/alexpsz/cheerbook)
 
 本仓库的代码按 [PolyForm Noncommercial License 1.0.0](./LICENSE) 授权：可以为非商业目的使用、修改和分发。分发或修改后再分发任何一部分时，都必须同时提供这份许可（或它的链接 https://polyformproject.org/licenses/noncommercial/1.0.0 ）和上面两行 `Required Notice:`。
 
+- **使用网站：** 在 https://cheerbook.kozueginko.com 浏览、制作、投稿和下载应援不受这份许可限制；这份许可管的是拿走代码去使用、修改和分发。
 - **名称和标志**不在许可之内，见 [TRADEMARKS.md](./TRADEMARKS.md)。
 - **不按这份许可的部分：**
   - `spec/`（格式说明、JSON Schema、样例和内置 MIX 库 `spec/mix-library.json`）：CC0 1.0，见 [`spec/LICENSE`](./spec/LICENSE)。
@@ -17,6 +18,7 @@ Required Notice: CheerBook (https://github.com/alexpsz/cheerbook)
 
 The code in this repository is licensed under the [PolyForm Noncommercial License 1.0.0](./LICENSE): you may use, change and distribute it for noncommercial purposes. Anyone who gets a copy of any part of it from you must also get these terms (or their URL, https://polyformproject.org/licenses/noncommercial/1.0.0) and the two `Required Notice:` lines above.
 
+- **Using the website:** browsing, making, submitting and downloading cheers at https://cheerbook.kozueginko.com is not restricted by these terms; they cover taking the code to use, change and distribute it.
 - **Name and logo** are not licensed; see [TRADEMARKS.md](./TRADEMARKS.md).
 - **Not under these terms:**
   - `spec/` (format description, JSON Schema, samples and the built-in MIX library `spec/mix-library.json`): CC0 1.0, see [`spec/LICENSE`](./spec/LICENSE).

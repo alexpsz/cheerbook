@@ -31,7 +31,7 @@ Before merging a submission, the maintainer checks the following in order. Passi
 
 ## 3a. Attached videos
 
-- New cheer files are still merged automatically even with sync videos (`videos`) attached; the videos are not manually checked, and the website marks them “Video provided by the contributor, not verified” (视频由投稿者提供，未经核对). Format, ID and duplicates are covered by the automated checks; the file contains only the platform, ID and start point, with no URL and no text.
+- New cheer files are still merged automatically even with sync videos (`videos`) attached; the videos are not manually checked. Format, ID and duplicates are covered by the automated checks; the file contains only the platform, ID and start point, with no URL and no text.
 - In modifications that go through manual review, if `videos` has changed, open the link to the original site and take a quick look: check that it is this song, that it is the same version as the recording, and that it is not an ad or an unrelated video. If it is suspicious, ask the contributor to remove that entry before merging; the timeline itself is not affected.
 - A file that only swaps the video while the timeline stays the same is treated as a duplicate (deduplication ignores videos); to change the video, modify the original file.
 

@@ -138,7 +138,8 @@ test('a card with videos names their sites and plays one, with no address or req
   assert.match(videoLinks[0][1], /aria-label="合成曲目, play Bilibili P2"/);
   assert.match(videoLinks[0][2], /\bdata-chip[^>]*>Bilibili P2</);
   assert.equal(videoLinks.find(([, attributes]) => attributes.includes('data-video="1"'))[2], 'YouTube · MV');
-  assert.match(tiles[0], /Videos are provided by the submitter/);
+  // No defensive note about who gave the videos.
+  assert.doesNotMatch(tiles[0], /provided by the submitter|haven't been checked/);
   // The ids are only data for the page's script, already reduced to the format's fields.
   const data = JSON.parse(tiles[0].match(/data-videos="([^"]*)"/)[1].replace(/&quot;/g, '"'));
   assert.deepEqual(data, [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }]);

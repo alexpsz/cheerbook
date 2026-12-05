@@ -118,10 +118,6 @@
       "text": "説明：",
       "src": "3e633a20"
     },
-    "site.tile.videosUnchecked": {
-      "text": "動画は投稿者が指定したもので、確認されていません。",
-      "src": "c93e81e3"
-    },
     "site.tile.openInLiveglow": {
       "text": "Liveglowで開く",
       "src": "263d2aa2"
@@ -449,8 +445,8 @@
       "src": "6f13872c"
     },
     "site.guide.whatVideos": {
-      "text": "<strong>タイミングを合わせた動画（任意）</strong>：タイミング合わせに使ったYouTubeやBilibiliの動画を最大4本まで添付できます。音源と同じバージョンのものだけにしてください。動画はファイルと一緒に公開され、サイトには「動画は投稿者が指定したもので、確認されていません」と表示されます。",
-      "src": "d815f228"
+      "text": "<strong>タイミングを合わせた動画（任意）</strong>：タイミング合わせに使ったYouTubeやBilibiliの動画を最大4本まで添付できます。音源と同じバージョンのものだけにしてください。動画はファイルと一緒に公開されます。",
+      "src": "ef15a793"
     },
     "site.guide.howHeading": {
       "text": "投稿のしかた",

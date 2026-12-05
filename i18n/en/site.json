@@ -121,10 +121,6 @@
       "text": "Notes:",
       "src": "3e633a20"
     },
-    "site.tile.videosUnchecked": {
-      "text": "Videos are provided by the submitter and haven't been checked.",
-      "src": "c93e81e3"
-    },
     "site.tile.openInLiveglow": {
       "text": "Open in Liveglow",
       "src": "263d2aa2"
@@ -453,8 +449,8 @@
       "src": "6f13872c"
     },
     "site.guide.whatVideos": {
-      "text": "<strong>Synced videos (optional)</strong>: you can attach YouTube or Bilibili videos you used for timing, up to 4, only ones of the same version as the recording. Videos are published with the file, and the site notes \"Videos are provided by the submitter and haven't been checked\".",
-      "src": "d815f228"
+      "text": "<strong>Synced videos (optional)</strong>: you can attach up to 4 YouTube or Bilibili videos you used for timing, as long as they are the same version as the recording. Videos are published with the file.",
+      "src": "ef15a793"
     },
     "site.guide.howHeading": {
       "text": "How to submit",

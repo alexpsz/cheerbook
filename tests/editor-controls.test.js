@@ -76,7 +76,8 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
       if (node === get('status')) return { clipPath: node.clipPath ?? 'none' };
       if (node.computedStyle) return node.computedStyle;
       if (node === tabList) return { flexDirection: sideRail() ? 'column' : 'row' };
-      if (node === root) return { rowGap: compact() ? '6px' : '12px' };
+      // --ph-band-row as editor.css sets it: the band's least row, none with the band switched off.
+      if (node === root) return { rowGap: compact() ? '6px' : '12px', getPropertyValue: name => name === '--ph-band-row' ? (root.dataset.band === 'off' ? '0px' : '3.5rem') : '' };
       if (node === work) return { columnGap: root.dataset.mode === 'watch' ? '16px' : '0px' };
       if (node === get('left-column')) return { rowGap: compact() ? '4px' : '10px' };
       if (node === panel) return { rowGap: '8px', paddingBottom: root.dataset.layout === 'page' ? '6px' : '0px' };
@@ -1265,6 +1266,31 @@ test('landscape watch measures the normal grid again when timing opens, wraps or
   timingHeight = 0;
   measure();
   assert.equal(barRight, false, 'folding timing restores the usual left bar');
+});
+
+test('landscape watch moves the band beside the player before the bar leaves the foot', () => {
+  // Safari on an iPhone Pro held sideways, toolbar and tab bar showing: 292px, the player at the 200px its
+  // platform takes, the bar 69px with the home bar's strip. The band (3.5rem) does not fit under the
+  // player; the bar does.
+  for (const [height, band, bar, why, shown = 'on'] of [
+    [292, true, false, 'the band heads the lyrics, the bar stays along the foot'],
+    [350, false, false, 'with room the band stays under the player'],
+    [250, false, true, 'only when the player and the bar cannot stack does the bar move beside the list'],
+    [292, false, false, 'the cheers only under the lyrics keep no room for the band', 'off'],
+  ]) {
+    const { root, get, run } = editor({ width: 874, height });
+    Object.assign(root.dataset, { phone: 'wide', mode: 'watch', video: 'frame', band: shown });
+    root.clientHeight = height;
+    const on = new Set();
+    root.removeAttribute = name => on.delete(name);
+    root.setAttribute = name => on.add(name);
+    get('video-frame').getBoundingClientRect = () => ({ height: 200 });
+    get('timing-bar').getBoundingClientRect = () => ({ height: 0 });
+    Object.defineProperty(root, 'scrollHeight', { get: () => Math.max(height, 200 + (on.has('data-ph-band-right') || shown === 'off' ? 0 : 56) + 69) });
+    run("syncPhoneWatchRows($('timing-bar'), $('video-frame'), { getBoundingClientRect: () => ({ height: 69 }) })");
+    assert.equal(on.has('data-ph-band-right'), band, `${height}px: ${why}`);
+    assert.equal(on.has('data-ph-bar-right'), bar, `${height}px: ${why}`);
+  }
 });
 
 test('phone blur commits the signed start once, desktop blur and Escape abandon it', () => {

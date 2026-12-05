@@ -1325,11 +1325,13 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-mode="watch"] { --ph-bar: 3.5rem; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] {
   --ph-watch-video-w: clamp(356px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--ph-bar) - 5.25rem) * 16 / 9), 60vw);
-  --ph-video-w: var(--ph-watch-video-w);
+  --ph-video-w: var(--ph-watch-video-w); --ph-band-row: 3.5rem;
   display: grid; grid-template-columns: var(--ph-video-w) minmax(0, 1fr);
-  grid-template-rows: 3rem auto minmax(3.5rem, 1fr) auto;
+  grid-template-rows: 3rem auto minmax(var(--ph-band-row), 1fr) auto;
   grid-template-areas: "video top" "video list" "band list" "bar bar"; column-gap: 0.75rem; overflow-y: auto;
 }
+/* The cheers only under the lyrics: no room is kept for the band (app-phone.js syncPhoneWatchRows reads it). */
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-band="off"] { --ph-band-row: 0px; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-toolbar { grid-area: top; padding-left: 0.25rem; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-video { grid-area: video; align-self: start; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .band {
@@ -1342,7 +1344,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .transport { grid-area: bar; }
 /* A loaded player spans the first three rows. Measure the timing bar at its natural height on the lyrics side. */
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:has(#video-panel:not([hidden])) {
-  grid-template-rows: 3rem var(--ph-timing-h, 0px) max(0px, calc(var(--ph-video-w) * 9 / 16 - 3rem - var(--ph-timing-h, 0px))) minmax(3.5rem, 1fr) auto;
+  grid-template-rows: 3rem var(--ph-timing-h, 0px) max(0px, calc(var(--ph-video-w) * 9 / 16 - 3rem - var(--ph-timing-h, 0px))) minmax(var(--ph-band-row), 1fr) auto;
   grid-template-areas: "video top" "video timing" "video list" "band list" "bar bar";
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-panel:not([hidden]) { display: contents; }
@@ -1356,6 +1358,16 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   width: env(safe-area-inset-left); background-color: var(--cb-ink-black); pointer-events: none;
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #timing-bar { grid-area: timing; align-self: start; }
+/* Short of room under the player (Safari on an iPhone held sideways, its toolbar and tab bar showing): what is
+   shouted now heads the lyrics' column, as upright it heads the list, at the height it has at least under the
+   player so the list does not move with it; the bar keeps the foot (app-phone.js syncPhoneWatchRows). */
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-band-right] {
+  grid-template-rows: 3rem var(--ph-band-row) minmax(0, 1fr) auto; grid-template-areas: "video top" "video band" "video list" "bar bar";
+}
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-band-right]:has(#video-panel:not([hidden])) {
+  grid-template-rows: 3rem var(--ph-timing-h, 0px) var(--ph-band-row) minmax(0, 1fr) auto;
+  grid-template-areas: "video top" "video timing" "video band" "video list" "bar bar";
+}
 /* Short viewport: the columns have independent vertical budgets. The 16:9 player's
    height is 56.25% of the left track's width, including when Safari changes its bars. */
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right]:has(#video-panel:not([hidden])) {

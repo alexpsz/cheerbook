@@ -10,6 +10,11 @@ const short = [{ width: 1512, height: 600 }, { width: 1280, height: 560 }];
 // A narrow window that is still a computer's: the editor's toolbar has no room for one line while making.
 const narrow = [{ width: 700, height: 800 }];
 const phone = { portrait: { width: 390, height: 844 }, landscape: { width: 844, height: 390 } };
+// A phone held sideways in Safari, as it really is (an iPhone Pro, 874 wide): on a page that does not scroll the
+// toolbar never goes away, so the page gets 350px with the toolbar alone and 292px with the tab bar under it.
+// Its safe areas are the notch's sides and the home bar's strip (headless browsers have none: write them in).
+const safari = { toolbar: { width: 874, height: 350 }, tabs: { width: 874, height: 292 } };
+const safariInsets = { side: 59, bottom: 21 };
 // A tablet held either way (an iPad Air's viewport).
 const tablet = { portrait: { width: 820, height: 1180 }, landscape: { width: 1180, height: 820 } };
 // Headless Playwright WebKit does not paint backdrop-filter in screenshots: a frosted surface (the phone
@@ -60,4 +65,4 @@ async function assertAccessibleNames(page) {
   assert.deepEqual(missing, [], '可见控件缺少读屏名称：' + missing.join('\n'));
 }
 
-module.exports = { desktop, short, narrow, phone, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames };
+module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames };

@@ -199,12 +199,16 @@ test('making uses a drawn timing disclosure, matching MIX tools and a single-lin
   assert.match(makingRule(phone + ' #members button'), /min-height: var\(--cb-hit\)/);
 });
 
-test('the short watch grid moves the bar below the list only beside a loaded landscape player', () => {
-  const rules = [...css.matchAll(/([^{}]+\[data-ph-bar-right\][^{}]*)\{([^{}]+)\}/g)];
+test('the short watch grid moves the band, then the bar, beside the list only beside a loaded landscape player', () => {
+  const rules = [...css.matchAll(/([^{}]+\[data-ph-(?:bar|band)-right\][^{}]*)\{([^{}]+)\}/g)];
   assert.ok(rules.some(([, , body]) => body.includes('"stage list" "stage bar"')));
+  assert.ok(rules.some(([, , body]) => body.includes('"video band" "video list" "bar bar"')), 'the band heads the lyrics, the bar keeps the foot');
   for (const [, selector] of rules) {
-    assert.ok(selector.includes('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
+    assert.ok(selector.includes('[data-phone="wide"][data-mode="watch"][data-video="frame"]'), 'scope ' + selector.trim() + ' to a loaded landscape player');
   }
+  // The band's row is one length the grid and the measurement share, none with the band switched off.
+  assert.match(css, /#editor\[data-phone="wide"\]\[data-mode="watch"\]\[data-video="frame"\]\[data-band="off"\] \{ --ph-band-row: 0px; \}/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../site/editor/app-phone.js'), 'utf8'), /lengthVar\(root, '--ph-band-row'\)/, 'syncPhoneWatchRows reads the band row from editor.css');
 });
 
 test('landscape making reserves two member rows and the four kinds before allocating timeline space', () => {

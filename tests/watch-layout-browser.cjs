@@ -3,13 +3,18 @@
 // under it; held sideways the player and the list sit side by side. Turning the tablet follows.
 // A phone held sideways: the bar runs along the whole foot of the screen, under the player and the list,
 // in the same frosted material as upright; the list runs on under it, its last row scrolls clear of it, and
-// the row under way stays clear of it.
+// the row under way stays clear of it. With a notch the bar's material still reaches both screen
+// edges and its keys stay clear of the safe areas, with a player and without one.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { tablet, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { tablet, phone, watchPageErrors, engineOwnErrors } = require('./browser-matrix.cjs');
+const engine = process.env.BROWSER === 'webkit' ? 'webkit' : 'chromium';
+// WebKit reports a ResizeObserver loop while the editor lays out a video on a phone held sideways (it did
+// before this layout too, tests/browser-matrix.cjs); nothing else may be reported.
+const phoneErrors = page => watchPageErrors(page, { ignore: engineOwnErrors(engine) });
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 const { CHART } = require('./watch-list-browser.cjs');
 
@@ -32,7 +37,7 @@ async function phoneSideways(browser, origin) {
     localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
   }, { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] });
   const page = await context.newPage();
-  const assertNoErrors = watchPageErrors(page);
+  const assertNoErrors = phoneErrors(page);
   page.setDefaultTimeout(8000);
   await page.goto(origin + '/editor/');
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').matches('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
@@ -73,6 +78,45 @@ async function phoneSideways(browser, origin) {
   console.log('watching on a phone held sideways: the bar along the whole foot: ok');
 }
 
+// Headless browsers have no safe areas: the page's own style sheet is served with a notch's insets written in.
+async function phoneNotched(browser, origin) {
+  const INSET = 47;
+  for (const video of [true, false]) {
+    const context = await browser.newContext({ viewport: phone.landscape, locale: 'zh-CN', isMobile: true, hasTouch: true });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.route(url => url.pathname === '/editor/editor.css', async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/env\(safe-area-inset-(left|right)\)/g, INSET + 'px') });
+    });
+    await youtube(context);
+    await context.addInitScript(chart => {
+      localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
+    }, video ? { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] } : CHART);
+    const page = await context.newPage();
+    const assertNoErrors = phoneErrors(page);
+    page.setDefaultTimeout(8000);
+    await page.goto(origin + '/editor/');
+    await page.waitForFunction(video => {
+      const root = document.querySelector('#editor');
+      return root?.inert === false && root.matches('[data-phone="wide"][data-mode="watch"]') && (root.dataset.video === 'frame') === video;
+    }, video);
+    if (video) await page.locator('#video-frame iframe').waitFor();
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const where = video ? 'with a player' : 'without one';
+    assert.equal(await page.locator('#editor').getAttribute('data-ph-bar-right'), null, `notched, ${where}: the bar runs along the foot`);
+    const at = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+      return { bar: box('.transport'), loop: box('#line-loop'), rate: box('#rate'), width: innerWidth };
+    });
+    assert.ok(at.bar.left <= 0.5 && at.bar.right >= at.width - 0.5, `notched, ${where}: the bar's material reaches both screen edges (${at.bar.left}–${at.bar.right} of ${at.width})`);
+    assert.ok(at.loop.left >= INSET - 0.5 && at.loop.left <= INSET + 12, `notched, ${where}: the first key sits just clear of the left safe area (${at.loop.left})`);
+    assert.ok(at.rate.right <= at.width - INSET + 0.5 && at.rate.right >= at.width - INSET - 12, `notched, ${where}: the last key sits just clear of the right safe area (${at.rate.right} of ${at.width})`);
+    await context.close();
+    assertNoErrors();
+  }
+  console.log('a phone with a notch held sideways: the bar edge to edge, its keys clear: ok');
+}
+
 async function main() {
   const { work, out } = build();
   let server, browser;
@@ -81,6 +125,7 @@ async function main() {
     const origin = 'http://127.0.0.1:' + server.address().port;
     browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
     await phoneSideways(browser, origin);
+    await phoneNotched(browser, origin);
     const context = await browser.newContext({ viewport: tablet.portrait, locale: 'zh-CN', hasTouch: true });
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await youtube(context);

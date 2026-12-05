@@ -1379,7 +1379,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   grid-template-columns: auto auto auto auto minmax(0, 1fr) auto; grid-template-areas: "loop prev play next time rate"; gap: 0 0.125rem;
   padding: 0.25rem max(0.75rem, env(safe-area-inset-right)) max(0.25rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
 }
-#editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:not([data-ph-bar-right]) .transport {
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"]:not([data-ph-bar-right]) .transport,
+#editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .transport {
   position: relative; z-index: var(--cb-layer-sticky); margin-inline: calc(-1 * env(safe-area-inset-left)) calc(-1 * env(safe-area-inset-right));
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-ph-bar-right] .transport {

@@ -1,13 +1,15 @@
 // Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
-// Every menu opens against the control that opened it, at the window sizes makers actually use, and
-// each local draft can be reopened from the same menu.
+// Every menu opens against the control that opened it, at the window sizes makers actually use, is cut
+// between two rows where it has to scroll, and each local draft can be reopened from the same menu. On a
+// phone the video's own menu and the passing notice are solid.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { build, serve } = require('./cover-morph-browser.cjs');
+const { build, serve, youtube } = require('./cover-morph-browser.cjs');
+const { watchHref } = require('../tools/build-pages');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
-const { desktop, short, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, phone, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const MENUS = [['#more-button', '#more-menu'], ['#video-more-button', '#video-more'], ['#beat-button', '#beat-menu'],
   ['#rate', '#rate-menu'], ['[data-locale-menu] summary', '[data-locale-menu] ul']];
 
@@ -46,10 +48,71 @@ async function menusStayByTheirButtons(page, where) {
     assert.ok(at, `${where}: ${menu} closed itself`);
     assert.ok(at.gap <= 12, `${where}: ${menu} opened ${Math.round(at.gap)}px from its button`);
     assert.ok(at.inside, `${where}: ${menu} runs off the window`);
+    if (menu.startsWith('#')) await assertCutBetweenRows(page, menu, where);
     await assertAccessibleNames(page);
     await page.keyboard.press('Escape');
     assert.ok(!await page.evaluate(menu => document.querySelector(menu).closest('details')?.open, menu), `${where}: ${menu} stays open after Escape`);
     await page.waitForTimeout(150);
+  }
+}
+
+// A menu too tall for the room by its button scrolls, and its visible part ends between two rows, never
+// through a line of text. Returns whether it had to scroll.
+async function assertCutBetweenRows(page, menu, where) {
+  const at = await page.evaluate(menu => {
+    const el = document.querySelector(menu), box = el.getBoundingClientRect();
+    const edge = box.bottom - parseFloat(getComputedStyle(el).borderBottomWidth);
+    const rows = () => [...el.querySelectorAll(':scope > .menu-group > *')].filter(row => row.checkVisibility()).map(row => {
+      const r = row.getBoundingClientRect();
+      return { text: row.textContent.trim().slice(0, 16), top: r.top, bottom: r.bottom };
+    });
+    const before = rows();
+    el.scrollTop = el.scrollHeight;
+    const last = rows().at(-1);
+    el.scrollTop = 0;
+    return { scrolls: el.scrollHeight > el.clientHeight + 1, crossed: before.filter(row => row.top < edge - 1 && row.bottom > edge + 1).map(row => row.text), lastShown: !last || last.bottom <= edge + 1, edge };
+  }, menu);
+  assert.deepEqual(at.crossed, [], `${where}: ${menu} is cut through a row at ${Math.round(at.edge)}px`);
+  assert.ok(at.lastShown, `${where}: ${menu} scrolled to its end shows its last row whole`);
+  return at.scrolls;
+}
+
+// A surface is solid where text lies over the page's own controls: no frost, an opaque paper.
+async function assertSolid(page, selector, where) {
+  const look = await page.locator(selector).evaluate(el => { const style = getComputedStyle(el); return { blur: style.backdropFilter || style.webkitBackdropFilter || 'none', paper: style.backgroundColor }; });
+  const alpha = /rgba?\((?:[^,]+,){3}\s*([\d.]+)\)/.exec(look.paper)?.[1];
+  assert.ok(look.blur === 'none' && (alpha === undefined || Number(alpha) === 1), `${where}: ${selector} is solid (${JSON.stringify(look)})`);
+}
+
+// A phone making a cheer from the library, its video loaded: the video's own menu (centered under its
+// timing row) holds more than fits there, and it and the passing notice are solid.
+async function phoneVideoMenu(browser, origin) {
+  for (const colorScheme of ['light', 'dark']) {
+    const where = `phone ${colorScheme}`;
+    const context = await browser.newContext({ viewport: phone.portrait, colorScheme, locale: 'zh-CN', isMobile: !process.env.BROWSER || process.env.BROWSER === 'chromium', hasTouch: true });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await youtube(context);
+    await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } }));
+    const page = await context.newPage();
+    const assertNoErrors = watchPageErrors(page);
+    page.setDefaultTimeout(8000);
+    await page.goto(origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
+    await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
+    await page.locator('#phone-edit').click();
+    await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    await page.locator('#video-more-button').click();
+    await page.locator('#video-more:popover-open').waitFor();
+    await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.id === 'video-more'));
+    assert.ok(await assertCutBetweenRows(page, '#video-more', where), `${where}: the video's menu has more than fits (this checks the cut)`);
+    await assertSolid(page, '#video-more', where);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('video-more').matches(':popover-open') && !document.getAnimations().some(animation => animation.effect?.target?.id === 'video-more'));
+    await page.locator('#more-button').click();
+    await page.locator('#copy-link').click();
+    await page.locator('#phone-toast:not([hidden])').waitFor();
+    await assertSolid(page, '#phone-toast', where);
+    await context.close();
+    assertNoErrors();
   }
 }
 
@@ -115,6 +178,7 @@ async function main() {
       await context.close();
       assertNoErrors();
     }
+    await phoneVideoMenu(browser, origin);
     console.log('menu placement and local draft list: ok');
   } finally {
     await browser?.close();

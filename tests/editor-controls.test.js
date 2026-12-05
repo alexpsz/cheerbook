@@ -1145,6 +1145,7 @@ test('top, timing and beat menus fit outside the player in a single column', () 
     run(`wireMenu($('${menuId}'), $('${buttonId}'), { up: ${up} });`);
     const menu = get(menuId);
     menu.offsetHeight = 380;
+    menu.querySelectorAll = () => [];
     menu.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState: 'open' }));
     const height = parseFloat(menu.style.maxHeight);
     const top = up ? 720 - parseFloat(menu.style.bottom) - height : parseFloat(menu.style.top);

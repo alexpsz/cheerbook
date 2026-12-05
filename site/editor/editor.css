@@ -191,7 +191,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .ed-welcome .steps li { margin: 0.375rem 0; }
 .editor[data-ready="true"] .ed-welcome { display: none; }
 
-.ed-lyrics { container: lyrics / inline-size; min-width: 0; position: relative; isolation: isolate; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: var(--cb-lyric-rest-opacity); --cue-ink: var(--cb-cue-rest-opacity); }
+.ed-lyrics { container: lyrics / inline-size; min-width: 0; position: relative; isolation: isolate; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: var(--cb-lyric-rest-opacity); }
 /* Room above and below so the first and last lines can reach the focus position (30%). */
 .ed-lyrics .timeline { max-width: 56rem; margin-inline: auto; }
 #editor[data-mode="watch"] .timeline { max-width: 52rem; }
@@ -482,10 +482,9 @@ dialog::backdrop { background: var(--cb-scrim); }
    per row, and the stretches nobody sings that hold a cheer come back as rows of their own. */
 .row .cues { display: none; }
 /* The words fill to the full ink as they are shouted (app-cue-fill.js). The words still to come rest in one
-   ink wherever cheers are listed (--cue-ink, from --cb-cue-rest-opacity, and never under the lyric's own dim
-   ink); the dot and the kind beside them stay as quiet until the row is the one being sung (--cue-rest). */
-.editor[data-mode="watch"][data-cues="below"] .row .cues { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; margin: 0.3125rem 0 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.4; color: var(--cb-text); --cue-rest: var(--cue-ink); }
-.editor[data-mode="watch"][data-cues="below"] .row .cues .say, .editor[data-mode="watch"][data-lyrics="none"] .row .tag .say { --dim-ink: max(var(--cue-ink), var(--cb-lyric-rest-opacity)); }
+   ink wherever cheers are listed (--cb-cue-rest-opacity, and never under the lyric's own dim ink); the dot and the kind beside them stay as quiet until the row is the one being sung (--cue-rest). */
+.editor[data-mode="watch"][data-cues="below"] .row .cues { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; margin: 0.3125rem 0 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.4; color: var(--cb-text); --cue-rest: var(--cb-cue-rest-opacity); }
+.editor[data-mode="watch"][data-cues="below"] .row .cues .say, .editor[data-mode="watch"][data-lyrics="none"] .row .tag .say { --dim-ink: max(var(--cb-cue-rest-opacity), var(--cb-lyric-rest-opacity)); }
 .editor[data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
 .editor[data-mode="watch"][data-cues="below"] .row .cues .cue::before, .editor[data-mode="watch"][data-cues="below"] .row .cues .kind { opacity: var(--cue-rest); }
 .editor[data-mode="watch"][data-cues="below"] .row.gap.cued { display: grid; }
@@ -602,7 +601,7 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor[data-mode="watch"][data-lyrics="none"] .tag {
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0.125rem 0.5rem; width: 100%; padding: 0.3125rem 0;
   border: 0; border-radius: var(--cb-radius-square); background: none; box-shadow: none;
-  text-align: start; font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); line-height: 1.4; letter-spacing: -0.01em; color: var(--cb-text); opacity: var(--cue-ink);
+  text-align: start; font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); line-height: 1.4; letter-spacing: -0.01em; color: var(--cb-text); opacity: var(--cb-cue-rest-opacity);
 }
 .editor[data-mode="watch"][data-lyrics="none"] .tag:hover:not(:disabled) { background: none; opacity: 1; }
 .editor[data-mode="watch"][data-lyrics="none"] .tag :is(.kind, .name) { grid-row: 1; font-size: var(--cb-type-caption); line-height: 1.4; color: var(--cb-text); }
@@ -612,9 +611,9 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor[data-mode="watch"][data-lyrics="none"] .tag > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; word-break: auto-phrase; }
 .editor[data-mode="watch"][data-lyrics="none"] .row.focus .tag { opacity: 1; }
 /* A cheer with words fills them as it is shouted (app-cue-fill.js): the words carry the ink, resting at
-   --cue-ink; the line above them keeps the row's quiet look until the row is the one being sung. */
+   --cb-cue-rest-opacity; the line above them keeps the row's quiet look until the row is the one being sung. */
 #editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) { opacity: 1; }
-#editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) :is(.kind, .name) { opacity: var(--cue-ink); }
+#editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) :is(.kind, .name) { opacity: var(--cb-cue-rest-opacity); }
 #editor[data-mode="watch"][data-lyrics="none"] .row:is(.focus, :hover) .tag:has(.say) :is(.kind, .name) { opacity: 1; }
 @media (prefers-contrast: more) { #editor[data-mode="watch"][data-lyrics="none"] .row .tag:has(.say) :is(.kind, .name) { opacity: 1; } }
 
@@ -827,19 +826,19 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor .history-actions button:disabled { color: var(--cb-muted); background: transparent; }
 .rate-menu { width: min(8rem, calc(100vw - 1rem)); }
 /* As wide as its longest name; the button that opens the menu carries no arrow of its own. Here and in the
-   menus' group of the file's videos, a dot before its name marks the one now playing, and the names stay aligned. */
+   menus' group of the file's videos, a check at the row's end marks the one now playing. */
 .source-menu { width: max-content; min-width: 8rem; max-width: min(22rem, calc(100vw - 1rem)); }
 /* Where the player leaves no room for the names in a column (video-choices.js), they lie side by side over the dock. */
 .source-menu[data-rows] { max-width: calc(100vw - 1rem); }
 .source-menu[data-rows] .menu-group { display: flex; flex-wrap: wrap; padding: 0; }
 .transport .source.picked { display: none; }
 .transport .source-pick { color: var(--cb-text); cursor: pointer; }
-#editor .rate-menu [role="menuitemradio"] { display: flex; align-items: center; justify-content: space-between; gap: var(--cb-space-2); }
-#editor .rate-menu [aria-checked="true"]::after { content: ""; width: .375rem; height: .625rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-#editor .menu .video-choice { display: flex; align-items: center; justify-content: flex-start; gap: var(--cb-space-2); }
-#editor .menu .video-choice::before { content: ""; flex: none; width: .375rem; height: .375rem; border-radius: var(--cb-radius-circle); }
-#editor .menu .video-choice:is([aria-checked="true"], [aria-current="true"])::before { background: var(--cb-accent); }
-#editor .menu .video-choice[aria-checked="true"]::after { content: none; }
+#editor :is(.rate-menu [role="menuitemradio"], .menu .video-choice) { display: flex; align-items: center; justify-content: space-between; gap: var(--cb-space-2); }
+/* The video's place for its check is kept on every row, so the menu's width does not change with the choice. */
+#editor :is(.rate-menu [aria-checked="true"], .menu .video-choice)::after { content: ""; flex: none; width: .375rem; height: .625rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#editor .menu .video-choice:not([aria-checked="true"], [aria-current="true"])::after { visibility: hidden; }
+/* With one video there is nothing to switch to: on a phone, whose dock has no source label, its row says which video plays. */
+#editor:not([data-phone]) .menu .video-source { display: none; }
 /* The unselected radio exposes the track; only the active mode occupies a paper segment. */
 #editor .mode-switch button { padding: .1875rem .625rem; border-color: transparent; background: transparent; color: var(--cb-muted); }
 #editor .mode-switch [aria-checked="true"] { background: var(--cb-paper); color: var(--cb-text); }
@@ -855,7 +854,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
   #editor .word-tap-line::before { background: CanvasText; }
   .more-icon { fill: ButtonText; }
   #more-button[data-noted]::after { background: ButtonText; forced-color-adjust: none; }
-  #editor .menu .video-choice:is([aria-checked="true"], [aria-current="true"])::before { background: CanvasText; forced-color-adjust: none; }
 }
 
 #phone-timing::after { content: ""; width: .5rem; height: .5rem; margin-inline-start: auto;
@@ -1024,12 +1022,12 @@ body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, en
 /* iOS enlarges the page on a field smaller than 16px. */
 #editor[data-phone] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { font-size: var(--cb-type-input); }
 #editor[data-phone] button { -webkit-tap-highlight-color: transparent; }
-/* 短暂消息沿用浮层的纸面和文字。深色里也能读清，不闪出一整条白底。 */
+/* 短暂消息用不透明的纸面：压在播放条和按钮上也读得清。深色里是深色纸面，不闪出一整条白底。 */
 #editor[data-phone] .phone-toast:not([hidden]) {
   display: -webkit-box; position: fixed; z-index: var(--cb-layer-toast); left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right));
   bottom: calc(var(--ph-bar, 6.5rem) + env(safe-area-inset-bottom) + 0.5rem);
   margin: 0; padding: .625rem var(--cb-space-4); border-radius: var(--cb-radius-control);
-  border: 1px solid var(--cb-line-strong); background: var(--cb-material); color: var(--cb-text); pointer-events: none;
+  border: 1px solid var(--cb-line-strong); background: var(--cb-paper); color: var(--cb-text); pointer-events: none;
   font-size: var(--cb-type-body); line-height: 1.45; box-shadow: var(--cb-shadow-sheet); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
   animation: ph-rise var(--cb-motion-enter) var(--cb-ease);
 }
@@ -1307,8 +1305,9 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone] .menu[data-sheet] .menu-links { display: flex; flex-wrap: wrap; }
 #editor[data-phone] .menu[data-sheet] .menu-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr)); gap: var(--cb-space-1); padding: var(--cb-space-1) var(--cb-space-2) var(--cb-space-2); font-size: var(--cb-type-body); }
 #editor[data-phone] .menu[data-sheet] .menu-choice-title { grid-column: 1 / -1; font-size: var(--cb-type-label); color: var(--cb-muted); padding: 0.25rem 0 0; }
-/* The speed's menu and the video's: the same surface, above their buttons. */
-#editor[data-phone] .menu:not([data-sheet]) { border-radius: var(--cb-radius-group); padding: 0.375rem; background: var(--cb-material); -webkit-backdrop-filter: var(--cb-blur); backdrop-filter: var(--cb-blur); }
+/* The menus by their buttons (the video's own) keep every menu's solid paper: what lies under them is the
+   page's own controls. */
+#editor[data-phone] .menu:not([data-sheet]) { border-radius: var(--cb-radius-group); }
 #editor[data-phone] .rate-menu :is(button) { min-height: 2.75rem; font-variant-numeric: tabular-nums; }
 #editor[data-phone] .rate-menu [role="menuitemradio"] { display: flex; justify-content: space-between; align-items: center; gap: var(--cb-space-2); border: 1px solid transparent; }
 
@@ -1391,8 +1390,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 /* Reduced transparency: the bars and the sheet are solid. More contrast: firmer lines and labels. Reduced
    motion: no rising, no growing; state changes are immediate. */
 @media (prefers-reduced-transparency: reduce) {
-  #editor[data-phone] .phone-toast:not([hidden]) { background: var(--cb-paper); }
-  #editor[data-phone] .menu:is([data-sheet], :not([data-sheet])) { background: var(--cb-paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #editor[data-phone] .menu[data-sheet] { background: var(--cb-paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
   #editor[data-phone][data-mode="watch"] .transport { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {

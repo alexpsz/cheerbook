@@ -559,6 +559,12 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   const pick = page.locator('#source-pick'), frame = page.locator('#video-frame iframe');
   await pick.waitFor();
   assert.match(await pick.textContent(), /1\/2$/);
+  // At the bar's right, just before the speed, on its line.
+  const beside = await page.evaluate(() => {
+    const pick = document.querySelector('#source-pick').getBoundingClientRect(), rate = document.querySelector('.transport .ed-field.rate').getBoundingClientRect();
+    return { gap: rate.left - pick.right, line: pick.top < rate.bottom && pick.bottom > rate.top };
+  });
+  assert.ok(beside.line && beside.gap >= 0 && beside.gap <= 16, 'the picker sits just before the speed: ' + JSON.stringify(beside));
   assert.equal(await page.locator('#source').isVisible(), false);
   assert.match(await frame.getAttribute('src'), /Synth0Video/);
   await pick.click();
@@ -588,6 +594,12 @@ test('带两个视频的应援可以从播放条的来源标签换视频，只�
   await page.goto(origin + '/editor/');
   await page.locator('#source').waitFor();
   assert.equal(await pick.isVisible(), false);
+  // The dock's label already says which video plays: the menus do not say it again (a phone's do).
+  await player(page, 'Synth0Video');
+  await page.locator('#video-more-button').click();
+  await page.locator('#video-more:popover-open').waitFor();
+  const source = page.locator('#video-more .video-source');
+  assert.deepEqual([await source.count(), await source.isVisible()], [1, false]);
 });
 
 for (const viewport of [...desktop.slice(0, 3), short[1]]) {
@@ -613,25 +625,28 @@ for (const viewport of [...desktop.slice(0, 3), short[1]]) {
         const placed = { left: menu.offsetLeft, top: menu.offsetTop, right: menu.offsetLeft + menu.offsetWidth, bottom: menu.offsetTop + menu.offsetHeight };
         return { menu: placed, pick: box(document.querySelector('#source-pick')), frame: box(document.querySelector('#video-frame')), height: innerHeight, width: innerWidth,
           scrolls: menu.scrollHeight > menu.clientHeight + 1, rows: new Set(items.map(item => Math.round(item.getBoundingClientRect().top))).size,
-          checked: items.map(item => item.getAttribute('aria-checked')), dot: getComputedStyle(items[0], '::before').backgroundColor !== 'rgba(0, 0, 0, 0)' };
+          checked: items.map(item => item.getAttribute('aria-checked')),
+          // The one playing: a check at the row's end (its place kept on the others), no dot before the name.
+          check: getComputedStyle(items[0], '::after').visibility === 'visible' && items.slice(1).every(item => getComputedStyle(item, '::after').visibility === 'hidden') && getComputedStyle(items[0], '::before').content === 'none' };
       });
     };
     const clear = ({ menu, frame }) => !(menu.left < frame.right && menu.right > frame.left && menu.top < frame.bottom && menu.bottom > frame.top);
     for (const count of [2, 4]) {
       const at = await opened(count, false), told = JSON.stringify(at);
       assert.ok(clear(at), 'never over the player: ' + told);
-      assert.ok(at.pick.top >= at.frame.bottom && at.menu.top >= at.frame.bottom, 'below the player, where its button is: ' + told);
+      // Its button is below the player at the bar's right: the menu rises beside the player, or stays below it where it lies under it.
+      assert.ok(at.pick.top >= at.frame.bottom && (at.menu.left >= at.frame.right || at.menu.top >= at.frame.bottom), 'below the player or beside it, where its button is: ' + told);
       assert.ok(at.menu.bottom <= at.height && at.menu.right <= at.width && !at.scrolls, 'whole and inside the window: ' + told);
-      assert.ok(Math.abs(at.menu.left - at.pick.left) <= 1, 'its left edge with the button\'s: ' + told);
-      assert.deepEqual([at.checked.length, at.checked.indexOf('true'), at.checked.filter(value => value === 'true').length, at.dot], [count, 0, 1, true]);
+      assert.ok(Math.abs(at.menu.right - at.pick.right) <= 1, 'its right edge with the button\'s: ' + told);
+      assert.deepEqual([at.checked.length, at.checked.indexOf('true'), at.checked.filter(value => value === 'true').length, at.check], [count, 0, 1, true]);
     }
     if (!desktop.includes(viewport)) return;
-    // With the band the strip under the player holds the names in a column, as before: against the button
-    // from above, or down over it where the player comes too close for all of the column.
+    // With the band the names stand in a column, as before: against the button from above, or down over it
+    // where the player comes too close for all of the column.
     const band = await opened(2, true), told = JSON.stringify(band);
-    assert.ok(clear(band) && band.menu.top >= band.frame.bottom && !band.scrolls, told);
+    assert.ok(clear(band) && (band.menu.left >= band.frame.right || band.menu.top >= band.frame.bottom) && !band.scrolls, told);
     assert.ok(band.rows === 2 && band.menu.top < band.pick.top && band.menu.bottom >= band.pick.top - 7, 'a column by its button: ' + told);
-    assert.ok(Math.abs(band.menu.left - band.pick.left) <= 1, told);
+    assert.ok(Math.abs(band.menu.right - band.pick.right) <= 1, told);
   });
 }
 
@@ -696,8 +711,9 @@ for (const viewport of Object.values(phone)) {
     await sheet.waitFor({ state: 'hidden' });
     await page.locator('#more-button').click();
     const rows = page.locator('#video-alternatives button');
+    // The one playing carries the check at the row's end.
     const listed = () => rows.evaluateAll(list => list.map(row => [row.textContent, row.getAttribute('aria-current'),
-      getComputedStyle(row, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)']));
+      getComputedStyle(row, '::after').visibility === 'visible']));
     await sheet.locator('#video-alternatives').waitFor();
     assert.deepEqual(await listed(), [['YouTube · MV', 'true', true], ['Bilibili P2 · 现场', null, false]]);
     assert.equal(await page.locator('#video-alternatives').getAttribute('aria-label'), '视频');
@@ -717,5 +733,21 @@ for (const viewport of Object.values(phone)) {
     assert.equal(await page.locator('#more-menu').evaluate(menu => menu.matches(':popover-open')), false);
     await videoMenu(page);
     assert.deepEqual(await listed(), [['YouTube · MV', null, false], ['Bilibili P2 · 现场', 'true', true]]);
+    // With one video there is nothing to switch to: the group's row says which video plays, before the note,
+    // and it is not a button.
+    await page.keyboard.press('Escape');
+    await page.goto(origin + shortLink(SONG_B));
+    await player(page, 'SynthCover1');
+    await videoMenu(page);
+    // On its side the phone has the video's own menu beside the player: it opens on the button's side of it
+    // and stays open (a menu over the player closes itself, with its closing motion).
+    await page.waitForFunction(() => !document.getAnimations().some(animation => animation.effect?.target?.classList?.contains('menu')));
+    const group = page.locator('#video-alternatives');
+    assert.deepEqual(await group.evaluate(node => {
+      const menu = node.closest('.menu'), m = menu.getBoundingClientRect(), f = document.querySelector('#video-frame').getBoundingClientRect();
+      return { open: menu.matches(':popover-open'), over: m.left < f.right && m.right > f.left && m.top < f.bottom && m.bottom > f.top };
+    }), { open: true, over: false }, 'the menu with the videos stays open, off the player');
+    assert.deepEqual(await group.evaluate(node => [...node.children].filter(child => child.checkVisibility()).map(child => [child.tagName, child.textContent])),
+      [['P', 'YouTube · MV'], ['P', '视频由投稿者提供，未经核对。']]);
   });
 }

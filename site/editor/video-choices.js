@@ -63,7 +63,12 @@ export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, prefer
     } else if (files.some(entry => !playing(entry))) {
       next.push(...rows(current => ({ class: 'video-choice', 'aria-current': current ? 'true' : null })));
     }
-    if (video?.fromFile && files.some(playing)) next.push(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
+    if (video?.fromFile && files.some(playing)) {
+      // Nothing to switch to: the group still says which video this is, where the dock has no source label (a
+      // phone; editor.css shows it only there).
+      if (!next.length) next.push(h('p', { class: 'menu-note video-source' }, names(files)[files.findIndex(playing)].text));
+      next.push(h('p', { class: 'menu-note' }, t('editor.video.attachment.unchecked')));
+    }
     // The same again (the page renders for many reasons) leaves the group as it is: one of its buttons
     // may hold the focus of an open menu.
     if (next.map(node => node.outerHTML).join('') !== menu.innerHTML) clear(menu).append(...next);
@@ -109,14 +114,14 @@ export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, prefer
       : named.alone ? named.name : `${named.name} ${at + 1}/${files.length}`;
   }
 
-  // The picker's menu opens over its button, their left edges together, and stays on its side of the player
-  // whatever room is there (below). Its listener comes before the wiring, so the names are in and measured
-  // when the menu is placed.
-  const menu = $('source-menu'), pick = $('source-pick'), opens = { up: true, start: true, stay: true };
+  // The picker sits beside the speed at the bar's right; its menu opens over it, their right
+  // edges together, and stays on its side of the player whatever room is there (below). Its listener comes
+  // before the wiring, so the names are in and measured when the menu is placed.
+  const menu = $('source-menu'), pick = $('source-pick'), opens = { up: true, stay: true };
   menu.addEventListener('beforetoggle', event => {
     if (event.newState !== 'open') return;
     clear(menu.firstElementChild).append(...rows(current => ({ class: 'video-choice', role: 'menuitemradio', 'aria-checked': String(current) })));
-    // The menu is as wide as its longest name, so the dot sits beside the name. Placing a menu reads its
+    // The menu is as wide as its longest name and the check after it. Placing a menu reads its
     // width as a length, which a closed popover does not have: it is measured and pinned (one px over
     // the layout width: a closed menu is scaled down for its opening motion).
     const sized = sideBySide => {

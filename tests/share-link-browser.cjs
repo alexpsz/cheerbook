@@ -138,8 +138,9 @@ async function viewer(browser, origin, phone) {
   // The player loads now, with its start already in place: "已复制" stays its few seconds, and nothing
   // about the video loading is said after it.
   letPlayerLoad();
+  // Loaded: the video's own status line steps aside, in the same moment as the player reports it.
   await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
-  await page.waitForTimeout(600);
+  await page.locator('#video-status.visually-hidden').waitFor({ state: 'attached' });
   assert.equal(await line(), said, 'a report from the player does not cover "已复制"');
   await page.waitForFunction(text => document.getElementById('status').textContent !== text, said, { timeout: 6000 });
   assert.equal(await line(), '', 'after "已复制" the status line is empty: the video needs nothing from the watcher');

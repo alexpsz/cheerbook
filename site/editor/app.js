@@ -857,6 +857,7 @@ function wire() {
       applyCues();
       resetBandKey();
       renderTimeline();
+      syncPhoneRows(); // The band's room under the player comes and goes with it.
       requestAnimationFrame(() => { sizeVideo(); frame(true); });
     });
   }

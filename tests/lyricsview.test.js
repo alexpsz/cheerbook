@@ -66,6 +66,15 @@ test('the focus line sits at 30% of the list; a manual scroll holds for 4 s', ()
   assert.equal(V.resumesFollowing(10, 14.1), true);
 });
 
+test('a tall focus line ends above what covers the list, its top kept in view', () => {
+  // A phone held sideways in Safari: 220px of list, its lowest 69px under the bar (151px clear).
+  assert.equal(V.anchorScroll(500, 220, 0.3, 50, 151), 434, 'a line that fits at the anchor stays there');
+  assert.equal(V.anchorScroll(500, 220, 0.3, 133, 151), 482, 'a tall line is lifted to end where the bar begins');
+  assert.equal(V.anchorScroll(500, 220, 0.3, 200, 151), 500, 'a line taller than the clear part shows from its top');
+  assert.equal(V.anchorScroll(500, 400, 0.3, 100), 380, 'with nothing over the list a line that fits is not moved');
+  assert.equal(V.anchorScroll(500, 400, 0.3, 350), 380, 'with nothing over the list even a tall line keeps the anchor');
+});
+
 test('a row that is not drawn is placed by the drawn row before it', () => {
   // Watching hides the rows of stretches nobody sings: rows 0 and 3 here.
   const shown = i => ![0, 3].includes(i);

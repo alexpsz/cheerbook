@@ -127,20 +127,34 @@ function workRoom() {
   return window.innerHeight - top - 2 * px(root, 'rowGap') - document.querySelector('.ed-dock').offsetHeight
     - px(document.querySelector('main'), 'paddingBottom');
 }
-// Measure the normal grid before paint, even after a previous resize put the bar on
+/** A length editor.css gives a custom property, in pixels (it writes them in rem or px). */
+function lengthVar(element, name) {
+  const value = getComputedStyle(element).getPropertyValue(name).trim();
+  return (parseFloat(value) || 0) * (value.endsWith('rem') ? px(document.documentElement, 'fontSize') : 1);
+}
+
+// Measure the normal grid before paint, even after a previous resize moved the band or the bar to
 // the right. Its scroll height includes wrapped timing controls and other grid rows.
+// Short of room under the player (Safari on an iPhone held sideways, its toolbar and tab bar showing), what
+// is shouted now moves to the head of the lyrics' column first. The bar leaves the foot for that column only
+// when the page would still run over: the player, at the least height its platform takes, and the bar cannot
+// stack, or the timing tools left open fill the lyrics' column above the bar; it comes back as they close.
 export function syncPhoneWatchRows(timingBar, player, watchBar) {
   root.removeAttribute('data-ph-bar-right');
+  root.removeAttribute('data-ph-band-right');
   if (root.dataset.phone) root.style.setProperty('--ph-timing-h', timingBar.getBoundingClientRect().height + 'px');
   else root.style.removeProperty('--ph-timing-h');
   if (root.dataset.phone !== 'wide' || root.dataset.mode !== 'watch' || root.dataset.video !== 'frame') return;
   const height = player.getBoundingClientRect().height;
   if (!height) return;
   const available = root.clientHeight - px(root, 'paddingTop');
-  const bandRow = 3.5 * px(document.documentElement, 'fontSize');
-  if (height + bandRow + watchBar.getBoundingClientRect().height > available || root.scrollHeight > root.clientHeight) {
-    root.setAttribute('data-ph-bar-right', '');
-  }
+  const bar = watchBar.getBoundingClientRect().height;
+  const overflows = () => root.scrollHeight > root.clientHeight;
+  if (height + lengthVar(root, '--ph-band-row') + bar <= available && !overflows()) return;
+  root.setAttribute('data-ph-band-right', '');
+  if (height + bar <= available && !overflows()) return;
+  root.removeAttribute('data-ph-band-right');
+  root.setAttribute('data-ph-bar-right', '');
 }
 
 export function sizeVideo() {

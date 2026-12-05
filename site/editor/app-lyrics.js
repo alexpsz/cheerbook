@@ -52,10 +52,18 @@ export function syncFocus(pos, { force = false, reposition = true } = {}) {
   const placed = V.anchorRow(focus, i => { const row = list.children[i]; return !!row && row.offsetParent !== null; });
   const atStart = root.dataset.phone && root.dataset.phSeg && transport.paused && pos <= 0;
   const anchor = !root.dataset.phone && root.dataset.mode === 'edit' ? 0.15 : 0.3;
-  const target = placed >= 0 && !atStart ? V.anchorScroll(list.children[placed].offsetTop, box.clientHeight, anchor) : 0;
+  const row = placed >= 0 ? list.children[placed] : null;
+  const target = row && !atStart ? V.anchorScroll(row.offsetTop, box.clientHeight, anchor, row.offsetHeight, box.clientHeight - coveredBelow(box)) : 0;
   // A rebuild or a long jump re-anchors at once; a line change while playing moves on the spring.
   const animated = !force && !reducedMotion() && !transport.paused && Math.abs(target - box.scrollTop) < box.clientHeight * 2;
   moveList(box, target, focus, animated);
+}
+
+/** How much of the list's foot the bar lies over: a phone held sideways runs the list on under it. */
+function coveredBelow(box) {
+  const list = box.getBoundingClientRect(), bar = root.querySelector('.transport').getBoundingClientRect();
+  if (!bar.height || bar.left >= list.right || bar.right <= list.left) return 0;
+  return Math.max(0, Math.min(box.clientHeight, list.bottom - bar.top));
 }
 
 /** Scrolls to `target` and, when animated, lets each nearby row travel from where it was. */

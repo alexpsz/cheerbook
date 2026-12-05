@@ -342,25 +342,22 @@ export async function loadVideo(link, { start = null, offset = null, marked = fa
     // An MV often runs longer than the recording a cheer was timed to (an intro, a drama part): at 0:00
     // the cheers would all come early by however long the video plays before the song starts.
     const extra = player.duration() - (chart().song.duration || 0);
-    let message;
-    if (video.marked) {
-      message = () => t('editor.status.video.youtubeMarked', { platform: platformName(link), start: describeStart(from) });
+    // Its start already in place, the video needs nothing from the maker: nothing is said, and
+    // what the line said before it loaded ("选择本地音频…") goes.
+    if (video.marked) { status('', false, { kind: 'done' }); return; }
+    const collapsed = root.dataset.timing === 'collapsed';
+    const longer = chart().song.duration > 0 && extra >= 2;
+    let key;
+    if (longer) {
+      key = firstLine()
+        ? (collapsed ? 'editor.status.video.youtubeLongFirstLineCollapsed' : 'editor.status.video.youtubeLongFirstLine')
+        : (collapsed ? 'editor.status.video.youtubeLongSongStartCollapsed' : 'editor.status.video.youtubeLongSongStart');
     } else {
-      const collapsed = root.dataset.timing === 'collapsed';
-      const longer = chart().song.duration > 0 && extra >= 2;
-      let key;
-      if (longer) {
-        key = firstLine()
-          ? (collapsed ? 'editor.status.video.youtubeLongFirstLineCollapsed' : 'editor.status.video.youtubeLongFirstLine')
-          : (collapsed ? 'editor.status.video.youtubeLongSongStartCollapsed' : 'editor.status.video.youtubeLongSongStart');
-      } else {
-        key = firstLine()
-          ? (collapsed ? 'editor.status.video.youtubeFirstLineCollapsed' : 'editor.status.video.youtubeFirstLine')
-          : (collapsed ? 'editor.status.video.youtubeSongStartCollapsed' : 'editor.status.video.youtubeSongStart');
-      }
-      message = () => t(key, { platform: platformName(link), count: Math.round(extra), mark: markName() });
+      key = firstLine()
+        ? (collapsed ? 'editor.status.video.youtubeFirstLineCollapsed' : 'editor.status.video.youtubeFirstLine')
+        : (collapsed ? 'editor.status.video.youtubeSongStartCollapsed' : 'editor.status.video.youtubeSongStart');
     }
-    status(message, true, { brief: !!video.marked, kind: 'done' });
+    status(() => t(key, { platform: platformName(link), count: Math.round(extra), mark: markName() }), true, { kind: 'done' });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
   }

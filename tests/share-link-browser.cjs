@@ -12,7 +12,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { build, serve, SONG_A, youtube } = require('./cover-morph-browser.cjs');
+const { build, serve, SONG_A, youtube, FAKE_API } = require('./cover-morph-browser.cjs');
 const { withoutEngineErrors } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 const { shareId } = require('../lib/library');
@@ -23,7 +23,7 @@ const message = (ns, key) => require('../i18n/zh-Hans/' + ns + '.json').messages
 const SHARE = `/s/${shareId(SONG_A.path.slice(1))}/`;
 const SONG_PAGE = '/songs/合成组合/合成之歌/';
 
-async function newContext(browser, origin, { phone = false, refuse = false } = {}) {
+async function newContext(browser, origin, { phone = false, refuse = false, player } = {}) {
   const context = await browser.newContext({ locale: 'zh-CN', ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: engine === 'chromium', hasTouch: true } : { viewport: { width: 1280, height: 800 } }) });
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -31,7 +31,7 @@ async function newContext(browser, origin, { phone = false, refuse = false } = {
     if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     return route.continue();
   });
-  await youtube(context);
+  await youtube(context, player);
   if (refuse) {
     await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('refused')) } }));
   } else if (engine === 'chromium') {
@@ -110,7 +110,11 @@ async function homeCard(browser, origin) {
 }
 
 async function viewer(browser, origin, phone) {
-  const context = await newContext(browser, origin, { phone });
+  // The player script is held back until the link has been copied: the player then reports that it has
+  // loaded while "已复制" is showing.
+  let letPlayerLoad;
+  const playerHeld = new Promise(done => { letPlayerLoad = done; });
+  const context = await newContext(browser, origin, { phone, player: route => playerHeld.then(() => route.fulfill({ contentType: 'text/javascript', body: FAKE_API })) });
   const page = await context.newPage();
   const errors = [];
   watch(page, errors);
@@ -125,19 +129,22 @@ async function viewer(browser, origin, phone) {
   assert.equal(await item.isVisible(), true);
   assert.equal((await item.innerText()).trim(), message('editor', 'editor.menu.copyLink'));
   if (phone) assert.ok((await item.boundingBox()).height >= 44);
-  // What the status line said is kept: the player reports that it has loaded in the same line, and may do
-  // so within milliseconds of the copy.
-  await page.evaluate(() => {
-    const line = document.getElementById('status');
-    window.__said = [];
-    new MutationObserver(() => window.__said.push(line.textContent)).observe(line, { childList: true, characterData: true, subtree: true });
-  });
+  const said = message('editor', 'editor.status.share.linkCopied');
+  const line = () => page.locator('#status').textContent();
   await item.click();
-  await page.waitForFunction(text => window.__said.includes(text), message('editor', 'editor.status.share.linkCopied'));
+  await page.waitForFunction(text => document.getElementById('status').textContent === text, said);
   assert.equal(await copied(page), origin + SHARE);
+  if (phone) assert.equal(await page.locator('#phone-toast:not([hidden])').textContent(), said);
+  // The player loads now, with its start already in place: "已复制" stays its few seconds, and nothing
+  // about the video loading is said after it.
+  letPlayerLoad();
+  await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
+  await page.waitForTimeout(600);
+  assert.equal(await line(), said, 'a report from the player does not cover "已复制"');
+  await page.waitForFunction(text => document.getElementById('status').textContent !== text, said, { timeout: 6000 });
+  assert.equal(await line(), '', 'after "已复制" the status line is empty: the video needs nothing from the watcher');
   // (The menu closes with a short animation.)
   await page.waitForFunction(() => !document.getElementById('more-menu').matches(':popover-open'));
-  if (phone) assert.equal(await page.locator('#phone-toast').textContent(), message('editor', 'editor.status.share.linkCopied'));
   assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('cheerbook.editor.draft.v2.'))), false);
   await page.reload();
   await page.waitForFunction(() => !document.getElementById('copy-link').hidden);

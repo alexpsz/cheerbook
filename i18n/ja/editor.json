@@ -1474,10 +1474,6 @@
       },
       "src": "27f87fc7"
     },
-    "editor.status.video.youtubeMarked": {
-      "text": "{platform}の動画を読み込みました（{start}）。",
-      "src": "07bc6929"
-    },
     "editor.status.video.youtubeSongStart": {
       "text": "{platform}の動画を読み込みました。冒頭が曲でない場合は、曲が鳴り始めるところまで再生して「{mark}」を押してください。",
       "src": "f8a670b3"
@@ -3795,8 +3791,8 @@
       "src": "e96feb7e"
     },
     "editor.share.videoKindHint": {
-      "text": "種類を指定していない動画は、動画を切り替えるときに見分けにくくなります。種類を選ぶと見分けやすくなります。",
-      "src": "30a0e17d"
+      "text": "各動画の種類（MV、ライブなど）を指定すると、切り替えるときに見分けやすくなります。",
+      "src": "f809878b"
     },
     "editor.share.unheardHint": {
       "text": "このコール表はまだ音源や動画と照らし合わせて確認していないため、タイミングがずれている可能性があります。作者コメントに書いておくと、使う人がLiveglowでオフセットを微調整しやすくなります。",

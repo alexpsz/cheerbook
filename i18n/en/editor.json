@@ -1508,10 +1508,6 @@
       },
       "src": "27f87fc7"
     },
-    "editor.status.video.youtubeMarked": {
-      "text": "{platform} video loaded ({start}).",
-      "src": "07bc6929"
-    },
     "editor.status.video.youtubeSongStart": {
       "text": "{platform} video loaded. If it doesn't open with the song, play to where the song starts and click \"{mark}\".",
       "src": "f8a670b3"
@@ -3869,8 +3865,8 @@
       "src": "e96feb7e"
     },
     "editor.share.videoKindHint": {
-      "text": "Videos without a type are hard to tell apart when switching videos. Pick a type to make them easier to recognize.",
-      "src": "30a0e17d"
+      "text": "Mark each video’s type (such as MV or Live) so they are easier to tell apart when switching.",
+      "src": "f809878b"
     },
     "editor.share.unheardHint": {
       "text": "This call guide hasn't been checked against audio or video yet, so timings may be off. Consider mentioning it in the author's note so people can fine-tune the offset in Liveglow.",

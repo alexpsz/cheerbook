@@ -16,7 +16,7 @@ import { setupCueFill } from '/editor/app-cue-fill.js';
 import { setupSubtitleExport } from '/editor/subtitle-export.js';
 import { setupVideoMemory } from '/editor/video-memory.js';
 import { closeMenu } from '/editor/app-motion.js';
-import { status, statusWord, refreshStatus, phoneToast } from '/editor/app-status.js';
+import { status, statusWord, refreshStatus } from '/editor/app-status.js';
 import { syncTapButton, click, tapTempo, syncMetronomeTitle, adjustGrid, openGridDialog, gridAnchorHere, restoreAutoGrid, applyGridDialog, setCompensation, calibrate } from '/editor/app-beat.js';
 import { syncModal } from '/editor/app-menus.js';
 import { renderIssues, issueText, renderSelected, renderTimeline, rows, renderHeldTags, syncSuggestLabel, computeSuggestions, showPhoneEmpty } from '/editor/app-timeline.js';
@@ -258,7 +258,7 @@ function stepLine(direction) {
   if (!transport.ready) return;
   // Repeating, steps count from the row repeated, not from how far into it (or the next one's lead-in) it is.
   const target = V.stepTarget(V.stepRows(rows).map(row => row.start), state.loop ? state.loop.start : position(), direction);
-  if (target === null) { const text = t('editor.status.lyrics.lastLine'); status(text, false, { brief: true }); if (root.dataset.phone) phoneToast(text); return; }
+  if (target === null) { status(statusWord('editor.status.lyrics.lastLine'), false, { kind: 'reply' }); return; }
   // Repeating, the repeat moves with the step to the row stepped to.
   const repeating = !!state.loop;
   setLoop(null);

@@ -7,10 +7,15 @@ import { reducedMotion } from '/editor/app-motion.js';
 // left standing there says nothing. Errors and messages that ask for a step stay until the next one.
 // `kind` says what a message is, never its wording (the words change with the page's language):
 // 'done' reports something finished and is not repeated as a toast where the toolbar is clipped;
-// 'action' (the default) asks for a step, warns, or reports a problem.
+// 'reply' answers what the user just did where the page shows nothing else for it ("已复制", "已保存"):
+// brief, shown on screen too where the toolbar is clipped, and not covered by a 'done' report while it
+// shows: the last such report waits and shows after it;
+// 'action' (the default) asks for a step, warns, or reports a problem, and shows at once.
 const BRIEF_SHOWN = 4000;
 let statusTimer = 0;
 let statusMessage = null;
+let replying = false;
+let waiting = null;
 // Capture the parameters when the action happens; a later edit may replace that song or video.
 export const statusWord = (key, params) => () => t(key, params);
 export function refreshStatus() {
@@ -21,6 +26,10 @@ export function refreshStatus() {
   node.title = node.textContent = statusMessage();
 }
 export function status(message, flash = false, { brief = false, kind = 'action' } = {}) {
+  if (replying && kind === 'done') { waiting = [message, flash, { brief, kind }]; return; }
+  waiting = null;
+  replying = kind === 'reply';
+  if (replying) brief = true;
   statusMessage = typeof message === 'function' ? message : null;
   const text = statusMessage ? statusMessage() : message;
   const node = $('status');
@@ -31,10 +40,12 @@ export function status(message, flash = false, { brief = false, kind = 'action' 
   node.title = text;
   node.classList.toggle('flash', flash);
   // A clipped toolbar still announces the status. Also show actionable messages on screen.
-  if ((flash && !brief && kind !== 'done')
+  if ((replying || (flash && !brief && kind !== 'done'))
       && (root.dataset.phone || getComputedStyle(node).clipPath !== 'none')) phoneToast(text);
   if (!brief) return;
   statusTimer = setTimeout(() => {
+    replying = false;
+    if (waiting) { status(...waiting); return; }
     const clearIt = () => { statusMessage = null; node.textContent = ''; node.title = ''; node.classList.remove('fading'); };
     if (reducedMotion()) { clearIt(); return; }
     node.classList.add('fading');
@@ -43,7 +54,7 @@ export function status(message, flash = false, { brief = false, kind = 'action' 
 }
 
 let toastTimer = 0;
-export function phoneToast(text) {
+function phoneToast(text) {
   const toast = $('phone-toast');
   if (!toast) return;
   clearTimeout(toastTimer);

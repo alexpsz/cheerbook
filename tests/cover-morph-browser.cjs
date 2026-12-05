@@ -314,5 +314,5 @@ async function main() {
   console.log(`封面变形真实浏览器验收通过（${engine}）。`);
 }
 
-module.exports = { build, serve, youtube, openByEnter, SONG_A, SONG_B };
+module.exports = { build, serve, youtube, openByEnter, SONG_A, SONG_B, FAKE_API };
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

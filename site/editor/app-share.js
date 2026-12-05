@@ -1,6 +1,6 @@
 // Share links, Liveglow handoffs, exports and the share form.
-import { state, $, root, t, HO, cheer, fileWord, P, chart, E, hasAudio, duration, lyricTexts, REPO } from '/editor/app.js';
-import { statusWord, status, phoneToast } from '/editor/app-status.js';
+import { state, $, t, HO, cheer, fileWord, P, chart, E, hasAudio, duration, lyricTexts, REPO } from '/editor/app.js';
+import { statusWord, status } from '/editor/app-status.js';
 import { issueText, issueParts } from '/editor/app-timeline.js';
 import { focusField } from '/editor/app-phone.js';
 import { download, setText } from '/editor/dom.js';
@@ -54,10 +54,7 @@ export async function copyShareLink() {
   if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
-    const said = statusWord('editor.status.share.linkCopied');
-    status(said, true, { brief: true });
-    // A phone, or a toolbar too narrow for the status, shows it on screen (as the lyric-line notice does).
-    if (root.dataset.phone || getComputedStyle($('status')).clipPath !== 'none') phoneToast(said());
+    status(statusWord('editor.status.share.linkCopied'), true, { kind: 'reply' });
   } catch {
     // the browser refused the clipboard. The status line is one clipped line and the phone's notice
     // goes away by itself, so the link is shown in a dialog's field, selected, to be copied by hand
@@ -157,7 +154,7 @@ export function saveLocal() {
   download(fileName(chart().song), saved.text);
   markExported();
   if (saved.errors.length) { status(statusWord('editor.status.file.savedWithIssues', { issues: saved.errors.slice(0, 2).map(issueText).join(' ') }), true, { kind: 'done' }); return; }
-  status(statusWord('editor.status.file.saved'), true, { brief: true });
+  status(statusWord('editor.status.file.saved'), true, { kind: 'reply' });
 }
 
 // CheerEditor replaces its immutable chart on edits. A completed copy is usable only while

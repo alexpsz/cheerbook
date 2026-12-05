@@ -427,7 +427,6 @@
     "editor.status.video.youtubeLongSongStartCollapsed": {
       "other": "已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：播到歌响起的地方，点视频下方起点开关里的“{mark}”。"
     },
-    "editor.status.video.youtubeMarked": "已加载 {platform} 视频（{start}）。",
     "editor.status.video.youtubeSongStart": "已加载 {platform} 视频。开头不是歌时，播到歌响起的地方点“{mark}”。",
     "editor.status.video.youtubeSongStartCollapsed": "已加载 {platform} 视频。开头不是歌时，播到歌响起的地方点视频下方起点开关里的“{mark}”。",
     "editor.status.video.zeroed": "歌曲起点已归零：视频 0:00 就是歌曲 0:00。",
@@ -1067,7 +1066,7 @@
     "editor.share.newFile": "另投一份新文件",
     "editor.share.editApproval": "修改已有投稿需要原作者或维护者批准，由维护者合并。",
     "editor.share.attachedVideos": "随文件公开的附带视频（他人打开时可手动加载对照）：",
-    "editor.share.videoKindHint": "没标明类型的视频，换视频时不容易分清。标明类型后更好认。",
+    "editor.share.videoKindHint": "标明各视频的类型（如 MV、现场），切换时更容易分清。",
     "editor.share.unheardHint": "这份应援还没有对着音频或视频校对过，时间可能有出入。建议写进制作说明，方便使用的人在映场里微调偏移。",
     "editor.share.fillNote": "填入制作说明",
     "editor.share.makingNote": "制作说明（选填，最多 200 字）",

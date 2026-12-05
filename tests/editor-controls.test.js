@@ -611,6 +611,28 @@ test('MIX on a blank draft shows the timed toast only when the toolbar is clippe
   }
 });
 
+test('a reply to what the user did stays its few seconds: a report arriving meanwhile shows after it, a problem at once', () => {
+  const { get, run, root } = editor();
+  get('status').classList = { remove() {}, toggle() {}, add() {} };
+  run(`const timers = [];
+    const setTimeout = (f, ms) => timers.push([f, ms]), clearTimeout = id => { if (timers[id - 1]) timers[id - 1][0] = () => {}; };
+    const timeUp = () => timers.findLast(([, ms]) => ms === BRIEF_SHOWN)[0]();`);
+  const line = () => get('status').textContent;
+  run("status('已复制。', true, { kind: 'reply' }); status('已加载视频。', true, { kind: 'done' }); status('已加载另一个视频。', true, { kind: 'done' });");
+  assert.equal(line(), '已复制。');
+  run('timeUp()');
+  assert.equal(line(), '已加载另一个视频。', 'the last report that waited shows once the reply is gone');
+  run("status('已复制。', true, { kind: 'reply' }); status('已保存。', true, { kind: 'reply' });");
+  assert.equal(line(), '已保存。', 'another thing the user did is answered at once');
+  run("status('已加载视频。', true, { kind: 'done' }); status('视频无法播放。', true); timeUp();");
+  assert.equal(line(), '视频无法播放。', 'a problem shows at once, and the report from before it does not come back');
+  // Where the toolbar's line cannot be seen, the reply is shown on screen too.
+  root.dataset.phone = 'tall';
+  run("status('已复制。', false, { kind: 'reply' });");
+  assert.equal(get('phone-toast').hidden, false);
+  assert.equal(get('phone-toast').textContent, '已复制。');
+});
+
 test('desktop selection keeps the tag and keyboard focus, with pre-roll only when paused and free', () => {
   const { run, get, document, transport, root } = editor();
   const tags = [get('undo'), get('redo')];

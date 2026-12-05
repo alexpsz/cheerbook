@@ -1474,10 +1474,6 @@
       },
       "src": "27f87fc7"
     },
-    "editor.status.video.youtubeMarked": {
-      "text": "{platform} 영상을 불러왔어요({start}).",
-      "src": "07bc6929"
-    },
     "editor.status.video.youtubeSongStart": {
       "text": "{platform} 영상을 불러왔어요. 영상이 곡으로 시작하지 않으면 곡이 시작되는 곳까지 재생한 뒤 '{mark}' 버튼을 눌러 주세요.",
       "src": "f8a670b3"
@@ -3795,8 +3791,8 @@
       "src": "e96feb7e"
     },
     "editor.share.videoKindHint": {
-      "text": "종류를 지정하지 않은 영상은 영상을 바꿀 때 구분하기 어려워요. 종류를 고르면 구분하기 쉬워요.",
-      "src": "30a0e17d"
+      "text": "각 영상의 종류(MV, 라이브 등)를 지정하면 바꿀 때 구분하기 쉬워요.",
+      "src": "f809878b"
     },
     "editor.share.unheardHint": {
       "text": "이 응원법은 아직 음원이나 영상에 맞춰 확인하지 않아서 타이밍이 어긋날 수 있어요. 쓰는 사람이 Liveglow에서 오프셋을 미세 조정할 수 있도록 작성자 메모에 적어 두는 걸 권해요.",

@@ -254,6 +254,8 @@ export function renderShare() {
   $('share-citations-row').hidden = choice.kind === 'referenced';
   const author = $('share-author').value.trim();
   const published = publishedShare();
+  // With the links and sources locked, what this section still offers on a published chart is the note.
+  setText($('share-details-summary'), t(published ? 'editor.issues.creditsNote' : 'editor.share.moreDetails'));
   const current = chart();
   // Use the original author/source records while editing. A temporary radio selection must
   // not discard a licence, title or co-author before the maker finishes the form.
@@ -358,8 +360,6 @@ export function wireShare(editKey, submission) {
     for (const field of document.querySelectorAll('#share-repost, #share-citations, #share-dialog input[name="consent"], #share-link')) {
       field.disabled = published;
     }
-    $('share-note').readOnly = published;
-    $('share-note-fill').disabled = published;
     $('share-repost').checked = source.kind !== 'selfMade';
     $('share-details').open = $('share-repost').checked;
     citationRows = E.shareFormRows(credits);
@@ -379,8 +379,9 @@ export function wireShare(editKey, submission) {
     });
     if (editsCredits) input.addEventListener('change', storeShareEdits);
   }
+  // The maker's note stays editable on a published chart, so a note written before the timing was checked
+  // against audio can be corrected in the update; who made it and under what terms stay locked above.
   const setNote = text => {
-    if (publishedShare()) return;
     state.ed.edit(draft => {
       if (text.trim()) draft.credits.note = text;
       else delete draft.credits.note;

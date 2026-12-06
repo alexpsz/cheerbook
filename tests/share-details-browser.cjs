@@ -111,6 +111,15 @@ async function review(browser, origin, scenario, width = 390) {
     assert.equal(await page.locator('#share-confirm').count(), 0);
     assert.ok(!(await page.locator('#share-repost').isVisible()));
     if (scenario === 'update') {
+      // Updating a published chart can correct its maker's note too, e.g. a note written before the timing was
+      // checked against audio. The credits that say who made it and under what terms stay as they were.
+      const note = '合成说明：已按音频校准';
+      // The links and sources in this section are locked here, so it is named for what can still change.
+      assert.equal(await page.locator('#share-details summary').innerText(), '制作说明');
+      await page.locator('#share-details summary').click();
+      assert.equal(await page.locator('#share-note').evaluate(el => el.readOnly), false);
+      await page.locator('#share-note').fill(note);
+      await page.locator('#share-details summary').click();
       await submit.click();
       const name = page.locator('#submission-name'), rights = page.locator('#submission-rights');
       const update = page.getByRole('button', { name: '更新已有文件…' });
@@ -137,7 +146,7 @@ async function review(browser, origin, scenario, width = 390) {
       const sent = JSON.parse(posts[0].chart);
       assert.deepEqual(sent.events, chart.events);
       assert.deepEqual(sent.videos, chart.videos);
-      assert.deepEqual(sent.credits, chart.credits);
+      assert.deepEqual(sent.credits, { ...chart.credits, note });
       assert.equal(new URL(draftAddress).searchParams.get('draft'), 'fixture');
       assert.equal(page.url(), draftAddress);
       assert.deepEqual(errors, []);
@@ -151,6 +160,7 @@ async function review(browser, origin, scenario, width = 390) {
       await Promise.all([declined, page.locator('#share-download').click()]);
     }
     const summary = page.locator('#share-details summary');
+    assert.equal(await summary.innerText(), '添加参考链接或来源说明');
     await summary.click();
     await page.locator('#share-citations').fill('https://example.com/concert');
     await page.locator('#share-note').fill('合成说明');

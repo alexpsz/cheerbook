@@ -1,6 +1,7 @@
 'use strict';
-// Reference translations of the documents: each says which original and commit it
-// follows, says the Chinese original prevails, and links only to files that exist.
+// Reference translations of the documents: each says which original and which version of it it follows
+// (the Git blob id of the original's content, the same in every copy of the repository), says the Chinese
+// original prevails, and links only to files that exist.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,14 +36,14 @@ function anchors(text) {
 for (const language of LANGUAGES) {
   for (const [name, original] of Object.entries(ORIGINALS)) {
     const file = path.join(DIR, language, name);
-    test(`${language}/${name} names its original and commit, and its links resolve`, () => {
+    test(`${language}/${name} names its original and version, and its links resolve`, () => {
       const text = fs.readFileSync(file, 'utf8');
       const [first, ...rest] = text.split('\n');
       const header = /^<!-- translation-of: (\S+) @ ([0-9a-f]{40}) -->$/.exec(first);
       assert.ok(header, 'first line is the translation-of comment');
       assert.equal(header[1], original);
       assert.ok(rest.slice(0, 3).join('\n').includes(NOTICE[language]), 'notice that the Chinese original prevails');
-      assert.ok(rest.slice(0, 3).join('\n').includes(header[2].slice(0, 7)), 'the notice shows the commit');
+      assert.ok(rest.slice(0, 3).join('\n').includes(header[2].slice(0, 7)), 'the notice shows the version');
       const own = anchors(text);
       const body = text.replace(/```[\s\S]*?```/g, '');
       for (const [, target] of body.matchAll(/\]\(([^)\s]+)\)/g)) {

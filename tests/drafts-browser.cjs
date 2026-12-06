@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
-const { desktop, short, phone, common, colorSchemes, locales, reducedMotion, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, phone, common, colorSchemes, locales, reducedMotion, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const { PREFIX: prefix, LEGACY } = require('../lib/drafts');
 const { encode } = require('../lib/handoff');
@@ -287,7 +287,7 @@ async function run() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     const ctx = await browser.newContext(common[0]);
     await ctx.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
     const a = await ctx.newPage();

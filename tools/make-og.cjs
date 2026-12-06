@@ -4,7 +4,7 @@
 // files in the repository, made once with this script and copied as they are by tools/build-site.js; run it
 // again only when the card's words or design change, and commit the pictures it writes.
 //   PLAYWRIGHT_PATH=/path/to/playwright-core node tools/make-og.cjs
-// Needs playwright-core and a Chrome or Chromium (CHROME_PATH, or the installed Google Chrome); neither is a
+// Needs playwright-core and the Chromium it brings (`node <playwright-core>/cli.js install chromium`); neither is a
 // dependency of the site. Each card shows the brand, the language's tagline (pages.og.tagline in
 // i18n/<locale>/pages.json, else the draft below) and the address.
 // The pictures in the repository were made on 2026-12-03 on macOS 27.0.1 with Google Chrome 158 and
@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const T = require('./i18n');
 const I = require('../lib/i18n');
+const { launchBrowser } = require('../tests/browser-matrix.cjs');
 const { OG_SIZE, ogImage } = require('./build-pages');
 
 const ROOT = path.join(__dirname, '..');
@@ -70,8 +71,7 @@ const digests = (root = ROOT) => Object.fromEntries(Object.entries(cards(root)).
 async function main() {
   const playwright = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
   const html = cards();
-  const executablePath = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  const browser = await playwright.chromium.launch({ executablePath });
+  const browser = await launchBrowser(playwright, 'chromium');
   try {
     const page = await browser.newPage({ viewport: OG_SIZE, deviceScaleFactor: 1 });
     for (const locale of I.LOCALES) {

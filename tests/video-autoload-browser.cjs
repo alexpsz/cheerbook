@@ -6,7 +6,7 @@ const { encode } = require('../lib/handoff');
 const path = require('node:path');
 const { build, serve, SONG_A, SONG_B, youtube } = require('./cover-morph-browser.cjs');
 const { shareId } = require('../lib/library');
-const { desktop, short, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors } = require('./browser-matrix.cjs');
+const { desktop, short, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors, launchBrowser } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 const draftKey = 'cheerbook.editor.draft.v2.fixture';
@@ -212,7 +212,7 @@ test.before(async () => {
   server = await serve(out);
   origin = 'http://127.0.0.1:' + server.address().port;
   if (shots) fs.mkdirSync(shots, { recursive: true });
-  browser = await pw[engine].launch(engine === 'chromium' ? { channel: 'chrome' } : {});
+  browser = await launchBrowser(pw, engine);
 });
 test.after(async () => {
   await browser?.close();

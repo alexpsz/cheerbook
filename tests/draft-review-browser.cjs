@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
-const { common } = require('./browser-matrix.cjs');
+const { common, launchBrowser } = require('./browser-matrix.cjs');
 const { importFile, edit, list, storageFailure, untilTitle, records, chart, localOnly } = require('./drafts-browser.cjs');
 const { PREFIX, LEGACY } = require('../lib/drafts');
 const { encode } = require('../lib/handoff');
@@ -14,7 +14,7 @@ before(async () => {
   work = site.work;
   server = await serve(site.out);
   origin = 'http://127.0.0.1:' + server.address().port;
-  browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+  browser = await launchBrowser(pw, process.env.BROWSER);
 });
 after(async () => { await browser?.close(); server?.close(); if (work) fs.rmSync(work, { recursive: true, force: true }); });
 async function setup(t) {

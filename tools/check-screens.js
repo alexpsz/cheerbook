@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { escapeHTML } = require('./build-site');
-const { locales, reducedMotion, phone } = require('../tests/browser-matrix.cjs');
+const { locales, reducedMotion, phone, launchBrowser } = require('../tests/browser-matrix.cjs');
 const screens = require('../tests/screens.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -212,7 +212,7 @@ async function main(args) {
     work = site.work;
     server = await serve(site.out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await require(playwright)[engine].launch(engine === 'chromium' ? { channel: 'chrome' } : {});
+    browser = await launchBrowser(require(playwright), engine);
     const shots = path.join(stage, 'shots');
     fs.mkdirSync(shots);
     const current = {};

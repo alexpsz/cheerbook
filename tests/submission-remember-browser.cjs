@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
-const { common, watchPageErrors } = require('./browser-matrix.cjs');
+const { common, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
@@ -96,7 +96,7 @@ async function run() {
   const server = await serve(out);
   let browser;
   try {
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     await review(browser, 'http://127.0.0.1:' + server.address().port);
     console.log('Passed remembered submission fields, path matching, and persistence on receipt');
   } finally {

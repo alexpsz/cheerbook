@@ -14,7 +14,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
-const { desktop, short, narrow, phone, tablet, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, narrow, phone, tablet, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
 const { chart, localOnly, untilTitle } = require('./drafts-browser.cjs');
 const { PREFIX } = require('../lib/drafts');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
@@ -495,7 +495,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = engine === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, engine);
     for (const options of [common[0], common[1], { ...common[0], viewport: desktop[1], locale: locales[1] }, { ...common[0], viewport: short[0], locale: locales[3], colorScheme: colorSchemes[1] }]) {
       await folded(browser, origin, options);
     }

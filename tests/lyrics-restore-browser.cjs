@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { launchBrowser } = require('./browser-matrix.cjs');
 
 const { PREFIX } = require('../lib/drafts');
 const draftKey = page => PREFIX + new URL(page.url()).searchParams.get('draft');
@@ -269,7 +270,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     for (const [name, run] of Object.entries(cases)) {
       if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
       const context = await browser.newContext({ viewport: { width: 1512, height: 827 } });

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { build, serve, youtube, openByEnter, SONG_A, SONG_B } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, phone, withoutEngineErrors } = require('./browser-matrix.cjs');
+const { desktop, phone, withoutEngineErrors, launchBrowser } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 const evidence = process.env.LANGUAGE_EVIDENCE_DIR;
 const message = (locale, ns, key) => {
@@ -184,7 +184,7 @@ async function run() {
   const origin = 'http://127.0.0.1:' + server.address().port;
   let browser;
   try {
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     for (const [locale, wanted, mobile, colorScheme] of [['ja-JP','ja',false,'light'],['ko-KR','ko',true,'dark'],['zh-TW','zh-Hans',true,'light'],['fr-FR','en',false,'dark'],['en-US','en',false,'light']]) {
       const context = await newLocalContext(browser, origin, { locale, colorScheme, viewport: mobile ? phone.portrait : desktop[0], isMobile:mobile, hasTouch:mobile });
 

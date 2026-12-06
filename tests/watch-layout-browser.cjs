@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { tablet, phone, safari, safariInsets, watchPageErrors, engineOwnErrors } = require('./browser-matrix.cjs');
+const { tablet, phone, safari, safariInsets, watchPageErrors, engineOwnErrors, launchBrowser } = require('./browser-matrix.cjs');
 const engine = process.env.BROWSER === 'webkit' ? 'webkit' : 'chromium';
 // WebKit reports a ResizeObserver loop while the editor lays out a video on a phone held sideways (it did
 // before this layout too, tests/browser-matrix.cjs); nothing else may be reported.
@@ -184,7 +184,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     await phoneSideways(browser, origin, phone.landscape, null, 'sideways');
     await phoneSideways(browser, origin, safari.toolbar, safariInsets, 'sideways in Safari, toolbar showing');
     await phoneSideways(browser, origin, safari.tabs, safariInsets, 'sideways in Safari, toolbar and tab bar showing');

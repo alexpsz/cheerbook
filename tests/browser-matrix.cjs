@@ -65,4 +65,11 @@ async function assertAccessibleNames(page) {
   assert.deepEqual(missing, [], '可见控件缺少读屏名称：' + missing.join('\n'));
 }
 
-module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames };
+// The browsers are the ones playwright-core brings (`node <playwright-core>/cli.js install chromium webkit`),
+// never an installed Google Chrome. Chromium runs as the full browser in its new headless mode (channel
+// 'chromium'), the nearest to Chrome. `chromiumOptions` adds launch options that only Chromium takes.
+function launchBrowser(pw, engine, chromiumOptions = {}) {
+  return engine === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ ...chromiumOptions, channel: 'chromium' });
+}
+
+module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser };

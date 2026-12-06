@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { build, serve, youtube, SONG_A } = require('./cover-morph-browser.cjs');
-const { desktop, short, phone, common, withoutEngineErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, phone, common, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
 const { shareId } = require('../lib/library');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
@@ -413,7 +413,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = engine === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, engine);
     if (shots) fs.mkdirSync(shots, { recursive: true });
     await desktopKeyboard(browser, origin);
     console.log('desktop, keyboard only: three files, copy, focus returns: ok');

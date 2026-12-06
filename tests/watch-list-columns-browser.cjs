@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { desktop, phone, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
 
 const chart = {
   format: 'liveglow-cheer', version: 1, song: { title: 'Synthetic Watch Song', artist: 'Synthetic Group', duration: 120 },
@@ -27,7 +27,7 @@ async function main() {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
     const webkit = process.env.BROWSER === 'webkit';
-    browser = webkit ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, webkit ? 'webkit' : 'chromium');
     for (const viewport of [desktop[0], desktop[2], phone.portrait, phone.landscape]) {
       const mobile = viewport === phone.portrait || viewport === phone.landscape;
       const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile && !webkit });

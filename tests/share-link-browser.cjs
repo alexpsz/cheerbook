@@ -14,7 +14,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, SONG_A, youtube, FAKE_API } = require('./cover-morph-browser.cjs');
-const { withoutEngineErrors } = require('./browser-matrix.cjs');
+const { withoutEngineErrors, launchBrowser } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 const { shareId } = require('../lib/library');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
@@ -315,7 +315,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = `http://127.0.0.1:${server.address().port}`;
-    browser = engine === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, engine);
     await publishedDespiteLocalCopies(browser, origin);
     await songPage(browser, origin, false);
     await songPage(browser, origin, true);

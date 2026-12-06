@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { build, serve, youtube } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { launchBrowser } = require('./browser-matrix.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 /**
@@ -190,7 +191,7 @@ async function run() {
   const server = await serve(out);
   let browser;
   try {
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     const origin = 'http://127.0.0.1:' + server.address().port;
     // Scenario names given on the command line run alone.
     const wanted = process.argv.slice(2);

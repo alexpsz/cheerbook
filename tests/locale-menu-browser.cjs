@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { desktop, phone, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 const focused = page => page.evaluate(() => {
@@ -126,7 +126,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     await home(browser, origin);
     await editor(browser, origin);
     console.log('language menu and Escape: ok');

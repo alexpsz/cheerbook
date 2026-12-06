@@ -11,7 +11,7 @@ const { watchHref } = require('../tools/build-pages');
 const { MAX_FILE_VIDEOS } = require('../lib/video');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
-const { desktop, short, phone, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, phone, watchPageErrors, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
 const MENUS = [['#more-button', '#more-menu'], ['#video-more-button', '#video-more'], ['#beat-button', '#beat-menu'],
   ['#rate', '#rate-menu'], ['[data-locale-menu] summary', '[data-locale-menu] ul']];
 
@@ -210,7 +210,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     for (const { width, height } of [...desktop, ...short]) {
       const context = await browser.newContext({ viewport: { width, height } });
       await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());

@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube } = require('./cover-morph-browser.cjs');
-const { common, desktop, phone, colorSchemes, locales, reducedMotion, contrast: contrasts, watchPageErrors } = require('./browser-matrix.cjs');
+const { common, desktop, phone, colorSchemes, locales, reducedMotion, contrast: contrasts, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
 const DRAFT = 'cheerbook.editor.draft.v2.fixture';
@@ -455,7 +455,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     for (const options of common) {
       await scenario(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.locale, options.reducedMotion].join(' '));
     }

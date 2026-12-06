@@ -9,7 +9,7 @@
 // 5. 编辑器首帧被扣住太久（把 /editor/app.js 拖 5 秒），浏览器在 pagereveal 之前就放弃过渡：页面不报未处理的拒绝；
 // 6. 首页脚本还没到就点封面：编辑器一端的过渡同样被浏览器放弃，也不报。
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/cover-morph-browser.cjs
-// chromium 用本机 Chrome（channel: chrome），并去掉 Playwright 默认关闭往返缓存的参数；webkit 用 playwright 自带的 WebKit，版本须与 playwright-core 对应。
+// 两个引擎都用 playwright-core 自带的浏览器（tests/browser-matrix.cjs 的 launchBrowser）；chromium 另去掉 Playwright 默认关闭往返缓存的参数。
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -17,7 +17,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { buildSite } = require('../tools/build-site');
-const { withoutEngineErrors } = require('./browser-matrix.cjs');
+const { withoutEngineErrors, launchBrowser } = require('./browser-matrix.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 
@@ -150,7 +150,7 @@ async function main() {
   const { work, out } = build();
   const server = await serve(out);
   const site = `http://127.0.0.1:${server.address().port}`;
-  const browser = await (engine === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ channel: 'chrome', ignoreDefaultArgs: ['--disable-back-forward-cache'] }));
+  const browser = await launchBrowser(pw, engine, { ignoreDefaultArgs: ['--disable-back-forward-cache'] });
   const errors = [];
   const results = [];
   const newPage = async (options = {}) => {

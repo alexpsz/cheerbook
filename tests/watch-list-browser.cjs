@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, tablet, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { desktop, tablet, phone, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 
 const HINT = '合成提示：副歌前把应援棒换成红色，听到鼓点再一起举高';
@@ -156,7 +156,7 @@ async function main() {
   try {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = process.env.BROWSER === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await launchBrowser(pw, process.env.BROWSER);
     for (const viewport of [desktop[0], tablet.portrait, tablet.landscape, phone.portrait, phone.landscape]) await review(browser, origin, viewport);
     await withLyrics(browser, origin);
     console.log('watching without lyrics shows whole cheers: ok');

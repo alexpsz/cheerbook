@@ -126,7 +126,7 @@ async function run() {
   const server = await serve(site.out);
   let browser;
   try {
-    browser = engine === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ channel: 'chrome' });
+    browser = await matrix.launchBrowser(pw, engine);
     const origin = 'http://127.0.0.1:' + server.address().port;
     for (const combo of matrix.common) {
       await review(browser, origin, site, combo);

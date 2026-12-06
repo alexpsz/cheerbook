@@ -1,5 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const desktop = [
   { width: 1512, height: 827 }, { width: 1280, height: 720 },
@@ -65,11 +67,23 @@ async function assertAccessibleNames(page) {
   assert.deepEqual(missing, [], '可见控件缺少读屏名称：' + missing.join('\n'));
 }
 
-// The browsers are the ones playwright-core brings (`node <playwright-core>/cli.js install chromium webkit`),
-// never an installed Google Chrome. Chromium runs as the full browser in its new headless mode (channel
-// 'chromium'), the nearest to Chrome. `chromiumOptions` adds launch options that only Chromium takes.
+// The browsers are the ones playwright-core brings (browserInstallHint names the install command), never an
+// installed Google Chrome. Chromium runs as the full browser in its new headless mode (channel 'chromium'), the
+// nearest to Chrome. `chromiumOptions` adds launch options that only Chromium takes.
 function launchBrowser(pw, engine, chromiumOptions = {}) {
   return engine === 'webkit' ? pw.webkit.launch() : pw.chromium.launch({ ...chromiumOptions, channel: 'chromium' });
 }
 
-module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser };
+// Checked before a run, so a missing browser comes with the install command of this playwright-core: Playwright's
+// own message names `npx playwright`, which may fetch another version that wants other browsers. `playwright` is
+// the path require.resolve gives for playwright-core; returns '' when every engine's browser is there.
+function browserInstallHint(playwright, engines) {
+  const pw = require(playwright);
+  const missing = engines.filter(engine => !fs.existsSync(pw[engine].executablePath()));
+  if (!missing.length) return '';
+  const cli = `'${path.join(path.dirname(playwright), 'cli.js').replaceAll("'", "'\\''")}'`;
+  return `缺少 playwright-core 自带的浏览器 ${missing.join('、')}。请先运行下面的命令安装，再重新检查：\n`
+    + `  node ${cli} install --no-shell ${missing.join(' ')}`;
+}
+
+module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser, browserInstallHint };

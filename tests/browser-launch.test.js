@@ -3,6 +3,7 @@
 // them runs the browsers playwright-core brings and none starts an installed Google Chrome.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
@@ -37,4 +38,17 @@ test('launchBrowser 用自带的 Chromium，只把额外参数交给 Chromium', 
   await launchBrowser(pw, undefined);
   await launchBrowser(pw, 'chromium', { args: ['--x'], channel: 'chrome' });
   assert.deepEqual(calls, [['webkit', undefined], ['chromium', { channel: 'chromium' }], ['chromium', { args: ['--x'], channel: 'chromium' }]]);
+});
+
+test('缺浏览器时给出这份 playwright-core 的安装命令', t => {
+  const { browserInstallHint } = require('./browser-matrix.cjs');
+  // A space and a quote in the folder: the command must still paste into a shell as one path.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "playwright core's-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const main = path.join(dir, 'index.js');
+  fs.writeFileSync(main, `module.exports = { chromium: { executablePath: () => ${JSON.stringify(path.join(dir, 'none'))} }, `
+    + 'webkit: { executablePath: () => __filename } };');
+  assert.equal(browserInstallHint(main, ['webkit']), '');
+  assert.equal(browserInstallHint(main, ['chromium', 'webkit']), '缺少 playwright-core 自带的浏览器 chromium。请先运行下面的命令安装，再重新检查：\n'
+    + `  node '${path.join(dir, 'cli.js').replaceAll("'", "'\\''")}' install --no-shell chromium`);
 });

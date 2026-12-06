@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { escapeHTML } = require('./build-site');
-const { locales, reducedMotion, phone, launchBrowser } = require('../tests/browser-matrix.cjs');
+const { locales, reducedMotion, phone, launchBrowser, browserInstallHint } = require('../tests/browser-matrix.cjs');
 const screens = require('../tests/screens.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -202,6 +202,8 @@ async function main(args) {
   try { playwright = require.resolve(process.env.PLAYWRIGHT_PATH || 'playwright-core', { paths: [root] }); }
   catch { throw Error('找不到 Playwright。请设置 PLAYWRIGHT_PATH=/本机路径/node_modules/playwright-core，再运行 npm run check:screens。'); }
   process.env.PLAYWRIGHT_PATH = playwright;
+  const missing = browserInstallHint(playwright, [engine]);
+  if (missing) throw Error(missing);
   const { build, serve, youtube } = require('../tests/cover-morph-browser.cjs');
   const folder = path.join(local, engine);
   fs.mkdirSync(folder, { recursive: true });

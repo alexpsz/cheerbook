@@ -5,7 +5,7 @@
         "name" : "Alexpsz"
       }
     ],
-    "note" : "批量草稿，时间锚定在歌词行，待按音频微调",
+    "note" : "Alexpsz 制谱。已按音频校准。",
     "permission" : "original",
     "references" : [
       {
@@ -22,16 +22,6 @@
         "kind" : "call-sheet",
         "title" : "どらもっち · ニアジョイ コール",
         "url" : "https://note.com/m_yuuukaaa/n/n9673bbf65638"
-      },
-      {
-        "kind" : "call-sheet",
-        "title" : "イコノイジョイ ファンサイト · ノンフィクション",
-        "url" : "https://www.ikonoijoy.jp/joy/20%E3%83%8E%E3%83%B3%E3%83%95%E3%82%A3%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3.html"
-      },
-      {
-        "kind" : "call-sheet",
-        "title" : "の · ノンフィクション",
-        "url" : "https://note.com/sy_tk_jap/n/n229fd8da0dc7"
       }
     ],
     "sources" : [

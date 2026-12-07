@@ -567,6 +567,22 @@
     "messages.bridge.standalone": {
       "text": "Liveglow uses this page to verify submissions. To submit in your browser, open the <editor>editor</editor>.",
       "src": "c999f2cb"
+    },
+    "messages.submit.checking": {
+      "text": "Checking whether submitting is available…",
+      "src": "96e19632"
+    },
+    "messages.submit.detailsChanged": {
+      "text": "The details changed. Submit again.",
+      "src": "a07dc7a9"
+    },
+    "messages.submit.editorUnavailable": {
+      "text": "Submitting without an account isn't available right now. You can download the shareable file, or submit on GitHub yourself.",
+      "src": "8afb56c3"
+    },
+    "messages.submit.interactive": {
+      "text": "Complete the verification and it will be sent automatically.",
+      "src": "7c956f96"
     }
   }
 }

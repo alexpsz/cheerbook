@@ -567,6 +567,22 @@
     "messages.bridge.standalone": {
       "text": "このページは Liveglow の投稿画面で使用します。ブラウザーから投稿するには<editor>エディター</editor>を開いてください。",
       "src": "c999f2cb"
+    },
+    "messages.submit.checking": {
+      "text": "投稿できるか確認しています…",
+      "src": "96e19632"
+    },
+    "messages.submit.detailsChanged": {
+      "text": "内容が変わりました。もう一度送信してください。",
+      "src": "a07dc7a9"
+    },
+    "messages.submit.editorUnavailable": {
+      "text": "「アカウント不要で投稿」は現在利用できません。共有用ファイルをダウンロードするか、GitHubで自分で提出してください。",
+      "src": "8afb56c3"
+    },
+    "messages.submit.interactive": {
+      "text": "人間確認を完了すると、自動で送信されます。",
+      "src": "7c956f96"
     }
   }
 }

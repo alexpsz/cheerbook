@@ -37,6 +37,7 @@ const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
 const { RESERVED, nameKey, licenseName } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
+const CL = require('../lib/contentlang');
 const { shareId } = require('../lib/library');
 const MP = require('./mypick');
 
@@ -190,11 +191,6 @@ function shareButton({ t }, escapeHTML, file) {
     '<span class="visually-hidden" role="status" aria-live="polite" data-share-status></span>';
 }
 
-const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
-const HANGUL = /\p{Script=Hangul}/u;
-/** The language of a submitter's name or title where its script tells; otherwise the page's. */
-const langOf = text => (KANA.test(text) ? 'ja' : HANGUL.test(text) ? 'ko' : '');
-
 const PERMISSION_KEYS = { original: 'pages.permission.original', 'open-license': 'pages.permission.openLicense', consented: 'pages.permission.consented' };
 const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 
@@ -212,7 +208,7 @@ function pages(site, library, shell = require('./build-site')) {
   // A submitter's words: isolated, never translated by the browser, tagged with their script's language.
   const name = value => {
     const text = plain(value);
-    const lang = langOf(text);
+    const lang = CL.textLang(text);
     return `<bdi translate="no"${lang ? ` lang="${lang}"` : ''}>${escapeHTML(text)}</bdi>`;
   };
   const to = target => I.localePath(locale, target);
@@ -314,4 +310,4 @@ ${works}
   return out;
 }
 
-module.exports = { ASSETS, watchHref, shareButton, catalog, entryPages, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, langOf, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };
+module.exports = { ASSETS, watchHref, shareButton, catalog, entryPages, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };

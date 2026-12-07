@@ -144,7 +144,8 @@ async function capture(browser, origin, scene, dir, youtube) {
       const mobile = scene.viewport === phone.portrait || scene.viewport === phone.landscape;
       for (const selector of scene.clicks[mobile ? 'phone' : 'desktop']) await page.locator(selector).click();
     }
-    if (scene.ready) await page.locator(scene.ready).waitFor();
+    // `unready` says what to fix when a screen never reaches the state it is meant to show.
+    if (scene.ready) await page.locator(scene.ready).waitFor().catch(error => { throw scene.unready ? Error(scene.unready) : error; });
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all([...document.images].filter(img => img.loading !== 'lazy' || img.complete).map(img => img.decode().catch(() => {})));

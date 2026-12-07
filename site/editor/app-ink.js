@@ -1,7 +1,8 @@
 // The ink fill on the page, shared by the lyric list's focus line and the cheers a watcher reads: a text
 // split into characters measured once, each character's ink (--b: 0 the resting ink, 1 the full ink)
 // written only when it changes, and one piece of text again once it has eased back — only what is being
-// filled stays split. What the ink is at a time is lib/lyricsview.js's to say.
+// filled stays split. What the ink is at a time is lib/lyricsview.js's to say: a lyric sweeps on
+// (`fillInks`), a cheer lights a whole word at a time (`cueInks`).
 import lib from '/editor/lib.js';
 import { h, clear } from '/editor/dom.js';
 import { motionOptions, reducedMotion } from '/editor/app-motion.js';
@@ -33,8 +34,8 @@ export function splitInk(node, chars) {
 
 /**
  * Sets each character's ink for this frame; only changed values touch the page. `inksAt(fill, time)`
- * says each character's (lib/lyricsview.js's `fillInks`). Reduce Motion: no sweep, the whole text is
- * lit at once while `on`.
+ * says each character's (lib/lyricsview.js's `fillInks` for a lyric, `cueInks` for a cheer). Reduce
+ * Motion: nothing moves along the text, the whole text is lit at once while `on`.
  */
 export function paintInk(fill, on, inksAt, time) {
   const values = reducedMotion() ? null : inksAt(fill, time);

@@ -2448,10 +2448,6 @@
       "text": "歌詞とコール",
       "src": "dbdf3ad0"
     },
-    "editor.timeline.watchWithoutLyrics": {
-      "text": "コール表ファイルには歌詞が含まれていません。「その他」の「歌詞を読み込む…」で検索や読み込みができます。下の時間順のコールをそのまま見ることもできます。",
-      "src": "1a295c61"
-    },
     "editor.wordTap.cancel": {
       "text": "キャンセル",
       "src": "2cd0f3be"
@@ -3773,8 +3769,8 @@
       "src": "9b404200"
     },
     "editor.share.submit": {
-      "text": "アカウント不要で投稿…",
-      "src": "239e1832"
+      "text": "投稿",
+      "src": "d627c377"
     },
     "editor.share.submissionTitle": {
       "text": "アカウント不要で投稿",
@@ -3792,21 +3788,9 @@
       "text": "Xの@ユーザー名 または「https://」の公開ページ",
       "src": "2b1a7cf6"
     },
-    "editor.share.rights": {
-      "text": "投稿ガイドを確認し、同意します。",
-      "src": "0c65b055"
-    },
     "editor.share.receipt": {
       "text": "作成された投稿を見る（GitHub）",
       "src": "947abb31"
-    },
-    "editor.share.retry": {
-      "text": "人間確認を再読み込み",
-      "src": "d10da924"
-    },
-    "editor.share.send": {
-      "text": "投稿する",
-      "src": "bb9da119"
     },
     "editor.share.defaultFileName": {
       "text": "コール",
@@ -3824,10 +3808,6 @@
       "text": "他の人が作ったコール表を転載するには、オープンライセンスか元の作者の許可が必要です。今は出典の説明を共有できます。",
       "src": "8d966310"
     },
-    "editor.share.published": {
-      "text": "共有時には、元ファイルの作者、出典、利用条件がすべてそのまま残ります。",
-      "src": "5a8302bf"
-    },
     "editor.share.referenced": {
       "text": "共有できます。あなたと元の作者のクレジットとリンクが残ります。投稿時は、元の作者が許可したことの説明をPull Requestに添えてください。",
       "src": "49e594d9"
@@ -3835,10 +3815,6 @@
     "editor.share.downloadNote": {
       "text": "出典の説明をダウンロード",
       "src": "cc9ddf05"
-    },
-    "editor.share.submitEdit": {
-      "text": "アカウント不要で修正を提出…",
-      "src": "58684fe1"
     },
     "editor.share.fileSuffix": {
       "text": " (共有用)",
@@ -3882,14 +3858,6 @@
       "text": "まだ共有できません：{issues}",
       "src": "76373ad6"
     },
-    "editor.share.withLicense": {
-      "text": "投稿できます。このコール表は{license}で共有されます。",
-      "src": "ce580006"
-    },
-    "editor.share.defaultLicense": {
-      "text": "既定のライセンスは CC BY 4.0 です。あなたの名前を明記すれば、ほかの人もこの譜面を共有・改変できます。",
-      "src": "0c46d89b"
-    },
     "editor.calibrate.press": {
       "text": "ピッ！ここを押す",
       "src": "c6db560a"
@@ -3921,8 +3889,8 @@
       "src": "ed305a11"
     },
     "editor.key.summaryNone": {
-      "text": "編集キー・初めての投稿時に自動作成（ブラウザを変えたときは開いて貼り付け）",
-      "src": "847a984d"
+      "text": "編集キー・元の作者がブラウザを変えたときだけ必要（開いて貼り付け）",
+      "src": "5831820c"
     },
     "editor.key.summarySaved": {
       "text": "編集キー・このブラウザに保存済み（開いて表示・コピー）",
@@ -3941,8 +3909,8 @@
       "src": "caf3bb5c"
     },
     "editor.key.none": {
-      "text": "このブラウザにはまだキーがありません。初めての投稿時に自動で作成されるので、操作は不要です。",
-      "src": "6019944b"
+      "text": "このブラウザにはまだキーがありません。ほかの人が投稿したファイルの修正にキーは要りません。このファイルを自分で投稿した場合は、保存しておいたキーを下に貼り付けてください。",
+      "src": "4d2a6482"
     },
     "editor.key.valueLabel": {
       "text": "このブラウザの編集キー",
@@ -4102,10 +4070,6 @@
       "text": "参考リンク・出典を追記",
       "src": "6c319b9a"
     },
-    "editor.share.guideDetails": {
-      "text": "投稿ガイドを見る",
-      "src": "3f3d3899"
-    },
     "editor.share.confirmExport": {
       "text": "応援の文面に歌詞の転載がないことを確認してから書き出してください。",
       "src": "6a30908e"
@@ -4127,8 +4091,8 @@
       "src": "38185d1e"
     },
     "editor.share.retryUpdate": {
-      "text": "コミュニティのファイルの版を再確認する必要があります。調整内容は保持されています。もう一度認証して、ここから更新を提出してください。",
-      "src": "9302f98c"
+      "text": "コミュニティのコール表のバージョンを再確認する必要があります。編集内容は保持されています。もう一度更新を確認してください。",
+      "src": "2c9032e4"
     },
     "editor.drafts.menu": {
       "text": "自分の下書き…",
@@ -4205,6 +4169,26 @@
     "editor.transport.rateFixed": {
       "text": "この動画は速度を変えられません",
       "src": "1ff9c742"
+    },
+    "editor.share.nicknameRequired": {
+      "text": "投稿者ニックネームを入力してください",
+      "src": "79606204"
+    },
+    "editor.share.agreementBefore": {
+      "text": "送信すると、",
+      "src": "2d1d08d2"
+    },
+    "editor.share.guide": {
+      "text": "投稿ガイド",
+      "src": "f90e9e7c"
+    },
+    "editor.share.agreementAfter": {
+      "text": "を確認し、同意したものとみなされます。",
+      "src": "eb0d5884"
+    },
+    "editor.share.separateNickname": {
+      "text": "作者名とは別の名前で投稿する",
+      "src": "91312967"
     }
   }
 }

@@ -22,8 +22,8 @@ function views(title, scene, variants) {
 const watch = {
   url: watchHref(chartFile, 'zh-Hans'), mode: 'watch',
   elements: {
-    歌名: '#song-summary-text', 播放器: '#video-frame', 时间轴: '.ed-lyrics',
-    应援行: '#timeline .row.event', 时间列: '#timeline .row.event .time',
+    歌名: '#song-summary-text', 播放器: '#video-frame', 时间轴: '.ed-lyrics', 没有歌词: '#watch-lyrics',
+    在线查找: '#watch-lyrics-find', 应援行: '#timeline .row.event', 时间列: '#timeline .row.event .time',
     文字列: '#timeline .row.event .body', 应援正文: '#timeline .row.event .tag > span:nth-child(2)',
     播放按钮: '#play',
   },
@@ -56,8 +56,12 @@ module.exports = [
   }, pair),
   ...views('分享投稿对话框', {
     ...draft, clicks: { desktop: ['#open-share'], phone: ['#more-button', '#phone-share'] },
-    ready: '#share-dialog[open]', elements: { 对话框: '#share-dialog', 标题: '#share-title', 署名: '#share-author',
-      来源说明: '#share-details summary', 结果说明: '#share-outcome', 投稿按钮: '#share-submit' },
+    // As visitors see it once the dialog has read the submission service's settings: 投稿 usable, not “暂时不可用”.
+    ready: '#share-dialog[open] #share-submit:enabled',
+    unready: '投稿按钮一直不可用：tests/cover-morph-browser.cjs 的 serve() 须对 /api/submissions/config 回带 siteKey 的设置',
+    elements: { 对话框: '#share-dialog', 标题: '#share-title', 署名: '#share-author',
+      来源说明: '#share-details summary', 结果说明: '#share-outcome', 另填昵称: '#submission-separate', 同意句: '#submission-agreement',
+      投稿按钮: '#share-submit' },
   }, pair),
   ...views('内嵌页', {
     url: '/embed/合成组合/合成之歌/合成作者/',

@@ -144,6 +144,10 @@
     "messages.worker.unknownFields": "文件含当前投稿格式以外的字段，请从编辑器导出分享文件后重试。",
     "messages.worker.videoFields": "对时视频（videos）每一项只能写 platform、id、page、start、kind，不能附带标题、说明或网址（spec/README.md §3.6）。",
     "messages.bridge.title": "投稿验证 · CheerBook 应援本",
-    "messages.bridge.standalone": "这个页面供映场（Liveglow）里的投稿面板使用。在浏览器里请到<editor>制作页</editor>投稿。"
+    "messages.bridge.standalone": "这个页面供映场（Liveglow）里的投稿面板使用。在浏览器里请到<editor>制作页</editor>投稿。",
+    "messages.submit.checking": "正在检查投稿是否可用…",
+    "messages.submit.detailsChanged": "资料有改动，请重新提交。",
+    "messages.submit.editorUnavailable": "免账号投稿暂时不可用。可以下载分享文件，或自行在 GitHub 提交。",
+    "messages.submit.interactive": "完成验证后会自动提交。"
   }
 }

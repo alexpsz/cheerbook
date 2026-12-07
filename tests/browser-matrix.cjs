@@ -3,9 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// The last is a big monitor (a 2560-pixel-wide screen at 100%, browser window maximised): watching, the list keeps
+// its width there and the page widens so the player takes the rest, (nearly) the full height of its row.
 const desktop = [
   { width: 1512, height: 827 }, { width: 1280, height: 720 },
   { width: 984, height: 857 }, { width: 1920, height: 1080 },
+  { width: 2560, height: 1272 },
 ];
 // Short windows: menus have little room below their buttons.
 const short = [{ width: 1512, height: 600 }, { width: 1280, height: 560 }];

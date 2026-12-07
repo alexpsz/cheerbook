@@ -19,7 +19,7 @@
 3. 检查仓库 `wrangler.jsonc` 的 zone 和路由，确认限流 namespace ID 在自己的账号内独立使用，然后由维护者从这个提交执行 `wrangler deploy`。配置只接管 `cheerbook.kozueginko.com/api/submissions*`，保留既有 Pages 自定义域名、静态构建和 DNS。Worker 每个 Cloudflare 机房对同一来源 IP 约限 5 次/分钟，这个计数不跨机房强一致。[限流说明](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 4. 先合入并启用新的检查与三档合并策略，再开放投稿入口。核对 main 的保护设置，将 `check` 和 `cheerbook/review-policy` 设为必需状态检查（来源 GitHub Actions），并要求合并前跟上最新 main，保证同时到达的投稿仍基于当前目录审核。合并后没有工作流写回 main：索引由 Cloudflare Pages 构建网站时生成，`contributors.json` 与通用 MIX 的并入由维护者手动运行“更新记录”、从它推送的 `records/` 分支发起 PR 并核准合并。因此规则的绕过名单只放仓库管理员（维护者自己的修改照常直接推送），不给 GitHub Actions 或投稿 App 绕过能力；规则只作用于 main，投稿 App 仍可创建 `submission/` 分支。若给所有 PR 一律要求人工 review，新文件将无法按第一档自动入库；原作者或维护者的人工审批按修改类 PR 单独处理。
 5. 对需人工合并的 PR，原 GitHub 作者或维护者新发一条独立评论 `/cheerbook approve <该 PR 最新的完整提交 SHA>`。工作流以 GitHub 数字账号核对，旧 SHA 或编辑过的评论不能批准新版本。无账号、无可靠作者记录或通用 MIX 由仓库维护者核准。该状态满足后再手动合并。
-6. GET `https://cheerbook.kozueginko.com/api/submissions/config` 应返回公开 site key。用无 GitHub 登录的浏览器打开制作页，确认人机验证、投稿结果及返回的 PR 链接均可见。日后停用可移除该 Worker 路由，保留 Pages 和已有 PR；泄露时先撤销相应 App 私钥或 Turnstile secret，再通过平台配置替换。
+6. GET `https://cheerbook.kozueginko.com/api/submissions/config` 应返回公开 site key。用无 GitHub 登录的浏览器打开制作页，按“投稿”后确认投稿结果及返回的 PR 链接均可见（多数情况下不会出现验证框；需要交互时，完成验证后会自动提交）。日后停用可移除该 Worker 路由，保留 Pages 和已有 PR；泄露时先撤销相应 App 私钥或 Turnstile secret，再通过平台配置替换。
 
 ## 映场内投稿页（`/submit/`）
 

@@ -677,6 +677,7 @@ for (const viewport of [...desktop.slice(0, 3), short[1]]) {
 
 test('同一平台有没标明类型的视频时，分享对话框在列表下提示一句；标明后消失，不拦分享', async t => {
   const page = await editorPage(t);
+  await page.route(origin + '/api/submissions/config', route => route.fulfill({ json: { siteKey: 'fixture' } }));
   const two = [{ platform: 'youtube', id: 'Synth0Video' }, { platform: 'youtube', id: 'SynthCover1', start: 1 }];
   const hint = page.locator('#share-videos-kind'), kinds = page.locator('#share-videos-list select');
   const open = async videos => {
@@ -692,6 +693,7 @@ test('同一平台有没标明类型的视频时，分享对话框在列表下�
   await hint.waitFor();
   const said = await hint.textContent();
   assert.match(said, /类型/);
+  await page.waitForFunction(() => !document.querySelector('#share-submit').disabled);
   assert.equal(await page.locator('#share-submit').isEnabled(), true, 'a hint, not a check');
   assert.equal(await page.locator('#share-download').isEnabled(), true);
   // One still without a type beside another on the same site keeps the hint; both typed, it goes; undone, it is back.

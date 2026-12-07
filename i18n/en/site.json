@@ -142,8 +142,8 @@
       "src": "7805e97d"
     },
     "site.license.consented": {
-      "text": "On the terms the original creator agreed to (see the submission notes)",
-      "src": "60c6267b"
+      "text": "On the terms the original creator agreed to (see the submission guide)",
+      "src": "0b044219"
     },
     "site.references.title": {
       "text": "References",
@@ -349,8 +349,8 @@
       "src": "c61a3fa7"
     },
     "site.privacy.thirdTurnstile": {
-      "text": "<strong>Cloudflare</strong> hosts the site. Opening the account-free submission form loads its Turnstile verification service.",
-      "src": "7f6933a1"
+      "text": "<strong>Cloudflare</strong> hosts the site. Submitting without an account loads its Turnstile verification service.",
+      "src": "6bb2ebe7"
     },
     "site.privacy.thirdYoutube": {
       "text": "<strong>YouTube</strong> videos play through YouTube API Services. By using the player, you agree to the <terms>YouTube Terms of Service</terms>. See the <google>Google Privacy Policy</google> for how Google uses your data.",
@@ -378,7 +378,7 @@
     },
     "site.privacy.publicText": {
       "text": "The <guide>submission guide</guide> explains what becomes public when you submit.",
-      "src": "c798f906"
+      "src": "d94bcf75"
     },
     "site.privacy.contactHeading": {
       "text": "Questions",
@@ -457,8 +457,8 @@
       "src": "55cc764c"
     },
     "site.guide.howEditor": {
-      "text": "When you're done in the <editor>editor</editor>, click \"Share / submit\" and choose to submit without an account: enter a public display name (a social profile is optional and will be published with the file), tick that you agree to this guide, complete the verification, and submit. Save the link you get back; you can use it to check the results and progress without signing in.",
-      "src": "a4e4631f"
+      "text": "When you're done in the <editor>editor</editor>, click \"Share / submit\". By default, your submission uses the creator name; to use another name, check \"Submit under a name other than the creator's\" and enter it (a social profile is optional and will be published with the file). Clicking \"Submit\" means you agree to this guide; if a verification appears, your submission is sent as soon as you complete it. Save the link you get back; you can use it to check the results and progress without signing in.",
+      "src": "ba55dccb"
     },
     "site.guide.howLiveglow": {
       "text": "If you made it in Liveglow, click \"Share…\" on the Calls tab to export the file, then open it in the editor to submit.",
@@ -477,8 +477,8 @@
       "src": "68a320b0"
     },
     "site.guide.publicEdit": {
-      "text": "When you edit an existing file, the file keeps the original submitter credit; the display name and contact you enter appear only in the GitHub submission history.",
-      "src": "e6cf76d3"
+      "text": "When you open an existing file from the home page and edit it, the original file's creators, submitter credit, sources and terms of use are kept. The display name and contact you enter appear publicly only in the GitHub submission record.",
+      "src": "2ee7154a"
     },
     "site.guide.licenseHeading": {
       "text": "Licenses",
@@ -517,8 +517,8 @@
       "src": "fa034ab2"
     },
     "site.guide.updateText": {
-      "text": "Open an existing call guide from the home page, make your changes, then in \"Share / submit\" choose \"Edit the original file in the library\"; it will be submitted for review as an edit. To withdraw a file, see <takedown>Takedown requests</takedown>.",
-      "src": "7fe276ff"
+      "text": "Open an existing call guide from the home page, make your changes, then in \"Share / submit\" choose \"Edit the original file in the library\", click \"Update existing file…\" and confirm; it will be submitted for review as an edit. To withdraw a file, see <takedown>Takedown requests</takedown>.",
+      "src": "026ceb87"
     },
     "site.guide.mixHeading": {
       "text": "MIX submissions",
@@ -635,6 +635,10 @@
     "site.home.mypick": {
       "text": "MyPick is an unofficial fan site by the same maintainer, with song info for these groups.",
       "src": "71115e59"
+    },
+    "site.guide.updateKey": {
+      "text": "When you submit without an account, your browser saves an edit key automatically (so don't submit from a shared computer). Later, when you edit your own file in the same browser, the submission record notes that the original creator made the change. After your first submission, click \"Copy key\" and save it somewhere only you can see; if you missed it, you can also copy it from \"Edit key\" in \"Share / submit\" when you edit one of your files. If you switch browsers or devices, paste the key there when you edit, then click \"Use this key\".",
+      "src": "688e18e4"
     }
   }
 }

@@ -218,7 +218,7 @@ export async function openDraftInLiveglow() {
   }
 }
 
-let shareInitialCredits = null;
+let shareInitialCredits = null, accountless = null;
 let citationRows = [], repostRows = [];
 export let shareEditsPending = false;
 const publishedShare = () => !!(chart().submittedBy || state.sourcePath);
@@ -278,19 +278,23 @@ export function renderShare() {
   } else if (outcome.kind === 'noteOnly') { message = t('editor.share.noteOnly'); mode = 'note'; }
   else if (outcome.kind === 'file' || outcome.kind === 'unchecked') {
     mode = 'file';
-    message = published ? t('editor.share.published')
-      : choice.kind === 'referenced'
-      ? t('editor.share.referenced')
-      : prepared.credits.license ? t('editor.share.withLicense', { license: prepared.credits.license }) : t('editor.share.defaultLicense');
+    // What sharing keeps and under which license is the guide's to say (its link sits by the buttons); here only
+    // what the visitor still has to do: a repost names the author's consent.
+    if (!published && choice.kind === 'referenced') message = t('editor.share.referenced');
   }
   setText($('share-outcome'), message);
   $('share-dialog').classList.toggle('source-note-only', mode === 'note');
   setText($('share-download'), t(mode === 'note' ? 'editor.share.downloadNote' : 'editor.share.downloadFile'));
   $('share-download').disabled = !mode;
-  $('share-submit').disabled = mode !== 'file';
   const editing = shareTarget(prepared);
   $('share-github').disabled = mode !== 'file';
-  setText($('share-submit'), t(editing ? 'editor.share.submitEdit' : 'editor.share.submit'));
+  const source = state.sourcePath ? { path: state.sourcePath, sha256: state.sourceSha256 } : null;
+  // Authors already in the file when the dialog opened, on a chart from the community or an imported file, may be
+  // anyone's; a name the visitor typed into 作者名 on a draft of their own is theirs.
+  const locked = !!shareInitialCredits?.authors.length;
+  const authors = locked ? shareInitialCredits.authors.map(entry => entry.name) : author ? [author] : [];
+  const foreign = locked && (published || state.authorsFromFile);
+  accountless?.refresh(mode === 'file', { authors, foreign }, editing ? source : null, current, source);
   return { prepared, outcome, mode, author, editing, choice };
 }
 
@@ -347,6 +351,7 @@ async function submitShareOnGitHub() {
 export function wantShareIds() { shareIdsWanted = true; }
 
 export function wireShare(editKey, submission) {
+  accountless = submission;
   $('open-share').addEventListener('click', () => {
     $('share-video-result').textContent = '';
     const credits = chart().credits;
@@ -368,8 +373,10 @@ export function wireShare(editKey, submission) {
     $('share-link').value = source.link || '';
     $('share-note').value = credits.note || '';
     document.querySelector(`input[name="consent"][value="${source.consented ? 'yes' : 'unsure'}"]`).checked = true;
-    renderShare();
     $('share-dialog').showModal();
+    void submission.open(nickname =>
+      nickname ? P.expectedFolder(chart().song) + '/' + P.folderName(nickname) + '.cheer.json' : null);
+    renderShare();
   });
   for (const input of document.querySelectorAll('#share-dialog input, #share-citations')) {
     const editsCredits = input.matches('#share-author, #share-repost, #share-citations, #share-link, [name="consent"]');
@@ -403,14 +410,6 @@ export function wireShare(editKey, submission) {
     else if (mode === 'note') { download(fileName(prepared.song, (fileWord('editor.share.noteSuffix') ?? '')).replace(/\.cheer\.json$/, '.txt'), outcome.note, 'text/plain;charset=utf-8'); status(statusWord('editor.status.share.downloadedNote'), true, { brief: true }); }
   });
   $('share-github').addEventListener('click', submitShareOnGitHub);
-  $('share-submit').addEventListener('click', () => {
-    const { mode, author } = renderShare();
-    if (mode === 'file') submission.open(shareInitialCredits?.authors.length ? '' : author, nickname => {
-      const current = chart();
-      if (!nickname || shareTarget(current)) return null;
-      return P.expectedFolder(current.song) + '/' + P.folderName(nickname) + '.cheer.json';
-    });
-  });
   $('share-dialog').addEventListener('close', () => {
     if (!storeShareEdits()) status(statusWord('editor.status.share.referenceUnsaved'), true);
     shareInitialCredits = null;

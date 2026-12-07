@@ -66,19 +66,9 @@ test('following with the stretch rows shown: the list is placed by the stretch i
   assert.equal(V.anchorRow(2, shown), 2);
 });
 
-// The cheers under a lyric fill word by word (site/editor/app-cue-fill.js). Each character is 10 wide here and
-// the edge is hard (no feather), so a character's ink reads 0 or 1 except inside the word being shouted.
-const inkAt = (cue, time) => {
-  const chars = [...cue.text];
-  const widths = chars.map(() => 10);
-  return V.fillInks({ widths, along: widths.map((_, i) => i * 10), feather: 0, words: V.cueWordRanges(chars, cue) }, time);
-};
-// As the page fills it: the characters as measured (`width` each, in a font of `size`), with the soft edge.
-const drawnInk = (cue, time, { width = 10, size = 10 } = {}) => {
-  const chars = [...cue.text];
-  const widths = chars.map(() => width);
-  return V.fillInks(V.cueFill(chars, cue, { widths, along: widths.map((_, i) => i * width), size }), time);
-};
+// The cheers in the watching list light word by word (site/editor/app-cue-fill.js): a word is whole the moment the
+// band marks it (lib/suggest.js activeWord); a cheer has no time per character.
+const inkAt = (cue, time) => V.cueInks(V.cueFill([...cue.text], cue), time);
 
 test('watch cues carry the words and times the band marks, so both light the same word at the same time', () => {
   const event = { kind: 'mix', start: 20, end: 24, text: 'あか！しろ！きい！みど！' };
@@ -93,38 +83,48 @@ test('watch cues carry the words and times the band marks, so both light the sam
   assert.deepEqual([19.99, 20, 23.99, 24].map(time => E.activeAt([cue], time).length), [0, 1, 1, 0]);
 });
 
-test('a cheer fills word by word: dark before, half its words at half its time, full at its end', () => {
+test('a cheer lights word by word: each word whole at its start, the words before it stay lit', () => {
   const [cue] = E.watchCues([{ index: 0, event: { kind: 'mix', start: 20, end: 24, text: 'あか！しろ！きい！みど！' } }], chart);
-  assert.deepEqual(inkAt(cue, 19), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(inkAt(cue, 20), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.deepEqual(inkAt(cue, 22), [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]);
-  // Inside a word the fill runs on: halfway through the third word its first two characters are lit.
-  assert.deepEqual(inkAt(cue, 22.5), [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]);
-  assert.deepEqual(inkAt(cue, 24), [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
-  // With a soft edge the ink rises along it, in steps of 1/50.
-  const widths = [...cue.text].map(() => 10);
-  const soft = V.fillInks({ widths, along: widths.map((_, i) => i * 10), feather: 20, words: V.cueWordRanges([...cue.text], cue) }, 22);
-  assert.deepEqual(soft.slice(3, 7), [1, 1, 0.5, 0]);
+  assert.deepEqual(inkAt(cue, 19), Array(12).fill(0));
+  assert.deepEqual(inkAt(cue, 20), [1, 1, 1, ...Array(9).fill(0)]);
+  assert.deepEqual(inkAt(cue, 22), [...Array(9).fill(1), 0, 0, 0]);
+  assert.deepEqual(inkAt(cue, 22.99), [...Array(9).fill(1), 0, 0, 0]);
+  assert.deepEqual(inkAt(cue, 23.99), Array(12).fill(1));
 });
 
-test('as drawn, the soft edge runs out past the text: every word is full ink when the cheer ends, narrow letters too', () => {
-  // Latin letters a third of the font's size wide: the edge (0.9 of the size) is nearly three letters long.
-  const [shout] = E.watchCues([{ index: 0, event: { kind: 'call', start: 40, end: 41, text: 'Oi!' } }], chart);
-  const narrow = { width: 3, size: 10 };
-  assert.deepEqual(drawnInk(shout, 39.99, narrow), [0, 0, 0]);
-  assert.deepEqual(drawnInk(shout, 40.5, narrow), [1, 0.66, 0.34]);
-  assert.deepEqual(drawnInk(shout, 40.999, narrow), [1, 1, 1]);
-  // Without the run-out the fill stops at the text's end, the last letters half lit: what a lyric line does, going on to its next line.
-  const widths = [3, 3, 3];
-  assert.deepEqual(V.fillInks({ widths, along: [0, 3, 6], feather: 9, words: V.cueWordRanges([...'Oi!'], shout) }, 40.999), [1, 0.66, 0.34]);
-  // Several words: each is full ink by the end, and the words still to come are dark at half time.
-  const [mix] = E.watchCues([{ index: 0, event: { kind: 'mix', start: 20, end: 24, text: 'Go! Go! Hi! Yo!' } }], chart);
-  assert.deepEqual(drawnInk(mix, 23.999, narrow), Array(15).fill(1));
-  assert.deepEqual(drawnInk(mix, 22, narrow).slice(11), [0, 0, 0, 0]);
-  assert.deepEqual(drawnInk(mix, 22, narrow).slice(0, 4), [1, 1, 1, 1]);
-  // The words `cueFill` hands on are the ones `cueWordRanges` finds, the last a place longer.
-  const fill = V.cueFill([...shout.text], shout, { widths, along: [0, 3, 6], size: 10 });
-  assert.deepEqual([fill.widths, fill.feather, fill.words], [[3, 3, 3, 9], 9, [{ start: 40, end: 41, from: 0, to: 4 }]]);
+test('the list and the band light the same words at every moment, Japanese without spaces included', () => {
+  const events = [
+    { kind: 'call', start: 11, end: 13, text: 'ウッ！オイ！ウッ！オイ！' },
+    { kind: 'call', start: 14.5, end: 16.5, text: 'ア、ア、アーコノア！' },
+    { kind: 'call', start: 21, end: 23, text: "Let's go！（跳）", steps: [0, 1.2] },
+  ];
+  for (const event of events) {
+    const [cue] = E.watchCues([{ index: 0, event }], chart);
+    const fill = V.cueFill([...cue.text], cue);
+    for (let time = event.start; time < event.end; time += 0.01) {
+      const { activeWord } = E.bandItems({ ...chart, events: [event] }, time).current[0];
+      const inks = V.cueInks(fill, time);
+      const lit = fill.words.filter(word => word.to > word.from && inks[word.from] === 1).length;
+      assert.equal(lit, activeWord + 1, `${cue.text} at ${time.toFixed(2)}`);
+      for (const word of fill.words) assert.equal(new Set(inks.slice(word.from, word.to)).size <= 1, true, 'a word is never half lit');
+    }
+  }
+  // Words end at each ！: four words here, each whole from its own start (0.5 s apart).
+  const [uoi] = E.watchCues([{ index: 0, event: events[0] }], chart);
+  assert.deepEqual(uoi.words, ['ウッ！', 'オイ！', 'ウッ！', 'オイ！']);
+  assert.deepEqual(inkAt(uoi, 11.2), [1, 1, 1, ...Array(9).fill(0)]);
+  assert.deepEqual(inkAt(uoi, 11.5), [...Array(6).fill(1), ...Array(6).fill(0)]);
+  assert.deepEqual(inkAt(uoi, 12.6), Array(12).fill(1));
+  // One word with no ！ before its end: the whole cheer lights at its start, as the band shows it.
+  const [one] = E.watchCues([{ index: 0, event: events[1] }], chart);
+  assert.deepEqual(one.words, ['ア、ア、アーコノア！']);
+  assert.deepEqual(inkAt(one, 14.49), Array(10).fill(0));
+  assert.deepEqual(inkAt(one, 14.6), Array(10).fill(1));
+  // An action in brackets after the last ！ is a word of its own, on its own time.
+  const [go] = E.watchCues([{ index: 0, event: events[2] }], chart);
+  assert.deepEqual(go.words, ["Let's go！", '（跳）']);
+  assert.deepEqual(inkAt(go, 22.19), [...Array(9).fill(1), 0, 0, 0]);
+  assert.deepEqual(inkAt(go, 22.2), Array(12).fill(1));
 });
 
 test('timed words become character ranges: each to its own end, else the next word, else the end given', () => {
@@ -136,9 +136,9 @@ test('timed words become character ranges: each to its own end, else the next wo
 test('a cheer with its own word times follows them; spaces light with the word after them', () => {
   const [cue] = E.watchCues([{ index: 0, event: { kind: 'call', start: 10, end: 14, text: 'おー！ はい！', steps: [0, 3] } }], chart);
   assert.deepEqual(V.cueWordRanges([...cue.text], cue), [{ start: 10, end: 13, from: 0, to: 3 }, { start: 13, end: 14, from: 3, to: 7 }]);
-  assert.deepEqual(inkAt(cue, 11.5), [1, 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(inkAt(cue, 11.5), [1, 1, 1, 0, 0, 0, 0]);
   assert.deepEqual(inkAt(cue, 12.99), [1, 1, 1, 0, 0, 0, 0]);
-  assert.deepEqual(inkAt(cue, 13.5), [1, 1, 1, 1, 1, 0, 0]);
+  assert.deepEqual(inkAt(cue, 13), [1, 1, 1, 1, 1, 1, 1]);
 });
 
 test('names filled into a cheer are found as the band writes them; a text that does not hold its words fills as one', () => {

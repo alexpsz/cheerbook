@@ -1,4 +1,5 @@
-// Offline browser regression: the cheers in the watching list fill word by word (site/editor/app-cue-fill.js).
+// Offline browser regression: the cheers in the watching list light word by word, a whole word at a time and the
+// same word as the band (site/editor/app-cue-fill.js).
 // Run with PLAYWRIGHT_PATH pointing to the installed playwright-core. Synthetic data only.
 'use strict';
 const assert = require('node:assert/strict');
@@ -54,6 +55,13 @@ const cues = (page, holder = '.cue') => page.evaluate(holder => [...document.que
   return { text: say.textContent, settling: say.classList.contains('settling'),
     pieces: [...say.children].map(node => ({ kind: node.className, b: node.style.getPropertyValue('--b'), ink: shown(node) })) };
 }), holder);
+/** The words a cheer has lit in the list (pieces at full ink), and the words the band has reached (on or past), as text. */
+const litWords = page => page.evaluate(() => {
+  const say = [...document.querySelectorAll('#timeline .say')].find(node => node.querySelector('.ch'));
+  const list = say ? [...say.children].filter(node => node.style.getPropertyValue('--b') === '1').map(node => node.textContent).join('') : '';
+  const band = [...document.querySelectorAll('#band .item .w')].filter(node => /\b(on|past)\b/.test(node.className)).map(node => node.textContent).join('');
+  return { list: list.trim(), band: band.trim() };
+});
 /**
  * Where everything in the list sits: each row and each cheer's words (left, top, width, height) and how far
  * the list is scrolled. Measured from the first row: on a phone the band above the list grows and shrinks
@@ -127,7 +135,7 @@ async function open(browser, origin, options, { lyrics = LYRICS, file = chart, v
     localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify({ band: true, below: true }));
   }, [DRAFT, file, lyrics]);
   await page.goto(origin + '/editor/?draft=fixture');
-  await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Fill Song');
+  await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, file.song.title);
   if (video) await page.locator('#video-frame iframe[data-video="SynthFill01"]').waitFor();
   else await page.locator('#audio-file').setInputFiles({ name: 'synthetic.wav', mimeType: 'audio/wav', buffer: silentWave() });
   await page.waitForFunction(() => !document.querySelector('#seek').disabled && Number(document.querySelector('#seek').max) >= 29);
@@ -173,7 +181,7 @@ async function scenario(browser, origin, options, label) {
     for (const cue of drawn.filter(Boolean)) assert.ok(whole(cue, dim), '开始前是暗墨的一整块：' + JSON.stringify(cue));
     const resting = await places(page);
 
-    // Halfway through the MIX (a jump into its middle): its first two words are full ink, the fourth still dim.
+    // Halfway through the MIX (a jump into its middle): its first three words are full ink, the fourth still dim.
     await seek(page, 4.02);
     drawn = await cues(page);
     assert.equal(drawn[0].text, MIX);
@@ -184,9 +192,10 @@ async function scenario(browser, origin, options, label) {
       // Reduce Motion: no sweep. The whole cheer is lit at once.
       assert.deepEqual(drawn[0].pieces.map(piece => [piece.b, piece.ink]), Array(12).fill(['1', 1]), '减少动态时整条一次点亮');
     } else {
-      assert.deepEqual(drawn[0].pieces.slice(0, 6).map(piece => [piece.b, piece.ink]), Array(6).fill(['1', 1]), '前两个词满墨');
+      // Word by word, as the band marks them: the third word began at 4 s and is whole at once, the fourth still dim.
+      assert.deepEqual(drawn[0].pieces.slice(0, 9).map(piece => [piece.b, piece.ink]), Array(9).fill(['1', 1]), '第三个词一开始就整词点亮');
       assert.deepEqual(drawn[0].pieces.slice(9).map(piece => [piece.b, piece.ink]), Array(3).fill(['0', dim]), '第四个词还是暗墨');
-      assert.ok(drawn[0].pieces[6].ink > dim && drawn[0].pieces[8].ink < 1, '第三个词正在填：' + JSON.stringify(drawn[0].pieces.slice(6, 9)));
+      assert.deepEqual(await litWords(page), { list: 'あか！しろ！きい！', band: 'あか！しろ！きい！' }, '列表与提示条亮到同一个词');
     }
     for (const cue of drawn.slice(1).filter(Boolean)) assert.ok(whole(cue, dim), '别的应援不受影响：' + JSON.stringify(cue));
     assert.equal(await page.locator('#timeline .say .ch').count(), 12, '只有进行中的应援拆成逐字');
@@ -217,7 +226,7 @@ async function scenario(browser, origin, options, label) {
     assert.equal(await page.locator('#timeline .say .ch').count(), 12);
     await seek(page, 4.9);
     drawn = await cues(page);
-    if (!still) assert.ok(drawn[0].pieces[6].ink === 1 && drawn[0].pieces[7].ink === 1 && drawn[0].pieces[8].ink > dim && drawn[0].pieces[11].ink === dim, '切换语言后进度继续往前走：' + JSON.stringify(drawn[0].pieces.slice(6)));
+    if (!still) assert.deepEqual(drawn[0].pieces.map(piece => piece.ink), [...Array(9).fill(1), dim, dim, dim], '切换语言后照样逐词：' + JSON.stringify(drawn[0].pieces.slice(6)));
 
     // After it ends it eases back to the dim ink and is one piece of text again.
     await seek(page, 7);
@@ -227,16 +236,16 @@ async function scenario(browser, origin, options, label) {
     // Two cheers under one line each keep their own time.
     await seek(page, 11.5);
     drawn = await cues(page);
-    assert.deepEqual([drawn[1].pieces.length, drawn[1].pieces[0].ink, drawn[1].pieces[2].ink], [3, 1, still ? 1 : dim]);
+    assert.deepEqual([drawn[1].pieces.length, drawn[1].pieces[0].ink, drawn[1].pieces[2].ink], [3, 1, 1]);
     assert.ok(whole(drawn[0], dim) && whole(drawn[2], dim));
 
-    // Its own word times: 1.6 s in, the first word (three quarters of the time) is done, the name after it just begun.
+    // Its own word times: 1.6 s in, the name (its own time 1.5 s) has begun, so it is whole, with the band.
     await seek(page, 13.6);
     await rested(page, 1, dim);
     drawn = await cues(page);
     assert.equal(drawn[2].pieces.length, 9);
     assert.deepEqual(drawn[2].pieces.slice(0, 4).map(piece => piece.ink), [1, 1, 1, 1]);
-    assert.deepEqual(drawn[2].pieces.slice(7).map(piece => piece.ink), still ? [1, 1] : [dim, dim]);
+    assert.deepEqual(drawn[2].pieces.slice(4).map(piece => piece.ink), [1, 1, 1, 1, 1], '名字这个词随自己的时间整词点亮');
     assert.equal(await page.locator('#band .item .w.on').textContent(), '合成甲！');
 
     // Narrow Latin letters with spaces: splitting them moves nothing, the last word is dark at half time
@@ -355,7 +364,8 @@ async function bare(browser, origin, options, label) {
     assert.deepEqual(drawn[0].pieces.map(piece => piece.kind), Array(12).fill('ch'));
     assert.deepEqual(drawn[0].pieces.slice(0, 6).map(piece => piece.ink), Array(6).fill(1), '前两个词满墨');
     assert.deepEqual(drawn[0].pieces.slice(9).map(piece => piece.ink), Array(3).fill(still ? 1 : dim), '第四个词还没亮');
-    if (!still) assert.ok(drawn[0].pieces[6].ink > dim && drawn[0].pieces[8].ink < 1, '第三个词正在填');
+    if (!still) assert.deepEqual(drawn[0].pieces.slice(6, 9).map(piece => piece.ink), [1, 1, 1], '第三个词一开始就整词点亮');
+    if (!still) assert.deepEqual(await litWords(page), { list: 'あか！しろ！きい！', band: 'あか！しろ！きい！' }, '列表与提示条亮到同一个词');
     assert.equal(await page.locator('#band .item .w.on').textContent(), 'きい！');
     assert.equal(await page.locator('#timeline .say .ch').count(), 12);
     assert.deepEqual(await names(), named, '读屏名称不变');
@@ -375,7 +385,7 @@ async function bare(browser, origin, options, label) {
     await seek(page, 11.5);
     await rested(page, 0, dim, TAG);
     drawn = await cues(page, TAG);
-    assert.deepEqual([drawn[1].pieces.length, drawn[1].pieces[0].ink, drawn[1].pieces[2].ink], [3, 1, still ? 1 : dim]);
+    assert.deepEqual([drawn[1].pieces.length, drawn[1].pieces[0].ink, drawn[1].pieces[2].ink], [3, 1, 1]);
     // A sing-along has no words of its own, and who sings is not a cheer: those rows are as they were.
     for (const index of [3, 5]) {
       assert.equal(await page.locator('#timeline .row').nth(index).locator('.say').count(), 0);
@@ -449,6 +459,59 @@ async function beforeSong(browser, origin) {
   }
 }
 
+// The words a file holds are tagged with their language, for its fonts and line breaking whatever the page's
+// (lib/contentlang.js textLang): a cheer's words and name in the file's own `language`, else their script's;
+// the song's title, artist and lyrics, which that field does not speak for, their script's. Where the script
+// cannot tell (Chinese, Latin letters) nothing is tagged and the page's language holds.
+async function languages(browser, origin) {
+  const file = {
+    ...chart, song: { title: 'スイートな合成曲', artist: '합성그룹', duration: 30 },
+    events: [
+      at(2, 4, { kind: 'call', text: '举灯！举灯！' }),
+      at(5, 7, { kind: 'call', text: 'はい！はい！', name: '合成コール' }),
+      at(8, 9, { kind: 'call', text: '사랑해！' }),
+    ],
+  };
+  const lyrics = '[00:01.00]合成の歌詞を歌う\n[00:10.00]合成的第二行歌词\n';
+  const langs = (page, selector) => page.evaluate(selector => [...document.querySelectorAll(selector)].map(node => node.getAttribute('lang')), selector);
+  const look = async page => ({
+    title: await langs(page, '#song-summary .song-title'), artist: await langs(page, '#song-summary .song-artist'),
+    lyrics: await langs(page, '#timeline .row.line .text'), words: await langs(page, '#timeline .say'),
+  });
+  for (const [declared, cheers] of [[undefined, [null, 'ja', 'ko']], ['zh-Hans', ['zh-Hans', 'zh-Hans', 'zh-Hans']]]) {
+    const where = declared ? `the file says ${declared}` : 'the file names no language';
+    const named = declared ? { ...file, language: declared } : file;
+    const { context, page, noErrors } = await open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[0], locale: locales[0] }, { file: named, lyrics });
+    try {
+      if (!await watching(page)) await page.locator('#mode-watch').click();
+      await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .cue').length === 3);
+      assert.deepEqual(await look(page), { title: ['ja'], artist: ['ko'], lyrics: ['ja', null], words: cheers }, where + ': the title, artist, lyrics and cheers');
+      // The band shows the same cheers in the same language, and the name of the one coming next.
+      await seek(page, 2.5);
+      assert.deepEqual([...new Set(await langs(page, '#band .item .orig'))], [cheers[0]], where + ': the band, a Chinese cheer');
+      await seek(page, 5.5);
+      assert.deepEqual([...new Set(await langs(page, '#band .item .orig'))], [cheers[1]], where + ': the band, a Japanese cheer');
+      await seek(page, 4.6);
+      assert.deepEqual(await langs(page, '#band .next [lang]'), [cheers[1]], where + ': the name of the cheer coming next');
+      noErrors();
+    } finally {
+      await context.close();
+    }
+    // Without lyrics every cheer is a row of its own, with its name over its words.
+    const bareRows = await open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[0], locale: locales[0] }, { file: named, lyrics: '' });
+    try {
+      if (!await watching(bareRows.page)) await bareRows.page.locator('#mode-watch').click();
+      await bareRows.page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .tag').length === 3);
+      assert.deepEqual({ words: await langs(bareRows.page, '#timeline .tag .say'), names: await langs(bareRows.page, '#timeline .tag .name') },
+        { words: cheers, names: [cheers[1]] }, where + ': a list of cheers alone');
+      bareRows.noErrors();
+    } finally {
+      await bareRows.context.close();
+    }
+  }
+  console.log('PASS the words of a file tagged with their language');
+}
+
 async function main() {
   const { work, out } = build();
   let browser, server;
@@ -456,6 +519,7 @@ async function main() {
     server = await serve(out);
     const origin = 'http://127.0.0.1:' + server.address().port;
     browser = await launchBrowser(pw, process.env.BROWSER);
+    await languages(browser, origin);
     for (const options of common) {
       await scenario(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.locale, options.reducedMotion].join(' '));
     }

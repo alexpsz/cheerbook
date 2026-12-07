@@ -567,6 +567,22 @@
     "messages.bridge.standalone": {
       "text": "Liveglow의 제출 패널에서 사용하는 페이지입니다. 브라우저에서는 <editor>편집기</editor>에서 제출하세요.",
       "src": "c999f2cb"
+    },
+    "messages.submit.checking": {
+      "text": "제출할 수 있는지 확인하는 중…",
+      "src": "96e19632"
+    },
+    "messages.submit.detailsChanged": {
+      "text": "내용이 바뀌었어요. 다시 제출해 주세요.",
+      "src": "a07dc7a9"
+    },
+    "messages.submit.editorUnavailable": {
+      "text": "지금은 계정 없이 제출할 수 없어요. 공유 파일을 다운로드하거나 GitHub에서 직접 제출해 주세요.",
+      "src": "8afb56c3"
+    },
+    "messages.submit.interactive": {
+      "text": "봇 방지 확인을 마치면 자동으로 제출돼요.",
+      "src": "7c956f96"
     }
   }
 }

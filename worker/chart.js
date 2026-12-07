@@ -16,8 +16,7 @@ const encoder = new TextEncoder();
 export const validateSchema = chart => validator.validate(chart).valid;
 
 function publicSubmitter(nickname, contact = '') {
-  if (typeof nickname !== 'string' || !nickname.trim() || [...nickname].length > 64 ||
-      /[\p{C}\p{Zl}\p{Zp}]/u.test(nickname)) reject(422, 'nickname', '请填写单行公开昵称，最多 64 个字。');
+  if (!paths.submitterName(nickname)) reject(422, 'nickname', '请填写单行公开昵称，最多 64 个字。');
   if (typeof contact !== 'string' || contact.length > 300 || /[\p{C}\s]/u.test(contact)) {
     reject(422, 'contact', '联系方式请填公开 HTTPS 主页或 X 的 @用户名。');
   }

@@ -66,8 +66,9 @@ function element(tag, props = {}, children = []) {
 }
 
 /**
- * Draws the key section in the submission panel, before its confirmation box, and answers
- * { fields(editing), report(result), reset() } for the editor (site/editor/app.js).
+ * Draws the key section in the submission panel, after the contact field (submission.js shows it for a change to a
+ * file already in the library, or while the key lives on this page only), and answers
+ * { fields(editing), report(result), reset(), pageOnly() } for the editor (site/editor/app.js).
  */
 export function setupEditKey(panel, t, store = keyStore()) {
   // Its own small stylesheet, so the editor's sheet is untouched; the build stamps the address with its version.
@@ -84,7 +85,7 @@ export function setupEditKey(panel, t, store = keyStore()) {
   const summary = element('summary');
   const details = element('details', { class: 'ed-key', id: 'edit-key' }, [
     summary,
-    // The panel itself asks for one agreement to the guide; what is the key's own to say is said with the key.
+    // The dialog asks for one agreement to the guide; what is the key's own to say is said with the key.
     element('p', { class: 'meta ed-key-notice', text: t('editor.key.notice') }),
     element('p', { class: 'meta', text: t('editor.key.intro') }),
     element('p', { class: 'meta ed-key-warning', text: t('editor.key.lost') }),
@@ -97,7 +98,7 @@ export function setupEditKey(panel, t, store = keyStore()) {
   const outcomeText = element('span');
   const copyAgain = element('button', { type: 'button', class: 'button', text: t('editor.key.copy'), hidden: true });
   const outcome = element('div', { class: 'meta ed-key-outcome', id: 'edit-key-outcome', role: 'status', 'aria-live': 'polite', hidden: true }, [outcomeText, copyAgain]);
-  const anchor = panel.querySelector('#submission-rights')?.closest('label');
+  const anchor = panel.querySelector('#submission-verification');
   if (anchor) anchor.before(details); else panel.append(details);
   const receipt = panel.querySelector('#submission-receipt')?.closest('p');
   if (receipt) receipt.after(outcome); else panel.append(outcome);
@@ -120,7 +121,8 @@ export function setupEditKey(panel, t, store = keyStore()) {
   async function copyKey(key, say) {
     try { await navigator.clipboard.writeText(key || ''); say(t('editor.key.copied')); }
     catch {
-      // By hand, the same key: shown and selected in the key field.
+      // By hand, the same key: shown and selected in the key field (the panel may be hidden for a new file).
+      details.hidden = false;
       details.open = true;
       render();
       value.value = key || '';
@@ -166,5 +168,7 @@ export function setupEditKey(panel, t, store = keyStore()) {
       render();
     },
     reset() { clearOutcome(); message.textContent = ''; paste.value = ''; reveal(false); details.open = false; },
+    /** Whether there is a key and it lives on this page only: it is lost when the page closes unless copied. */
+    pageOnly: () => !!store.get() && store.pageOnly(),
   };
 }

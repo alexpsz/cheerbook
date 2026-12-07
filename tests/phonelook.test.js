@@ -45,12 +45,28 @@ test('no inline styles; the drawings are styled from the stylesheet', () => {
 test('a computer sees none of the phone\'s parts: hidden by default, shown only inside [data-phone]', () => {
   const hide = css.match(/#editor :is\(([^)]*)\) \{ display: none; \}/);
   assert.ok(hide, 'the default hiding rule');
-  for (const part of ['.ph-icon', '.ph-check', '.phone-lyrics', '.line-step', '.phone-back']) assert.ok(hide[1].includes(part), part);
-  const rules = css.split('}').map(rule => rule.trim()).filter(rule => /\.(ph-icon|ph-check|phone-lyrics)\b/.test(rule.split('{')[0] || ''));
+  for (const part of ['.ph-icon', '.ph-check', '.line-step', '.phone-back']) assert.ok(hide[1].includes(part), part);
+  const rules = css.split('}').map(rule => rule.trim()).filter(rule => /\.(ph-icon|ph-check)\b/.test(rule.split('{')[0] || ''));
   for (const rule of rules) {
     const [selector, body = ''] = rule.split('{');
     if (/display:\s*(?!none)/.test(body)) assert.match(selector, /\[data-phone/, selector.trim());
   }
+});
+
+test('the no-lyrics line is one element for computers and phones, shown by one rule: watching without lyrics', () => {
+  assert.match(html, /<p id="watch-lyrics" class="watch-lyrics"><span id="watch-lyrics-label">[^<]+<\/span><button type="button" id="watch-lyrics-find" aria-describedby="watch-lyrics-label" title="[^"]+">[^<]+<\/button><\/p>/);
+  assert.doesNotMatch(html, /id="(watch-note|phone-lyrics)"/, 'no second note about lyrics, on any layout');
+  assert.doesNotMatch(css, /\.phone-lyrics\b|#watch-note\b/);
+  const rules = css.split('}').map(rule => rule.trim()).filter(rule => /\.watch-lyrics\b/.test(rule.split('{')[0] || ''))
+    .map(rule => rule.split('*/').at(-1).split('{').map(part => part.trim()));
+  const shown = rules.filter(([, body = '']) => /display:/.test(body));
+  assert.deepEqual(shown.map(([selector, body]) => [selector, body.match(/display:\s*([\w-]+)/)[1]]), [
+    ['#editor .watch-lyrics', 'none'],
+    ['#editor[data-mode="watch"][data-lyrics="none"] .watch-lyrics', 'flex'],
+    ['#editor[data-mode="watch"] .watch-lyrics:has(~ #timeline-empty:not([hidden]))', 'none'],
+  ]);
+  // The script never decides it: no hidden flag or inline display on the line.
+  assert.doesNotMatch(app, /\$\('watch-lyrics'\)|getElementById\('watch-lyrics'\)/);
 });
 
 test('the band on a phone grows with what it holds, up to three lines, rather than one fixed height', () => {

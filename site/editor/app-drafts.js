@@ -57,6 +57,7 @@ export async function bring(read) {
           ? state.lyricsText : L.songLyrics(drafts.json(LYRICS_KEY).value, key);
         const saved = await drafts.importDraft(digest, { chart: incoming,
           ...(input.warnings?.length && { importWarnings: input.warnings }), heard: true, ...(lyricsText && { lyricsText }), lyricsOwned: true,
+          ...(incoming.credits?.authors?.length && { authorsFromFile: true }),
           sourcePath: source?.path || null, sourceSha256: source?.sha256 || null,
           grid: grid && { ...grid, audioName: '', duration: incoming.song.duration } }, text);
         incomingError = saved.error || null;
@@ -309,6 +310,7 @@ function draftRecord() {
   return {
     chart: chart(), ...(state.lyricsAssigned && { lyricsText: state.lyricsText }), lyricsOwned: state.lyricsOwned,
     audioName: state.audioName, heard: state.heard, watched: state.watched, member: state.member, sourcePath: state.sourcePath, sourceSha256: state.sourceSha256, grid: state.manualGrid,
+    ...(state.authorsFromFile && { authorsFromFile: true }),
   };
 }
 
@@ -362,6 +364,7 @@ export function initializeEditor(draft, prepared, song = {}) {
   if (state.member) state.ed.selectMember(state.member);
   state.sourcePath = safeLibraryPath(draft?.sourcePath);
   state.sourceSha256 = /^[a-f0-9]{64}$/.test(draft?.sourceSha256) ? draft.sourceSha256 : null;
+  state.authorsFromFile = draft?.authorsFromFile === true;
   forgetSourceKey();
   const typed = draft?.grid;
   state.manualGrid = typed && typeof typed.audioName === 'string' && typed.duration > 0 &&

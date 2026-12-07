@@ -1,5 +1,5 @@
 // The timeline, the editor for one cheer, suggestions and the issues panel.
-import { lyricLines, chart, playbackTime, duration, root, S, state, $, t, cueFill, E, transport, V, seek, frame, W, cheer, N, spans, M, L } from '/editor/app.js';
+import { lyricLines, chart, playbackTime, duration, root, S, state, $, t, cueFill, E, transport, V, seek, frame, W, cheer, N, spans, M, L, cheerLang, songLang } from '/editor/app.js';
 import { h, clear, formatTime } from '/editor/dom.js';
 import { motionOptions, positions, moveFrom } from '/editor/app-motion.js';
 import { inkText } from '/editor/app-ink.js';
@@ -148,8 +148,8 @@ export function renderTimeline(list = $('timeline')) {
   rows = buildRows();
   $('timeline-empty').hidden = rows.length > 0;
   const watching = root.dataset.mode === 'watch';
+  // Also decides the "没有歌词 [在线查找]" line while watching (editor.css .watch-lyrics).
   root.dataset.lyrics = lyricLines().length ? 'timed' : 'none';
-  $('watch-note').hidden = !(watching && !lyricLines().length && rows.length > 0);
   const singers = singersByLine();
   rows.forEach((row, i) => {
     // Watching, a row's cheers with their words: a line under a lyric, or (no lyrics: a row per cheer) what the row itself says.
@@ -193,7 +193,7 @@ export function renderTimeline(list = $('timeline')) {
 }
 
 function lineText(line) {
-  return h('div', { class: 'text' }, inkText(line.text));
+  return h('div', { class: 'text', lang: songLang(line.text) }, inkText(line.text));
 }
 
 // Gaps and suggestions in the page's language, from what lib/suggest.js and lib/lyricsview.js know of them
@@ -248,8 +248,9 @@ function eventTag({ event, index }, cue = null, onPage = false) {
     style: color ? { '--member': color } : undefined,
     'aria-label': t('editor.timeline.eventTime', { kind, text: spoken, start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }),
     onclick: () => select(index) },
-  h('span', { class: 'kind' }, kind), cueFill.say(cue, onPage) || h('span', {}, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))),
-  name ? h('span', { class: 'name' }, name) : null);
+  // The words and name are the file's cheer text, in its language; who sings and the sing-along's label are not.
+  h('span', { class: 'kind' }, kind), cueFill.say(cue, onPage) || h('span', { lang: event.kind === 'part' || event.echo ? null : cheerLang(text) }, text), h('span', { class: 'when' }, formatTime(playbackTime(event.start))),
+  name ? h('span', { class: 'name', lang: cheerLang(name) }, name) : null);
   // Deleted where it stands, one step that "撤销" takes back; shown on hover or focus, always on touch screens.
   const remove = h('button', { type: 'button', class: 'tag-remove', 'aria-label': t('editor.timeline.removeEvent', { kind, text: spoken }), title: t('editor.timeline.removeTitle'),
     onclick: e => { e.stopPropagation(); removeEventAt(index); } }, '×');

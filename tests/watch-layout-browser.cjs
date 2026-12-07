@@ -7,12 +7,16 @@
 // sideways, toolbar and tab bar showing: what is shouted now moves to the head of the lyrics, the bar never
 // moves into the right column. With a notch the bar's material still reaches both screen edges and its keys stay clear
 // of the safe areas, with a player and without one.
+// Watching on a computer, or a tablet held sideways, the player starts level with the list. On a big monitor the list
+// keeps its own width and the player takes the rest, up to the height of its row (the page widens for it, the header
+// lined up with it); where the width runs out first (a tablet held sideways, a narrow window) the height to spare
+// stays under the player.
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { tablet, phone, safari, safariInsets, watchPageErrors, engineOwnErrors, launchBrowser } = require('./browser-matrix.cjs');
+const { desktop, tablet, phone, safari, safariInsets, watchPageErrors, engineOwnErrors, launchBrowser } = require('./browser-matrix.cjs');
 const engine = process.env.BROWSER === 'webkit' ? 'webkit' : 'chromium';
 // WebKit reports a ResizeObserver loop while the editor lays out a video on a phone held sideways (it did
 // before this layout too, tests/browser-matrix.cjs); nothing else may be reported.
@@ -178,6 +182,46 @@ async function phoneNotched(browser, origin) {
   console.log('a phone with a notch held sideways: the bar edge to edge, its keys clear: ok');
 }
 
+// Beside the list the player sits at the top of its column, level with the list, at every size a computer has
+// and on a tablet held sideways; the height its width leaves over is under it (where the timing controls open),
+// never as bands above and below it. From 1920 wide the list keeps its width and the player reaches it, or fills its
+// row; on the maintainer's 2560 × 1272 window that leaves no band of blank under the player.
+async function playerLevelWithList(browser, origin, viewport) {
+  const where = `${viewport.width}×${viewport.height}`;
+  const context = await browser.newContext({ viewport, locale: 'zh-CN', hasTouch: viewport === tablet.landscape });
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await youtube(context);
+  const page = await context.newPage();
+  const assertNoErrors = watchPageErrors(page);
+  page.setDefaultTimeout(8000);
+  await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(SONG_B.path));
+  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'watch');
+  await page.locator('#video-frame iframe').waitFor();
+  await laidOut(page, 'bench');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const at = await page.evaluate(() => {
+    const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+    return {
+      video: box('#video-frame'), list: box('.ed-lyrics'), column: box('.ed-left'),
+      header: box('header.site .wrap'), page: box('main > .wrap'),
+      sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    };
+  });
+  assert.ok(at.video.bottom <= at.column.bottom + 1, `${where}: the player stays in its column (${at.video.bottom} / ${at.column.bottom})`);
+  assert.equal(at.sideways, false, `${where}: nothing runs off the side`);
+  assert.ok(Math.abs(at.header.left - at.page.left) <= 1 && Math.abs(at.header.right - at.page.right) <= 1,
+    `${where}: the header lines up with the page (${at.header.left}–${at.header.right} / ${at.page.left}–${at.page.right})`);
+  if (viewport.width >= 1920) {
+    assert.ok(Math.abs(at.list.width - 45 * 16) <= 1, `${where}: the list keeps its width (${at.list.width})`);
+    assert.ok(Math.abs(at.video.right + 16 - at.list.left) <= 1 || Math.abs(at.video.bottom - at.list.bottom) <= 1,
+      `${where}: the player takes the rest of the row (${at.video.right} / ${at.list.left}) or its full height (${at.video.bottom} / ${at.list.bottom})`);
+    if (viewport.width === 2560) assert.ok(at.list.bottom - at.video.bottom <= 16, `${where}: no band of blank under the player (${at.video.bottom} / ${at.list.bottom})`);
+  }
+  await context.close();
+  assertNoErrors();
+  return Math.abs(at.video.top - at.list.top) <= 1 ? null : `${where}: the player starts at ${at.video.top}, the list at ${at.list.top}`;
+}
+
 async function main() {
   const { work, out } = build();
   let server, browser;
@@ -190,6 +234,10 @@ async function main() {
     await phoneSideways(browser, origin, safari.tabs, safariInsets, 'sideways in Safari, toolbar and tab bar showing');
     await phoneSidewaysBandOff(browser, origin);
     await phoneNotched(browser, origin);
+    const apart = [];
+    for (const viewport of [...desktop, tablet.landscape]) apart.push(await playerLevelWithList(browser, origin, viewport));
+    assert.deepEqual(apart.filter(Boolean), [], 'the player starts level with the list');
+    console.log('watching beside the list on computers and a tablet held sideways: the player level with the list: ok');
     const context = await browser.newContext({ viewport: tablet.portrait, locale: 'zh-CN', hasTouch: true });
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await youtube(context);

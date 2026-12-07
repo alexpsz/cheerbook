@@ -459,6 +459,26 @@ test('lookupLRCLIB offers same-title records when no artist spelling matches', a
   assert.equal(result.record, null);
 });
 
+test('lookupLRCLIB lists a record once when several requests return it (by its LRCLIB id, else the object itself)', async () => {
+  // Each reply is parsed anew, so the same LRCLIB record arrives as a new object from every search.
+  const cover = () => record({ id: 7, trackName: '紙灯籠', artistName: 'ニアリーイコールドリフト', duration: 240 });
+  const other = () => record({ id: 8, trackName: '紙灯籠', artistName: 'Other Unit', duration: 241 });
+  let lrclib = fakeLRCLIB({ [GET]: [{ status: 404, body: {} }], [SEARCH]: [() => ({ body: [cover(), other()] })] });
+  let result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.ok(lrclib.calls.filter(c => c.url.startsWith(SEARCH)).length >= 2, 'more than one search answered');
+  assert.equal(result.outcome, 'candidates');
+  assert.deepEqual(result.candidates.map(c => c.record.id), [7, 8]);
+  // Without a duration too: the same song's records, the old search and other artists share one list.
+  lrclib = fakeLRCLIB({ [SEARCH]: [() => ({ body: [cover(), other()] })] });
+  result = await lyrics.lookupLRCLIB({ title: '紙灯籠', artist: '≒DRIFT' }, lrclib.io);
+  assert.deepEqual(result.candidates.map(c => c.record.id), [7, 8]);
+  // Records without an id are told apart by the object: two equal ones from one reply both stay.
+  const bare = record({ trackName: '紙灯籠', artistName: 'Other Unit', duration: 241 });
+  lrclib = fakeLRCLIB({ [GET]: [{ status: 404, body: {} }], [SEARCH]: [{ body: [bare, { ...bare }] }] });
+  result = await lyrics.lookupLRCLIB(song, lrclib.io);
+  assert.equal(result.candidates.length, 2);
+});
+
 test('lookupLRCLIB without a duration lists the same song first, then the old search, then other artists', async () => {
   const noLength = { title: '紙灯籠', artist: '≒DRIFT' };
   const loose = record({ trackName: 'Another Song', artistName: '≒DRIFT' });

@@ -17,6 +17,7 @@ const suggest = require('../lib/suggest');
 const I = require('../lib/i18n');
 const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
+const CL = require('../lib/contentlang');
 
 const PREFIX = '/embed/';
 const VIEWER_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *";
@@ -32,6 +33,12 @@ const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp
 const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
 const plain = value => String(value).replace(BIDI_CONTROLS, '');
 const userText = value => `<bdi>${escapeHTML(plain(value))}</bdi>`;
+// The song's title and artist and the authors' names, which the file's `language` does not speak for: tagged with
+// their script's language (lib/contentlang.js textLang).
+const scriptText = value => {
+  const text = plain(value), lang = CL.textLang(text);
+  return `<bdi${lang ? ` lang="${lang}"` : ''}>${escapeHTML(text)}</bdi>`;
+};
 const encodePath = pathname => pathname.split('/').map(encodeURIComponent).join('/');
 // Whole seconds, rounded down, as the page's clock shows them while it plays (site/viewer.js), so a row
 // marked 0:10 shows 0:10 when chosen and a 201.5 s song ends at 3:21 / 3:21.
@@ -101,9 +108,13 @@ function eventRow({ t }, event, chart, library) {
   }).join('');
   const text = typeof event.text === 'string' && event.echo !== true ? editor.fillSlots(event.text, event.members, chart.members) : '';
   const name = typeof event.name === 'string' && cheer.trimmed(event.name) ? cheer.trimmed(event.name) : '';
-  return `<li class="viewer-event" data-kind="${escapeHTML(event.kind)}" data-start="${start}" data-end="${end}" data-title="${escapeHTML(plain(title))}"${reachable ? '' : ' data-unreachable'}>
-<button type="button" class="viewer-at" aria-label="${escapeHTML(t('embed.jump', { time: clock(start) }))}"${reachable ? '' : ' disabled'}>${clock(start)}</button><span class="badge viewer-kind" data-kind="${escapeHTML(event.kind)}">${escapeHTML(label)}</span>${name ? `<span class="viewer-name" translate="no">${userText(name)}</span>` : ''}
-${text ? `<span class="viewer-text" translate="no">${userText(text)}</span>` : ''}${who ? `<span class="viewer-who">${who}</span>` : ''}
+  // The cheer's words, name and title in the file's own language when it names one, else in the one their script
+  // tells (lib/contentlang.js textLang); untagged, they read in the page's. site/viewer.js gives the line it shows
+  // above the list the same.
+  const lang = (value, attribute = 'lang') => { const tag = CL.textLang(value, chart.language); return tag ? ` ${attribute}="${escapeHTML(tag)}"` : ''; };
+  return `<li class="viewer-event" data-kind="${escapeHTML(event.kind)}" data-start="${start}" data-end="${end}" data-title="${escapeHTML(plain(title))}"${lang(plain(title), 'data-title-lang')}${reachable ? '' : ' data-unreachable'}>
+<button type="button" class="viewer-at" aria-label="${escapeHTML(t('embed.jump', { time: clock(start) }))}"${reachable ? '' : ' disabled'}>${clock(start)}</button><span class="badge viewer-kind" data-kind="${escapeHTML(event.kind)}">${escapeHTML(label)}</span>${name ? `<span class="viewer-name" translate="no"${lang(name)}>${userText(name)}</span>` : ''}
+${text ? `<span class="viewer-text" translate="no"${lang(text)}>${userText(text)}</span>` : ''}${who ? `<span class="viewer-who">${who}</span>` : ''}
 </li>`;
 }
 
@@ -119,14 +130,12 @@ function embedPage(site, entry, bytes, origin, library = null) {
   const { chart } = result;
   const song = chart.song;
   const separator = t('embed.listSeparator');
-  const authors = entry.authors.map(userText).join(separator);
+  const authors = entry.authors.map(scriptText).join(separator);
   const permission = Object.hasOwn(PERMISSION_KEYS, entry.permission) ? t(PERMISSION_KEYS[entry.permission]) : entry.permission;
   const license = entry.license ? licenseName(entry.license) : t('embed.license.consented');
   const open = encodePath(I.localePath(locale, '/editor/')) + editorSearch(entry.path);
   const download = '/' + encodePath(entry.path);
   const src = embedHref(entry.path, locale, origin);
-  // Lines on the cheer side are in the file's own language when it names one.
-  const contentLang = typeof chart.language === 'string' && chart.language ? ` lang="${escapeHTML(chart.language)}"` : '';
   const rows = chart.events.map(event => eventRow(site, event, chart, library)).join('\n');
   const duration = round(song.duration);
   return `<!doctype html>
@@ -148,19 +157,19 @@ function embedPage(site, entry, bytes, origin, library = null) {
 <body class="viewer">
 <main class="viewer-main" data-duration="${duration}">
 <header class="viewer-head">
-<h1 translate="no">${userText(song.title)}</h1>
-<p class="viewer-byline"><span translate="no">${userText(shownArtist(song))}</span> · ${escapeHTML(t('embed.by'))}<span translate="no">${authors}</span></p>
+<h1 translate="no">${scriptText(song.title)}</h1>
+<p class="viewer-byline"><span translate="no">${scriptText(shownArtist(song))}</span> · ${escapeHTML(t('embed.by'))}<span translate="no">${authors}</span></p>
 </header>
 <div class="viewer-player" data-player hidden>
 <button type="button" class="button primary viewer-play" data-play data-play-label="${escapeHTML(t('embed.play'))}" data-pause-label="${escapeHTML(t('embed.pause'))}">${escapeHTML(t('embed.play'))}</button>
 <input type="range" class="viewer-seek" data-seek min="0" max="${duration}" step="0.1" value="0" aria-label="${escapeHTML(t('embed.seek'))}">
 <span class="viewer-clock"><span data-clock>0:00</span> / ${clock(duration)}</span>
 </div>
-<p class="viewer-cue" data-cue aria-hidden="true" hidden><span class="viewer-cue-label" data-cue-label data-now-label="${escapeHTML(t('embed.now'))}" data-next-label="${escapeHTML(t('embed.next'))}"></span><span class="viewer-cue-text" data-cue-text translate="no"${contentLang}></span></p>
+<p class="viewer-cue" data-cue aria-hidden="true" hidden><span class="viewer-cue-label" data-cue-label data-now-label="${escapeHTML(t('embed.now'))}" data-next-label="${escapeHTML(t('embed.next'))}"></span><span class="viewer-cue-text" data-cue-text translate="no"></span></p>
 <p class="viewer-note">${escapeHTML(t('embed.silent'))}</p>
 <section class="viewer-timeline" aria-labelledby="viewer-events-title">
 <h2 id="viewer-events-title" class="visually-hidden">${escapeHTML(t('embed.events'))}</h2>
-${rows ? `<ol class="viewer-events" data-events${contentLang}>\n${rows}\n</ol>` : `<p class="viewer-empty">${escapeHTML(t('embed.empty'))}</p>`}
+${rows ? `<ol class="viewer-events" data-events>\n${rows}\n</ol>` : `<p class="viewer-empty">${escapeHTML(t('embed.empty'))}</p>`}
 </section>
 <footer class="viewer-foot">
 <p class="viewer-facts"><span>${escapeHTML(permission)}</span> · <span>${escapeHTML(license)}</span> · <span>${escapeHTML(t('embed.brand'))}</span></p>

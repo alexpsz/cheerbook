@@ -54,6 +54,13 @@ function serve(site) {
   }
   const server = http.createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // The share dialog reads the submission service's settings as it opens. A site key makes 投稿 usable, as on
+    // the live site, so a screen of the dialog shows it as visitors do; nothing here loads the real challenge.
+    if (pathname === '/api/submissions/config') {
+      res.writeHead(200, { 'Content-Type': mime['.json'] });
+      res.end(JSON.stringify({ siteKey: 'fixture' }));
+      return;
+    }
     let file = path.join(site, pathname);
     if (pathname.endsWith('/')) file = path.join(file, 'index.html');
     if (!file.startsWith(site) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }

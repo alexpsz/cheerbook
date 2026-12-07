@@ -64,6 +64,8 @@ async function switchAndRecover(browser, origin) {
     await importFile(p, 'Imported');
     assert.equal(await title(p), 'Imported');
     assert.deepEqual((await records(p)).map(d => d.chart.song.title), ['Imported']);
+    // The file came with its authors, so they may be anyone's: 投稿 then asks for the visitor's own name.
+    assert.equal((await records(p))[0].authorsFromFile, true);
     assert.equal(new URL(p.url()).searchParams.has('cheer'), false);
     await importFile(p, 'Other');
     await list(p);

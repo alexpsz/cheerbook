@@ -21,14 +21,14 @@ import { syncTapButton, click, tapTempo, syncMetronomeTitle, adjustGrid, openGri
 import { syncModal } from '/editor/app-menus.js';
 import { renderIssues, issueText, renderSelected, renderTimeline, rows, renderHeldTags, syncSuggestLabel, computeSuggestions, showPhoneEmpty } from '/editor/app-timeline.js';
 import { syncPhone, phoneDevice, videoChoices, sizeVideo, syncTiming, syncPhoneMaking, syncPhoneFold, sticksOpen, wireModeSwitch, chosenMode, syncPhoneWatchRows, phoneLayout, wireLayout } from '/editor/app-phone.js';
-import { keepSongLyrics, follow, renderBand, syncFocus, updateFill, resetBandKey, openLyrics, importLyricsFile, lookupLyrics, lyricsDocument, applyLyrics, lyricsBox, noteManualScroll } from '/editor/app-lyrics.js';
+import { keepSongLyrics, follow, renderBand, syncFocus, updateFill, resetBandKey, openLyrics, importLyricsFile, lookupLyrics, findLyricsForWatching, lyricsDialogClosed, lyricsDocument, applyLyrics, lyricsBox, noteManualScroll } from '/editor/app-lyrics.js';
 import { cancelWordTap, renderWordTap, pressWord, finishWordTap, wordTapEvent, startWordTap, resetWordTapKey, fitAllMix, wireWordTapNext } from '/editor/app-wordtap.js';
 import { draftSnapshot, resetDraftLink, renderShare, syncShareLink, saveLocal, copyShareLink, shareLink, fileName, openDraftInLiveglow, loadPasted, receivePastedText, wireShare, wantShareIds, receiveHash } from '/editor/app-share.js';
 import { memberColor, dropHeld, cycleMember, press, release, stickKeys, renderMembers, renderSticks, renderLibrary, resetLibraryKey, refreshStickWords, syncGroupPreset, addGroup, artistEntries, resetSticksKey, wireMemberOrder, removeMember, openCallNames, countCallNames, changeCallNameScript, applyCallNames, renameMember } from '/editor/app-members.js';
 import { loadVideo, renderVideo, rememberVideo, manual, syncSource, manualStart, setStart, markName, fillLengthFromVideo, renderFileVideoRow, forgetSourceKey, shareVideoRows, pickAudio, loadAudio, dropAudio, openVideoDialog, startExternal, changeBilibiliStart, typedVideoLink, renderVideoDialog, loadFromDialog, setMode, writeVideo, removeFileVideos, closeVideo, bilibiliLost, markStart, alignFirstLine, nudgeStart, fileStartFor, startWords, previewStart, wireStartEdit, markEnd, manualNudge, manualReset, firstLine, pastEnd, describeStart, songStartOf, fileVideos, preferredVideo } from '/editor/app-video.js';
 import { refreshDraftList, importCheer, wireDrafts, safeLibraryPath, fetchOriginal, loadOriginal, openedDocumentAudio, mayLeave, changed, flushPendingDraft, syncDraftSource, showDraftError, draftError, delayedSave, watchComposition, initializeEditor, relateTo, check, canLeave } from '/editor/app-drafts.js';
 
-const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G, watchview: W } = lib;
+const { drafts: D, cheer, editor: E, suggest: S, lyrics: L, messages: M, paths: P, lyricsview: V, mixes: MX, video: VD, namecall: N, handoff: HO, groups: G, watchview: W, contentlang: CL } = lib;
 
 const OPENED_FILE = 'cheerbook.editor.opened-file.';
 const LYRICS_NOTICE = 'cheerbook.editor.lyrics-not-remembered';
@@ -138,6 +138,9 @@ const state = {
   // The repository path of the community file this chart was opened from, so it can be edited in place.
   sourcePath: null,
   sourceSha256: null,
+  // The file this draft was imported from already named its authors, so they may be someone else's (the 投稿 panel
+  // then asks for the visitor's own name). Kept with the draft and its copies, unlike the import receipt.
+  authorsFromFile: false,
   // the chart exactly as that community file gave it. "复制链接" is offered only while the chart on
   // screen is still this one: the link opens the published file, not the visitor's edits.
   sourceChart: null,
@@ -225,8 +228,13 @@ const cheerTime = pos => pos + (chart().offset || 0);
 const playbackTime = time => time - (chart().offset || 0);
 // Before the song starts in a video (spec §3.6) nothing is under way, whatever the file's offset.
 const songBegun = pos => !(pos < 0);
+// The language a file's words are tagged with, for their fonts and line breaking (lib/contentlang.js textLang; null
+// leaves the page's): its cheers' words and names in the file's own `language`, else their script's; the song's
+// title, artist and lyrics, which that field does not speak for, their script's.
+const cheerLang = text => CL.textLang(text, chart().language) || null;
+const songLang = text => CL.textLang(text) || null;
 // The cheers in the list fill as they are shouted (app-cue-fill.js), on the time and by the rule the band is drawn with.
-const cueFill = setupCueFill({ tint: memberColor, cheerAt: cheerTime, begun: songBegun });
+const cueFill = setupCueFill({ tint: memberColor, cheerAt: cheerTime, begun: songBegun, lang: cheerLang });
 // With a video the song's own length comes first: the video usually runs on past the song.
 const duration = () => (transport.kind === 'video' ? chart().song.duration || transport.duration() : transport.duration() || chart().song.duration || 0);
 const hasAudio = () => transport.kind === 'audio';
@@ -472,9 +480,9 @@ function syncSongSummary() {
   // The title first, the artist after it in a lighter voice (a built-in group by its own name); the
   // length is beside the progress bar, so it is named here only while it is missing.
   const artist = G.artistName(song.artist);
-  $('song-summary-text').replaceChildren(h('span', { class: 'song-title' }, song.title || t('editor.toolbar.songUntitled')),
+  $('song-summary-text').replaceChildren(h('span', { class: 'song-title', lang: song.title ? songLang(song.title) : null }, song.title || t('editor.toolbar.songUntitled')),
     // Read out with a pause between them, as the eye sees them apart.
-    artist ? h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')) : '', artist ? h('span', { class: 'song-artist' }, artist) : '',
+    artist ? h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')) : '', artist ? h('span', { class: 'song-artist', lang: songLang(artist) }, artist) : '',
     song.duration ? '' : h('span', { class: 'visually-hidden' }, t('editor.toolbar.songPause')), song.duration ? '' : h('span', { class: 'song-missing' }, t('editor.toolbar.songNoDuration')));
 
 }
@@ -692,7 +700,7 @@ function wire() {
   $('phone-share').addEventListener('click', () => $('open-share').click());
   $('phone-suggest').addEventListener('click', () => $('suggest').click());
   $('phone-timing').addEventListener('click', () => $('timing-toggle').click());
-  $('phone-lyrics-load').addEventListener('click', () => $('open-lyrics').click());
+  $('watch-lyrics-find').addEventListener('click', findLyricsForWatching);
   $('phone-empty-make').addEventListener('click', () => { chosenMode.set('edit'); showPhoneEmpty(false); $('welcome').querySelector('button')?.focus(); });
   $('video-write').addEventListener('click', writeVideo);
   $('share-video-attach').addEventListener('click', () => {
@@ -813,6 +821,7 @@ function wire() {
   $('lyrics-dialog').addEventListener('close', () => {
     if (state.lyricsLookup) state.lyricsLookup.abort();
     if (lyricsDocument === state.ed && $('lyrics-dialog').returnValue === 'apply') applyLyrics($('lyrics-text').value);
+    lyricsDialogClosed();
     // Opened from "载入同步歌词…", which synced lyrics hide: focus goes on to "对齐首句" instead of the page.
     const from = $('video-align-lyrics');
     setTimeout(() => {
@@ -980,13 +989,12 @@ function wire() {
   });
   // Share.
   const editKey = setupEditKey($('submission-panel'), t);
-  const submission = setupSubmission($, matchedTarget => {
+  const submission = setupSubmission($, target => {
     const { prepared, mode, outcome, editing } = renderShare();
     if (mode !== 'file') throw new Error(t('editor.share.checkRequired'));
-    if (editing && !state.sourceSha256) throw new Error(t('editor.share.missingRevision'));
-    const target = editing ? { path: editing, sha256: state.sourceSha256 } : matchedTarget;
+    if (editing && !target?.sha256) throw new Error(t('editor.share.missingRevision'));
     return { chart: outcome.kind === 'unchecked' ? E.serialize(prepared) : outcome.text, ...(target ? { target } : {}), ...editKey.fields(!!target) };
-  }, result => editKey.report(result));
+  }, result => editKey.report(result), () => editKey.pageOnly());
   wireShare(editKey, submission);
   watchComposition();
 
@@ -1135,4 +1143,4 @@ let startup = start().finally(() => {
   cover.settle(state.video);
 });
 
-export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft, V, W, chart, playbackTime, cueFill, seek, frame, cheer, N, spans, M, L, VD, SPRING, cheerTime, songBegun, drafts, LYRICS_KEY, updateSong, HO, fileWord, P, lyricTexts, REPO, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, NEW_SONG, syncSongFields, identify };
+export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft, V, W, chart, playbackTime, cueFill, seek, frame, cheer, N, spans, M, L, VD, SPRING, cheerTime, songBegun, cheerLang, songLang, drafts, LYRICS_KEY, updateSong, HO, fileWord, P, lyricTexts, REPO, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, NEW_SONG, syncSongFields, identify };

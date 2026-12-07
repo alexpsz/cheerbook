@@ -47,7 +47,7 @@ function writePage(file, variants, catalogs, write) {
         for (const name of new Set(attrs.flatMap(obj => Object.keys(obj)))) {
           const fields = attrs.map(obj => obj[name] ?? null);
           if (fields.every(value => value === fields[0])) continue;
-          if (!/^(?:aria-label|aria-description|title|placeholder|content|lang|data-(?:template|title|takedown|erratum|[a-z-]+-label))$/.test(name)) throw new Error(file + ': unexpected localized attribute ' + name);
+          if (!/^(?:aria-label|aria-description|title|placeholder|content|lang|data-(?:template|title|title-lang|takedown|erratum|[a-z-]+-label))$/.test(name)) throw new Error(file + ': unexpected localized attribute ' + name);
           bind(index, '@' + name, fields);
         }
       }

@@ -10,6 +10,7 @@ body {
   overflow-wrap: anywhere;
 }
 /* 字体只设在标了语言的元素上，子元素继承，code 等自己的字体仍然有效。 */
+[lang|="zh"] { font-family: var(--cb-font); }
 [lang|="ja"] { font-family: var(--cb-font-ja); }
 [lang|="ko"] { font-family: var(--cb-font-ko); }
 /* 页面本身是日文或韩文时，body 的字体简写不能把它换回默认字体栈。 */
@@ -137,6 +138,13 @@ footer.site a { font-size: var(--cb-type-body); }
   outline-offset: var(--cb-focus-offset);
 }
 [hidden] { display: none !important; }
+/* Where scroll bars take room (Windows, or a Mac set to always show them): a document page keeps the room of
+   its own bar whether it scrolls or not, so it never shifts sideways; the full-window editor and the embedded
+   viewer keep their whole width. Boxes that scroll inside a page get thin bars; a rule of a box's own (the
+   sticks: none) wins over this one, which counts for nothing. Overlay scroll bars (a Mac's default) take no
+   room either way. */
+html:not(:has(#editor, body.viewer)) { scrollbar-gutter: stable; }
+:where(body *) { scrollbar-width: thin; }
 
 .button {
   display: inline-flex;

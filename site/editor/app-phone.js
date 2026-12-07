@@ -161,6 +161,14 @@ export function sizeVideo() {
   const work = $('workarea'), left = $('left-column'), panel = $('video-panel'), bar = $('timing-bar');
   const hasPlayer = !panel.hidden && root.dataset.video === 'frame';
   const watching = root.dataset.mode === 'watch';
+  // Watching with a player, the page may grow past its usual measure (editor.css) to what the player at the full
+  // height of its row, the gap and the list at its own width (--watch-list-w) need, so a big monitor leaves no
+  // band of blank under the player. Editing and the phone layouts keep the measure.
+  const wrap = root.closest('.wrap');
+  if (watching && hasPlayer && !root.dataset.phone) {
+    document.documentElement.style.setProperty('--watch-page-want', Math.ceil(workRoom() * 16 / 9 + px(work, 'columnGap')
+      + lengthVar(root, '--watch-list-w') + px(wrap, 'paddingLeft') + px(wrap, 'paddingRight')) + 'px');
+  } else document.documentElement.style.removeProperty('--watch-page-want');
   const width = root.clientWidth;
   const frame = $('video-frame');
   if (state.deferredVideo && videoFits() && !hasAudio() && !state.audioURL) {
@@ -192,16 +200,20 @@ export function sizeVideo() {
   const previous = root.dataset.stacked === 'true' ? 'bench' : root.dataset.layout; // a page chosen for the player (below) still fits the bench
   const rem = px(document.documentElement, 'fontSize');
   const room = workRoom();
-  const minHeight = px(frame, 'minHeight'), cap = px(frame, 'maxWidth');
+  // Watching, the player has a measure of its own (--watch-player-w; the frame itself has max-width: none).
+  const minHeight = px(frame, 'minHeight'), cap = (watching ? lengthVar(root, '--watch-player-w') : px(frame, 'maxWidth')) || Infinity;
   const minPlayer = Math.ceil(minHeight * 16 / 9);
   const minLeft = Math.max(22 * rem, hasPlayer ? minPlayer : 0), minLyrics = 24 * rem;
   const gutter = watching ? px(work, 'columnGap') : px($('splitter'), 'width');
   const space = width - gutter;
+  // Beside the list, up to its measure the player comes first and the list gives way down to its minimum; past it
+  // the list keeps its own width (--watch-list-w) and the player takes the rest, as tall as its row allows.
+  const beside = watching && hasPlayer ? Math.max(cap, space - lengthVar(root, '--watch-list-w')) : cap;
   const wide = W.fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
   const hasPanel = !watching || !panel.hidden;
   let column = width;
   if (wide && hasPanel) {
-    column = watching ? Math.min(cap, room * 16 / 9, space - minLyrics) : showSplit('x', space, minLeft, space - minLyrics);
+    column = watching ? Math.min(beside, room * 16 / 9, space - minLyrics) : showSplit('x', space, minLeft, space - minLyrics);
   }
 
   // Wrap controls before allocating height. In watch mode the controls keep this compact width
@@ -233,7 +245,7 @@ export function sizeVideo() {
 
   let videoWidth;
   if (bench) {
-    const maxHeight = Math.min(column, cap) * 9 / 16;
+    const maxHeight = Math.min(column, beside) * 9 / 16;
     const height = watching ? Math.min(maxHeight, usable) : showSplit('y', usable, minPlayer * 9 / 16, Math.min(maxHeight, usable - minPanel), usable - preferredPanel);
     videoWidth = Math.min(column, height * 16 / 9);
     if (watching) work.style.setProperty('--left-w', Math.max(minLeft, videoWidth) + 'px');

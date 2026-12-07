@@ -15,7 +15,7 @@ const componentFile = 'site/components.css';
 // stylesheet's actual client and only while the client still contains a write to that property.
 const clients = { 'site/editor/editor.css': 'site/editor/app.js' };
 const runtimeInputs = new Set(['--member', '--member-shift', '--b', '--seek-fill', '--ph-timing-h',
-  '--left-w', '--video-w', '--watch-lyrics-h', '--lyrics-h', '--stick-columns', '--stick-width', '--stick-natural']);
+  '--left-w', '--video-w', '--watch-lyrics-h', '--watch-page-want', '--lyrics-h', '--stick-columns', '--stick-width', '--stick-natural']);
 
 const quoted = /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g;
 function normalize(value) {

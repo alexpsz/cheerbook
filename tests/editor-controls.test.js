@@ -31,7 +31,10 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   document.createElement = tag => ({ tag });
   document.onScript = onScript;
   document.head = { append(script) { if (document.onScript) document.onScript(script); } };
-  document.documentElement = { clientWidth: width };
+  const pageStyle = new Map();
+  pageStyle.setProperty = pageStyle.set;
+  pageStyle.removeProperty = pageStyle.delete;
+  document.documentElement = { clientWidth: width, style: pageStyle };
   const root = get('editor');
   root.dataset.mode = 'edit';
   const viewport = Object.assign(new EventTarget(), { innerHeight: height, scrollY: 0 });
@@ -44,7 +47,15 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   const summary = { get offsetHeight() { return compact() ? 28 : 36; } };
   document.querySelector = selector => ({ '.ed-dock': dock, main, '.tab-panels': pages, '.tab-list': tabList, '.issues-bar > summary': summary })[selector];
   const work = get('workarea');
-  root.clientWidth = Math.min(width, 1920) - (width <= 640 ? 16 : 32);
+  // The page's measure (editor.css): 1920px, or what watching with a player asks for (--watch-page-want), within the
+  // window and its 16px sides. A test turning the window sets the width itself.
+  const wrap = { computedStyle: { paddingLeft: width <= 640 ? '8px' : '16px', paddingRight: width <= 640 ? '8px' : '16px' } };
+  root.closest = selector => selector === '.wrap' ? wrap : null;
+  let turned = null;
+  Object.defineProperty(root, 'clientWidth', {
+    get: () => turned ?? Math.min(width, Math.max(1920, parseFloat(pageStyle.get('--watch-page-want')) || 0)) - (width <= 640 ? 16 : 32),
+    set: value => { turned = value; },
+  });
   // Header + main inset + title line (18px × 1.7 plus padding/borders).
   const top = width <= 640 ? 134 : 45 + 8 + 18 * 1.7 + 14;
   work.previousElementSibling = { getClientRects: () => [1], getBoundingClientRect: () => ({ bottom: top }) };
@@ -77,11 +88,14 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
       if (node.computedStyle) return node.computedStyle;
       if (node === tabList) return { flexDirection: sideRail() ? 'column' : 'row' };
       // --ph-band-row as editor.css sets it: the band's least row, none with the band switched off.
-      if (node === root) return { rowGap: compact() ? '6px' : '12px', getPropertyValue: name => name === '--ph-band-row' ? (root.dataset.band === 'off' ? '0px' : '3.5rem') : '' };
+      // --watch-player-w as editor.css sets it watching, --watch-list-w watching with a player.
+      if (node === root) return { rowGap: compact() ? '6px' : '12px', getPropertyValue: name => name === '--ph-band-row' ? (root.dataset.band === 'off' ? '0px' : '3.5rem')
+        : name === '--watch-player-w' && root.dataset.mode === 'watch' ? '72rem'
+        : name === '--watch-list-w' && root.dataset.mode === 'watch' && root.dataset.video === 'frame' ? '45rem' : '' };
       if (node === work) return { columnGap: root.dataset.mode === 'watch' ? '16px' : '0px' };
       if (node === get('left-column')) return { rowGap: compact() ? '4px' : '10px' };
       if (node === panel) return { rowGap: '8px', paddingBottom: root.dataset.layout === 'page' ? '6px' : '0px' };
-      if (node === get('video-frame')) return { minHeight: '200px', minWidth: '200px', maxWidth: root.dataset.mode === 'watch' ? '1152px' : '960px' };
+      if (node === get('video-frame')) return { minHeight: '200px', minWidth: '200px', maxWidth: root.dataset.mode === 'watch' ? 'none' : '960px' };
       if (node === get('side-tabs')) return { borderTopWidth: '1px', borderBottomWidth: '1px' };
       if (node === get('issues-bar')) return { borderTopWidth: '1px' };
       if (node === pages) return { paddingTop: compact() ? '4px' : '14px', paddingBottom: compact() ? '4px' : '14px' };
@@ -896,7 +910,7 @@ test('six viewports reserve chrome, readable lyrics and panel space in both mode
         assert.equal(bench, width !== 600);
         const w = parseFloat(get('video-panel').style.get('--video-w')), h = w * 9 / 16;
         const lyrics = bench ? root.clientWidth - parseFloat(work.style.get('--left-w')) - (watch ? 16 : 14) : root.clientWidth;
-        assert.ok(w >= 356 && w <= (watch ? 1152 : 960) && h >= 200);
+        assert.ok(w >= 356 && (watch || w <= 960) && h >= 200);
         assert.ok(lyrics >= 384);
         const compactEdit = !watch && bench && height <= 864;
         const chrome = top + (compactEdit ? 12 : 24) + dock.offsetHeight + 10 + (get('timing-bar').hidden ? 0 : 8 + get('timing-bar').offsetHeight);
@@ -921,6 +935,36 @@ test('six viewports reserve chrome, readable lyrics and panel space in both mode
       }
       if (mode === 'watch' && width === 1920) assert.equal(Math.round(sizes[1]), 1112);
     }
+  }
+});
+
+test('watching on a big monitor, the list keeps its width and the player takes the rest, up to the height of its row', () => {
+  // The maintainer's 2560 × 1272 window (a monitor at 100%, browser maximised), a 4K screen and an ultrawide: past
+  // its usual measure (72rem) the player grows into what the list (45rem) leaves, up to the full height of its row,
+  // and the page is only as wide as that needs. A common 1920 × 1080 and a maximised 1728 × 1000 laptop stay as they
+  // were: the list is not squeezed to its minimum for a taller player.
+  for (const [width, height, usual] of [[1920, 1080, true], [1728, 1000, true], [2560, 1272], [3840, 2050], [3440, 1440]]) {
+    const where = `${width}x${height}`;
+    const { get, run, video, root, work, document } = editor({ width, height });
+    video('youtube');
+    get('mode-watch').click();
+    run('sizeVideo()');
+    assert.equal(root.dataset.layout, 'bench', where);
+    const room = run('workRoom()'), w = parseFloat(get('video-panel').style.get('--video-w'));
+    const list = root.clientWidth - parseFloat(work.style.get('--left-w')) - 16;
+    if (usual) assert.equal(w, 72 * 16, `${where}: the player keeps its usual measure`);
+    else assert.ok(Math.abs(w - Math.min(room * 16 / 9, root.clientWidth - 16 - 45 * 16)) <= 1,
+      `${where}: the player (${Math.round(w)} × ${Math.round(w * 9 / 16)}) takes what the list leaves, up to its row (${Math.round(room)}px)`);
+    assert.ok(w * 9 / 16 <= room + 1, `${where}: within its row`);
+    if (width >= 1920) assert.ok(Math.abs(list - 45 * 16) <= 1, `${where}: the list keeps its width (${Math.round(list)}px)`);
+    assert.ok(root.clientWidth <= width - 32, `${where}: within the window`);
+    // The page grows past its measure only as far as the player needs: an ultrawide keeps margins, and the player
+    // there reaches the full height of its row.
+    if (width === 3440) assert.ok(root.clientWidth < width - 32 && Math.abs(w * 9 / 16 - room) <= 1, `${where}: margins, the row filled`);
+    get('mode-edit').click();
+    run('sizeVideo()');
+    assert.equal(document.documentElement.style.get('--watch-page-want'), undefined, `${where}: editing keeps the page's measure`);
+    assert.equal(root.clientWidth, Math.min(width, 1920) - 32, where);
   }
 });
 
@@ -1397,6 +1441,7 @@ function shareVideoPanel(videos, referenced = false) {
     state.ed = new E.CheerEditor(drafts.read(stored.id).value.chart);
     documentDraft.open(stored, draftRecord());
     syncSource = renderIssues = renderAll = status = () => {};
+    accountless = { refresh(eligible) { $('share-submit').disabled = !eligible; } };
     renderShare();
   `);
   const control = (index, tag) => list.rows[index].children.find(child => child?.tag === tag);

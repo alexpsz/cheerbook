@@ -53,10 +53,13 @@
   --cb-radius-line: calc(0.5lh + 0.125rem + 1px);
   --cb-radius-circle: 50%;
 
-  --cb-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --cb-font-ja: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", sans-serif;
-  --cb-font-ko: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --cb-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* A Mac finds its own fonts first, Windows (which has none of them) its interface fonts: Segoe UI for Latin,
+     then the UI cut of its CJK font before the plain one. */
+  --cb-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --cb-font-ja: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+  --cb-font-ko: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  /* Consolas has no CJK: their Chinese and Japanese read in a UI font, not Windows' monospace Song or Gothic. */
+  --cb-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Microsoft YaHei UI", monospace;
   --cb-type-caption: .75rem;
   --cb-type-label: .8125rem;
   --cb-type-body: .9375rem;

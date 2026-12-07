@@ -10,6 +10,7 @@ const P = require('../tools/build-pages');
 const T = require('../tools/i18n');
 const { buildSite, headersFor, SITE_ORIGIN } = require('../tools/build-site');
 const { RESERVED } = require('../lib/paths');
+const CL = require('../lib/contentlang');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -242,9 +243,13 @@ test('in another language the pages are in its words, at the shared path', () =>
   const author = files.get('authors/a/index.html');
   assert.match(author, /<title>［ja］a 的应援/);
   assert.match(author, new RegExp(`<link rel="canonical" href="${SITE_ORIGIN}/authors/a/">`));
-  // A Japanese title on a Japanese page needs no lang of its own.
-  assert.equal(P.langOf('ノンフィクション'), 'ja');
-  assert.equal(P.langOf('合成之歌'), '');
+  // A submitter's words are tagged by their script, by the one rule of lib/contentlang.js.
+  assert.equal(CL.textLang('ノンフィクション'), 'ja');
+  assert.equal(CL.textLang('合成之歌'), '');
+  // A Chinese title quoting one Japanese word stays Chinese, on the song page as on the home page.
+  const quoting = { ...entry, path: 'cheers/g/q/a.cheer.json', song: { ...entry.song, title: '整块三文鱼上传 · 大好きゼ' } };
+  const quoted = new Map(P.pages({ t, locale: 'ja', locales: ['zh-Hans', 'ja'] }, P.catalog([quoting], new Map([[quoting.path, { credits: { authors: [{ name: 'a' }] } }]]))));
+  assert.match([...quoted.values()][0], /<h1><bdi translate="no">整块三文鱼上传 · 大好きゼ<\/bdi><\/h1>/);
 });
 
 test('the repository has a social card for every language, and its words in the pages namespace', () => {

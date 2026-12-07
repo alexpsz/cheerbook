@@ -8,7 +8,7 @@ import { h, clear, setText, refreshLabels, debounce, download, storage } from '/
 
 await globalThis.CBLocale?.ready;
 
-const { cheer, mixes: X, paths: P, editor: E } = lib;
+const { cheer, mixes: X, paths: P, editor: E, contentlang: CL } = lib;
 
 // The page's words: /i18n/mix-form.<locale>.js runs before this module. `?i18n-debug` makes a
 // missing word an error; otherwise it falls back and warns once.
@@ -16,11 +16,9 @@ const t = lib.i18n.liveTranslator(() => globalThis.CB_MESSAGES, {
   strict: /[?&]i18n-debug(?:[=&]|$)/.test(location.search || ''), warn: message => console.warn(message),
 });
 const joinList = items => items.join(t('mixForm.list.separator'));
-// The contributor's own words keep their language. Text with kana is marked
-// Japanese, text with Hangul Korean; anything else reads in the page's language.
-const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
-const HANGUL = /\p{Script=Hangul}/u;
-const contentLang = text => (KANA.test(text) ? 'ja' : HANGUL.test(text) ? 'ko' : undefined);
+// The contributor's own words keep the language their script tells (lib/contentlang.js textLang); anything
+// else reads in the page's language.
+const contentLang = text => CL.textLang(text) || undefined;
 /** Marks a field holding the contributor's words with the language of what is in it. */
 function markLang(input) {
   const lang = contentLang(input.value);

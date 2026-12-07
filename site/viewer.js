@@ -61,6 +61,9 @@ function setupViewer() {
       // "Now" shows what is shouted; "next" its name (spec/README.md §4.3, built with lib/editor.js eventTitle).
       get title() { return element.dataset.title || ''; },
       get text() { return shout ? shout.textContent : element.dataset.title || ''; },
+      // The language tools/embed-page.js tagged each with ('' for the page's).
+      get titleLang() { return element.dataset.titleLang || ''; },
+      get textLang() { return shout ? shout.getAttribute('lang') || '' : element.dataset.titleLang || ''; },
     };
   }) : [];
   // Shouted lines lead the cue; a part (who sings) is marked in the list only.
@@ -91,7 +94,9 @@ function setupViewer() {
     if (cues.length) {
       cue.classList.toggle('is-next', !first);
       cueLabel.textContent = first ? cueLabel.dataset.nowLabel : next ? cueLabel.dataset.nextLabel : '';
-      cueText.textContent = first ? first.text : next ? next.title : '';
+      const [text, lang] = first ? [first.text, first.textLang] : next ? [next.title, next.titleLang] : ['', ''];
+      cueText.textContent = text;
+      if (lang) cueText.setAttribute('lang', lang); else cueText.removeAttribute('lang');
     }
     // While playing, keep the line being called in view inside the list, not by scrolling the embedding page.
     const target = first || next;

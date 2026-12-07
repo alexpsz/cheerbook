@@ -272,8 +272,7 @@
 
   <section class="ed-lyrics group" aria-labelledby="timeline-title">
     <h2 id="timeline-title" class="visually-hidden">{{t:editor.timeline.title}}</h2>
-    <p id="watch-note" class="timeline-empty" hidden>{{t:editor.timeline.watchWithoutLyrics}}</p>
-    <p id="phone-lyrics" class="phone-lyrics"><span>{{t:editor.timeline.noLyrics}}</span><button type="button" id="phone-lyrics-load">{{t:editor.menu.loadLyrics}}</button></p>
+    <p id="watch-lyrics" class="watch-lyrics"><span id="watch-lyrics-label">{{t:editor.timeline.noLyrics}}</span><button type="button" id="watch-lyrics-find" aria-describedby="watch-lyrics-label" title="{{t:editor.lyrics.lookupPrivacy}}">{{t:editor.lyrics.lookup}}</button></p>
     <ol id="timeline" class="timeline" aria-label="{{t:editor.timeline.byTime}}"></ol>
     <p id="timeline-empty" class="timeline-empty">{{t:editor.timeline.empty}}</p>
     <div id="word-tap-prompt" class="word-tap" role="group" aria-labelledby="word-tap-title" hidden>
@@ -648,41 +647,47 @@
         <p id="share-videos-kind" class="meta" hidden></p>
       </div>
       <p id="share-outcome" class="share-outcome" role="status" aria-live="polite"></p>
+      <section id="submission-panel" aria-labelledby="submission-title">
+        <h3 id="submission-title" class="visually-hidden">{{t:editor.share.submissionTitle}}</h3>
+        <label class="check"><input id="submission-separate" type="checkbox" aria-controls="submission-name-field"> {{t:editor.share.separateNickname}}</label>
+        <div class="submission-field" id="submission-name-field" hidden>
+          <label class="ed-field block"><span>{{t:editor.share.nickname}}</span><input id="submission-name" maxlength="64" autocomplete="off" required aria-describedby="submission-name-error" class="field"></label>
+          <p id="submission-name-error" class="submission-field-error" data-required-label="{{t:editor.share.nicknameRequired}}" hidden>{{t:editor.share.nicknameRequired}}</p>
+        </div>
+        <label class="ed-field block"><span>{{t:editor.share.contact}}</span><input id="submission-contact" maxlength="300" autocomplete="off" placeholder="{{t:editor.share.contactPlaceholder}}" class="field"></label>
+        <div class="submission-verification" id="submission-verification" hidden>
+          <div id="submission-challenge"></div>
+          <p id="submission-challenge-hint" class="meta" role="status" hidden></p>
+        </div>
+        <p id="submission-status" role="status" data-checking-label="{{t:messages.submit.checking}}"></p>
+        <p id="submission-receipt-row"><a id="submission-receipt" target="_blank" rel="noopener noreferrer" hidden>{{t:editor.share.receipt}}</a></p>
+      </section>
+    </div>
+    <div class="submission-footer">
+      <p id="submission-agreement" class="meta">{{t:editor.share.agreementBefore}}<a href="/guide/" target="_blank" rel="noopener noreferrer">{{t:editor.share.guide}}</a>{{t:editor.share.agreementAfter}}</p>
       <div class="dialog-row end">
         <button type="button" data-close>{{t:editor.dialog.cancel}}</button>
         <button type="button" id="share-download">{{t:editor.share.downloadFile}}</button>
         <button type="button" id="share-github">{{t:editor.share.github}}</button>
-        <button type="button" id="share-submit" aria-expanded="false" aria-controls="submission-panel" class="button primary">{{t:editor.share.submit}}</button>
+        <button type="button" id="share-submit" class="button primary" data-submit-label="{{t:editor.share.submit}}" data-update-label="{{t:editor.share.updateFile}}" aria-describedby="submission-agreement" disabled>{{t:editor.share.submit}}</button>
+        <button type="button" id="submission-done" class="button primary" data-close hidden>{{t:editor.song.done}}</button>
       </div>
-      <section id="submission-panel" aria-labelledby="submission-title" hidden>
-        <h3 id="submission-title" tabindex="-1">{{t:editor.share.submissionTitle}}</h3>
-        <label class="ed-field"><span>{{t:editor.share.nickname}}</span><input id="submission-name" maxlength="64" autocomplete="off" required class="field"></label>
-        <label class="ed-field block"><span>{{t:editor.share.contact}}</span><input id="submission-contact" maxlength="300" autocomplete="off" placeholder="{{t:editor.share.contactPlaceholder}}" class="field"></label>
-        <label class="check"><input type="checkbox" id="submission-rights"> {{t:editor.share.rights}}</label>
-        <p class="meta"><a href="/guide/" target="_blank" rel="noopener noreferrer">{{t:editor.share.guideDetails}}</a></p>
-        <div id="submission-challenge"></div>
-        <p id="submission-status" role="status" aria-live="polite"></p>
-        <p><a id="submission-receipt" target="_blank" rel="noopener noreferrer" hidden>{{t:editor.share.receipt}}</a></p>
-        <div class="dialog-row end">
-          <button type="button" id="submission-retry" hidden>{{t:editor.share.retry}}</button>
-          <button type="button" id="submission-update" class="button primary" aria-haspopup="dialog" hidden>{{t:editor.share.updateFile}}</button>
-          <button type="button" id="submission-send" class="button primary" disabled>{{t:editor.share.send}}</button>
-          <button type="button" id="submission-done" class="button primary" data-close hidden>{{t:editor.song.done}}</button>
-        </div>
-      </section>
     </div>
   </div>
 </dialog>
-<dialog class="dialog" id="submission-update-dialog" aria-labelledby="submission-update-title" aria-describedby="submission-update-target submission-update-detail">
+<dialog class="dialog" id="submission-update-dialog" aria-labelledby="submission-update-title" aria-describedby="submission-update-target submission-update-detail submission-update-agreement">
   <div class="dialog-body">
     <h2 id="submission-update-title">{{t:editor.share.updateTitle}}</h2>
     <div class="dialog-scroll">
       <p id="submission-update-target"></p>
       <p id="submission-update-detail">{{t:editor.share.updateDetail}}</p>
     </div>
-    <div class="dialog-row end">
-      <button type="button" data-close autofocus>{{t:editor.dialog.cancel}}</button>
-      <button type="button" id="submission-update-confirm" class="button primary">{{t:editor.share.submitUpdate}}</button>
+    <div class="submission-footer">
+      <p id="submission-update-agreement" class="meta">{{t:editor.share.agreementBefore}}<a href="/guide/" target="_blank" rel="noopener noreferrer">{{t:editor.share.guide}}</a>{{t:editor.share.agreementAfter}}</p>
+      <div class="dialog-row end">
+        <button type="button" data-close autofocus>{{t:editor.dialog.cancel}}</button>
+        <button type="button" id="submission-update-confirm" class="button primary">{{t:editor.share.submitUpdate}}</button>
+      </div>
     </div>
   </div>
 </dialog>

@@ -41,16 +41,10 @@ const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp
 // Text contributors wrote: bidirectional controls removed (they could make one name look like
 // another), escaped, and isolated with <bdi> so it cannot reorder the text around it.
 const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
-// Text with kana is marked Japanese and text with Hangul Korean, for the fonts and line breaking
+// Text is tagged with the language its script tells (lib/contentlang.js textLang), for the fonts and line breaking
 // of that language whatever the page's; names and chants (`name`) are never machine-translated (translate="no"),
 // notes are left to the browser's translator (data-user-content on their container).
-const KANA = /[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/u;
-const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/u;
-const HAN = /\p{Script=Han}/gu;
-const count = (text, pattern) => (text.match(new RegExp(pattern.source, 'gu')) || []).length;
-// Kana marks Japanese only when there is at least half as much of it as of Han: a Chinese title quoting one
-// Japanese word stays Chinese.
-const contentLang = value => (HANGUL.test(value) ? ' lang="ko"' : KANA.test(value) && 2 * count(value, KANA) >= count(value, HAN) ? ' lang="ja"' : '');
+const contentLang = value => { const lang = CL.textLang(value); return lang ? ` lang="${lang}"` : ''; };
 function userText(value, { name = false } = {}) {
   const text = String(value).replace(BIDI_CONTROLS, '');
   return `<bdi${contentLang(text)}${name ? ' translate="no"' : ''}>${escapeHTML(text)}</bdi>`;
@@ -418,11 +412,12 @@ function guidePage(site) {
       list: [
         ['guide-what', 'site.guide.whatHeading', ['site.guide.whatOriginal', 'site.guide.whatRepost', 'site.guide.whatOfficial', 'site.guide.whatNoLyrics', 'site.guide.whatCredit', 'site.guide.whatVideos']],
         ['guide-how', 'site.guide.howHeading', 'site.guide.howEditor', 'site.guide.howLiveglow', 'site.guide.howGithub'],
-        // The submission panel asks for agreement to this page in one sentence: what that makes public is here.
+        // The submission panel asks for agreement to this page in one sentence: what that makes public, what a change
+        // keeps, the license and the edit key are said here, not in the panel.
         ['guide-public', 'site.guide.publicHeading', 'site.guide.publicText', 'site.guide.publicEdit'],
         ['guide-license', 'site.guide.licenseHeading', 'site.guide.licenseText'],
         ['guide-review', 'site.guide.reviewHeading', ['site.guide.reviewNew', 'site.guide.reviewEdit', 'site.guide.reviewMix'], 'site.guide.reviewLyrics', 'site.guide.reviewAfter'],
-        ['guide-update', 'site.guide.updateHeading', 'site.guide.updateText'],
+        ['guide-update', 'site.guide.updateHeading', 'site.guide.updateText', 'site.guide.updateKey'],
         ['guide-mix', 'site.guide.mixHeading', 'site.guide.mixText'],
       ],
     },

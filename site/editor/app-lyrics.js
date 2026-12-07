@@ -1,6 +1,6 @@
 // Lyric loading and display, the following list and the band of current cheers.
 import { rows } from '/editor/app-timeline.js';
-import { V, $, root, transport, SPRING, lyricLines, duration, state, E, chart, cheerTime, songBegun, t, L, drafts, LYRICS_KEY, updateSong, hasAudio } from '/editor/app.js';
+import { V, $, root, transport, SPRING, lyricLines, duration, state, E, chart, cheerTime, songBegun, t, L, drafts, LYRICS_KEY, updateSong, hasAudio, cheerLang, documentDraft } from '/editor/app.js';
 import { reducedMotion } from '/editor/app-motion.js';
 import { graphemes, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { clear, h, formatClock } from '/editor/dom.js';
@@ -8,7 +8,7 @@ import { status, statusWord } from '/editor/app-status.js';
 import lib from '/editor/lib.js';
 import { memberColor } from '/editor/app-members.js';
 import { renderVideo, manual } from '/editor/app-video.js';
-import { changed } from '/editor/app-drafts.js';
+import { changed, sourceUnchanged } from '/editor/app-drafts.js';
 
 const BAND_LEAD = 5;
 
@@ -154,18 +154,21 @@ export function renderBand(pos) {
     const color = item.singers && item.singers[0] ? memberColor([item.singers[0].id]) || item.singers[0].color : null;
     const words = item.words && item.words.length ? item.words : [item.text];
     const columns = words.map((word, i) => V.rubyColumn(word, item.kana?.[i], item.romaji?.[i], show));
+    // The cheer's words in the language the list gives them (app-cue-fill.js); romaji alone are Japanese in Latin letters.
+    const lang = cheerLang(item.text);
     band.append(h('span', { class: 'item', style: color ? { '--member': color } : undefined },
       h('span', { class: 'kind meta' }, item.label),
       columns.map((column, i) => h('span', { class: i === item.activeWord ? 'w on' : i < item.activeWord ? 'w past' : 'w' },
-        h('span', { class: 'orig', lang: !show.original && !show.kana && item.romaji?.[i] ? 'ja-Latn' : 'ja' },
+        h('span', { class: 'orig', lang: !show.original && !show.kana && item.romaji?.[i] ? 'ja-Latn' : lang },
           column.segments.map(segment => segment.ruby
             ? h('ruby', {}, segment.base, h('rt', {}, segment.ruby))
             : segment.base)),
         column.romaji ? h('span', { class: 'romaji', lang: 'ja-Latn' }, column.romaji) : null))));
   }
   if (view.upcoming) {
-    const next = t.rich('editor.band.upcoming', ['title'], { title: view.upcoming.title || view.upcoming.text || '' });
-    band.append(h('span', { class: 'next' }, next.flatMap(part => part.tag ? part.children.map(child => child.text) : part.text)),
+    const title = view.upcoming.title || view.upcoming.text || '';
+    const next = t.rich('editor.band.upcoming', ['title'], { title });
+    band.append(h('span', { class: 'next' }, next.map(part => part.tag ? h('span', { lang: cheerLang(title) }, part.children.map(child => child.text)) : part.text)),
       view.countdown !== null ? h('span', { class: 'count' }, view.imminent ? String(view.countdown) : t('editor.band.inSeconds', { count: view.countdown })) : null);
   }
   // Nothing under way and nothing ahead: the band stays, empty and the same height; a standing explanation
@@ -189,7 +192,12 @@ function fitBand(band) {
 // Lyrics dialog: paste, import a file, or look up LRCLIB on request.
 
 export let lyricsDocument;
+// The no-lyrics line's button, when the dialog was opened from it: the focus goes back there when it closes.
+let openedFrom = null;
 export function openLyrics() {
+  // The dialog takes over: a lookup still running from the no-lyrics line is dropped.
+  state.lyricsLookup?.abort();
+  openedFrom = null;
   lyricsDocument = state.ed;
   $('lyrics-text').value = state.lyricsText;
   $('lyrics-result').textContent = '';
@@ -251,7 +259,10 @@ export function applyLyrics(text, { restoring = false, owned = true } = {}) {
   }
   state.lyricsDuration = null;
   const kept = restoring ? null : keepSongLyrics();
-  changed({ save: !restoring });
+  // Lyrics are not part of the file: kept for the song (above) on the published file, unchanged and with no draft
+  // of it yet, they write no draft, so the address goes on opening the published file and its later versions and
+  // the lyrics come back with the song. When this browser would not keep them for the song, a draft keeps them.
+  changed({ save: !restoring && !(kept === 'kept' && sourceUnchanged() && !documentDraft.current) });
   // "对齐首句" comes and goes with synced lyrics.
   if (state.video) renderVideo();
   const count = state.lyrics ? state.lyrics.lines.length : 0;
@@ -325,47 +336,128 @@ function pauseFor(ms, signal) {
   });
 }
 
-export async function lookupLyrics() {
+/**
+ * One LRCLIB lookup for the chart's song as it is named now. As Liveglow does: no album in the exact lookup
+ * (catalogues name albums differently). Then searches with the same matching rule as cheer files (spec §8),
+ * widened to other spellings of the title and artist (lib/lyrics.js lookupLRCLIB), a few requests one after
+ * another. It takes the shared cancellation slot: another lookup, a file import or opening the dialog drops it.
+ * Output (a promise): `{ query, result }` with `result` as lookupLRCLIB gives it ('aborted' once dropped), or
+ * null when the song has no title or artist (nothing is sent).
+ */
+async function searchLRCLIB() {
   const song = chart().song;
-  if (!song.title || !song.artist) { $('lyrics-result').textContent = t('editor.lyrics.lookupNeedsSong'); return; }
-  // As Liveglow does: no album in the exact lookup (catalogues name albums differently). Then
-  // searches with the same matching rule as cheer files (spec §8), widened to other spellings of
-  // the title and artist (lib/lyrics.js lookupLRCLIB), a few requests one after another.
+  if (!song.title || !song.artist) return null;
   const query = { title: song.title, artist: song.artist, duration: duration() || song.duration };
-  $('lyrics-result').textContent = t('editor.lyrics.searching');
-  if (state.lyricsLookup) state.lyricsLookup.abort();
+  state.lyricsLookup?.abort();
   const lookup = new AbortController();
   state.lyricsLookup = lookup;
-  const before = $('lyrics-text').value;
   const options = { referrerPolicy: 'no-referrer', credentials: 'omit' };
-  renderCandidates(null);
   try {
     const result = await L.lookupLRCLIB(query, { fetch: (url, init) => fetch(url, init), sleep: pauseFor, signal: lookup.signal, options });
-    if (lookup.signal.aborted || result.outcome === 'aborted') return;
-    const say = text => { $('lyrics-result').textContent = text; };
-    if (result.outcome === 'candidates') {
-      renderCandidates(result.candidates);
-      // Without a length the maker picks one and its length comes along; with one, nothing matched for sure.
-      if (!(query.duration > 0)) say(result.candidates.some(found => found.synced) ? '' : t('editor.lyrics.noTimedMatches'));
-      else say(t('editor.lyrics.nearMatches'));
-      return;
-    }
-    if (result.outcome === 'busy') { say(t('editor.lyrics.lookupBusy')); return; }
-    if (result.outcome === 'offline') { say(t('editor.lyrics.lookupOffline')); return; }
-    if (result.outcome === 'instrumental') { say(t('editor.lyrics.instrumental')); return; }
-    const found = result.outcome === 'found' ? L.fromLRCLIB(result.record) : null;
-    if (!found || (!found.synced && !found.plain)) {
-      say(t(!(query.duration > 0) ? 'editor.lyrics.noMatchWithoutDuration' : 'editor.lyrics.noMatch'));
-      return;
-    }
-    if ($('lyrics-text').value !== before) { say(t('editor.lyrics.preserveEdits')); return; }
-    $('lyrics-text').value = found.synced || found.plain;
-    say(t(found.synced ? 'editor.lyrics.foundTimed' : 'editor.lyrics.foundPlain'));
+    return { query, result: lookup.signal.aborted ? { outcome: 'aborted' } : result };
   } catch {
-    if (!lookup.signal.aborted) $('lyrics-result').textContent = t('editor.lyrics.lookupOffline');
+    return { query, result: { outcome: lookup.signal.aborted ? 'aborted' : 'offline' } };
   } finally {
     if (state.lyricsLookup === lookup) state.lyricsLookup = null;
   }
+}
+
+/** Writes what `searchLRCLIB` found into the open dialog: the lyrics, the versions to choose from, or why not. */
+function showLookupResult(found, before) {
+  const say = text => { $('lyrics-result').textContent = text; };
+  if (!found) { say(t('editor.lyrics.lookupNeedsSong')); return; }
+  const { query, result } = found;
+  if (result.outcome === 'aborted') return;
+  if (result.outcome === 'candidates') {
+    renderCandidates(result.candidates);
+    // Without a length the maker picks one and its length comes along; with one, nothing matched for sure.
+    if (!(query.duration > 0)) say(result.candidates.some(choice => choice.synced) ? '' : t('editor.lyrics.noTimedMatches'));
+    else say(t('editor.lyrics.nearMatches'));
+    return;
+  }
+  if (result.outcome === 'busy') { say(t('editor.lyrics.lookupBusy')); return; }
+  if (result.outcome === 'offline') { say(t('editor.lyrics.lookupOffline')); return; }
+  if (result.outcome === 'instrumental') { say(t('editor.lyrics.instrumental')); return; }
+  const record = result.outcome === 'found' ? L.fromLRCLIB(result.record) : null;
+  if (!record || (!record.synced && !record.plain)) {
+    say(t(!(query.duration > 0) ? 'editor.lyrics.noMatchWithoutDuration' : 'editor.lyrics.noMatch'));
+    return;
+  }
+  if ($('lyrics-text').value !== before) { say(t('editor.lyrics.preserveEdits')); return; }
+  $('lyrics-text').value = record.synced || record.plain;
+  say(t(record.synced ? 'editor.lyrics.foundTimed' : 'editor.lyrics.foundPlain'));
+}
+
+/** The dialog's "在线查找". */
+export async function lookupLyrics() {
+  if (!chart().song.title || !chart().song.artist) { showLookupResult(null); return; }
+  $('lyrics-result').textContent = t('editor.lyrics.searching');
+  renderCandidates(null);
+  const before = $('lyrics-text').value;
+  showLookupResult(await searchLRCLIB(), before);
+}
+
+/** Play takes the focus when the control that had it goes away; the menu's button while play cannot be used. */
+function focusPlay() {
+  ($('play').disabled ? $('more-button') : $('play')).focus();
+}
+
+/** The no-lyrics line's button while looking: it says so and is marked busy, but stays enabled so the focus stays. */
+function setLooking(button, looking) {
+  if (looking) button.setAttribute('aria-busy', 'true');
+  else button.removeAttribute('aria-busy');
+  // Its words are the text node the language switch writes to (site/locale.js): changed in place, not replaced.
+  button.firstChild.data = t(looking ? 'editor.lyrics.searching' : 'editor.lyrics.lookup');
+}
+
+/**
+ * "在线查找" on the line a chart without lyrics shows while watching: one lookup (searchLRCLIB) on this click,
+ * never on opening a chart. A sure match with synced lyrics is used at once and kept for the song, and the focus
+ * goes on to play, as the line goes away with it. Anything else (near matches, plain lyrics only, an
+ * instrumental, nothing found, busy, offline, a song without a name) opens the lyrics dialog with that result in
+ * it, without asking LRCLIB again; with versions to choose from, the first one has the focus. A click while
+ * looking does nothing. The answer is dropped when the dialog, another lookup or another chart came first, or
+ * lyrics were loaded or the song renamed meanwhile.
+ */
+export async function findLyricsForWatching() {
+  const button = $('watch-lyrics-find');
+  if (button.getAttribute('aria-busy') === 'true') return;
+  const ed = state.ed, text = state.lyricsText;
+  setLooking(button, true);
+  const found = await searchLRCLIB();
+  setLooking(button, false);
+  // The answer is for the song as it was named when asked: renamed meanwhile, it is someone else's lyrics.
+  const song = chart().song;
+  const renamed = found && (found.query.title !== song.title || found.query.artist !== song.artist);
+  if (found?.result.outcome === 'aborted' || state.ed !== ed || state.lyricsText !== text || renamed) return;
+  const sure = found?.result.outcome === 'found' ? L.fromLRCLIB(found.result.record).synced : '';
+  if (sure) {
+    const active = document.activeElement;
+    state.lyricsDuration = null;
+    applyLyrics(sure);
+    if (!active || active === button || active === document.body) focusPlay();
+    return;
+  }
+  openLyrics();
+  openedFrom = button;
+  // Written once the dialog is shown, so a screen reader reads the result out.
+  requestAnimationFrame(() => {
+    if (!$('lyrics-dialog').open || lyricsDocument !== ed) return;
+    showLookupResult(found, $('lyrics-text').value);
+    $('lyrics-candidates').querySelector('button')?.focus();
+  });
+}
+
+/**
+ * The lyrics dialog has closed (after its lyrics were used or not). Opened from the no-lyrics line, the focus goes
+ * back to that line's button, or on to play when lyrics now take the line away.
+ */
+export function lyricsDialogClosed() {
+  const from = openedFrom;
+  openedFrom = null;
+  if (!from) return;
+  if (from.checkVisibility()) from.focus();
+  else focusPlay();
 }
 
 export function resetBandKey() { bandKey = ''; }

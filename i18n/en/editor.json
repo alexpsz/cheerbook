@@ -2507,10 +2507,6 @@
       "text": "Lyrics and calls",
       "src": "dbdf3ad0"
     },
-    "editor.timeline.watchWithoutLyrics": {
-      "text": "This cheer file has no lyrics. Click \"Load lyrics…\" under \"More\" to find or import them, or just follow the calls below in time order.",
-      "src": "1a295c61"
-    },
     "editor.wordTap.cancel": {
       "text": "Cancel",
       "src": "2cd0f3be"
@@ -3846,8 +3842,8 @@
       "src": "9b404200"
     },
     "editor.share.submit": {
-      "text": "Submit without an account…",
-      "src": "239e1832"
+      "text": "Submit",
+      "src": "d627c377"
     },
     "editor.share.submissionTitle": {
       "text": "Submit without an account",
@@ -3865,21 +3861,9 @@
       "text": "@XUsername or a public https:// page",
       "src": "2b1a7cf6"
     },
-    "editor.share.rights": {
-      "text": "I have read and agree to the submission guide.",
-      "src": "0c65b055"
-    },
     "editor.share.receipt": {
       "text": "View the submission (GitHub)",
       "src": "947abb31"
-    },
-    "editor.share.retry": {
-      "text": "Reload verification",
-      "src": "d10da924"
-    },
-    "editor.share.send": {
-      "text": "Submit",
-      "src": "bb9da119"
     },
     "editor.share.defaultFileName": {
       "text": "calls",
@@ -3897,10 +3881,6 @@
       "text": "Reposting someone else's finished call guide needs an open license or the original creator's permission. For now you can share a source note.",
       "src": "8d966310"
     },
-    "editor.share.published": {
-      "text": "Sharing keeps all of the original file's creators, sources, and terms of use.",
-      "src": "5a8302bf"
-    },
     "editor.share.referenced": {
       "text": "Ready to share: your credit and the original creator's credit and link are kept. When you submit, include a note in the pull request showing the original creator agreed.",
       "src": "49e594d9"
@@ -3908,10 +3888,6 @@
     "editor.share.downloadNote": {
       "text": "Download source note",
       "src": "cc9ddf05"
-    },
-    "editor.share.submitEdit": {
-      "text": "Submit edit without an account…",
-      "src": "58684fe1"
     },
     "editor.share.fileSuffix": {
       "text": " (share)",
@@ -3956,14 +3932,6 @@
       "text": "Can't share yet: {issues}",
       "src": "76373ad6"
     },
-    "editor.share.withLicense": {
-      "text": "Ready to submit. This call guide is shared under {license}.",
-      "src": "ce580006"
-    },
-    "editor.share.defaultLicense": {
-      "text": "By default, others can share and adapt your chart under CC BY 4.0 as long as they credit you.",
-      "src": "0c46d89b"
-    },
     "editor.calibrate.press": {
       "text": "Beep! Press here",
       "src": "c6db560a"
@@ -3998,8 +3966,8 @@
       "src": "ed305a11"
     },
     "editor.key.summaryNone": {
-      "text": "Edit key · Created automatically on your first submission (switched browsers? Open to paste)",
-      "src": "847a984d"
+      "text": "Edit key · Only needed if you're the original creator on another browser (open to paste)",
+      "src": "5831820c"
     },
     "editor.key.summarySaved": {
       "text": "Edit key · Saved in this browser (open to view or copy)",
@@ -4018,8 +3986,8 @@
       "src": "caf3bb5c"
     },
     "editor.key.none": {
-      "text": "This browser doesn't have a key yet. One is created automatically on your first submission; you don't need to do anything.",
-      "src": "6019944b"
+      "text": "This browser doesn't have a key yet. You don't need one to edit someone else's file; if you submitted this file, paste the key you saved below.",
+      "src": "4d2a6482"
     },
     "editor.key.valueLabel": {
       "text": "This browser's edit key",
@@ -4182,10 +4150,6 @@
       "text": "Add references or source notes",
       "src": "6c319b9a"
     },
-    "editor.share.guideDetails": {
-      "text": "Read the submission guide",
-      "src": "3f3d3899"
-    },
     "editor.share.confirmExport": {
       "text": "Please confirm that the chant text in your file contains no copied lyrics before exporting.",
       "src": "6a30908e"
@@ -4207,8 +4171,8 @@
       "src": "38185d1e"
     },
     "editor.share.retryUpdate": {
-      "text": "The community file revision needs to be checked again. Your timing edits are still here. Verify again to submit the update here.",
-      "src": "9302f98c"
+      "text": "The community call guide's version needs to be checked again. Your edits are still here. Confirm the update again.",
+      "src": "2c9032e4"
     },
     "editor.drafts.menu": {
       "text": "My drafts…",
@@ -4285,6 +4249,26 @@
     "editor.transport.rateFixed": {
       "text": "Speed can't be changed for this video",
       "src": "1ff9c742"
+    },
+    "editor.share.nicknameRequired": {
+      "text": "Enter a display name",
+      "src": "79606204"
+    },
+    "editor.share.agreementBefore": {
+      "text": "By submitting, you confirm that you have read and agree to the ",
+      "src": "2d1d08d2"
+    },
+    "editor.share.guide": {
+      "text": "submission guide",
+      "src": "f90e9e7c"
+    },
+    "editor.share.agreementAfter": {
+      "text": ".",
+      "src": "eb0d5884"
+    },
+    "editor.share.separateNickname": {
+      "text": "Submit under a name other than the creator's",
+      "src": "91312967"
     }
   }
 }

@@ -178,6 +178,30 @@ async function acceptance(browser, origin) {
 }
 
 
+// Chinese inside a Japanese page (the MIX library's credit) reads in the Chinese fonts, not the Japanese ones.
+async function chineseInJapanese(browser, origin) {
+  const context = await newLocalContext(browser, origin, { locale: 'ja-JP', viewport: desktop[0] });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(origin + '/mix/');
+    await page.waitForFunction(() => document.documentElement.lang === 'ja' && !document.documentElement.hasAttribute('data-locale-pending') && document.querySelector('main [lang="zh-Hans"]'));
+    const fonts = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.fontFamily = 'var(--cb-font)';
+      const chinese = getComputedStyle(probe).fontFamily;
+      probe.remove();
+      return { page: getComputedStyle(document.body).fontFamily, chinese, spans: [...new Set([...document.querySelectorAll('main [lang="zh-Hans"]')].map(node => getComputedStyle(node).fontFamily))] };
+    });
+    assert.notEqual(fonts.page, fonts.chinese, 'a Japanese page has fonts of its own');
+    assert.deepEqual(fonts.spans, [fonts.chinese], 'Chinese inside a Japanese page reads in the Chinese fonts: ' + JSON.stringify(fonts));
+    assert.deepEqual(errors, []);
+    console.log('PASS Chinese inside a Japanese page in the Chinese fonts');
+  } finally {
+    await context.close();
+  }
+}
 async function run() {
   const { work, out } = build();
   const server = await serve(out);
@@ -185,6 +209,7 @@ async function run() {
   let browser;
   try {
     browser = await launchBrowser(pw, process.env.BROWSER);
+    await chineseInJapanese(browser, origin);
     for (const [locale, wanted, mobile, colorScheme] of [['ja-JP','ja',false,'light'],['ko-KR','ko',true,'dark'],['zh-TW','zh-Hans',true,'light'],['fr-FR','en',false,'dark'],['en-US','en',false,'light']]) {
       const context = await newLocalContext(browser, origin, { locale, colorScheme, viewport: mobile ? phone.portrait : desktop[0], isMobile:mobile, hasTouch:mobile });
 

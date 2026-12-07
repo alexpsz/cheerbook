@@ -84,8 +84,8 @@ test('a built site has a read-only embed page per cheer file: escaped, offset ap
   assert.match(page, /<meta name="robots" content="noindex">/);
   assert.doesNotMatch(page, /hreflang|rel="canonical"|class="site"|<form|\/api\/|<input(?![^>]*type="range")/);
   // Times are song times with the file's offset applied (spec/README.md §3.1), names filled in, echo named.
-  assert.match(page, /data-kind="call" data-start="10" data-end="11.5" data-title="名前コール">/);
-  // (`{name}！` is a text of the built-in MIX library, so the countdown uses that entry's name.)
+  assert.match(page, /data-kind="call" data-start="10" data-end="11.5" data-title="名前コール" data-title-lang="ja">/);
+  // (`{name}！` is a text of the built-in MIX library, so the countdown uses that entry's name, which is Japanese.)
   // The countdown names a MIX by its `name` (spec/README.md §4.3, lib/editor.js eventTitle); the row shows its text.
   assert.match(page, /data-start="49.5" data-end="54.5" data-title="&lt;b&gt;开场&lt;\/b&gt;">/);
   // Downloads are marked so a framed page can hide them (the snippet's sandbox has no allow-downloads).
@@ -148,11 +148,11 @@ test('a file’s language goes through the real reader: index, home filter, embe
   assert.equal(tiles.filter(tag => !/data-lang=/.test(tag)).length, 1);
   const index = JSON.parse(read(out, 'index.json'));
   assert.deepEqual(index.cheers.map(entry => entry.language ?? null).sort(), ['ja', 'zh-Hant', null].sort());
-  assert.match(read(out, 'embed/合成组合/甲之歌/甲/index.html'), /<ol class="viewer-events" data-events lang="ja">/);
+  assert.match(read(out, 'embed/合成组合/甲之歌/甲/index.html'), /<span class="viewer-text" translate="no" lang="ja"><bdi>举灯<\/bdi><\/span>/);
   // From the embed page into the editor: the link names the published file; reading it and saving it again
   // (the editor's local save) keeps the tag as written.
   const embed = read(out, 'embed/合成组合/乙之歌/乙/index.html');
-  assert.match(embed, /<ol class="viewer-events" data-events lang="zh-Hant">/);
+  assert.match(embed, /<span class="viewer-text" translate="no" lang="zh-Hant"><bdi>举灯<\/bdi><\/span>/);
   const opened = decodeURIComponent(embed.match(/<a href="\/editor\/\?cheer=([^"]+)" target="_blank"/)[1]);
   assert.equal(opened, '/' + encodeURI('cheers/合成组合/乙之歌/乙.cheer.json'));
   const published = fs.readFileSync(path.join(out, decodeURI(opened.slice(1))));
@@ -166,6 +166,32 @@ test('a file’s language goes through the real reader: index, home filter, embe
   const plain = path.join(makeRepo({ 'cheers/合成组合/丙之歌/丙.cheer.json': files['cheers/合成组合/丙之歌/丙.cheer.json'] }), '_site');
   S.buildSite(path.dirname(plain), plain);
   assert.doesNotMatch(read(plain, 'index.html'), /language-filter|langfilter|data-lang=/);
+});
+
+test('the cheer side in the file’s language, else each line in its script’s (lib/contentlang.js textLang); the title and artist always by their script', () => {
+  const words = { t: require('./../tools/i18n').buildTranslator(require('./../tools/i18n').loadCatalogs(ROOT), 'zh-Hans'), locale: 'zh-Hans' };
+  const page = file => E.embedPage(words, { path: 'cheers/A/S/f.cheer.json', song: file.song, authors: ['合成さくら'], permission: 'original', license: 'CC-BY-4.0' }, Buffer.from(JSON.stringify(file)), 'https://example.com');
+  const song = { title: 'S', artist: 'A', duration: 30 };
+  const events = [{ start: 1, end: 2, kind: 'note', text: '举灯' }, { start: 3, end: 4, kind: 'mix', text: 'タイガー！ファイヤー！', name: '合成ミックス' }];
+  // No language named: a Japanese line is Japanese, a Chinese one is not tagged (the page's language holds).
+  const guessed = page(chart(song, '甲', { events }));
+  assert.match(guessed, /<li class="viewer-event" data-kind="note" [^>]*data-title="[^"]*举灯"[^>]*>/);
+  assert.doesNotMatch(guessed, /data-kind="note" [^>]*data-title-lang/);
+  assert.match(guessed, /<span class="viewer-text" translate="no"><bdi>举灯<\/bdi><\/span>/);
+  assert.match(guessed, /data-title="合成ミックス" data-title-lang="ja"/);
+  assert.match(guessed, /<span class="viewer-name" translate="no" lang="ja"><bdi>合成ミックス<\/bdi><\/span>/);
+  assert.match(guessed, /<span class="viewer-text" translate="no" lang="ja"><bdi>タイガー！ファイヤー！<\/bdi><\/span>/);
+  // The line above the list takes its language from what it shows (site/viewer.js), so it has none of its own.
+  assert.match(guessed, /<span class="viewer-cue-text" data-cue-text translate="no"><\/span>/);
+  assert.match(guessed, /<ol class="viewer-events" data-events>/);
+  // A language named speaks for every cheer, whatever its script; not for the song: its title, artist and the
+  // authors go by their script.
+  const named = page(chart({ title: 'スイートな合成曲', artist: '합성그룹', duration: 30 }, '甲', { events, language: 'zh-Hans' }));
+  assert.match(named, /<span class="viewer-text" translate="no" lang="zh-Hans"><bdi>タイガー！ファイヤー！<\/bdi><\/span>/);
+  assert.match(named, /<span class="viewer-text" translate="no" lang="zh-Hans"><bdi>举灯<\/bdi><\/span>/);
+  assert.match(named, /<h1 translate="no"><bdi lang="ja">スイートな合成曲<\/bdi><\/h1>/);
+  assert.match(named, /<span translate="no"><bdi lang="ko">합성그룹<\/bdi><\/span>/);
+  assert.match(named, /<bdi lang="ja">合成さくら<\/bdi>/);
 });
 
 test('times are whole seconds rounded down, and rows a negative offset puts past the end cannot be jumped to', () => {
@@ -242,12 +268,13 @@ class FakeElement {
   focus() {} select() {}
 }
 
-/** A page with `rows` ({ start, end, kind, title, text, unreachable }) in a `duration` song; `framed` or not. */
+/** A page with `rows` ({ start, end, kind, title, text, unreachable, titleLang, textLang }) in a `duration` song; `framed` or not. */
 function viewerPage(rows, duration, framed = false) {
   const elements = rows.map(row => {
     const attributes = { 'data-start': String(row.start), 'data-end': String(row.end), 'data-kind': row.kind, 'data-title': row.title };
     if (row.unreachable) attributes['data-unreachable'] = '';
-    const text = new FakeElement();
+    if (row.titleLang) attributes['data-title-lang'] = row.titleLang;
+    const text = new FakeElement(row.textLang ? { lang: row.textLang } : {});
     text.textContent = row.text;
     const at = new FakeElement({}, { self: '.viewer-at' });
     const element = new FakeElement(attributes, { '.viewer-text': row.text ? text : [] });
@@ -336,6 +363,22 @@ test('viewer: "next" names the line by its title; rows past the end are never ne
   page.el['[data-seek]'].value = '999';
   page.el['[data-seek]'].fire('input');
   assert.equal(page.el['[data-clock]'].textContent, '1:00');
+});
+
+test('viewer: the line above the list takes the language of what it shows, and drops it for a line that has none', () => {
+  const page = viewerPage([
+    { start: 5, end: 6, kind: 'mix', title: '合成ミックス', titleLang: 'ja', text: 'タイガー！ファイヤー！', textLang: 'ko' },
+    { start: 10, end: 11, kind: 'note', title: '提示：举灯', text: '举灯' },
+  ], 60);
+  const at = time => { page.el['[data-seek]'].value = String(time); page.el['[data-seek]'].fire('input'); };
+  const shown = () => [page.el['[data-cue-text]'].textContent, page.el['[data-cue-text]'].getAttribute('lang')];
+  assert.deepEqual(shown(), ['合成ミックス', 'ja']);
+  at(5);
+  assert.deepEqual(shown(), ['タイガー！ファイヤー！', 'ko']);
+  at(7);
+  assert.deepEqual(shown(), ['提示：举灯', null]);
+  at(10);
+  assert.deepEqual(shown(), ['举灯', null]);
 });
 
 test('viewer: inside a frame the embed code and the download link are hidden; on its own they stay', () => {

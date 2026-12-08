@@ -13,7 +13,7 @@
     "common.nav.contribute": "投稿",
     "common.nav.github": "GitHub",
     "common.footer.about": "CheerBook 是社区维护的应援时间轴库，不隶属于任何偶像组合、事务所或音乐平台；文件不含歌词。",
-    "common.footer.licenses": "代码 PolyForm Noncommercial 1.0.0，仅限非商业用途；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。",
+    "common.footer.licenses": "代码、界面文字与文档 PolyForm Noncommercial 1.0.0，仅限非商业用途；名称和标志保留所有权利；格式说明与内置 MIX 库 CC0；投稿按各文件自己的许可（个人版本默认 CC BY 4.0）。",
     "common.footer.label": "站点信息",
     "common.footer.privacy": "隐私说明",
     "common.footer.takedown": "下架请求",

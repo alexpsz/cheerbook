@@ -41,8 +41,8 @@
       "src": "3a262945"
     },
     "common.footer.licenses": {
-      "text": "Code: PolyForm Noncommercial 1.0.0, noncommercial use only. Format spec and built-in MIX library: CC0. Submissions use each file's own license (personal versions default to CC BY 4.0).",
-      "src": "8a8867ab"
+      "text": "Code, interface text and documents: PolyForm Noncommercial 1.0.0, noncommercial use only. Name and logo: all rights reserved. Format spec and built-in MIX library: CC0. Submissions use each file's own license (personal versions default to CC BY 4.0).",
+      "src": "bb75b743"
     },
     "common.footer.label": {
       "text": "Site info",

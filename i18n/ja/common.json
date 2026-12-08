@@ -41,8 +41,8 @@
       "src": "3a262945"
     },
     "common.footer.licenses": {
-      "text": "コードはPolyForm Noncommercial 1.0.0（非営利目的に限る）、フォーマット仕様とMIXライブラリはCC0、投稿は各ファイルのライセンスに従います（個人版はデフォルトでCC BY 4.0）。",
-      "src": "8a8867ab"
+      "text": "コード・画面の文言・ドキュメントはPolyForm Noncommercial 1.0.0（非営利目的に限る）、名称とロゴはすべての権利を留保、フォーマット仕様とMIXライブラリはCC0、投稿は各ファイルのライセンスに従います（個人版はデフォルトでCC BY 4.0）。",
+      "src": "bb75b743"
     },
     "common.footer.label": {
       "text": "サイト情報",

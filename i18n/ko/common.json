@@ -41,8 +41,8 @@
       "src": "3a262945"
     },
     "common.footer.licenses": {
-      "text": "코드는 PolyForm Noncommercial 1.0.0(비상업적 용도만), 형식 설명과 내장 MIX 라이브러리는 CC0이에요. 제출된 파일은 각 파일의 라이선스를 따라요(직접 제작은 기본 CC BY 4.0).",
-      "src": "8a8867ab"
+      "text": "코드·화면 문구·문서는 PolyForm Noncommercial 1.0.0(비상업적 용도만), 이름과 로고는 모든 권리 보유, 형식 설명과 내장 MIX 라이브러리는 CC0이에요. 제출된 파일은 각 파일의 라이선스를 따라요(직접 제작은 기본 CC BY 4.0).",
+      "src": "bb75b743"
     },
     "common.footer.label": {
       "text": "사이트 정보",

@@ -1,7 +1,8 @@
 Licence of the cheer format directory (spec/ in CheerBook, spec/cheer/ in Liveglow)
 
-The cheer format description (README.md), the JSON Schema (cheer.schema.json), the samples and
-their expected results (samples/) and the built-in MIX library (mix-library.json) are dedicated
+The cheer format description (README.md) and its reference translations in CheerBook
+(docs/i18n/*/README.md), the JSON Schema (cheer.schema.json), the samples and their expected
+results (samples/) and the built-in MIX library (mix-library.json) are dedicated
 to the public domain under CC0 1.0 Universal, whose legal code follows. To the extent possible
 under law, the Liveglow and CheerBook contributors have waived all copyright and related or neighbouring rights
 to these files. Anyone may copy, change and use them, also in other programs and under other
@@ -12,8 +13,9 @@ the Japanese idol scene, written down after cross-checking the public pages list
 "sources". Crediting "应援圈传统" and those sources is appreciated but not required.
 
 Everything else in the Liveglow and CheerBook repositories, including the Swift and JavaScript
-code that reads these files, is under the licence in the LICENSE file at each repository's root
-(Liveglow: GPL-3.0-only; CheerBook: PolyForm Noncommercial License 1.0.0).
+code that reads these files, is licensed as the LICENSE and NOTICE.md files at each repository's
+root say (Liveglow: GPL-3.0-only; CheerBook: PolyForm Noncommercial License 1.0.0, except the
+name and logo and the community submissions, as listed in its NOTICE.md).
 
 ------------------------------------------------------------------------------------------------
 

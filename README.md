@@ -111,14 +111,14 @@ npm run site      # 生成网站到 _site/
 
 | 内容 | 许可 |
 | --- | --- |
-| 代码（`lib/`、`site/`、`tools/`、`worker/`、`tests/` 等） | [PolyForm Noncommercial 1.0.0](./LICENSE)：仅限非商业用途；分发任何一部分都要带上这份许可（全文或链接）和 [NOTICE.md](./NOTICE.md) 开头的两行 `Required Notice:` |
-| 格式说明、Schema 与样例（`spec/`） | [CC0 1.0](./spec/LICENSE) |
+| 代码、样式、界面文字与译文、文档（`lib/`、`site/`、`i18n/`、`docs/`、`tools/`、`worker/`、`tests/` 等，下面另列的除外） | [PolyForm Noncommercial 1.0.0](./LICENSE)：仅限非商业用途；分发任何一部分都要带上这份许可（全文或链接）和 [NOTICE.md](./NOTICE.md) 开头的两行 `Required Notice:` |
+| 格式说明、Schema 与样例（`spec/`），格式说明的参考译文（`docs/i18n/*/README.md`） | [CC0 1.0](./spec/LICENSE) |
 | 内置 MIX 库（`spec/mix-library.json`） | CC0 1.0，署名“应援圈传统” |
 | 社区投稿（`cheers/`、`mix/artists/`） | 每个文件自己的许可：个人版本默认 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，转载的按来源许可或原作者同意的条件；见 `index.json` 中的 `license` |
 
 署名要求：使用 CC BY / CC BY-SA 授权的文件时，请保留文件中的作者署名。
 
-“CheerBook”名称和标志不在许可之内：修改后另外发布请换名称和标志，可以如实写“基于 CheerBook”，见 [TRADEMARKS.md](./TRADEMARKS.md)。2026 年 12 月以前发布的版本按 GPL-3.0-only 授权。
+“CheerBook”名称和标志（`site/favicon.svg`、`site/og/`）保留所有权利：在自己的电脑上运行或原样复刻时可以带着，修改后另外发布请换名称和标志，可以如实写“基于 CheerBook”；官方只有网站 <https://cheerbook.kozueginko.com> 和 GitHub 仓库 <https://github.com/alexpsz/cheerbook>，见 [TRADEMARKS.md](./TRADEMARKS.md)。仓库历史里 `LICENSE` 还是 GPL-3.0-only 的版本按 GPL-3.0-only 授权。
 
 ---
 
@@ -135,4 +135,4 @@ CheerBook is a community library of cheer timelines for idol songs: when to shou
 - Rights holders can ask for removal under the [takedown rules](https://cheerbook.kozueginko.com/en/takedown/) ([Chinese original](./docs/takedown.md)), in any language; requests are handled within 7 days, removing first and checking afterwards.
 - [Liveglow](https://github.com/alexpsz/liveglow), a music player for Apple silicon Macs, reads and makes these files. CheerBook is an independent project and is not affiliated with any idol group, agency or music platform.
 
-Code is under the PolyForm Noncommercial License 1.0.0 (noncommercial use only; keep the two `Required Notice:` lines in [NOTICE.md](./NOTICE.md)), and the name and logo are not licensed ([TRADEMARKS.md](./TRADEMARKS.md)); the format and the built-in MIX library are CC0; each contribution carries its own licence (CC BY 4.0 for self-transcribed files unless they say otherwise).
+Code, styles, interface text and documents are under the PolyForm Noncommercial License 1.0.0 (noncommercial use only; whatever you pass on under it must carry the licence, in full or as its link, and the two `Required Notice:` lines in [NOTICE.md](./NOTICE.md)); versions in the history whose `LICENSE` is still GPL-3.0-only stay under GPL-3.0-only. The name and logo are all rights reserved, and the only official places are the website <https://cheerbook.kozueginko.com> and the GitHub repository <https://github.com/alexpsz/cheerbook> ([TRADEMARKS.md](./TRADEMARKS.md)); the format, its reference translations (`docs/i18n/*/README.md`) and the built-in MIX library are CC0; each contribution carries its own licence (CC BY 4.0 for self-transcribed files unless they say otherwise).

@@ -5,7 +5,7 @@
 
 このディレクトリは、Liveglow（映场）と CheerBook が共用する応援 / MIX ファイルの公開仕様です。形式の説明（本書）、JSON Schema、合成サンプルと期待結果、内蔵MIXライブラリを収めています。Liveglow、CheerBook、その他の読み取り側はすべてここを基準とします。正本は [CheerBook リポジトリ](https://github.com/alexpsz/cheerbook)の `spec/` で、Liveglow リポジトリの `spec/cheer/` はそのバイト単位で同一のコピーです。形式の変更はまず CheerBook で行い、その後 Liveglow に同期します。
 
-- ライセンス：このディレクトリのファイルはすべて CC0 1.0 です（[LICENSE](../../../spec/LICENSE) を参照）。それらを読み取るコードはそれぞれのリポジトリのライセンスに従います（Liveglow は GPL-3.0-only、CheerBook は PolyForm Noncommercial 1.0.0）。
+- ライセンス：`spec/` のファイルとこの参考訳はすべて CC0 1.0 です（[LICENSE](../../../spec/LICENSE) を参照。同じフォルダーにあるほかの訳文は含みません）。それらを読み取るコードはそれぞれのリポジトリのライセンスに従います（Liveglow は GPL-3.0-only、CheerBook は PolyForm Noncommercial 1.0.0）。
 - 実装：Liveglow（Swift、[`CheerChart.swift`](https://github.com/alexpsz/liveglow/blob/main/native/MiraNative/Sources/MiraStageHost/CheerChart.swift) の `CheerChart.parse`。参照実装）と CheerBook（JavaScript、[`lib/cheer.js`](https://github.com/alexpsz/cheerbook/blob/main/lib/cheer.js)）。実装が本書と食い違う場合は、本書とサンプルを基準に修正を提案し、どちらか一方を黙って変更することはしません。
 - 第 1 版の形式の意味はすでに確定しています（§11）。境界ケースは §14 で統一しています。
 

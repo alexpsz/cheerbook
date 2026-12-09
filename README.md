@@ -1,6 +1,6 @@
 # CheerBook 应援本
 
-**网站 / Website**：[简体中文](https://cheerbook.kozueginko.com/) · [日本語](https://cheerbook.kozueginko.com/ja/) · [English](https://cheerbook.kozueginko.com/en/) · [한국어](https://cheerbook.kozueginko.com/ko/)　|　[English summary of this README](#english)
+**网站 / Website**：[cheerbook.kozueginko.com](https://cheerbook.kozueginko.com/)（简体中文 · 日本語 · English · 한국어 共用这一个地址，按浏览器语言显示，可在页面的语言菜单里切换）　|　[English summary of this README](#english)
 
 网站上的投稿指南、下架请求与隐私说明都有四种语言；仓库文档以中文为正本。
 
@@ -51,7 +51,7 @@ node tools/ass-to-lrc.js 字幕.ass 对照歌词.lrc > 逐字歌词.lrc
 
 [MIX 页](https://cheerbook.kozueginko.com/mix/)收录两种 MIX：
 
-- **通用 MIX**：偶像现场通用的口号（内置 MIX 库，CC0，映场也内置这份库）。任何人都可以在[制作 MIX](https://cheerbook.kozueginko.com/editor/mix/?type=proposal) 页面提议新的通用 MIX，附上至少两个能看到它的公开网页；维护者审核合并后自动并入内置库，网页编辑器的插入和推荐马上就能用，映场之后的版本会带上。
+- **通用 MIX**：偶像现场通用的口号（内置 MIX 库，CC0，映场也内置这份库）。任何人都可以在[制作 MIX](https://cheerbook.kozueginko.com/editor/mix/?type=proposal) 页面提议新的通用 MIX，附上至少两个能看到它的公开网页；维护者审核后把它并入内置库，并入后网页编辑器的插入和推荐就能用，映场之后的版本会带上。
 - **艺人专属 MIX**：某个组合或某首歌自己的口号，可以只用于指定的歌。在[制作 MIX](https://cheerbook.kozueginko.com/editor/mix/?type=artist) 页面填写后投稿，审核后公开；制作这位艺人的歌时，网页编辑器把它排在 MIX 库最前面，推荐也会用到。
 
 文件格式见 [`mix/README.md`](./mix/README.md)。
@@ -82,7 +82,7 @@ node tools/ass-to-lrc.js 字幕.ass 对照歌词.lrc > 逐字歌词.lrc
 | 路径 | 内容 |
 | --- | --- |
 | [`cheers/`](./cheers/) | 社区投稿的应援文件：`cheers/<艺人>/<歌名>/<文件名>.cheer.json` |
-| [`mix/`](./mix/) | MIX 投稿：通用 MIX 提议（`mix/proposals/`，合并后并入内置库）与艺人专属 MIX（`mix/artists/<艺人>/`） |
+| [`mix/`](./mix/) | MIX 投稿：通用 MIX 提议（`mix/proposals/`，审核后由维护者并入内置库）与艺人专属 MIX（`mix/artists/<艺人>/`） |
 | 网站的 [`index.json`](https://cheerbook.kozueginko.com/index.json) | 全部收录的应援文件与艺人专属 MIX 的索引（网站每次构建时生成，不存放在仓库里） |
 | [`contributors.json`](./contributors.json) | 可核实的 GitHub 投稿账号（供人工审核原作者修改；免账号代投稿不登记机器人的身份） |
 | [`spec/`](./spec/) | 格式说明、JSON Schema、对照样例与内置 MIX 库 |
@@ -130,9 +130,9 @@ CheerBook is a community library of cheer timelines for idol songs: when to shou
 
 - The file format, its JSON Schema and reference samples are in [`spec/`](./spec/) (CC0, in Chinese).
 - You can publish your own version of a cheer chart, or repost someone else's only under an open licence or with their consent. Your own versions default to CC BY 4.0.
-- Anyone can propose a generic MIX for the built-in library, or contribute an artist's own MIX (optionally for some songs only); the web editor offers them once merged. See [`mix/README.md`](./mix/README.md).
+- Anyone can propose a generic MIX for the built-in library, or contribute an artist's own MIX (optionally for some songs only). The web editor offers an artist's MIX once it is merged, and a generic MIX once a maintainer has reviewed it and added it to the library. See [`mix/README.md`](./mix/README.md).
 - New cheer files and new artist MIX are merged automatically once the checks pass. Changes to existing files need the approval of the original author or a maintainer and are merged by hand, and every generic MIX (including proposals) is reviewed by hand. Contributions without a GitHub account are sent as pull requests by the site's bot under a public nickname.
-- Rights holders can ask for removal under the [takedown rules](https://cheerbook.kozueginko.com/en/takedown/) ([Chinese original](./docs/takedown.md)), in any language; requests are handled within 7 days, removing first and checking afterwards.
+- Rights holders can ask for removal under the [takedown rules](https://cheerbook.kozueginko.com/takedown/) ([Chinese original](./docs/takedown.md)), in any language; requests are handled within 7 days, removing first and checking afterwards.
 - [Liveglow](https://github.com/alexpsz/liveglow), a music player for Apple silicon Macs, reads and makes these files. CheerBook is an independent project and is not affiliated with any idol group, agency or music platform.
 
 Code, styles, interface text and documents are under the PolyForm Noncommercial License 1.0.0 (noncommercial use only; whatever you pass on under it must carry the licence, in full or as its link, and the two `Required Notice:` lines in [NOTICE.md](./NOTICE.md)); versions in the history whose `LICENSE` is still GPL-3.0-only stay under GPL-3.0-only. The name and logo are all rights reserved, and the only official places are the website <https://cheerbook.kozueginko.com> and the GitHub repository <https://github.com/alexpsz/cheerbook> ([TRADEMARKS.md](./TRADEMARKS.md)); the format, its reference translations (`docs/i18n/*/README.md`) and the built-in MIX library are CC0; each contribution carries its own licence (CC BY 4.0 for self-transcribed files unless they say otherwise).

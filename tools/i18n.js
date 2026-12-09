@@ -13,6 +13,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const I = require('../lib/i18n');
+const { escapeHTML } = require('./html');
 
 const NAMESPACES = Object.freeze({
   common: 'common', site: 'site', editor: 'editor', 'mix-form': 'mixForm', messages: 'messages', 'mix-library': 'mixLibrary',
@@ -38,9 +39,17 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
 const isContentKey = key => key.split('.').includes('content');
 /** The first 8 hex digits of the SHA-256 of a Chinese value, as a translation's `src`. */
 const sourceHash = value => crypto.createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex').slice(0, 8);
+/** A catalog's file text: meta on one line, then one message per line, so a diff shows only the words that changed. */
+function formatCatalog(data) {
+  const line = ([key, value]) => JSON.stringify(key) + ': ' + JSON.stringify(value);
+  const fields = Object.entries(data).map(([key, value]) => key !== 'messages' ? line([key, value])
+    : '"messages": {' + (Object.keys(value).length ? '\n' + Object.entries(value).map(entry => '    ' + line(entry)).join(',\n') + '\n  ' : '') + '}');
+  return '{\n' + fields.map(field => '  ' + field).join(',\n') + '\n}\n';
+}
 
-/** Every catalog under `root`/i18n: { [locale]: { [namespace]: { meta, messages } } }. Missing folder: {}. */
-function loadCatalogs(root) {
+/** Every catalog under `root`/i18n: { [locale]: { [namespace]: { meta, messages } } }. Missing folder: {}.
+ *  `read` reads one file by its repository path (the build's refuses symbolic links). */
+function loadCatalogs(root, read = file => fs.readFileSync(path.join(root, file))) {
   const dir = path.join(root, 'i18n');
   const catalogs = {};
   if (!fs.existsSync(dir)) return catalogs;
@@ -48,28 +57,14 @@ function loadCatalogs(root) {
     if (!I.LOCALES.includes(locale)) continue;
     catalogs[locale] = {};
     for (const namespace of Object.keys(NAMESPACES)) {
-      const file = path.join(dir, locale, namespace + '.json');
-      if (!fs.existsSync(file)) continue;
-      let parsed;
-      try { parsed = JSON.parse(fs.readFileSync(file, 'utf8')); }
-      catch (error) { throw new Error(`i18n/${locale}/${namespace}.json 不是有效的 JSON：${error.message}`); }
-      catalogs[locale][namespace] = parsed;
+      const file = `i18n/${locale}/${namespace}.json`;
+      if (!fs.existsSync(path.join(root, file))) continue;
+      const text = String(read(file));
+      try { catalogs[locale][namespace] = JSON.parse(text); }
+      catch (error) { throw new Error(`${file} 不是有效的 JSON：${error.message}`); }
     }
   }
   return catalogs;
-}
-
-/** The i18n source files under `root`, sorted, for the build's version. */
-function catalogFiles(root) {
-  const dir = path.join(root, 'i18n');
-  if (!fs.existsSync(dir)) return [];
-  const files = [];
-  for (const locale of fs.readdirSync(dir).sort()) {
-    const sub = path.join(dir, locale);
-    if (!fs.statSync(sub).isDirectory()) continue;
-    for (const file of fs.readdirSync(sub).sort()) if (file.endsWith('.json')) files.push(`i18n/${locale}/${file}`);
-  }
-  return files;
 }
 
 /** One locale's messages from the given namespaces, flat, translations reduced to their text. */
@@ -87,8 +82,6 @@ function buildTranslator(catalogs, locale) {
   return I.translator({ locale, messages: flatten(catalogs, locale), strict: true });
 }
 
-const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const MARKER = /\{\{t:([A-Za-z0-9_.-]+)\}\}/g;
 // `{{rich:key}}`: a word with the page's own inline tags, <code> and <strong>, kept; everything else escaped.
 const RICH_TAGS = Object.freeze({ code: inner => `<code>${inner}</code>`, strong: inner => `<strong>${inner}</strong>` });
 /** A page template (site/editor/page.html, mix.html) with every `{{t:key}}` replaced by the escaped word,
@@ -252,7 +245,15 @@ function usedKeys(root) {
 if (require.main === module) {
   const { plain } = require('./check-report');
   const root = path.join(__dirname, '..');
-  const { problems, warnings } = checkCatalogs(loadCatalogs(root), { root, used: usedKeys(root) });
+  const catalogs = loadCatalogs(root);
+  const { problems, warnings } = checkCatalogs(catalogs, { root, used: usedKeys(root) });
+  for (const [locale, namespaces] of Object.entries(catalogs)) for (const [namespace, data] of Object.entries(namespaces)) {
+    const where = `i18n/${locale}/${namespace}.json`;
+    if (!isObject(data) || !isObject(data.meta) || !isObject(data.messages)) continue;   // checkCatalogs already names the broken shape.
+    if (fs.readFileSync(path.join(root, where), 'utf8') === formatCatalog(data)) continue;
+    if (process.argv.includes('--write')) fs.writeFileSync(path.join(root, where), formatCatalog(data));
+    else problems.push(`${where}：请每条词写一行，运行 node tools/i18n.js --write 重排`);
+  }
   for (const warning of warnings) console.warn(`警告：${plain(warning)}`);
   for (const problem of problems) console.error(`错误：${plain(problem)}`);
   if (!problems.length) console.log('四语词表检查通过。');
@@ -261,5 +262,5 @@ if (require.main === module) {
 
 module.exports = {
   NAMESPACES, BUNDLES, DYNAMIC_PREFIXES, STATUSES,
-  loadCatalogs, catalogFiles, flatten, buildTranslator, renderTemplate, bundleScript, sourceHash, checkCatalogs, usedKeys,
+  loadCatalogs, flatten, buildTranslator, renderTemplate, bundleScript, sourceHash, formatCatalog, checkCatalogs, usedKeys,
 };

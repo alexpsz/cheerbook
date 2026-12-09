@@ -1,19 +1,10 @@
 {
-  "meta": {
-    "locale": "zh-Hans",
-    "status": "reviewed"
-  },
+  "meta": {"locale":"zh-Hans","status":"reviewed"},
   "messages": {
     "editor.toolbar.share": "分享 / 投稿",
     "editor.toolbar.shareFull": "分享 / 投稿…",
     "editor.toolbar.shareShort": "分享",
-    "editor.content.quickNotes": [
-      "ケチャ",
-      "クラップ",
-      "ジャンプ",
-      "振りコピ",
-      "举灯"
-    ],
+    "editor.content.quickNotes": ["ケチャ","クラップ","ジャンプ","振りコピ","举灯"],
     "editor.content.defaultNote": "举灯",
     "editor.calltable.open": "导入文字表…",
     "editor.calltable.title": "导入文字表",
@@ -24,32 +15,18 @@
     "editor.calltable.field": "文字表",
     "editor.calltable.placeholder": "【イントロ】MIX\n歌词（ハイ！）\n（せーの）歌词\n歌词（一緒に）",
     "editor.calltable.previewLabel": "识别结果",
-    "editor.calltable.summary": {
-      "other": "识别到 {count} 条：{parts}。"
-    },
+    "editor.calltable.summary": {"other":"识别到 {count} 条：{parts}。"},
     "editor.calltable.separator": "，",
-    "editor.calltable.count.placed": {
-      "other": "{count} 条已估出时间"
-    },
-    "editor.calltable.count.arranged": {
-      "other": "{count} 条按顺序暂排"
-    },
-    "editor.calltable.count.skipped": {
-      "other": "{count} 条不导入"
-    },
-    "editor.calltable.append": {
-      "other": "会加在现有的 {count} 条之后，不会清除已有内容，可以撤销。"
-    },
+    "editor.calltable.count.placed": {"other":"{count} 条已估出时间"},
+    "editor.calltable.count.arranged": {"other":"{count} 条按顺序暂排"},
+    "editor.calltable.count.skipped": {"other":"{count} 条不导入"},
+    "editor.calltable.append": {"other":"会加在现有的 {count} 条之后，不会清除已有内容，可以撤销。"},
     "editor.calltable.empty": "没有识别到应援内容。请把喊法写在括号里，如“歌词（ハイ！）”，或单独一行写 MIX 名称，如“【間奏】MIX”。",
     "editor.calltable.tooLarge": "文字表超出长度上限，请分批导入。",
     "editor.calltable.tooBig": "加上这些条目后，应援文件会超过 512 KiB 的上限，保存后无法再打开。请分批导入，或先删减已有条目。",
-    "editor.calltable.tooMany": {
-      "other": "可导入 {count} 条，但这份应援最多还能加 {room} 条（上限 {limit} 条）。请删减后再导入。"
-    },
+    "editor.calltable.tooMany": {"other":"可导入 {count} 条，但这份应援最多还能加 {room} 条（上限 {limit} 条）。请删减后再导入。"},
     "editor.calltable.full": "这份应援已经有 {limit} 条，不能再加了。请先删掉一些已有条目。",
-    "editor.calltable.more": {
-      "other": "另有 {count} 条没有列出，其中可导入的会一并导入。"
-    },
+    "editor.calltable.more": {"other":"另有 {count} 条没有列出，其中可导入的会一并导入。"},
     "editor.calltable.line": "第 {line} 行",
     "editor.calltable.where.arranged": "暂排至 {time}",
     "editor.calltable.where.arrangedOnly": "暂排",
@@ -65,9 +42,7 @@
     "editor.calltable.note.note": "按“提示”导入，请核对",
     "editor.calltable.note.needsMember": "含 {{name}} 名字空位，不会导入；可以在“MIX”列表里选好成员后插入",
     "editor.calltable.note.tooLong": "超过 {limit} 字上限，不会导入",
-    "editor.calltable.problemsTitle": {
-      "other": "需要留意的行（{count}）"
-    },
+    "editor.calltable.problemsTitle": {"other":"需要留意的行（{count}）"},
     "editor.calltable.issue.unclosedBracket": "第 {line} 行：括号没有闭合，未闭合的部分按歌词处理。",
     "editor.calltable.issue.unmatchedClose": "第 {line} 行：多了一个右括号。",
     "editor.calltable.issue.emptyCue": "第 {line} 行：括号里是空的，已跳过。",
@@ -75,25 +50,15 @@
     "editor.calltable.issue.badTime": "第 {line} 行：时间写法不对，已忽略这个时间。",
     "editor.calltable.issue.lineTooLong": "第 {line} 行：这一行太长，已跳过。",
     "editor.calltable.issue.repeatCapped": "第 {line} 行：重复次数太多，只导入前 {limit} 次。",
-    "editor.calltable.problemsMore": {
-      "other": "另有 {count} 处没有列出。"
-    },
-    "editor.calltable.issue.lyricNotFound": {
-      "other": "{count} 行在已加载的歌词里没找到，会按顺序暂排。行号：{lines}"
-    },
+    "editor.calltable.problemsMore": {"other":"另有 {count} 处没有列出。"},
+    "editor.calltable.issue.lyricNotFound": {"other":"{count} 行在已加载的歌词里没找到，会按顺序暂排。行号：{lines}"},
     "editor.calltable.lineSeparator": "、",
     "editor.calltable.linesMore": "{lines} 等",
     "editor.calltable.cancel": "取消",
     "editor.calltable.import": "导入",
-    "editor.calltable.importCount": {
-      "other": "导入 {count} 条"
-    },
-    "editor.calltable.imported": {
-      "other": "已导入 {count} 条（{arranged} 条暂排），请播放核对，可撤销。"
-    },
-    "editor.calltable.importedAll": {
-      "other": "已导入 {count} 条，请播放核对，可撤销。"
-    },
+    "editor.calltable.importCount": {"other":"导入 {count} 条"},
+    "editor.calltable.imported": {"other":"已导入 {count} 条（{arranged} 条暂排），请播放核对，可撤销。"},
+    "editor.calltable.importedAll": {"other":"已导入 {count} 条，请播放核对，可撤销。"},
     "editor.calltable.note.pastEnd": "超出了歌曲时长，不会导入；请先核对歌曲时长或这一行的时间",
     "editor.calltable.note.noRoom": "歌曲末尾放不下了，不会导入；请先核对歌曲时长",
     "editor.calltable.note.moved": "偏移会让它早于 0 秒，已挪到开头",
@@ -108,9 +73,7 @@
     "editor.export.clockVideoNote": "{start}，字幕可以直接叠在这个视频上。",
     "editor.export.clockSongNote": "从歌曲开头算 0 秒。",
     "editor.export.songOnly": "从歌曲开头算 0 秒。先加载视频，就可以按视频时间导出。",
-    "editor.export.skipped": {
-      "other": "有 {count} 条在开头之前，不会导出。"
-    },
+    "editor.export.skipped": {"other":"有 {count} 条在开头之前，不会导出。"},
     "editor.export.empty": "还没有可以导出的应援。",
     "editor.export.parts": "带上谁在唱",
     "editor.export.ass": "ASS 字幕",
@@ -218,9 +181,7 @@
     "editor.transport.start": "开始",
     "editor.transport.resume": "继续",
     "editor.transport.rateValue": "播放速度，{rate}",
-    "editor.toolbar.suggestCount": {
-      "other": "✦ 推荐 {count}"
-    },
+    "editor.toolbar.suggestCount": {"other":"✦ 推荐 {count}"},
     "editor.toolbar.songPause": "，",
     "editor.toolbar.songNoDuration": "未填时长",
     "editor.status.audio.beatReady": "已载入音频，节拍 {bpm} BPM。可以边听边点了。",
@@ -240,15 +201,9 @@
     "editor.status.beat.playAndTapPhone": "先播放，再跟着鼓点连点“跟拍 8 下估 BPM”。",
     "editor.status.beat.restored": "已恢复自动分析的节拍。",
     "editor.status.beat.set": "节拍已设为 {bpm} BPM，{anchor} 秒处是一个小节的第一拍。播放时看节拍点是否跟上鼓点。",
-    "editor.status.beat.silentTapsDesktop": {
-      "other": "跟着心里的节奏，连点按钮或按 T 键 8 下（{count} / 8）。"
-    },
-    "editor.status.beat.silentTapsPhone": {
-      "other": "跟着节奏连点 8 下（{count} / 8）。"
-    },
-    "editor.status.beat.tapProgress": {
-      "other": "跟拍 {count} / 8"
-    },
+    "editor.status.beat.silentTapsDesktop": {"other":"跟着心里的节奏，连点按钮或按 T 键 8 下（{count} / 8）。"},
+    "editor.status.beat.silentTapsPhone": {"other":"跟着节奏连点 8 下（{count} / 8）。"},
+    "editor.status.beat.tapProgress": {"other":"跟拍 {count} / 8"},
     "editor.status.beat.tappedFirstLine": "已按跟拍设为 {bpm} BPM。小节线暂时对在第一句歌词，可以在“BPM 与起拍偏移…”里改。",
     "editor.status.beat.tappedZero": "已按跟拍设为 {bpm} BPM。小节线暂时对在 0:00，可以在“BPM 与起拍偏移…”里改。",
     "editor.status.beat.tapsAligned": "已按跟拍对齐：{bpm} BPM。",
@@ -259,12 +214,8 @@
     "editor.status.display.cheerRequired": "应援显示至少保留一种。",
     "editor.status.display.mixRequired": "MIX 显示至少保留一种。",
     "editor.status.draft.decodeFailed": "未能载入来自映场的草稿。{reason}当前草稿没有改动。",
-    "editor.status.draft.restored": {
-      "other": "已恢复上次的草稿（{count} 条应援）。可以点“播放”无声计时，或选择本地音频。"
-    },
-    "editor.status.draft.restoredAudio": {
-      "other": "已恢复上次的草稿（{count} 条应援）。重新选择音频“{name}”即可继续。"
-    },
+    "editor.status.draft.restored": {"other":"已恢复上次的草稿（{count} 条应援）。可以点“播放”无声计时，或选择本地音频。"},
+    "editor.status.draft.restoredAudio": {"other":"已恢复上次的草稿（{count} 条应援）。重新选择音频“{name}”即可继续。"},
     "editor.status.draft.start": "选择本地音频，或不用音频：填上时长、加载歌词就能开始。音频只在你的浏览器里播放，不会上传。",
     "editor.status.draft.unreadable": "这份草稿读不出来",
     "editor.status.draft.unsupported": "当前浏览器不支持读取来自映场的草稿，请更新浏览器后再从映场重新打开。当前草稿没有改动。",
@@ -278,9 +229,7 @@
     "editor.status.event.wordDeleted": "已删去“{word}”（可以撤销）。",
     "editor.status.file.communityReadFailed": "没能读取社区库里的这份应援。",
     "editor.status.file.invalid": "无法打开{source}：{issues}",
-    "editor.status.file.opened": {
-      "other": "已打开{source}（{count} 条应援）。{lyricsNote}{tempo}{notes}"
-    },
+    "editor.status.file.opened": {"other":"已打开{source}（{count} 条应援）。{lyricsNote}{tempo}{notes}"},
     "editor.status.file.saveFailed": "没有保存：{issues}草稿仍保存在这个浏览器里，删掉一些应援后再保存。",
     "editor.status.file.saved": "本地已保存",
     "editor.status.file.savedWithIssues": "已保存到本机下载文件夹，但文件还有问题，修好之前映场和这里的“导入应援…”都打不开它：{issues}",
@@ -290,27 +239,17 @@
     "editor.status.lyrics.durationEstimated": "歌曲时长按最后一句估为 {duration}，请在上方“时长”里核对。",
     "editor.status.lyrics.durationSet": "歌曲时长设为 {duration}。",
     "editor.status.lyrics.lastLine": "已是最后一句。",
-    "editor.status.lyrics.plain": {
-      "other": "已加载 {count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。"
-    },
+    "editor.status.lyrics.plain": {"other":"已加载 {count} 行纯文本歌词（没有时间，不会显示在时间轴上，播放时也不会跟着走；要跟着走请用带时间的 LRC）。"},
     "editor.status.lyrics.silentPlayback": "点“播放”，歌词和应援就跟着页面计时走（没有声音）。",
-    "editor.status.lyrics.timed": {
-      "other": "已加载 {count} 行歌词。{lengthNote}{silentNote}"
-    },
+    "editor.status.lyrics.timed": {"other":"已加载 {count} 行歌词。{lengthNote}{silentNote}"},
     "editor.status.member.addFirst": "先在“成员”里添加成员。",
-    "editor.status.member.added": {
-      "other": "已添加 {group} 的 {count} 位成员，名字用现场喊法，两种写法的请“改名”留一种。"
-    },
-    "editor.status.member.addedWithSkipped": {
-      "other": "已添加 {group} 的 {count} 位成员，名字用现场喊法，两种写法的请“改名”留一种（{skipped} 位已在列表里）。"
-    },
+    "editor.status.member.added": {"other":"已添加 {group} 的 {count} 位成员，名字用现场喊法，两种写法的请“改名”留一种。"},
+    "editor.status.member.addedWithSkipped": {"other":"已添加 {group} 的 {count} 位成员，名字用现场喊法，两种写法的请“改名”留一种（{skipped} 位已在列表里）。"},
     "editor.status.member.allListed": "{group} 的成员都已在列表里。",
     "editor.status.member.callAtLineEnd": "后面没有空档，放在了这一句的结尾，请按实际调整时间。",
     "editor.status.member.callCurrent": "已添加{pattern}“{text}” · {start}：这一句没有标演唱，用了当前成员（{name}）。{lengthNote}写法和成员可以在“这一条”里改。",
     "editor.status.member.callFirst": "已添加{pattern}“{text}” · {start}：这一句没有标演唱，用了第一位成员（{name}）。{lengthNote}写法和成员可以在“这一条”里改。",
-    "editor.status.member.callNamesApplied": {
-      "other": "已将 {count} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。"
-    },
+    "editor.status.member.callNamesApplied": {"other":"已将 {count} 位成员换成现场喊法（可撤销）；已生成的喊名字 call 不会跟着改。"},
     "editor.status.member.callSinger": "已添加{pattern}“{text}” · {start}：按这一句标的演唱成员（{name}）。{lengthNote}写法和成员可以在“这一条”里改。",
     "editor.status.member.callTooLong": "这位成员的名字太长，放不进一条 Call（上限 60 字）。可以加一条 Call 自己写。",
     "editor.status.member.callWithoutBeat": "没有拍子，暂放到 {end}，可逐词跟拍。",
@@ -318,9 +257,7 @@
     "editor.status.member.currentDesktop": "当前成员：{name}（按住 P 记录）。",
     "editor.status.member.currentPhone": "当前成员：{name}。",
     "editor.status.member.currentShortcut": "当前成员：{name}（按住 P 或 {hint} 记录）。",
-    "editor.status.member.limit": {
-      "other": "加上 {group} 的 {count} 位会超过 64 位成员的上限，没有添加。"
-    },
+    "editor.status.member.limit": {"other":"加上 {group} 的 {count} 位会超过 64 位成员的上限，没有添加。"},
     "editor.status.member.needCallName": "请先在“成员”页添加成员，名字用现场喊的叫法（如“レノン”）。",
     "editor.status.member.needSinger": "请先在“成员”页添加成员，再标记演唱段落。",
     "editor.status.member.noRenames": "没有换名字。",
@@ -336,12 +273,8 @@
     "editor.status.mix.gapAligned": "已对齐到歌词空档。",
     "editor.status.mix.gapLocated": "已定位到这段空位：在“MIX”栏点一条插入。",
     "editor.status.mix.gapUnchanged": "没有改动：已经在歌词空档里，或这里放不下。",
-    "editor.status.mix.gaps": {
-      "other": "找到 {count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。"
-    },
-    "editor.status.mix.gapsWithoutBeat": {
-      "other": "找到 {count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。没有节拍信息，只标出空位和秒数。"
-    },
+    "editor.status.mix.gaps": {"other":"找到 {count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。"},
+    "editor.status.mix.gapsWithoutBeat": {"other":"找到 {count} 个可以喊 MIX 的空位，虚线标出；点“采纳”才会写进去。没有节拍信息，只标出空位和秒数。"},
     "editor.status.mix.inserted": "已插入 {name} · {start}",
     "editor.status.mix.insertedOnBeat": "已插入 {name} · {start}（对齐到拍子）",
     "editor.status.mix.needDuration": "先填写歌曲时长或选择本地音频，MIX 会插入到当前位置。",
@@ -375,9 +308,7 @@
     "editor.status.song.durationSet": "歌曲时长设为 {duration}。可以点“播放”无声计时，或在“更多 → 加载歌词…”里加载歌词。",
     "editor.status.song.needDuration": "先填写歌曲时长或选择本地音频。",
     "editor.status.song.tooLong": "歌曲最长 2 小时。",
-    "editor.status.video.attachmentLimit": {
-      "other": "一份应援最多附带 {count} 个视频，请先到“分享 / 投稿”里移除一个。"
-    },
+    "editor.status.video.attachmentLimit": {"other":"一份应援最多附带 {count} 个视频，请先到“分享 / 投稿”里移除一个。"},
     "editor.status.video.attachmentRemoved": "已取消随这份应援附带，可撤销。",
     "editor.status.video.bilibiliDisconnected": "与 Bilibili 播放器断开，已切回手动对时。{dropped}",
     "editor.status.video.bilibiliFollowing": "应援已跟上视频。{dropped}",
@@ -415,18 +346,10 @@
     "editor.status.video.tooNarrow": "窗口太窄，无法显示播放器。请加宽窗口后再加载。",
     "editor.status.video.youtubeFirstLine": "已加载 {platform} 视频。首句开唱时点“{mark}”。",
     "editor.status.video.youtubeFirstLineCollapsed": "已加载 {platform} 视频。首句开唱时点视频下方起点开关里的“{mark}”。",
-    "editor.status.video.youtubeLongFirstLine": {
-      "other": "已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：首句开唱时点“{mark}”。"
-    },
-    "editor.status.video.youtubeLongFirstLineCollapsed": {
-      "other": "已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：首句开唱时点视频下方起点开关里的“{mark}”。"
-    },
-    "editor.status.video.youtubeLongSongStart": {
-      "other": "已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：播到歌响起的地方，点“{mark}”。"
-    },
-    "editor.status.video.youtubeLongSongStartCollapsed": {
-      "other": "已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：播到歌响起的地方，点视频下方起点开关里的“{mark}”。"
-    },
+    "editor.status.video.youtubeLongFirstLine": {"other":"已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：首句开唱时点“{mark}”。"},
+    "editor.status.video.youtubeLongFirstLineCollapsed": {"other":"已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：首句开唱时点视频下方起点开关里的“{mark}”。"},
+    "editor.status.video.youtubeLongSongStart": {"other":"已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：播到歌响起的地方，点“{mark}”。"},
+    "editor.status.video.youtubeLongSongStartCollapsed": {"other":"已加载 {platform} 视频（比打轴用的录音长约 {count} 秒，可能有前奏画面）：播到歌响起的地方，点视频下方起点开关里的“{mark}”。"},
     "editor.status.video.youtubeSongStart": "已加载 {platform} 视频。开头不是歌时，播到歌响起的地方点“{mark}”。",
     "editor.status.video.youtubeSongStartCollapsed": "已加载 {platform} 视频。开头不是歌时，播到歌响起的地方点视频下方起点开关里的“{mark}”。",
     "editor.status.video.zeroed": "歌曲起点已归零：视频 0:00 就是歌曲 0:00。",
@@ -451,21 +374,11 @@
     "editor.kind.echo": "跟唱",
     "editor.kind.titled": "{kind}：{text}",
     "editor.members.position": "{name}，第 {n} 位，共 {count} 位",
-    "editor.wordTap.snapped": {
-      "other": "已对齐 {count} 个词到节拍（BPM {bpm}）"
-    },
-    "editor.wordTap.recorded": {
-      "other": "已记录 {count} 个词"
-    },
-    "editor.wordTap.unsnapped": {
-      "other": "{count} 个词偏离较大，未吸附"
-    },
-    "editor.wordTap.filled": {
-      "other": "少按了 {count} 下，后面的词按平均间隔补齐"
-    },
-    "editor.wordTap.dropped": {
-      "other": "多按的 {count} 下已忽略"
-    },
+    "editor.wordTap.snapped": {"other":"已对齐 {count} 个词到节拍（BPM {bpm}）"},
+    "editor.wordTap.recorded": {"other":"已记录 {count} 个词"},
+    "editor.wordTap.unsnapped": {"other":"{count} 个词偏离较大，未吸附"},
+    "editor.wordTap.filled": {"other":"少按了 {count} 下，后面的词按平均间隔补齐"},
+    "editor.wordTap.dropped": {"other":"多按的 {count} 下已忽略"},
     "editor.wordTap.join": "；",
     "editor.band.singers": "演唱：{names}",
     "editor.band.imminent": "{title} 即将开始",
@@ -491,9 +404,7 @@
     "editor.share.note.sources": "来源：",
     "editor.share.note.retrieved": "获取于 {date}",
     "editor.share.note.note": "说明：{note}",
-    "editor.band.inSeconds": {
-      "other": "{count} 秒后"
-    },
+    "editor.band.inSeconds": {"other":"{count} 秒后"},
     "editor.band.needSource": "加载带时间的歌词、填写时长，或选择本地音频，就能播放。",
     "editor.band.upcoming": "下一条：<title>{title}</title>",
     "editor.beat.adjusted": "节拍：{bpm} BPM · 已手动调整",
@@ -520,9 +431,7 @@
     "editor.beat.setGridTitle": "直接填写节拍速度和小节线的位置",
     "editor.beat.shiftBar": "移一拍",
     "editor.beat.shiftBarTitle": "小节线往后移一拍",
-    "editor.beat.tapProgress": {
-      "other": "继续敲（{count} / 8）"
-    },
+    "editor.beat.tapProgress": {"other":"继续敲（{count} / 8）"},
     "editor.beat.tapTempo": "跟拍 8 下估 BPM",
     "editor.beat.tapTempoPhoneTitle": "跟着节奏连点 8 下",
     "editor.beat.tapTempoTitle": "跟着鼓点连点 8 下（没有音频时跟着心里的节奏）；没选中 MIX 或 Call 时也可以按 T 键",
@@ -539,18 +448,14 @@
     "editor.members.actions": "成员操作",
     "editor.members.add": "添加",
     "editor.members.addGroup": "添加全员",
-    "editor.members.callNamesOffer": {
-      "other": "有 {count} 位成员可换成现场喊法。"
-    },
+    "editor.members.callNamesOffer": {"other":"有 {count} 位成员可换成现场喊法。"},
     "editor.members.changeColor": "修改应援色",
     "editor.members.color": "应援色",
     "editor.members.colorCode": "色号",
     "editor.members.colorSource": "团体全员的应援色取自 MyPick，未与官方核对，可以在列表里改。",
     "editor.members.confirmRemove": "删除成员“{name}”？她的演唱段落也会一起删除。",
     "editor.members.group": "整个团体",
-    "editor.members.groupCount": {
-      "other": "{name}（{count} 人）"
-    },
+    "editor.members.groupCount": {"other":"{name}（{count} 人）"},
     "editor.members.move": "移动{position}",
     "editor.members.moveDesktopTitle": "拖动排序，点按选择位置（数字键跟着位置变）",
     "editor.members.movePhoneTitle": "拖动排序，点按选择位置",
@@ -570,36 +475,20 @@
     "editor.members.useCallNames": "换成现场喊法…",
     "editor.mix.accept": "采纳",
     "editor.mix.artistGroup": "{artists} 专属",
-    "editor.mix.artistRange": {
-      "other": "{kind} · 约 {min}–{count} 小节 · 艺人专属"
-    },
-    "editor.mix.artistRangeNamed": {
-      "other": "{kind} · 约 {min}–{count} 小节 · 有名字空位 · 艺人专属"
-    },
+    "editor.mix.artistRange": {"other":"{kind} · 约 {min}–{count} 小节 · 艺人专属"},
+    "editor.mix.artistRangeNamed": {"other":"{kind} · 约 {min}–{count} 小节 · 有名字空位 · 艺人专属"},
     "editor.mix.artistSeparator": "、",
-    "editor.mix.artistSingle": {
-      "other": "{kind} · 约 {count} 小节 · 艺人专属"
-    },
-    "editor.mix.artistSingleNamed": {
-      "other": "{kind} · 约 {count} 小节 · 有名字空位 · 艺人专属"
-    },
+    "editor.mix.artistSingle": {"other":"{kind} · 约 {count} 小节 · 艺人专属"},
+    "editor.mix.artistSingleNamed": {"other":"{kind} · 约 {count} 小节 · 有名字空位 · 艺人专属"},
     "editor.mix.contributeArtist": "投稿艺人专属 MIX",
     "editor.mix.contributeForArtist": "投稿这位艺人的专属 MIX",
     "editor.mix.contributeNamedArtist": "投稿 {artist} 的专属 MIX",
     "editor.mix.dismiss": "忽略",
     "editor.mix.general": "通用 MIX",
-    "editor.mix.generalRange": {
-      "other": "{kind} · 约 {min}–{count} 小节"
-    },
-    "editor.mix.generalRangeNamed": {
-      "other": "{kind} · 约 {min}–{count} 小节 · 有名字空位"
-    },
-    "editor.mix.generalSingle": {
-      "other": "{kind} · 约 {count} 小节"
-    },
-    "editor.mix.generalSingleNamed": {
-      "other": "{kind} · 约 {count} 小节 · 有名字空位"
-    },
+    "editor.mix.generalRange": {"other":"{kind} · 约 {min}–{count} 小节"},
+    "editor.mix.generalRangeNamed": {"other":"{kind} · 约 {min}–{count} 小节 · 有名字空位"},
+    "editor.mix.generalSingle": {"other":"{kind} · 约 {count} 小节"},
+    "editor.mix.generalSingleNamed": {"other":"{kind} · 约 {count} 小节 · 有名字空位"},
     "editor.mix.insertHere": "点一下插入到当前位置。",
     "editor.mix.insertOnBeat": "点一下插入到当前位置，对齐到下一拍。",
     "editor.mix.insertOnBeatPhone": "点一下插入，对齐到下一拍。",
@@ -607,31 +496,15 @@
     "editor.mix.loadFailed": "没能读取 MIX 库，刷新页面再试。",
     "editor.mix.loading": "正在读取 MIX 库…",
     "editor.mix.propose": "提议通用 MIX",
-    "editor.mix.songRange": {
-      "other": "{kind} · 约 {min}–{count} 小节 · 这首歌专属"
-    },
-    "editor.mix.songRangeNamed": {
-      "other": "{kind} · 约 {min}–{count} 小节 · 有名字空位 · 这首歌专属"
-    },
-    "editor.mix.songSingle": {
-      "other": "{kind} · 约 {count} 小节 · 这首歌专属"
-    },
-    "editor.mix.songSingleNamed": {
-      "other": "{kind} · 约 {count} 小节 · 有名字空位 · 这首歌专属"
-    },
-    "editor.mix.suggestBars": {
-      "other": "{title} {count} 小节"
-    },
-    "editor.mix.suggestBarsNamed": {
-      "other": "{title} {count} 小节 · {names}"
-    },
+    "editor.mix.songRange": {"other":"{kind} · 约 {min}–{count} 小节 · 这首歌专属"},
+    "editor.mix.songRangeNamed": {"other":"{kind} · 约 {min}–{count} 小节 · 有名字空位 · 这首歌专属"},
+    "editor.mix.songSingle": {"other":"{kind} · 约 {count} 小节 · 这首歌专属"},
+    "editor.mix.songSingleNamed": {"other":"{kind} · 约 {count} 小节 · 有名字空位 · 这首歌专属"},
+    "editor.mix.suggestBars": {"other":"{title} {count} 小节"},
+    "editor.mix.suggestBarsNamed": {"other":"{title} {count} 小节 · {names}"},
     "editor.mix.suggestGaps": "按空位推荐",
-    "editor.mix.suggestSeconds": {
-      "other": "{title} {count} 秒"
-    },
-    "editor.mix.suggestSecondsNamed": {
-      "other": "{title} {count} 秒 · {names}"
-    },
+    "editor.mix.suggestSeconds": {"other":"{title} {count} 秒"},
+    "editor.mix.suggestSecondsNamed": {"other":"{title} {count} 秒 · {names}"},
     "editor.mix.suggestion": "推荐",
     "editor.mix.suggestionLabel": "推荐：{summary}",
     "editor.mix.tryAnother": "换一个",
@@ -710,9 +583,7 @@
     "editor.timeline.title": "歌词与应援",
     "editor.wordTap.cancel": "取消",
     "editor.wordTap.cancelHint": "（Esc）",
-    "editor.wordTap.countdown": {
-      "other": "准备 {count}"
-    },
+    "editor.wordTap.countdown": {"other":"准备 {count}"},
     "editor.wordTap.done": "完成",
     "editor.wordTap.finishEarly": "提前结束",
     "editor.wordTap.finishHint": "（T）",
@@ -720,15 +591,9 @@
     "editor.wordTap.markDesktopTitle": "从前面一点开始播放，每喊一个词按一下空格",
     "editor.wordTap.markPhoneTitle": "每喊一个词，点一下“记下这个词”",
     "editor.wordTap.markWithKeyTitle": "从前面一点开始播放，每喊一个词按一下空格（T）",
-    "editor.wordTap.nextDesktop": {
-      "other": "已按 {count}/{total} · 按空格记这个词"
-    },
-    "editor.wordTap.nextPhone": {
-      "other": "已记 {count}/{total} · 点“记下这个词”"
-    },
-    "editor.wordTap.progress": {
-      "other": "已按 {count}/{total}"
-    },
+    "editor.wordTap.nextDesktop": {"other":"已按 {count}/{total} · 按空格记这个词"},
+    "editor.wordTap.nextPhone": {"other":"已记 {count}/{total} · 点“记下这个词”"},
+    "editor.wordTap.progress": {"other":"已按 {count}/{total}"},
     "editor.wordTap.saveEarly": "提前结束并保存",
     "editor.wordTap.saveEarlyWithKey": "提前结束并保存（T）",
     "editor.wordTap.selectEvent": "先点选一条有文字的 MIX 或 Call",
@@ -738,12 +603,8 @@
     "editor.wordTap.titleWithKey": "逐词跟拍（T）",
     "editor.wordTap.waitDesktop": "该喊第一个词时按空格",
     "editor.wordTap.waitPhone": "喊第一个词时，点“记下这个词”",
-    "editor.issues.errors": {
-      "other": "还有 {count} 个问题要改"
-    },
-    "editor.issues.warnings": {
-      "other": "格式检查通过，有 {count} 条提醒"
-    },
+    "editor.issues.errors": {"other":"还有 {count} 个问题要改"},
+    "editor.issues.warnings": {"other":"格式检查通过，有 {count} 条提醒"},
     "editor.issues.ok": "格式检查通过",
     "editor.issues.okLine": "格式检查通过。",
     "editor.issues.creditsNote": "制作说明",
@@ -784,15 +645,9 @@
     "editor.lyrics.candidatePlain": "已填入纯文本歌词（不含时间，{length}），不能用来按句对时间；确认后点“使用这些歌词”。",
     "editor.lyrics.candidateSeparator": " · ",
     "editor.lyrics.subtitleTooLarge": "请选择不超过 2 MB 的字幕文件。",
-    "editor.lyrics.importEarlier": {
-      "other": "已读取 {count} 行逐字歌词，已按当前歌词提前 {seconds} 秒。"
-    },
-    "editor.lyrics.importLater": {
-      "other": "已读取 {count} 行逐字歌词，已按当前歌词推后 {seconds} 秒。"
-    },
-    "editor.lyrics.importOriginal": {
-      "other": "已读取 {count} 行逐字歌词，使用字幕原时间。"
-    },
+    "editor.lyrics.importEarlier": {"other":"已读取 {count} 行逐字歌词，已按当前歌词提前 {seconds} 秒。"},
+    "editor.lyrics.importLater": {"other":"已读取 {count} 行逐字歌词，已按当前歌词推后 {seconds} 秒。"},
+    "editor.lyrics.importOriginal": {"other":"已读取 {count} 行逐字歌词，使用字幕原时间。"},
     "editor.lyrics.subtitleEncoding": "无法读取字幕编码，请将文件另存为 UTF-8 后重试。",
     "editor.lyrics.fileReadFailed": "文件读取失败。",
     "editor.lyrics.lookupNeedsSong": "请先在页面上方填写歌名和艺人。",
@@ -901,9 +756,7 @@
     "editor.video.dialog.invalidStart": "歌曲起点请按 分:秒 填写，例如 1:23；不填时，这份应援附带的同一视频按对好的起点加载，其他视频从头加载。",
     "editor.video.dialog.invalidRestart": "歌曲起点请按 分:秒 填写，例如 1:23；不填就从头加载。",
     "editor.video.bilibiliFrame": "Bilibili 视频",
-    "editor.timing.pastEnd": {
-      "other": "有 {count} 条应援在这之后（最晚到 {end}）。先删掉或移动它们，再改时长。"
-    },
+    "editor.timing.pastEnd": {"other":"有 {count} 条应援在这之后（最晚到 {end}）。先删掉或移动它们，再改时长。"},
     "editor.video.failure.embedDisabled": "上传者禁止嵌入播放。",
     "editor.video.failure.gone": "这个视频已删除或不公开。",
     "editor.timing.endManual": "结束手动对时",
@@ -915,16 +768,10 @@
     "editor.timing.changeStart": "{start}，点按修改",
     "editor.timing.firstLine": "首句 · {line}",
     "editor.timing.alignTitle": "首句开唱时点按",
-    "editor.timing.manual.delayed": {
-      "other": "已推后 {count} 秒"
-    },
-    "editor.timing.manual.advanced": {
-      "other": "已提前 {count} 秒"
-    },
+    "editor.timing.manual.delayed": {"other":"已推后 {count} 秒"},
+    "editor.timing.manual.advanced": {"other":"已提前 {count} 秒"},
     "editor.video.attachment.update": "更新附带起点",
-    "editor.video.attachment.limit": {
-      "other": "已附带 {count} 个视频。要换成当前视频，请先移除一个。"
-    },
+    "editor.video.attachment.limit": {"other":"已附带 {count} 个视频。要换成当前视频，请先移除一个。"},
     "editor.video.attachment.invalidStart": "当前起点无法附带，请调整起点。",
     "editor.video.attachment.needBv": "要附带这个视频，请改贴 BV 号链接。",
     "editor.video.attachment.localLinkHint": "视频链接仅存此浏览器，可在「···」里附带。",
@@ -1029,9 +876,7 @@
     "editor.callNames.apply": "替换所选",
     "editor.callNames.changeTo": "改为",
     "editor.callNames.keep": " 保持原样",
-    "editor.callNames.applyCount": {
-      "other": "替换这 {count} 位"
-    },
+    "editor.callNames.applyCount": {"other":"替换这 {count} 位"},
     "editor.callNames.withFullName": "{name}（{fullName}）",
     "editor.paste.title": "载入来自映场的草稿",
     "editor.paste.desktopIntro": "映场已将应援文件复制到剪贴板。在下方按 ⌘V 粘贴即可载入，网页不会主动读取剪贴板。",
@@ -1079,21 +924,13 @@
     "editor.share.issueAtDetailed": "{where}：{sentence}（{detail}）",
     "editor.share.issueAt": "{where}：{sentence}",
     "editor.share.issueDetailed": "{sentence}（{detail}）",
-    "editor.share.blockedMore": {
-      "other": "还不能分享：{issues} 另有 {count} 处，改完这些后会接着列出。"
-    },
+    "editor.share.blockedMore": {"other":"还不能分享：{issues} 另有 {count} 处，改完这些后会接着列出。"},
     "editor.share.blocked": "还不能分享：{issues}",
     "editor.calibrate.press": "嘀！按这里",
     "editor.calibrate.retry": "没测出来：按得太少或差得太多，再试一次。",
-    "editor.calibrate.phoneHint": {
-      "other": "听到“嘀”就点一下这个按钮，共 {count} 下。"
-    },
-    "editor.calibrate.desktopHint": {
-      "other": "听到“嘀”就按一下空格或这个按钮（共 {count} 下）…"
-    },
-    "editor.calibrate.result": {
-      "other": "你的反应大约慢 {count} 毫秒，已设为补偿。"
-    },
+    "editor.calibrate.phoneHint": {"other":"听到“嘀”就点一下这个按钮，共 {count} 下。"},
+    "editor.calibrate.desktopHint": {"other":"听到“嘀”就按一下空格或这个按钮（共 {count} 下）…"},
+    "editor.calibrate.result": {"other":"你的反应大约慢 {count} 毫秒，已设为补偿。"},
     "editor.key.notice": "这个浏览器会自动保存一把编辑钥匙，用来在以后修改时标明原作者本人。请不要在共用的电脑或浏览器上投稿。",
     "editor.key.summaryNone": "编辑钥匙 · 只有原作者换了浏览器时需要（点开粘贴）",
     "editor.key.summarySaved": "编辑钥匙 · 已保存在这个浏览器（点开查看或复制）",
@@ -1126,15 +963,9 @@
     "editor.mix.confidence.high": "把握高",
     "editor.mix.confidence.medium": "把握中",
     "editor.mix.confidence.gapOnly": "只标空位",
-    "editor.mix.summaryBars": {
-      "other": "{title} · {span} · {count} 小节"
-    },
-    "editor.mix.summarySeconds": {
-      "other": "{title} · {span} · {count} 秒"
-    },
-    "editor.timeline.gapSeconds": {
-      "other": "{name} · {count} 秒"
-    },
+    "editor.mix.summaryBars": {"other":"{title} · {span} · {count} 小节"},
+    "editor.mix.summarySeconds": {"other":"{title} · {span} · {count} 秒"},
+    "editor.timeline.gapSeconds": {"other":"{name} · {count} 秒"},
     "editor.cover.failed": "视频加载失败",
     "editor.cover.retry": "重试",
     "editor.cover.open": "在 YouTube 打开",

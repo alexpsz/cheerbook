@@ -1,9 +1,9 @@
 // Share links, Liveglow handoffs, exports and the share form.
-import { state, $, t, HO, cheer, fileWord, P, chart, E, hasAudio, duration, lyricTexts, REPO } from '/editor/app.js';
+import { state, $, t, HO, cheer, fileWord, P, chart, E, hasAudio, duration, lyricTexts } from '/editor/app.js';
 import { statusWord, status } from '/editor/app-status.js';
 import { issueText, issueParts } from '/editor/app-timeline.js';
 import { focusField } from '/editor/app-phone.js';
-import { download, setText } from '/editor/dom.js';
+import { download, setText, openOnGitHub } from '/editor/dom.js';
 import { handMade, barLineInside } from '/editor/app-beat.js';
 import { renderShareVideos } from '/editor/app-video.js';
 import { bring, sourceUnchanged, markExported, changed } from '/editor/app-drafts.js';
@@ -67,7 +67,6 @@ export async function copyShareLink() {
   }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Drafts handed over from Liveglow: `#draft=` in the address, or `#paste` and the clipboard.
 
 const HANDOFF_REASONS = {
@@ -112,10 +111,7 @@ function openPasteDialog() {
 export async function loadPasted(text) {
   if (!text.trim()) { $('paste-result').textContent = t('editor.paste.empty'); return; }
   const message = await receivePastedText(text);
-  if (message) {
-    $('paste-result').textContent = message;
-    return;
-  }
+  if (message) $('paste-result').textContent = message;
 }
 
 /** Whether a draft was brought over (`#draft=` opened) or is being (`#paste`: its dialog is open). */
@@ -321,30 +317,14 @@ async function submitShareOnGitHub() {
   if (mode !== 'file') return;
   const content = standaloneShareText(prepared, outcome);
   if (content === null) return;
+  const path = editing || `${P.expectedFolder(prepared.song)}/${P.folderName(author) || fileWord('editor.share.defaultFileName') || 'cheer'}.cheer.json`;
+  if (!editing) markExported();
+  const how = await openOnGitHub({ path, editing: !!editing, text: content, name: fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')) });
   if (editing) {
-    // GitHub's edit page cannot be prefilled, so the new text goes to the clipboard (or a download).
-    let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
-    window.open(`${REPO}/edit/main/${editing.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
     markExported();
-    status(statusWord(copied ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: copied ? 'action' : 'done' });
-    $('share-dialog').close();
-    return;
-  }
-  const folder = P.expectedFolder(prepared.song);
-  const name = `${folder}/${P.folderName(author) || fileWord('editor.share.defaultFileName') || 'cheer'}.cheer.json`;
-  const base = `${REPO}/new/main?filename=${encodeURIComponent(name)}`;
-  const full = `${base}&value=${encodeURIComponent(content)}`;
-  markExported();
-  if (full.length <= 7500) {
-    window.open(full, '_blank', 'noopener');
-    status(statusWord('editor.status.share.newFile'), true, { kind: 'done' });
-  } else {
-    let copied = false;
-    try { await navigator.clipboard.writeText(content); copied = true; } catch { download(fileName(prepared.song, (fileWord('editor.share.fileSuffix') ?? '')), content); }
-    window.open(base, '_blank', 'noopener');
-    status(statusWord(copied ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
-  }
+    status(statusWord(how === 'copied' ? 'editor.status.share.editCopied' : 'editor.status.share.editDownloaded'), true, { kind: how === 'copied' ? 'action' : 'done' });
+  } else if (how === 'opened') status(statusWord('editor.status.share.newFile'), true, { kind: 'done' });
+  else status(statusWord(how === 'copied' ? 'editor.status.share.largeCopied' : 'editor.status.share.largeDownloaded'), true);
   $('share-dialog').close();
 }
 

@@ -4,7 +4,7 @@
 // page reads this site's MIX library and, with ?mix=, one artist MIX file of this site, and opens
 // GitHub only when asked.
 import lib from '/editor/lib.js';
-import { h, clear, setText, refreshLabels, debounce, download, storage } from '/editor/dom.js';
+import { h, clear, setText, retranslate, debounce, download, storage, openOnGitHub } from '/editor/dom.js';
 
 await globalThis.CBLocale?.ready;
 
@@ -26,9 +26,7 @@ function markLang(input) {
   else if (input.hasAttribute('lang')) input.removeAttribute('lang');
 }
 
-const REPO = 'https://github.com/alexpsz/cheerbook';
 const DRAFT_KEY = 'cheerbook.mixform.draft.v1';
-const URL_LIMIT = 7500;
 // The groups problems are shown next to (`data-group` in mix.html); a problem's field names one.
 const GROUP_KEYS = {
   artist: 'mixForm.group.artist', songs: 'mixForm.group.songs', name: 'mixForm.group.name', kind: 'mixForm.group.kind', text: 'mixForm.group.text',
@@ -65,7 +63,6 @@ const env = {
   touched: new Set(), showAll: false,
 };
 
-// ---------------------------------------------------------------------------------------------
 // The form's state. One object holds both kinds' fields, so switching kinds loses nothing.
 
 const COMMON = ['id', 'idEdited', 'name', 'kind', 'text', 'romaji', 'barsMin', 'barsMax', 'positions', 'note', 'readingNote', 'words', 'readings', 'readingsOn'];
@@ -171,7 +168,6 @@ const readingsOn = s => (s.type === 'proposal' ? { kana: true, romaji: true } : 
 const linkIndex = s => s.creditSources.findIndex(source => source.kind !== 'self');
 const hasSourceContent = source => !blank(source.url) || !blank(source.title);
 
-// ---------------------------------------------------------------------------------------------
 // The file: built from the form, checked and written by lib/mixes.js.
 
 function barNumber(text) {
@@ -256,7 +252,6 @@ function target(value) {
 
 const fileName = value => `${X.ID.test(value.id) ? value.id : 'mix'}${X.SUFFIX}`;
 
-// ---------------------------------------------------------------------------------------------
 // Rendering the form from the state.
 
 function status(message) {
@@ -286,51 +281,32 @@ function listInput(list, i, value, props) {
   return h('input', { class: 'field', value, spellcheck: 'false', dataset: { list, index: String(i), ...props.dataset }, ...props.attributes });
 }
 
-function renderSongs(focus = null, list = $('mf-songs')) {
+/** One of the form's lists: a row per item, its fields from `fields`, a remove button (off at `min` rows) and the add button (off at `limit`). */
+function renderList({ key, id, add, limit, min = 0, line = 'mf-line', remove, fields }, focus = null, list = $(id)) {
   clear(list);
-  state.songs.forEach((song, i) => {
-    list.append(h('li', { class: 'mf-line' },
-      listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': t('mixForm.songs.rowLabel', { n: i + 1 }), translate: 'no' } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.songs.remove', { n: i + 1 }), onclick: () => removeRow('songs', i) }, t('mixForm.row.remove'))));
+  state[key].forEach((item, i) => {
+    list.append(h('li', { class: line }, fields(item, i),
+      h('button', { class: 'button quiet', type: 'button', 'aria-label': t(remove, { n: i + 1 }), disabled: state[key].length <= min, onclick: () => removeRow(key, i) }, t('mixForm.row.remove'))));
   });
-  $('mf-add-song').disabled = state.songs.length >= X.SONG_LIMIT;
-  focusRow('mf-songs', focus, 'mf-add-song');
+  $(add).disabled = state[key].length >= limit;
+  focusRow(id, focus, add);
 }
 
-function renderSources(focus = null, list = $('mf-sources')) {
-  clear(list);
-  state.sources.forEach((url, i) => {
-    list.append(h('li', { class: 'mf-line' },
-      listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.sources.rowLabel', { n: i + 1 }) } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.sources.remove', { n: i + 1 }), disabled: state.sources.length <= 2, onclick: () => removeRow('sources', i) }, t('mixForm.row.remove'))));
-  });
-  $('mf-add-source').disabled = state.sources.length >= X.SOURCE_LIMIT;
-  focusRow('mf-sources', focus, 'mf-add-source');
-}
+const renderSongs = (focus, list) => renderList({ key: 'songs', id: 'mf-songs', add: 'mf-add-song', limit: X.SONG_LIMIT, remove: 'mixForm.songs.remove',
+  fields: (song, i) => listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': t('mixForm.songs.rowLabel', { n: i + 1 }), translate: 'no' } }) }, focus, list);
 
-function renderReferences(focus = null, list = $('mf-references')) {
-  clear(list);
-  state.creditReferences.forEach((source, i) => {
-    list.append(h('li', { class: 'mf-line mf-author' },
-      listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.references.urlLabel', { n: i + 1 }) } }),
-      listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: t('mixForm.references.titlePlaceholder'), 'aria-label': t('mixForm.references.titleLabel', { n: i + 1 }) } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.references.remove', { n: i + 1 }), onclick: () => removeRow('creditReferences', i) }, t('mixForm.row.remove'))));
-  });
-  $('mf-add-reference').disabled = state.creditReferences.length >= X.SOURCE_LIMIT;
-  focusRow('mf-references', focus, 'mf-add-reference');
-}
+const renderSources = (focus, list) => renderList({ key: 'sources', id: 'mf-sources', add: 'mf-add-source', limit: X.SOURCE_LIMIT, min: 2, remove: 'mixForm.sources.remove',
+  fields: (url, i) => listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.sources.rowLabel', { n: i + 1 }) } }) }, focus, list);
 
-function renderAuthors(focus = null, list = $('mf-authors')) {
-  clear(list);
-  state.authors.forEach((author, i) => {
-    list.append(h('li', { class: 'mf-line mf-author' },
-      listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': t('mixForm.authors.nameLabel', { n: i + 1 }), placeholder: t('mixForm.authors.namePlaceholder'), autocomplete: 'nickname', translate: 'no' } }),
-      listInput('authors', i, author.url, { dataset: { part: 'url', hint: 'mf-authors-hint' }, attributes: { type: 'url', inputmode: 'url', 'aria-label': t('mixForm.authors.urlLabel', { n: i + 1 }), placeholder: t('mixForm.authors.urlPlaceholder') } }),
-      h('button', { class: 'button quiet', type: 'button', 'aria-label': t('mixForm.authors.remove', { n: i + 1 }), disabled: state.authors.length <= 1, onclick: () => removeRow('authors', i) }, t('mixForm.row.remove'))));
-  });
-  $('mf-add-author').disabled = state.authors.length >= P.AUTHOR_LIMIT;
-  focusRow('mf-authors', focus, 'mf-add-author');
-}
+const renderReferences = (focus, list) => renderList({ key: 'creditReferences', id: 'mf-references', add: 'mf-add-reference', limit: X.SOURCE_LIMIT, line: 'mf-line mf-author', remove: 'mixForm.references.remove',
+  fields: (source, i) => [
+    listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.references.urlLabel', { n: i + 1 }) } }),
+    listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: t('mixForm.references.titlePlaceholder'), 'aria-label': t('mixForm.references.titleLabel', { n: i + 1 }) } })] }, focus, list);
+
+const renderAuthors = (focus, list) => renderList({ key: 'authors', id: 'mf-authors', add: 'mf-add-author', limit: P.AUTHOR_LIMIT, min: 1, line: 'mf-line mf-author', remove: 'mixForm.authors.remove',
+  fields: (author, i) => [
+    listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': t('mixForm.authors.nameLabel', { n: i + 1 }), placeholder: t('mixForm.authors.namePlaceholder'), autocomplete: 'nickname', translate: 'no' } }),
+    listInput('authors', i, author.url, { dataset: { part: 'url', hint: 'mf-authors-hint' }, attributes: { type: 'url', inputmode: 'url', 'aria-label': t('mixForm.authors.urlLabel', { n: i + 1 }), placeholder: t('mixForm.authors.urlPlaceholder') } })] }, focus, list);
 
 /** After a row is added or removed: focus the row's first field, or the add button when none is left. */
 function focusRow(listID, index, fallback) {
@@ -448,7 +424,6 @@ function fillForm() {
   env.summaryKey = '';
 }
 
-// ---------------------------------------------------------------------------------------------
 // Live checking, preview and file text.
 
 /** New words keep their readings: by position while the count is the same, else by equal word. */
@@ -674,7 +649,6 @@ function refresh() {
 const schedule = debounce(refresh, 150);
 const isDirty = () => hasContent(state) && env.current !== null && env.current.text !== env.saved;
 
-// ---------------------------------------------------------------------------------------------
 // Editing.
 
 function touch(event) {
@@ -741,7 +715,6 @@ function setType(type) {
   schedule.flush();
 }
 
-// ---------------------------------------------------------------------------------------------
 // Opening files: a local import, or an artist MIX of this site (?mix=).
 
 /** Fields of the file the form could not take, so the visitor knows they are gone. */
@@ -833,7 +806,6 @@ async function openSiteFile(param) {
   status(t('mixForm.open.opened', { path: file.repoPath, note }));
 }
 
-// ---------------------------------------------------------------------------------------------
 // Download and submit.
 
 function downloadFile() {
@@ -852,31 +824,14 @@ async function submitFile() {
   const { value, problems, text } = env.current;
   if (problems.length) return;
   const { path, editing } = target(value);
-  let copied = false;
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(text); copied = true; } catch { download(fileName(value), text); }
-  };
-  if (editing) {
-    await copy();
-    window.open(`${REPO}/edit/main/${state.editPath.split('/').map(encodeURIComponent).join('/')}`, '_blank', 'noopener');
-    status(t(copied ? 'mixForm.submit.editCopied' : 'mixForm.submit.editDownloaded'));
-  } else {
-    const base = `${REPO}/new/main?filename=${encodeURIComponent(path)}`;
-    const full = `${base}&value=${encodeURIComponent(text)}`;
-    if (full.length <= URL_LIMIT) {
-      window.open(full, '_blank', 'noopener');
-      status(t('mixForm.submit.opened'));
-    } else {
-      await copy();
-      window.open(base, '_blank', 'noopener');
-      status(t(copied ? 'mixForm.submit.longCopied' : 'mixForm.submit.longDownloaded'));
-    }
-  }
+  const how = await openOnGitHub({ path: editing ? state.editPath : path, editing, text, name: fileName(value) });
+  if (editing) status(t(how === 'copied' ? 'mixForm.submit.editCopied' : 'mixForm.submit.editDownloaded'));
+  else if (how === 'opened') status(t('mixForm.submit.opened'));
+  else status(t(how === 'copied' ? 'mixForm.submit.longCopied' : 'mixForm.submit.longDownloaded'));
   env.saved = text;
   saveDraft();
 }
 
-// ---------------------------------------------------------------------------------------------
 // Start.
 
 function wire() {
@@ -978,15 +933,8 @@ async function start() {
 // Not while /locale.js is moving the visitor to this page in their language (the draft stays as it is).
 start();
 document.addEventListener('cb-locale-change', () => {
-  for (const [id, render] of [['mf-songs', renderSongs], ['mf-sources', renderSources], ['mf-references', renderReferences], ['mf-authors', renderAuthors]]) {
-    const live = $(id);
-    const next = live.cloneNode(false);
-    render(null, next);
-    refreshLabels(live, next);
-  }
-  const readings = $('mf-readings'), next = readings.cloneNode(false);
-  renderReadings(next);
-  refreshLabels(readings, next);
+  for (const [id, render] of [['mf-songs', renderSongs], ['mf-sources', renderSources], ['mf-references', renderReferences], ['mf-authors', renderAuthors]]) retranslate($(id), next => render(null, next));
+  retranslate($('mf-readings'), renderReadings);
   env.previewKey = env.summaryKey = '';
   renderKindHint();
   renderTypeParts();

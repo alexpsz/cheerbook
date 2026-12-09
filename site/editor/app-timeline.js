@@ -10,7 +10,6 @@ import { cancelWordTap, syncWordTapButton, startWordTap } from '/editor/app-word
 import { rowActions, memberColor, memberNames, describe, defaultNote, phoneCheck, quickNotes, artistEntries } from '/editor/app-members.js';
 import { changed, commit, eventIndexOf } from '/editor/app-drafts.js';
 
-// ---------------------------------------------------------------------------------------------
 // Timeline: lyric lines in order, each with the cheers that start during it; cheers before the
 // first line or between lines get a gap row of their own.
 
@@ -278,7 +277,6 @@ export function renderHeldTags(pos) {
   }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Selection and the side panel's editor for one cheer.
 
 function select(index) {
@@ -472,7 +470,6 @@ export function renderSelected(box = $('selected-editor')) {
   if (focused) { const again = box.querySelector(`[data-focus="${CSS.escape(focused)}"]`); if (again) again.focus({ preventScroll: !!root.dataset.phSeg }); }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Suggestions: dashed ghosts in the timeline; only a click adopts one.
 
 export function computeSuggestions() {
@@ -520,7 +517,6 @@ function ghostTag({ suggestion }) {
     h('button', { type: 'button', onclick: () => { state.dismissed.add(suggestion.id); renderTimeline(); } }, t('editor.mix.dismiss')));
 }
 
-// ---------------------------------------------------------------------------------------------
 // Issues panel.
 
 let issuesSummary = '';

@@ -4,32 +4,18 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const M = require('../tools/mypick');
 const G = require('../lib/groups');
 const { buildIndex } = require('../lib/library');
+const H = require('./helpers.cjs');
+const { makeRepo, read } = H;
 const { buildSite, SITE_CSP, HOME_CSP, SUBMISSION_CSP, EDITOR_CSP, EMBED_CSP, VIEWER_CSP } = require('../tools/build-site');
 
 const ROOT = path.join(__dirname, '..');
 const JOY = 'https://mypick-nearly-equal-joy.kozueginko.com';
 
-function makeRepo(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-mypick-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), JSON.stringify(content, null, 2) + '\n');
-  }
-  return root;
-}
-const chart = song => ({
-  format: 'liveglow-cheer', version: 1, song,
-  events: [{ start: 1, end: 2, kind: 'note', text: '举灯' }],
-  credits: { authors: [{ name: '合成作者' }], permission: 'original' },
-});
-const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8').replace(/ data-cb="\d+"/g, '');
+const chart = song => H.chart(song, '合成作者');
 const mypickLinks = html => [...html.matchAll(/<a [^>]*href="(https:\/\/mypick[^"]*)"[^>]*>/g)];
 
 test('the MyPick addresses are one https origin per built-in group, listed in the groups’ own order', () => {

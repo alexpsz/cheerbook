@@ -5,13 +5,11 @@
 // solid.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve, youtube } = require('./cover-morph-browser.cjs');
+const { withSite, youtube } = require('./cover-morph-browser.cjs');
 const { watchHref } = require('../tools/build-pages');
 const { MAX_FILE_VIDEOS } = require('../lib/video');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 
-const { desktop, short, phone, watchPageErrors, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
+const { desktop, short, phone, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const MENUS = [['#more-button', '#more-menu'], ['#video-more-button', '#video-more'], ['#beat-button', '#beat-menu'],
   ['#rate', '#rate-menu'], ['[data-locale-menu] summary', '[data-locale-menu] ul']];
 
@@ -204,68 +202,57 @@ async function drafts(page) {
   await assertAccessibleNames(page);
 }
 
-async function main() {
-  const { work, out } = build();
-  let server, browser;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    for (const { width, height } of [...desktop, ...short]) {
-      const context = await browser.newContext({ viewport: { width, height } });
-      await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-      const page = await context.newPage();
-      const assertNoErrors = watchPageErrors(page);
-      page.setDefaultTimeout(8000);
-      const asked = [];
-      page.on('dialog', dialog => { asked.push(dialog.message()); return dialog.accept(); });
-      await page.goto(origin + '/editor/');
-      await importChart(page, 'Synthetic Song A', 'first draft');
-      for (const mode of ['#mode-edit', '#mode-watch']) {
-        await page.locator(mode).evaluate(button => button.click());
-        await page.waitForTimeout(400);
-        await menusStayByTheirButtons(page, `${width}x${height} ${mode}`);
-      }
-      if (width !== desktop[0].width || height !== desktop[0].height) { await context.close(); assertNoErrors(); continue; }
-
-      await page.locator('#mode-edit').evaluate(button => button.click());
-      await page.locator('#song-summary').click();
-      await page.locator('#song-title').fill('Synthetic Song A edited');
-      await page.keyboard.press('Escape');
-      await importChart(page, 'Synthetic Song B', 'second draft');
-      assert.equal(asked.length, 0);
-      await drafts(page);
-      assert.equal(await page.locator('#draft-list li').count(), 2);
-      await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
-      await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
-      await drafts(page);
-      await page.locator('.draft-open').filter({ hasText: 'Song B' }).click();
-      await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song B');
-      assert.equal(asked.length, 0, 'reopening either saved draft asks nothing');
-      await drafts(page);
-      await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
-      await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
-      await drafts(page);
-      const row = page.locator('#draft-list li').filter({ hasText: 'Song B' });
-      await row.locator('.danger').click();
-      assert.equal(await row.locator('.danger').innerText(), '确认删除');
-      await row.locator('.danger').click();
-      await row.waitFor({ state: 'detached' });
-      assert.equal(await page.locator('#draft-list li').count(), 1);
-      await page.keyboard.press('Escape');
-      assert.equal(await page.locator('#more-button').evaluate(el => el === document.activeElement), true);
-      assert.equal(asked.length, 0);
-      await context.close();
-      assertNoErrors();
+async function main(browser, origin) {
+  for (const { width, height } of [...desktop, ...short]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    const assertNoErrors = watchPageErrors(page);
+    page.setDefaultTimeout(8000);
+    const asked = [];
+    page.on('dialog', dialog => { asked.push(dialog.message()); return dialog.accept(); });
+    await page.goto(origin + '/editor/');
+    await importChart(page, 'Synthetic Song A', 'first draft');
+    for (const mode of ['#mode-edit', '#mode-watch']) {
+      await page.locator(mode).evaluate(button => button.click());
+      await page.waitForTimeout(400);
+      await menusStayByTheirButtons(page, `${width}x${height} ${mode}`);
     }
-    await phoneVideoMenu(browser, origin);
-    await shortVideoMenu(browser, origin);
-    console.log('menu placement and local draft list: ok');
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
+    if (width !== desktop[0].width || height !== desktop[0].height) { await context.close(); assertNoErrors(); continue; }
+
+    await page.locator('#mode-edit').evaluate(button => button.click());
+    await page.locator('#song-summary').click();
+    await page.locator('#song-title').fill('Synthetic Song A edited');
+    await page.keyboard.press('Escape');
+    await importChart(page, 'Synthetic Song B', 'second draft');
+    assert.equal(asked.length, 0);
+    await drafts(page);
+    assert.equal(await page.locator('#draft-list li').count(), 2);
+    await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
+    await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
+    await drafts(page);
+    await page.locator('.draft-open').filter({ hasText: 'Song B' }).click();
+    await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song B');
+    assert.equal(asked.length, 0, 'reopening either saved draft asks nothing');
+    await drafts(page);
+    await page.locator('.draft-open').filter({ hasText: 'Song A edited' }).click();
+    await page.waitForFunction(() => document.querySelector('#song-summary .song-title')?.textContent === 'Synthetic Song A edited');
+    await drafts(page);
+    const row = page.locator('#draft-list li').filter({ hasText: 'Song B' });
+    await row.locator('.danger').click();
+    assert.equal(await row.locator('.danger').innerText(), '确认删除');
+    await row.locator('.danger').click();
+    await row.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('#draft-list li').count(), 1);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#more-button').evaluate(el => el === document.activeElement), true);
+    assert.equal(asked.length, 0);
+    await context.close();
+    assertNoErrors();
   }
+  await phoneVideoMenu(browser, origin);
+  await shortVideoMenu(browser, origin);
+  console.log('menu placement and local draft list: ok');
 }
 
-main().catch(error => { console.error(error); process.exit(1); });
+withSite(main);

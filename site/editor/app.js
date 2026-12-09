@@ -6,7 +6,7 @@
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
-import { h, refreshLabels, formatTime, formatClock, storage, typingTarget } from '/editor/dom.js';
+import { h, retranslate, formatTime, formatClock, storage, typingTarget } from '/editor/dom.js';
 import { createTransport } from '/editor/timesource.js';
 import { youtubeAPILoading } from '/editor/youtube.js';
 import { cover } from '/editor/cover.js';
@@ -122,7 +122,6 @@ const draftLocks = globalThis.navigator?.locks;
 const drafts = D.repository(() => localStorage, draftLocks);
 documentDraft = D.documentDraft(drafts, draftLocks);
 let pageActive = true;
-const REPO = 'https://github.com/alexpsz/cheerbook';
 const $ = id => document.getElementById(id);
 const root = $('editor');
 const audio = new Audio();
@@ -219,7 +218,6 @@ applyCues();
 syncPhone();
 // Liveglow runs on the Mac only: its link is hidden on a phone itself, not on a narrow computer window.
 if (phoneDevice()) root.dataset.device = 'phone';
-// ---------------------------------------------------------------------------------------------
 // Time: the source plays in playback time; a cheer file is in cheer time (playback + offset).
 
 const position = () => transport.position();
@@ -256,7 +254,6 @@ function navigate(target, confirmed = false) {
 
 // 按歌记住的歌词（lib/lyrics.js songLyricsKey），只在这个浏览器里。
 const LYRICS_KEY = 'cheerbook.editor.lyrics.v1';
-// ---------------------------------------------------------------------------------------------
 // Playback controls and the frame loop.
 
 /** The source has its own label. Keep the manual clock's start/resume distinction. */
@@ -461,7 +458,6 @@ const SPRING = (() => {
   const supported = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 1)');
   return supported ? spring : { easing: 'cubic-bezier(0.22, 1, 0.36, 1)', duration: spring.duration };
 })();
-// ---------------------------------------------------------------------------------------------
 // Song fields.
 
 function syncSongFields(force = false) {
@@ -497,7 +493,6 @@ function updateSong(patch, coalescing) {
   changed();
 }
 
-// ---------------------------------------------------------------------------------------------
 // Keyboard: only while focus is not in a text field or dialog (shortcuts never steal typing).
 // Space and Delete act on the editor only from the page itself, a timeline row or a cheer tag, so
 // buttons, checkboxes and other controls keep their own keys.
@@ -587,7 +582,6 @@ function currentStick() {
 function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status(statusWord('editor.status.history.undone'), true, { brief: true }); changed(); } }
 function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status(statusWord('editor.status.history.redone'), true, { brief: true }); changed(); } }
 
-// ---------------------------------------------------------------------------------------------
 // Rendering everything that depends on the chart.
 
 function renderAll({ panel = true } = {}) {
@@ -606,7 +600,6 @@ function renderAll({ panel = true } = {}) {
   syncShareLink();
 }
 
-// ---------------------------------------------------------------------------------------------
 // Recompute language-dependent presentation. The document, player, history and input
 // nodes keep their identities. The selected event may have an unfinished IME edit.
 document.addEventListener('cb-locale-change', () => {
@@ -623,11 +616,7 @@ document.addEventListener('cb-locale-change', () => {
   renderWordTap(true);
   syncTapButton();
   for (const [id, render] of [['selected-editor', renderSelected], ['members', renderMembers],
-    ['mix-library', renderLibrary], ['timeline', renderTimeline], ['issues', renderIssues]]) {
-    const live = $(id), translated = live.cloneNode(false);
-    render(translated);
-    refreshLabels(live, translated);
-  }
+    ['mix-library', renderLibrary], ['timeline', renderTimeline], ['issues', renderIssues]]) retranslate($(id), render);
   cover.refreshWords();
   refreshStatus();
   syncDraftSource();
@@ -801,7 +790,7 @@ function wire() {
   for (const button of document.querySelectorAll('dialog button[data-close]')) button.addEventListener('click', () => button.closest('dialog').close('cancel'));
   // A press and a release both on a dialog's backdrop close it, as Esc does; a drag that began inside
   // (selecting text) or a click made from the keyboard does not.
-  for (const dialog of document.querySelectorAll('dialog')) {
+  const closeOnBackdrop = dialog => {
     let pressedOutside = false;
     const outside = event => {
       if (event.target !== dialog) return false;
@@ -810,8 +799,8 @@ function wire() {
     };
     dialog.addEventListener('pointerdown', event => { pressedOutside = outside(event); });
     dialog.addEventListener('click', event => { if (pressedOutside && outside(event)) dialog.close('cancel'); pressedOutside = false; });
-  }
-  // Lyrics.
+  };
+  for (const dialog of document.querySelectorAll('dialog')) closeOnBackdrop(dialog);
   $('open-lyrics').addEventListener('click', openLyrics);
   $('lyrics-file-button').addEventListener('click', () => $('lyrics-file').click());
   $('lyrics-file').addEventListener('change', e => importLyricsFile(e.target, false));
@@ -829,7 +818,6 @@ function wire() {
       if (lost && $('video-no-anchor').hidden && !$('video-align').hidden) $('video-align').focus();
     }, 0);
   });
-  // Import.
   $('open-import').addEventListener('click', () => $('cheer-file').click());
   // 文字表导入（cb-calltable）：对话框在 calltable-dialog.js；这里只交出当前状态，并把导入记为一步可撤销的修改。
   const calltable = setupCalltableDialog({
@@ -840,6 +828,7 @@ function wire() {
     }),
     onImport: (events, message) => { state.ed.edit(draft => { draft.events.push(...events); }); changed(); status(message, true); },
   });
+  closeOnBackdrop(calltable.dialog);
   // Made after the watcher above started: like every dialog, opening it pauses and hides the video.
   watcher.observe(calltable.dialog, { attributes: true, attributeFilter: ['open'] });
   $('cheer-file').addEventListener('change', event => {
@@ -847,7 +836,6 @@ function wire() {
     event.target.value = '';
     if (file) importCheer(file);
   });
-  // More.
   $('open-more').addEventListener('click', () => { syncSongFields(); $('more-dialog').showModal(); });
   $('compensation').addEventListener('change', e => setCompensation(Number(e.target.value)));
   $('offset').addEventListener('change', e => {
@@ -987,7 +975,6 @@ function wire() {
   $('draft-launch').addEventListener('click', event => {
     if (!draftSnapshot || draftSnapshot !== chart()) { event.preventDefault(); resetDraftLink(); }
   });
-  // Share.
   const editKey = setupEditKey($('submission-panel'), t);
   const submission = setupSubmission($, target => {
     const { prepared, mode, outcome, editing } = renderShare();
@@ -1143,4 +1130,4 @@ let startup = start().finally(() => {
   cover.settle(state.video);
 });
 
-export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft, V, W, chart, playbackTime, cueFill, seek, frame, cheer, N, spans, M, L, VD, SPRING, cheerTime, songBegun, cheerLang, songLang, drafts, LYRICS_KEY, updateSong, HO, fileWord, P, lyricTexts, REPO, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, NEW_SONG, syncSongFields, identify };
+export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft, V, W, chart, playbackTime, cueFill, seek, frame, cheer, N, spans, M, L, VD, SPRING, cheerTime, songBegun, cheerLang, songLang, drafts, LYRICS_KEY, updateSong, HO, fileWord, P, lyricTexts, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, NEW_SONG, syncSongFields, identify };

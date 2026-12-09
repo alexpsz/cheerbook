@@ -12,7 +12,6 @@ import { saveDraft, changed } from '/editor/app-drafts.js';
 const CALLNAME_SCRIPT_KEY = 'cheerbook.editor.callname-script.v1';
 const savedCallNameScript = () => (storage.get(CALLNAME_SCRIPT_KEY) === 'hiragana' ? 'hiragana' : 'katakana');
 
-// ---------------------------------------------------------------------------------------------
 // Recording: sticks and keys. Hold to record a span; a short press takes the default length.
 
 // Keys are matched by physical position (`event.code`), so Shift, the keyboard layout or a
@@ -232,7 +231,6 @@ export function memberColor(ids = []) {
   return matchMedia('(prefers-color-scheme: dark)').matches ? E.legibleColor(member.color, matchMedia('(prefers-contrast: more)').matches) : member.color;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Members, MIX library and sticks.
 
 // Built-in member lists (lib/groups.js): the song's own group is chosen first, once per artist.

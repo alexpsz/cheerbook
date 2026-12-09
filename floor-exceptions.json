@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "file": "tests/calltable.test.js",
+    "kind": "assert",
+    "reason": "维护者要求砍代码：删掉没有调用方的 calltable.similarity，连同只测它的两条断言"
+  },
+  {
+    "file": "tests/editor.test.js",
+    "kind": "assert",
+    "reason": "维护者要求砍代码：删掉没有调用方的 keyFor、isEditing、secondsUntilChange、bandAnnouncements 等导出和方法，连同只测它们的断言；其余用例改用页面实际调用的接口"
+  },
+  {
+    "file": "tests/i18n.test.js",
+    "kind": "assert",
+    "reason": "维护者要求砍代码：四种语言共用一个地址后 pathLocale 已无调用方，连同只测它的断言一起删"
+  },
+  {
+    "file": "tests/lyricsview.test.js",
+    "kind": "assert",
+    "reason": "维护者要求砍代码：删掉没有调用方的 secondsUntilFocusChange、lineStyle、dimInk，连同只测它们的断言"
+  },
+  {
+    "file": "tests/suggest.test.js",
+    "kind": "assert",
+    "reason": "维护者要求砍代码：删掉没有调用方的 gridFromBeatMap，连同只测它的断言；网格断言改测 makeGrid"
+  },
+  {
+    "file": "tests/phone-design-screenshots.cjs",
+    "kind": "delete",
+    "reason": "维护者要求砍代码：一次性的手机设计截图脚本，不进任何检查，界面截图由 check:screens 守着"
+  },
+  {
+    "file": "tests/site-design-review.cjs",
+    "kind": "delete",
+    "reason": "维护者要求砍代码：一次性的网站设计评审截图脚本，不进任何检查，界面截图由 check:screens 守着"
+  },
+  {
+    "file": "tests/video-grid-review.cjs",
+    "kind": "delete",
+    "reason": "维护者要求砍代码：一次性的视频网格评审截图脚本，不进任何检查，界面截图由 check:screens 守着"
+  }
+]

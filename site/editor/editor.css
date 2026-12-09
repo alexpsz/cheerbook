@@ -1,6 +1,5 @@
 /* CheerBook web editor. Member colours are set from script through custom properties. */
-.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; font-size: var(--cb-type-input); min-width: 0; }
+.editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; font-size: var(--cb-type-input); min-width: 0; color: var(--cb-text); line-height: var(--cb-leading-body); }
 /* Keep the workbench's measured splitter and key widths independent of the reading-page measure. Watching with
    a player on a big monitor, app-phone.js sizeVideo asks for more (--watch-page-want): the player at the full
    height of its row and the list at its own width, the header lined up with them. */
@@ -9,11 +8,9 @@ body:has(#editor) :is(header.site, main, footer.site) > .wrap {
 }
 body:has(#editor) main { padding-block: .5rem .625rem; }
 #editor .meta { font-size: var(--cb-type-body); }
-.ed-welcome h2 { font-size: var(--cb-type-title); }
 #editor h3 { font-size: var(--cb-type-title); }
 /* A pointer workbench uses the compact control size; phone tools retain shared 44px targets.
    Range, colour, radio and checkbox controls keep their own geometry. */
-.editor { color: var(--cb-text); line-height: var(--cb-leading-body); }
 .editor :is(button, select, input, textarea) { font: inherit; color: inherit; }
 .editor button { cursor: pointer; }
 .editor :where(button:not(.button, .stick)) {
@@ -33,7 +30,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor .ed-lyrics, .editor .ed-tabs { padding: 0; }
 .editor p, .editor h2, .editor h3 { margin-block-start: 0; }
 
-.ed-field { display: inline-flex; flex-direction: column; gap: 0.125rem; font-size: var(--cb-type-body); }
+.ed-field { display: inline-flex; flex-direction: column; gap: 0.125rem; font-size: var(--cb-type-body); min-width: 0; }
 .ed-field > span { color: var(--cb-muted); font-size: var(--cb-type-body); }
 .ed-field.block { display: flex; }
 .ed-field.block textarea { width: 100%; font-family: var(--cb-mono); font-size: var(--cb-type-body); }
@@ -61,15 +58,13 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.625rem 0.875rem; }
 .ed-song[hidden] { display: none; }
-.ed-song input { min-width: 14em; }
-.history-actions, .mode-switch { display: inline-flex; align-items: center; gap: 0.125rem; }
-.quick-actions { display: inline-flex; align-items: center; gap: 0.125rem; }
+.history-actions, .mode-switch, .quick-actions, .timing-actions, .start-stepper { display: inline-flex; align-items: center; gap: 0.125rem; }
 .editor .quick-actions button { border-color: transparent; background: transparent; color: var(--cb-muted); }
 .editor .quick-actions button:hover:not(:disabled) { color: var(--cb-text); }
 /* 窄窗口、手机和电脑观看时，常用素材入口只留在“更多”里。 */
 @container toolbar (max-width: 62rem) { .quick-actions { display: none; } }
 #editor:is([data-phone], [data-folded]) .quick-actions { display: none; }
-.mode-switch { padding: 0.25rem; border-radius: var(--cb-radius-group); background: var(--cb-canvas); }
+.mode-switch, .start-stepper { padding: 0.25rem; border-radius: var(--cb-radius-group); background: var(--cb-canvas); }
 .ed-actions { --toolbar-action-gap: .75rem; display: flex; flex: none; flex-wrap: nowrap; white-space: nowrap; align-items: center; justify-content: flex-end; gap: .25rem var(--toolbar-action-gap); max-width: 100%; margin-left: auto; }
 /* The right edge stays next to “更多” while the space for the controls opens to its left. */
 .watch-reveal { display: none; }
@@ -140,7 +135,8 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 #phone-timing { display: flex; align-items: center; }
 .menu button, .menu a { font: inherit; text-align: left; padding: 0.4375rem 0.75rem; border: 0; border-radius: var(--cb-radius-control); background: transparent; color: var(--cb-text); cursor: pointer; text-decoration: none; }
 .menu button:hover, .menu a:hover, .menu button:focus-visible, .menu a:focus-visible { background: var(--cb-hover); }
-.menu button:focus-visible, .menu a:focus-visible { outline: var(--cb-focus-width) solid var(--cb-focus); outline-offset: -0.1875rem; }
+.menu button:focus-visible, .menu a:focus-visible, .issues-bar > summary:focus-visible,
+#editor[data-layout="bench"] .ed-splitter:focus-visible, #editor[data-layout="bench"] .ed-vsplitter:focus-visible { outline: var(--cb-focus-width) solid var(--cb-focus); outline-offset: -0.1875rem; }
 .menu-links a { color: var(--cb-muted); font-size: var(--cb-type-body); }
 /* 显示: what watching shows, and how a MIX is written; checkboxes on a line each. */
 .menu-choice { padding: 0.25rem 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: var(--cb-type-body); }
@@ -173,8 +169,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   #editor[data-folded] .ed-topline { flex-wrap: nowrap; }
   #editor[data-folded] .ed-actions { flex-basis: auto; margin-left: auto; }
 }
-@container toolbar (max-width: 38rem) {
-}
 @container toolbar (max-width: 31rem) {
   .ed-actions { --toolbar-action-gap: .25rem; gap: .25rem; }
   #editor .ed-actions button { padding-inline: .375rem; }
@@ -199,7 +193,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 
 .ed-lyrics { container: lyrics / inline-size; min-width: 0; position: relative; isolation: isolate; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: var(--cb-lyric-rest-opacity); }
 /* Room above and below so the first and last lines can reach the focus position (30%). */
-.ed-lyrics .timeline { max-width: 56rem; margin-inline: auto; }
+.ed-lyrics .timeline { max-width: 56rem; margin-inline: auto; padding: calc(var(--lyrics-h, 50vh) * 0.3) 0 calc(var(--lyrics-h, 50vh) * 0.7); }
 #editor[data-mode="watch"] .timeline { max-width: 52rem; }
 /* Watching, the player's own measure (--watch-player-w); past it, beside a player the list keeps its own width
    (--watch-list-w, the rows' 44rem and a little air) and the player takes the rest (app-phone.js sizeVideo). */
@@ -207,16 +201,14 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 #editor[data-mode="watch"][data-video="frame"] { --watch-list-w: 45rem; }
 #editor[data-mode="watch"][data-video="frame"] .timeline { max-width: 44rem; }
 #editor[data-mode="watch"][data-video="frame"] .row .text { font-size: var(--cb-type-display); }
-.ed-lyrics .timeline { padding: calc(var(--lyrics-h, 50vh) * 0.3) 0 calc(var(--lyrics-h, 50vh) * 0.7); }
 #editor:not([data-phone])[data-mode="edit"] .ed-lyrics .timeline {
   padding-block: calc(var(--lyrics-h, 50vh) * .15) calc(var(--lyrics-h, 50vh) * .85);
 }
-.ed-panel h2 { font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); letter-spacing: -0.01em; margin: 0 0 0.625rem; }
-.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline, #draft-list, .export-list { list-style: none; margin: 0; padding: 0; }
 .timeline-empty { color: var(--cb-muted); padding: 1rem 1.25rem; margin: 0; }
 /* An empty list keeps no room for following lines it does not have, so the message under it shows at the top of the pane. */
 #editor .ed-lyrics #timeline:empty { padding-block: 0; }
-.row { display: grid; grid-template-columns: 4.2em 0.375rem minmax(0, 1fr); gap: 0 0.625rem; align-items: start; padding: 0.4375rem 0.875rem; margin: 0 0.5rem; border-radius: var(--cb-radius-control); cursor: pointer; }
+.row { display: grid; grid-template-columns: 4.2em 0.375rem minmax(0, 1fr) auto; gap: 0 0.625rem; align-items: start; padding: 0.4375rem 0.875rem; margin: 0 0.5rem; border-inline-start: 2px solid transparent; border-radius: var(--cb-radius-control); cursor: pointer; }
 .row:hover { background: var(--cb-hover); }
 .row .time { color: var(--cb-muted); font-size: var(--cb-type-caption); font-variant-numeric: tabular-nums; padding-top: 0.375rem; }
 .row .singers { display: flex; gap: 0.125rem; height: 100%; min-height: 1.6em; }
@@ -227,7 +219,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 :where(.ed-lyrics) .row :is(.text, .say) :is(.ink, .ch) { opacity: calc(var(--dim-ink) + (1 - var(--dim-ink)) * var(--b, 0)); }
 .row .text.settling .ch, .row .say.settling :is(.ink, .ch) { transition: opacity var(--cb-motion-enter) var(--cb-ease); }
 .row:hover .text .ink, .row:hover .text .ch { opacity: 1; }
-.row { border-inline-start: 2px solid transparent; }
 .row.focus { border-inline-start-color: var(--cb-accent); }
 .editor[data-mode="watch"] .row.focus { background: none; }
 .row.focus .text, .timeline.browsing .row .text { transform: none; }
@@ -253,8 +244,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
    a line whose time is not its own, and keeps it; recording and suggested capsules keep theirs. */
 #editor[data-lyrics="none"] button.tag .when { display: none; }
 .editor .tag.recording { border-style: dashed; border-color: var(--cb-error); color: var(--cb-error); }
-.editor .tag.ghost { border-style: dashed; border-color: var(--cb-suggestion); color: var(--cb-suggestion); background: transparent; }
-.editor .tag.ghost { flex-wrap: wrap; }
+.editor .tag.ghost { border-style: dashed; border-color: var(--cb-suggestion); color: var(--cb-suggestion); background: transparent; flex-wrap: wrap; }
 .editor .tag.ghost button { padding: 1px 0.5625rem; min-height: 0; font-size: var(--cb-type-body); border-radius: var(--cb-radius-pill); white-space: nowrap; }
 .editor .tag.fresh { animation: fresh var(--cb-motion-enter) var(--cb-ease); }
 @keyframes fresh { from { background: var(--cb-hover); } }
@@ -276,9 +266,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .issue-detail { font-size: var(--cb-type-label); color: var(--cb-muted); overflow-wrap: anywhere; }
 .issue-go { position: absolute; right: 0.625rem; top: 50%; translate: 0 -50%; color: var(--cb-muted); }
 .members, .mix-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
-.members li { display: flex; align-items: center; gap: 0.5rem; }
+.members li { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; padding-block: .25rem; border-bottom: 1px solid var(--cb-line); }
 .members .swatch { width: 0.875rem; height: 0.875rem; border-radius: var(--cb-radius-circle); background: var(--member); border: 1px solid var(--cb-line); flex: none; }
-.members .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.members .name { flex: 1 1 4em; min-width: 0; overflow-wrap: anywhere; }
 .members .key { font-size: var(--cb-type-body); color: var(--cb-muted); font-variant-numeric: tabular-nums; }
 #editor .members .name { border-color: transparent; background: transparent; color: var(--cb-text); text-align: start; }
 #editor:not([data-phone]) .members .name { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--cb-space-1); }
@@ -332,8 +322,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .selected-grid textarea { width: 100%; }
 .nudge { display: inline-flex; gap: 0.25rem; align-items: center; }
 .nudge button { padding: 0.125rem 0.5625rem; min-height: 0; }
-.member-picks { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.quick-notes { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.member-picks, .quick-notes, .word-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .quick-notes button { padding: 0.125rem 0.6875rem; min-height: 0; font-size: var(--cb-type-body); border-radius: var(--cb-radius-pill); }
 .member-picks label { display: inline-flex; align-items: center; gap: 0.3125rem; border: 1px solid var(--cb-line-strong); border-radius: var(--cb-radius-pill); padding: 0.1875rem 0.6875rem; }
 
@@ -357,12 +346,11 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .band .item .w { white-space: nowrap; display: inline-grid; justify-items: center; color: var(--cb-text); opacity: 0.7; }
 .band .item .w.on { opacity: 1; }
 .band .item .w.past { opacity: var(--cb-lyric-rest-opacity); }
-.band .item .w rt, .band .item .w .romaji { font-size: var(--cb-type-caption); line-height: 1.2; }
+.band .item .w rt, .band .item .w .romaji, .word-tap-words rt, .word-tap-words .romaji { font-size: var(--cb-type-caption); line-height: 1.2; }
 .band .item .w .orig { font-weight: inherit; }
 .band .item .w.on .orig { font-weight: var(--cb-weight-emphasis); }
-.band .next { color: var(--cb-muted); font-size: var(--cb-type-input); }
+.band .next, .band .idle, .band .item.singing { color: var(--cb-muted); font-size: var(--cb-type-input); }
 .band .count { font-weight: var(--cb-weight-emphasis); font-variant-numeric: tabular-nums; color: var(--cb-accent-fill); }
-.band .idle { color: var(--cb-muted); font-size: var(--cb-type-input); }
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; }
 .editor .transport > button { padding: 0.1875rem 0.75rem; line-height: 1.5; }
 #rate {
@@ -384,9 +372,8 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 /* The scrollport ends before the fixed group. No opaque mask can cover a whole member key. */
 .sticks, .member-sticks, .kind-sticks { display: flex; align-items: center; flex-wrap: nowrap; min-width: 0; gap: .5rem; }
 .sticks { gap: 1rem; }
-.member-sticks { flex: 1 1 0; }
+.member-sticks { flex: 1 1 0; overflow-x: auto; padding-block: .1875rem; }
 .member-sticks, .sticks { scrollbar-width: none; overscroll-behavior-inline: contain; }
-.member-sticks { overflow-x: auto; padding-block: .1875rem; }
 .member-sticks:empty { display: none; }
 .kind-sticks { flex: none; }
 .editor .member-sticks > .stick { flex: none; width: max-content; grid-template-columns: minmax(0, 1fr); min-width: 5.5rem; max-width: 10rem; }
@@ -439,7 +426,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .sticks .stick:focus-visible { outline-offset: -3px; }
 .stick.down::after { content: ""; position: absolute; inset: 4px; border: 2px solid currentColor; border-radius: var(--cb-radius-control); pointer-events: none; }
 
-#draft-list { list-style: none; padding: 0; margin: 0; }
 #draft-list li { display: flex; align-items: center; gap: var(--cb-space-2); min-height: 3rem; }
 #draft-list li + li { border-top: 1px solid var(--cb-line); }
 #draft-list button { min-height: var(--cb-hit); min-width: var(--cb-hit); }
@@ -452,24 +438,18 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 #draft-failure p { color: var(--cb-error); }
 
 #editor dialog.dialog { padding: 0; inline-size: min(40rem, calc(100% - 2 * var(--cb-space-4))); }
-#editor dialog.dialog[open] { display: block; }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  dialog { background: var(--cb-material); -webkit-backdrop-filter: var(--cb-blur); backdrop-filter: var(--cb-blur); }
-}
-dialog::backdrop { background: var(--cb-scrim); }
-.dialog-body { padding: 1.25rem 1.375rem; display: grid; gap: 0.75rem; }
+.dialog-body { padding: 1.25rem 1.375rem; display: grid; gap: .875rem; min-width: 0; }
 /* The extra scroll region participates in the original desktop grid without creating a box. */
 .dialog-scroll { display: contents; }
 .dialog-body h2 { margin: 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); letter-spacing: -0.01em; }
 .dialog-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.dialog-row.end { justify-content: flex-end; }
+.dialog-row.end { justify-content: flex-end; padding-top: .75rem; border-top: 1px solid var(--cb-line); }
 .ed-choice { border: 1px solid var(--cb-line); border-radius: var(--cb-radius-control); padding: 0.5rem 0.75rem; display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; }
 .ed-choice legend { color: var(--cb-muted); font-size: var(--cb-type-body); padding: 0 0.25rem; }
 .share-outcome { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--cb-radius-group); background: var(--cb-canvas); }
 .share-outcome:empty { display: none; }
 .check { display: flex; gap: 0.5rem; align-items: flex-start; }
 /* 导出字幕：三种格式一行一个，行与行之间只有一条细线。 */
-.export-list { margin: 0; padding: 0; list-style: none; }
 .export-list li { display: flex; align-items: center; gap: var(--cb-space-2); padding-block: var(--cb-space-2); border-top: var(--cb-border-width) solid var(--cb-line); }
 .export-list li:last-child { border-bottom: var(--cb-border-width) solid var(--cb-line); }
 /* With no credit below, the dialog's own footer line closes the list. */
@@ -478,11 +458,10 @@ dialog::backdrop { background: var(--cb-scrim); }
 .export-list strong { font-weight: var(--cb-weight-control); }
 .export-clock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cb-space-2) var(--cb-space-4); }
 .export-clock label { display: inline-flex; align-items: center; gap: var(--cb-space-1); }
-.export-credit { display: grid; gap: var(--cb-space-1); }
+.export-credit, .submission-field { display: grid; gap: var(--cb-space-1); }
 .export-credit .dialog-row { flex-wrap: nowrap; align-items: flex-start; }
 /* The credit line is text to take away: all of it shows, and one press selects it whole. */
 .export-credit .dialog-row p { flex: 1; min-width: 0; padding: var(--cb-space-2) var(--cb-space-3); border-radius: var(--cb-radius-control); background: var(--cb-hover); -webkit-user-select: all; user-select: all; }
-.export-credit p { margin: 0; }
 /* What was saved or copied is said beside "关闭", where it is seen at any height and moves nothing:
    two lines at most, which is no taller than the button. */
 .export-foot { flex-wrap: nowrap; }
@@ -535,15 +514,11 @@ dialog::backdrop { background: var(--cb-scrim); }
   .band .item .w:not(.on):not(.past) { opacity: 0.85; }
   .band .item .w.past { opacity: var(--cb-lyric-rest-opacity); }
   .row .singers i { outline: 1px solid var(--cb-text); }
-  .editor .tag { border-color: currentColor; }
   .editor .stick { --stick-edge: var(--ink); }
   .row .text { transform: none; }
 }
-@media (prefers-reduced-transparency: reduce) {
-  .ed-dock, dialog { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cb-paper); }
-}
 @media (prefers-contrast: more) {
-  .ed-dock, dialog { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--cb-paper); border-color: var(--cb-line-strong); }
+  .ed-dock { border-color: var(--cb-line-strong); }
 }
 /* Windows high contrast: colours and shadows are the system's; borders and Highlight carry the states,
    and only the colour marks without text keep their member colour. */
@@ -552,14 +527,12 @@ dialog::backdrop { background: var(--cb-scrim); }
   .stick.down::after { border-color: Highlight; }
   .row.focus:not(:focus-visible) { outline: 1px solid Highlight; outline-offset: -1px; }
   .row .singers i, .members .swatch, .beat-dot, .band .item::before { forced-color-adjust: none; }
-  .ed-dock, dialog { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 .beat-dot { width: 0.75rem; height: 0.75rem; border-radius: var(--cb-radius-circle); background: var(--cb-line); flex: none; }
 .beat-dot[data-on="beat"] { background: var(--cb-muted); }
 .beat-dot[data-on="bar"] { background: var(--cb-accent-fill); }
 .grid-fix { display: inline-flex; gap: 0.25rem; }
 .grid-fix button { padding: 0.125rem 0.625rem; font-size: var(--cb-type-body); }
-.band .item.singing { font-size: var(--cb-type-input); color: var(--cb-muted); }
 @media (max-width: 600px) {
   .ed-dock { padding: 0.375rem 0.625rem calc(0.375rem + env(safe-area-inset-bottom)); gap: 0.375rem; border-radius: var(--cb-radius-group); }
   .band { font-size: var(--cb-type-input); min-height: 2.4em; }
@@ -575,7 +548,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 
 #submission-panel { display: grid; gap: 0.625rem; border-top: 1px solid var(--cb-line); padding-top: 0.75rem; }
 #submission-panel p, .submission-footer > p { margin: 0; }
-.submission-field { display: grid; gap: var(--cb-space-1); }
 .submission-field-error { color: var(--cb-text); font-size: var(--cb-type-label); }
 #submission-name[aria-invalid="true"] { border-color: var(--cb-accent); }
 .submission-verification { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cb-space-2); }
@@ -598,7 +570,7 @@ dialog::backdrop { background: var(--cb-scrim); }
    the length field, putting a cheer on a lyric row, and watching a cheer that has no lyrics. */
 .ed-song .ed-field.duration input { min-width: 0; width: 6.5em; }
 .ed-welcome .steps { padding-left: 1.2em; }
-.ed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.ed-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: .75rem 1rem; background: var(--cb-canvas); font-size: var(--cb-type-body); }
 .ed-notice p { margin: 0; flex: 1 1 16em; }
 /* Attachments listed in the share dialog. */
 .file-videos { list-style: none; margin: 0; padding: 0; flex: 1 1 100%; display: grid; gap: 0.375rem; }
@@ -611,7 +583,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 .transport .metronome { align-items: center; font-size: var(--cb-type-body); }
 .candidates { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; max-height: 14em; overflow: auto; }
 .candidates button { width: 100%; text-align: left; }
-.row { grid-template-columns: 4.2em 0.375rem minmax(0, 1fr) auto; }
 /* Dimmed rather than hidden, so the button stays in the Tab order. */
 .row-add { opacity: 0; min-height: 0; padding: 0 0.5rem; font-size: var(--cb-type-input); line-height: 1.5; align-self: start; }
 .row:hover .row-add, .row:focus-within .row-add, .row-add:focus, .row-add[aria-expanded="true"] { opacity: 1; }
@@ -619,10 +590,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 .row .body:has(.row-actions) { position: relative; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
 .row-actions button { padding: 0.125rem 0.6875rem; min-height: 0; font-size: var(--cb-type-body); }
-.editor[data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: 4.2em 0.375rem minmax(0, 1fr); }
-.editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: revert; }
-.editor[data-mode="watch"][data-lyrics="none"] .row .tags { display: flex; margin-top: 0; }
-.editor[data-mode="watch"][data-lyrics="none"] .tag { font-size: var(--cb-type-title); padding: 0.25rem 0.875rem; }
 /* Watching without lyrics, one line above the list, a computer's and a phone's alike: "没有歌词" and a button that
    looks the song up on LRCLIB (app-lyrics.js findLyricsForWatching). This rule alone decides when it shows; it
    lines up with the rows' words. The list starts at the top on every layout (its room below stays, so the last
@@ -672,8 +639,9 @@ dialog::backdrop { background: var(--cb-scrim); }
 
 /* A pasted video. YouTube's terms: the player is at least 200 by 200, nothing is drawn over
    any part of it (no menu, frame or rounded corner clipping it), and it stays in view while it plays.
-   So the player is a plain rectangle exactly its own size; the rounded surfaces are the panels beside it. */
-.ed-video { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+   So the player is a plain rectangle exactly its own size; the rounded surfaces are the panels beside it, and
+   it sits above them so adjacent panel and popover shadows stay off it. */
+.ed-video { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; position: relative; z-index: var(--cb-layer-sticky); }
 .ed-video .video-frame { position: relative; border-radius: var(--cb-radius-square); width: min(100%, var(--video-w, 100%)); max-width: 960px; flex: none; aspect-ratio: 16 / 9; min-width: 200px; min-height: 200px; background: var(--cb-ink-black); align-self: center; }
 .ed-video .video-frame:empty { display: none; }
 .ed-video .video-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -684,8 +652,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 /* Opened while watching, the bar is under the player: "收起" (on a computer) above its tools. */
 #editor[data-mode="watch"][data-timing="open"] .timing-bar { flex-direction: column-reverse; align-items: stretch; }
 #editor[data-layout="bench"][data-mode="watch"] .timing-bar { align-self: flex-end; }
-/* Keep adjacent panel and popover shadows off the player, too. */
-.ed-video { position: relative; z-index: var(--cb-layer-sticky); }
 #editor[data-video="frame"] .menu { box-shadow: none; }
 /* The native modal and backdrop cover no player. Its iframe stays mounted. */
 #editor:has(dialog[open]) .video-frame { display: none; }
@@ -700,12 +666,9 @@ dialog::backdrop { background: var(--cb-scrim); }
 .editor[data-mode="watch"] #video-local-hint { display: none; }
 #share-video-prompt:not([hidden]) { display: grid; gap: .375rem; padding: .625rem .875rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-group); }
 #share-dialog.source-note-only :is(#share-video-prompt, #share-video-result, #share-videos) { display: none; }
-#share-video-prompt p { margin: 0; }
 #share-video-question { font-weight: var(--cb-weight-emphasis); }
 #share-video-prompt .dialog-row { justify-content: flex-start; }
-.ed-video .video-status { margin: 0; font-size: var(--cb-type-body); }
-.timing-actions, .start-stepper { display: inline-flex; align-items: center; gap: 0.125rem; }
-.start-stepper { background: var(--cb-canvas); border-radius: var(--cb-radius-group); padding: 0.25rem; }
+.ed-video .video-status, .timing .meta, .times .legend { margin: 0; font-size: var(--cb-type-body); }
 .timing-row:empty, #video-manual-hint:empty { display: none; }
 .editor .timing-row button, #timing-toggle { padding: 0.25rem 0.375rem; font-size: var(--cb-type-body); }
 .timing-row a { font-size: var(--cb-type-body); }
@@ -726,8 +689,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 .video-menu { max-width: min(24em, calc(100vw - 1rem)); }
 .menu-note { margin: 0; padding: 0.25rem 0.75rem; font-size: var(--cb-type-body); line-height: 1.5; color: var(--cb-muted); }
 
-/* The site gives every section 2.5rem above (style.css); inside the editor the grids space them. */
-.editor section { margin-top: 0; }
 .editor[data-video="frame"] .ed-welcome { display: none; }
 
 /* The work area: the left column (the player, its timing bar, the tabbed panel), a divider, the lyrics. */
@@ -751,7 +712,6 @@ dialog::backdrop { background: var(--cb-scrim); }
 .issues-bar[data-state="error"] > summary { color: var(--cb-text); font-weight: var(--cb-weight-emphasis); }
 .issues-bar > summary::after { content: "▸"; margin-left: auto; font-size: var(--cb-type-body); }
 .issues-bar[open] > summary::after { content: "▾"; }
-.issues-bar > summary:focus-visible { outline: var(--cb-focus-width) solid var(--cb-focus); outline-offset: -0.1875rem; }
 .issues-bar .issues { padding: 0 0.75rem 0.75rem; max-height: 40vh; overflow: auto; }
 /* Opened, the check takes the panel's place in the column and scrolls there, however short it is. */
 .ed-tabs:has(.issues-bar[open]) .tab-panels { display: none; }
@@ -805,14 +765,11 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 @media (prefers-reduced-motion: reduce) { #editor .ed-status { transition: none; } }
 #editor[data-layout="bench"] .ed-splitter { display: block; cursor: col-resize; position: relative; touch-action: none; border-radius: var(--cb-radius-control); }
 #editor[data-layout="bench"] .ed-splitter::before { content: ""; position: absolute; top: 50%; left: 50%; width: 0.25rem; height: 2.75rem; transform: translate(-50%, -50%); border-radius: var(--cb-radius-control); background: var(--cb-line-strong); }
-#editor[data-layout="bench"] .ed-splitter:hover::before, #editor[data-layout="bench"] .ed-splitter:focus-visible::before { background: var(--cb-accent-fill); }
-#editor[data-layout="bench"] .ed-splitter:focus-visible { outline: var(--cb-focus-width) solid var(--cb-focus); outline-offset: -0.1875rem; }
+#editor[data-layout="bench"] :is(.ed-splitter, .ed-vsplitter):is(:hover, :focus-visible)::before { background: var(--cb-accent-fill); }
 /* Between the player and the panel, making with a video: the height they share, chosen by the maker. */
 .ed-vsplitter { display: none; height: .625rem; margin: -.375rem 0; }
 #editor[data-layout="bench"][data-mode="edit"][data-video="frame"] .ed-vsplitter { display: block; flex: none; cursor: row-resize; position: relative; touch-action: none; border-radius: var(--cb-radius-control); }
 #editor[data-layout="bench"] .ed-vsplitter::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2.75rem; height: 0.25rem; transform: translate(-50%, -50%); border-radius: var(--cb-radius-control); background: var(--cb-line-strong); }
-#editor[data-layout="bench"] .ed-vsplitter:hover::before, #editor[data-layout="bench"] .ed-vsplitter:focus-visible::before { background: var(--cb-accent-fill); }
-#editor[data-layout="bench"] .ed-vsplitter:focus-visible { outline: var(--cb-focus-width) solid var(--cb-focus); outline-offset: -0.1875rem; }
 /* Watching: two large boxes, the player as wide as the height allows (app.js sizeVideo), no panel. */
 #editor[data-layout="bench"][data-mode="watch"] > .ed-work { grid-template-columns: var(--left-w) minmax(0, 1fr); column-gap: 1rem; }
 /* The player starts level with the list; the height its width leaves over (a big monitor, a tablet held sideways)
@@ -852,7 +809,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .word-tap-words .w { display: inline-grid; justify-items: center; }
 .word-tap-words .w.on { font-weight: var(--cb-weight-emphasis); color: var(--cb-suggestion); border-bottom: 1px solid currentColor; }
 .word-tap-words .w.past { color: var(--cb-muted); }
-.word-tap-words rt, .word-tap-words .romaji { font-size: var(--cb-type-caption); line-height: 1.2; }
 .word-tap-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 #word-tap-next { touch-action: manipulation; user-select: none; -webkit-user-select: none; min-width: 12em; padding: 0.625rem 1rem; }
 @media (prefers-reduced-motion: reduce) { .ed-lyrics > .word-tap { animation: none; } }
@@ -861,14 +817,11 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .nudge .step { min-width: 2em; padding: 0.125rem 0.375rem; font-variant-numeric: tabular-nums; }
 .editor .nudge input.time-input { inline-size: 6.5em; }
 .timing { display: grid; gap: 0.375rem; justify-items: start; padding-top: 0.5rem; border-top: 1px solid var(--cb-line); }
-.timing .meta { margin: 0; font-size: var(--cb-type-body); }
 @media (max-width: 720px) {
   .word-tap-words { font-size: var(--cb-type-title); }
 }
-.times .legend { margin: 0; font-size: var(--cb-type-body); }
 
 /* Editing a MIX or call word by word in "这一条". */
-.word-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .word-chip { display: inline-flex; align-items: center; gap: 0.125rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-control); padding: 0.125rem 0.25rem 0.125rem 0.5rem; }
 .editor .word-chip button { min-width: 1.5rem; min-height: 1.5rem; padding: 0 0.25rem; border: 0; background: transparent; color: inherit; line-height: 1; }
 .editor .word-chip button:hover:not(:disabled) { background: transparent; color: var(--cb-error); }
@@ -921,17 +874,12 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .ed-toolbar .ed-status.flash { background: var(--cb-paper); border-radius: var(--cb-radius-control); padding-inline: .5rem; }
 .ed-welcome { display: grid; gap: .625rem; }
 .ed-welcome :is(h2, p, ul) { margin-block: 0; }
-.ed-notice { padding: .75rem 1rem; background: var(--cb-canvas); font-size: var(--cb-type-body); }
-.ed-field { min-width: 0; }
 .editor :is(input, select, textarea) { max-inline-size: 100%; }
 .ed-song input { min-width: 0; }
-.dialog-body { min-width: 0; gap: .875rem; }
-:is(.dialog-body, .dialog-scroll) > :is(p, fieldset, details) { margin-block: 0; }
 .dialog-body p { overflow-wrap: anywhere; }
-:is(.dialog-body, .dialog-scroll, #submission-panel) > [role="status"]:empty { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
+:is(.dialog-body, .dialog-scroll, #submission-panel) > [role="status"]:empty, #editor[data-phone][data-ph-seg] #status { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
 .dialog-body :is(fieldset, details) { min-width: 0; padding: .625rem .875rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-group); }
 :is(.dialog-body, .dialog-scroll) > .ed-field, :is(.dialog-body, .dialog-scroll) > .ed-field > :is(input, textarea) { width: 100%; }
-.dialog-row.end { padding-top: .75rem; border-top: 1px solid var(--cb-line); }
 .editor .menu { border-radius: var(--cb-radius-group); }
 .editor .menu :is(button, a), .menu .metronome { min-height: 2.25rem; padding: .375rem .75rem; align-content: center; }
 .menu .metronome { border-radius: var(--cb-radius-control); }
@@ -942,8 +890,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .tab-panel .mix-list li + li { border-block-start: var(--cb-border-width) solid var(--cb-line); }
 .tab-panel .mix-list button { border: 0; border-radius: var(--cb-radius-square); background: transparent; }
 #panel-members { container: member-panel / inline-size; }
-.members li { flex-wrap: wrap; gap: .375rem; padding-block: .25rem; border-bottom: 1px solid var(--cb-line); }
-.members .name { flex: 1 1 4em; }
 #editor .members button, #editor .row-actions button { min-height: 1.75rem; padding: .125rem .5rem; border-radius: var(--cb-radius-control); font-size: var(--cb-type-body); }
 #editor .members button:disabled { color: var(--cb-muted); opacity: 1; }
 @container member-panel (min-width: 36rem) {
@@ -954,7 +900,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 }
 .issues-bar > summary:hover { background: var(--cb-canvas); }
 .editor .row-add { padding-inline: .5rem; border-radius: var(--cb-radius-control); }
-.editor .tag { border-color: var(--cb-line-strong); }
 .ed-dock .transport { flex-wrap: nowrap; }
 @container dock (max-width: 52rem) {
   .transport .ed-field.rate > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
@@ -1142,13 +1087,13 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-topline { flex-wrap: nowrap; align-items: center; gap: 0.125rem; min-height: 3rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary {
   flex: 1 1 auto; min-width: 0; max-width: none; min-height: 2.75rem; padding: 0 0.375rem; border-radius: var(--cb-radius-control); text-align: left; font-size: var(--cb-type-input);
+  container: ph-song / inline-size;
 }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary:is(:hover, [aria-expanded="true"]):not(:active) { background: none; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #song-summary-text { gap: 0.5rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary .song-title { font-weight: var(--cb-weight-emphasis); letter-spacing: -0.02em; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary .song-artist { font-size: var(--cb-type-label); font-weight: var(--cb-weight-body); letter-spacing: 0; }
 /* Short of room, the artist gives way to the title. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary { container: ph-song / inline-size; }
 @container ph-song (max-width: 12.5rem) { #editor[data-phone] .song-summary .song-artist { display: none; } }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-actions { flex: none; flex-basis: auto; flex-wrap: nowrap; margin-left: auto; gap: 0; }
 #editor[data-phone][data-mode="watch"] .phone-edit { display: inline-flex; align-items: center; font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); color: var(--cb-text); border-radius: var(--cb-radius-control); }
@@ -1156,8 +1101,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .phone-edit:hover:not(:active) { background: none; }
 
 /* Cards before anything plays, one family: white, a hairline, 16 radius, a soft shadow. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice { order: 1; margin: 0.5rem 0.75rem 0; }
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice { border-radius: var(--cb-radius-group); padding: 0.875rem 1rem; font-size: var(--cb-type-body); background: var(--cb-paper); }
+#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice { order: 1; margin: 0.5rem 0.75rem 0; border-radius: var(--cb-radius-group); padding: 0.875rem 1rem; font-size: var(--cb-type-body); background: var(--cb-paper); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice :is(button, a) { min-height: 2.75rem; display: inline-flex; align-items: center; border-radius: var(--cb-radius-control); }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice button:not(.primary) { border: 0; background: transparent; color: var(--cb-text); padding-inline: 0.625rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-notice button:not(.primary):active:not(:disabled) { background: var(--cb-press); }
@@ -1243,7 +1187,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .singers { display: none; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .body { border-top: 1px solid var(--cb-line); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row:first-child .body { border-top-color: transparent; }
-#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .tags { display: grid; gap: 0; margin: 0; }
 #editor[data-phone][data-mode="watch"] .tag-wrap { display: block; }
 /* A phone's row: the same two lines (above), each at least a finger's height. */
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag { min-height: 2.75rem; padding: 0.6875rem 0; }
@@ -1374,7 +1317,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 /* The cheers only under the lyrics: no room is kept for the band (app-phone.js syncPhoneWatchRows reads it). */
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"][data-band="off"] { --ph-band-row: 0px; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-toolbar { grid-area: top; padding-left: 0.25rem; }
-#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-video { grid-area: video; align-self: start; }
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .ed-video,
+#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-frame { grid-area: video; align-self: start; }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] .band {
   grid-area: band; min-height: 0; max-height: none; margin: 0.5rem 0 0; border: 0; border-radius: var(--cb-radius-group); padding: 0.5rem 0.875rem; font-size: var(--cb-type-input);
 }
@@ -1389,9 +1333,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   grid-template-areas: "video top" "video timing" "video list" "band list" "bar bar";
 }
 #editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-panel:not([hidden]) { display: contents; }
-#editor[data-phone="wide"][data-mode="watch"][data-video="frame"] #video-frame {
-  grid-area: video; align-self: start;
-}
 /* The frame starts at the safe edge. Paint only the strip to its left, preserving the
    iframe's original 16:9 hit area; the landscape panel wrappers use display: contents. */
 #editor[data-phone="wide"][data-video="frame"] #video-frame::before {
@@ -1458,14 +1399,10 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   left: calc(env(safe-area-inset-left) + var(--ph-video-w) + 1rem); right: calc(env(safe-area-inset-right) + 0.75rem); width: auto; bottom: calc(env(safe-area-inset-bottom) + var(--ph-bar) + 0.5rem);
 }
 
-/* Reduced transparency: the bars and the sheet are solid. More contrast: firmer lines and labels. Reduced
-   motion: no rising, no growing; state changes are immediate. */
-@media (prefers-reduced-transparency: reduce) {
-  #editor[data-phone] .menu[data-sheet] { background: var(--cb-paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  #editor[data-phone][data-mode="watch"] .transport { -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
+/* Reduced transparency and more contrast: the bars and the sheet are solid (tokens.css). More contrast: firmer
+   lines and labels. Reduced motion: no rising, no growing; state changes are immediate. */
 @media (prefers-contrast: more) {
-  #editor[data-phone][data-mode="watch"] :is(.transport, .band) { border-color: var(--cb-line-strong); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #editor[data-phone][data-mode="watch"] :is(.transport, .band) { border-color: var(--cb-line-strong); }
   #editor[data-phone][data-mode="watch"] .band .item .w { opacity: 0.85; }
   #editor[data-phone][data-mode="watch"] .band .item .w.past { opacity: 0.6; }
   #editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag { opacity: 1; }
@@ -1505,7 +1442,7 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 
 /* 首页封面进入编辑器（连续性第 5 条）：/editor/cover-sync.js 在首帧前把被点的封面画进视频区（html[data-cover]），
-   /editor/cover.js 在播放器就绪后淡出交接，失败时在封面上提示。封套与首页 .poster 同一画法，首字按宽度等比缩放。 */
+   /editor/cover.js 在播放器就绪后淡出交接，失败时在封面上提示。封套与首页 .poster 同一画法（components.css），首字按宽度等比缩放。 */
 html[data-cover] #editor .ed-welcome, html[data-cover] #notice { display: none; }
 html[data-cover] #video-panel:not([data-platform]) #timing-bar { display: none; }
 .ed-video .video-frame > .video-cover {
@@ -1516,43 +1453,7 @@ html[data-cover] #video-panel:not([data-platform]) #timing-bar { display: none; 
   transition: opacity var(--cb-motion-enter) var(--cb-ease);
 }
 .video-cover[data-state="leaving"] { opacity: 0; pointer-events: none; }
-.video-cover-sleeve {
-  --video-cover-base: var(--cb-cover-rose);
-  --video-cover-ink: var(--cb-cover-rose-ink);
-  color: var(--video-cover-ink);
-  background-color: var(--video-cover-base);
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  padding-inline-start: 12%;
-  overflow: hidden;
-}
-.video-cover[data-palette="blue"] .video-cover-sleeve {
-  --video-cover-base: var(--cb-cover-blue);
-  --video-cover-ink: var(--cb-cover-blue-ink);
-}
-.video-cover-sleeve::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: -27%;
-  inset-block-start: -22%;
-  inline-size: 83%;
-  aspect-ratio: 1;
-  border-radius: var(--cb-radius-circle);
-  background:
-    radial-gradient(circle closest-side, var(--video-cover-ink) 1.5%, var(--video-cover-base) 2.4% 23%, transparent 24%),
-    repeating-radial-gradient(circle closest-side, transparent 0 8%, var(--video-cover-base) 8.8%, transparent 9.6% 10%),
-    conic-gradient(from -35deg, var(--video-cover-ink) 18deg, var(--video-cover-base) 65deg, var(--video-cover-ink) 104deg 200deg, var(--video-cover-base) 235deg, var(--video-cover-ink) 270deg);
-  opacity: .57;
-}
-.video-cover .initial {
-  font-size: var(--cb-type-display);
-  font-weight: var(--cb-weight-emphasis);
-  line-height: 1;
-  transform: scale(2.6);
-  transform-origin: left center;
-}
+.video-cover-sleeve { position: absolute; inset: 0; }
 .video-cover-img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .video-cover-problem {
   position: absolute;
@@ -1602,13 +1503,10 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   display: inline-flex; align-items: center; min-width: 3.25rem; justify-content: center;
   font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); border-radius: var(--cb-radius-control); background: transparent;
 }
-#editor[data-phone][data-ph-seg] #status {
-  position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden;
-}
 #editor[data-phone][data-ph-seg] .phone-share-group { display: grid; padding: .25rem .5rem; border-bottom: 1px solid var(--cb-line); }
 #editor[data-phone][data-ph-seg] #phone-share { display: flex; font-weight: var(--cb-weight-emphasis); }
 #editor[data-phone][data-ph-seg] .ed-video { flex: none; }
-#editor[data-phone][data-ph-seg] .timing-bar { gap: 0; padding-inline: .25rem; align-items: end; }
+#editor[data-phone][data-ph-seg] .timing-bar { gap: 0; padding-inline: .25rem; align-items: end; background: var(--cb-paper); border-bottom: 1px solid var(--cb-line); }
 #editor[data-phone][data-ph-seg] .video-timing { gap: 0; }
 #editor[data-phone][data-ph-seg] .timing-row button,
 #editor[data-phone][data-ph-seg] #timing-toggle {
@@ -1618,7 +1516,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone][data-ph-seg] #timing-toggle > span { display: none; }
 #editor[data-phone][data-ph-seg] #timing-toggle[aria-expanded="true"] .ph-icon { transform: rotate(180deg); }
 #editor[data-phone][data-ph-seg] :is(.start-stepper, .timing-actions) { gap: 0; padding: 0; background: transparent; }
-#editor[data-phone][data-ph-seg] .timing-bar { background: var(--cb-paper); border-bottom: 1px solid var(--cb-line); }
 #editor[data-phone][data-ph-seg] .timing-row button { background: transparent; border-color: transparent; box-shadow: none; }
 #editor[data-phone][data-ph-seg] .start-value { font-variant-numeric: tabular-nums; color: var(--cb-accent); }
 #editor[data-phone][data-ph-seg] #video-start-edit { width: 4.25rem; padding-inline: .125rem; }
@@ -1646,9 +1543,10 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone][data-ph-seg] .timeline { padding-top: 0; }
 #editor[data-phone][data-ph-seg] .row {
   grid-template-columns: 3.25rem .375rem minmax(0, 1fr) 2.75rem; gap: 0 .25rem; margin: 0; padding: 0 .5rem; align-items: center;
+  min-height: var(--cb-hit); border-radius: var(--cb-radius-square); background: var(--cb-paper); border-bottom: 1px solid var(--cb-line);
 }
 #editor[data-phone][data-ph-seg] .row .text { font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); line-height: 1.35; }
-#editor[data-phone][data-ph-seg] .row .tag-wrap { min-width: 0; min-height: 2.75rem; align-items: center; }
+#editor[data-phone][data-ph-seg] .row .tag-wrap { min-width: 0; min-height: 2.75rem; align-items: center; width: 100%; }
 #editor[data-phone][data-ph-seg] .tag :is(.kind, .when) { flex: none; white-space: nowrap; }
 #editor[data-phone][data-ph-seg] .tag > span:nth-child(2) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #editor[data-phone][data-ph-seg] .row-add {
@@ -1659,9 +1557,8 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   order: 4; flex: none; min-height: 1.5rem; margin: 0; padding: 0 var(--cb-space-3); font-size: var(--cb-type-body); border-radius: var(--cb-radius-square);
   background: var(--cb-paper); border-top: 1px solid var(--cb-line);
 }
-#editor[data-phone][data-ph-seg] .band .count { color: var(--cb-accent); font-weight: var(--cb-weight-emphasis); }
+#editor[data-phone][data-ph-seg] .band .count { color: var(--cb-accent); font-weight: var(--cb-weight-emphasis); flex: none; }
 #editor[data-phone][data-ph-seg] .band .next { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#editor[data-phone][data-ph-seg] .band .count { flex: none; }
 #editor[data-phone][data-ph-seg] .transport { flex: none; padding-block: 0; }
 /* 有视频也沿用观看的两行、五等列；时间码变长时，播放键仍在可用宽度的一半。 */
 #editor[data-phone="tall"][data-ph-seg] .transport :is(#line-prev, #line-next, #play) { width: var(--cb-hit); height: var(--cb-hit); }
@@ -2082,16 +1979,12 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone] .selected-grid .times {
   padding: .625rem .75rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-group); background: var(--cb-paper);
 }
-#editor[data-phone][data-ph-seg] .row {
-  min-height: var(--cb-hit); border-radius: var(--cb-radius-square); background: var(--cb-paper); border-bottom: 1px solid var(--cb-line);
-}
 #editor[data-phone][data-ph-seg] .row.focus { border-inline-start: 2px solid var(--cb-accent); }
 /* A cheer that wraps keeps its time and its kind on its first line, as a wrapped capsule does on a computer. */
 #editor[data-phone][data-ph-seg] .row.event { grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--cb-space-2); padding-inline: var(--cb-space-4); align-items: first baseline; }
 #editor[data-phone][data-ph-seg] .row.event .singers { display: none; }
 #editor[data-phone][data-ph-seg] .row .time { padding-top: 0; color: var(--cb-muted); font-size: var(--cb-type-label); }
 #editor[data-phone][data-ph-seg] .row.event .tags { margin: 0; }
-#editor[data-phone][data-ph-seg] .row .tag-wrap { width: 100%; }
 #editor[data-phone][data-ph-seg] .row button.tag {
   position: relative; display: grid; grid-auto-flow: column; grid-template-columns: auto minmax(0, 1fr); align-items: first baseline; align-content: center;
   gap: var(--cb-space-2); width: 100%; min-width: 0; min-height: var(--cb-hit);
@@ -2141,12 +2034,11 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   #editor[data-phone][data-ph-seg] #sticks #word-tap[aria-disabled="true"] { opacity: 1; }
 }
 @media (forced-colors: active) {
-  #editor[data-phone] #ph-seg::before { background: Highlight; forced-color-adjust: none; }
+  #editor[data-phone] #ph-seg::before, #editor[data-phone] .ed-choice label:not(.ph-pill) input[type="radio"]:checked::after { background: Highlight; forced-color-adjust: none; }
   #editor[data-phone][data-ph-seg] #ph-seg [aria-selected="true"] { color: HighlightText; forced-color-adjust: none; }
   #editor[data-phone] .ph-pill:has(input:checked),
   #editor[data-phone] :is(.check:not(.ph-pill), .ed-choice label:not(.ph-pill)) > input:checked,
   #editor[data-phone][data-ph-seg] .row button.tag[aria-pressed="true"] { color: Highlight; border-color: Highlight; }
-  #editor[data-phone] .ed-choice label:not(.ph-pill) input[type="radio"]:checked::after { forced-color-adjust: none; background: Highlight; }
   #editor[data-phone] .member-picks .swatch { forced-color-adjust: none; }
   #editor[data-phone] .mix-insert::after { content: "+"; display: grid; place-items: center; color: ButtonText; background: Canvas; }
 }

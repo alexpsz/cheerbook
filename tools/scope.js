@@ -48,13 +48,12 @@ process.stdin.on('end', () => {
   const say = (chinese, english) => { console.log(chinese); if (annotate) console.log(english); };
   const files = (count, one) => `${count} ${one}${count === 1 ? '' : 's'}`;
   if (contributions.length && others.length && !acceptsProposals) {
-    say('投稿（cheers/ 与 mix/ 下的文件）请单独发起 Pull Request，不要与其他修改放在一起。',
-      'Submit contributions (files under cheers/ and mix/) in a pull request of their own, apart from any other change.');
+    const zh = '投稿（cheers/ 与 mix/ 下的文件）请单独发起 Pull Request，不要与其他修改放在一起。';
+    const en = 'Submit contributions (files under cheers/ and mix/) in a pull request of their own, apart from any other change.';
+    say(zh, en);
     if (annotate) {
-      console.log('::error::投稿（cheers/ 与 mix/ 下的文件）请单独发起 Pull Request，不要与其他修改放在一起。 / Submit contributions (files under cheers/ and mix/) in a pull request of their own, apart from any other change.');
-      summarize(['## 修改范围不对 · Wrong scope', '',
-        '投稿（cheers/ 与 mix/ 下的文件）请单独发起 Pull Request，不要与其他修改放在一起。', '',
-        'Submit contributions (files under cheers/ and mix/) in a pull request of their own, apart from any other change.']);
+      console.log(`::error::${zh} / ${en}`);
+      summarize(['## 修改范围不对 · Wrong scope', '', zh, '', en]);
     }
     process.exitCode = 1;
     return;

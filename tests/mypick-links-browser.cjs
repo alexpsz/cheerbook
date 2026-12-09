@@ -13,10 +13,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { buildSite } = require('../tools/build-site');
-const { serve } = require('./cover-morph-browser.cjs');
+const { withSite } = require('./cover-morph-browser.cjs');
 const matrix = require('./browser-matrix.cjs');
 const M = require('../tools/mypick');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 
 const ROOT = path.join(__dirname, '..');
@@ -121,21 +120,9 @@ async function review(browser, origin, site, combo) {
   }
 }
 
-async function run() {
-  const site = build();
-  const server = await serve(site.out);
-  let browser;
-  try {
-    browser = await matrix.launchBrowser(pw, engine);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    for (const combo of matrix.common) {
-      await review(browser, origin, site, combo);
-      console.log('通过', `${combo.viewport.width}×${combo.viewport.height}`, combo.colorScheme, combo.locale);
-    }
-  } finally {
-    if (browser) await browser.close();
-    server.close();
-    fs.rmSync(site.work, { recursive: true, force: true });
+withSite(async (browser, origin, site) => {
+  for (const combo of matrix.common) {
+    await review(browser, origin, site, combo);
+    console.log('通过', `${combo.viewport.width}×${combo.viewport.height}`, combo.colorScheme, combo.locale);
   }
-}
-run().catch(error => { console.error(error); process.exitCode = 1; });
+}, { make: build });

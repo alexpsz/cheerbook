@@ -1,158 +1,38 @@
 {
-  "meta": {
-    "locale": "en",
-    "status": "machine"
-  },
+  "meta": {"locale":"en","status":"machine"},
   "messages": {
-    "pages.song.title": {
-      "text": "Calls for {title} ({artist}) · CheerBook",
-      "src": "f52c89aa"
-    },
-    "pages.song.description": {
-      "text": {
-        "one": "{count} call guide for \"{title}\" by {artist}: creator, license, and a link to watch it on the web. The file is just a timeline, with no lyrics.",
-        "other": "{count} call guides for \"{title}\" by {artist}: creators, licenses, and links to watch them on the web. The files are just timelines, with no lyrics."
-      },
-      "src": "f9c43382"
-    },
-    "pages.song.versions": {
-      "text": {
-        "one": "{count} call guide",
-        "other": "{count} call guides"
-      },
-      "src": "b3b87180"
-    },
-    "pages.song.album": {
-      "text": "Album",
-      "src": "9e070772"
-    },
-    "pages.song.note": {
-      "text": "Notes",
-      "src": "4262c45d"
-    },
-    "pages.song.mypick": {
-      "text": "See this song's info on MyPick",
-      "src": "ae18270c"
-    },
-    "pages.song.mypickNote": {
-      "text": "Unofficial fan site",
-      "src": "1d8ed437"
-    },
-    "pages.author.title": {
-      "text": "Calls by {name} · CheerBook",
-      "src": "fb5e89a4"
-    },
-    "pages.author.description": {
-      "text": {
-        "one": "{count} idol song call guide by {name}, to watch on the web or download.",
-        "other": "{count} idol song call guides by {name}, to watch on the web or download."
-      },
-      "src": "b8ed3c0c"
-    },
-    "pages.author.works": {
-      "text": {
-        "one": "{count} call guide",
-        "other": "{count} call guides"
-      },
-      "src": "18abfef1"
-    },
-    "pages.author.with": {
-      "text": "With",
-      "src": "54af4ede"
-    },
-    "pages.author.fileLinks": {
-      "text": "Links in this file",
-      "src": "68b82fe2"
-    },
-    "pages.author.identity": {
-      "text": "This page groups call guides by credited name: everything under the same credit is listed here. CheerBook doesn't verify who is behind a credited name.",
-      "src": "aec62061"
-    },
-    "pages.crumbs.label": {
-      "text": "Breadcrumb",
-      "src": "1fb4d574"
-    },
-    "pages.crumbs.home": {
-      "text": "Browse calls",
-      "src": "bb7cf9ba"
-    },
-    "pages.action.watch": {
-      "text": "Watch on the web",
-      "src": "9b3e7bd7"
-    },
-    "pages.action.liveglow": {
-      "text": "Open in Liveglow",
-      "src": "263d2aa2"
-    },
-    "pages.action.download": {
-      "text": "Download",
-      "src": "4673a230"
-    },
-    "pages.action.github": {
-      "text": "GitHub",
-      "src": "f911e414"
-    },
-    "pages.action.copyLink": {
-      "text": "Copy link",
-      "src": "8e86f9b1"
-    },
-    "pages.action.copied": {
-      "text": "Copied",
-      "src": "8f6f8d97"
-    },
-    "pages.action.copyFailed": {
-      "text": "Couldn't copy. Copy it yourself:",
-      "src": "4bbce150"
-    },
-    "pages.share.description": {
-      "text": "Watch this call guide on the web.",
-      "src": "9a0581bd"
-    },
-    "pages.share.open": {
-      "text": "Open this call guide",
-      "src": "d1e7d320"
-    },
-    "pages.fact.events": {
-      "text": {
-        "one": "{count} mark",
-        "other": "{count} marks"
-      },
-      "src": "01dee2e8"
-    },
-    "pages.fact.videos": {
-      "text": {
-        "one": "{count} synced video",
-        "other": "{count} synced videos"
-      },
-      "src": "a2cdd6d9"
-    },
-    "pages.permission.original": {
-      "text": "Personal version",
-      "src": "ac9d3bc7"
-    },
-    "pages.permission.openLicense": {
-      "text": "Open license",
-      "src": "912e9c48"
-    },
-    "pages.permission.consented": {
-      "text": "Reposted with permission",
-      "src": "7805e97d"
-    },
-    "pages.license.byConsent": {
-      "text": "On the terms the original creator agreed to (see the submission guide)",
-      "src": "0b044219"
-    },
-    "pages.listSeparator": {
-      "text": ", ",
-      "src": "c4a40ea8"
-    },
-    "pages.og.alt": {
-      "text": "CheerBook: a community library of call timelines for idol songs",
-      "src": "72c6b869"
-    },
-    "pages.og.tagline": {
-      "text": "Write idol call guides, together.",
-      "src": "ae166d6a"
-    }
+    "pages.song.title": {"text":"Calls for {title} ({artist}) · CheerBook","src":"f52c89aa"},
+    "pages.song.description": {"text":{"one":"{count} call guide for \"{title}\" by {artist}: creator, license, and a link to watch it on the web. The file is just a timeline, with no lyrics.","other":"{count} call guides for \"{title}\" by {artist}: creators, licenses, and links to watch them on the web. The files are just timelines, with no lyrics."},"src":"f9c43382"},
+    "pages.song.versions": {"text":{"one":"{count} call guide","other":"{count} call guides"},"src":"b3b87180"},
+    "pages.song.album": {"text":"Album","src":"9e070772"},
+    "pages.song.note": {"text":"Notes","src":"4262c45d"},
+    "pages.song.mypick": {"text":"See this song's info on MyPick","src":"ae18270c"},
+    "pages.song.mypickNote": {"text":"Unofficial fan site","src":"1d8ed437"},
+    "pages.author.title": {"text":"Calls by {name} · CheerBook","src":"fb5e89a4"},
+    "pages.author.description": {"text":{"one":"{count} idol song call guide by {name}, to watch on the web or download.","other":"{count} idol song call guides by {name}, to watch on the web or download."},"src":"b8ed3c0c"},
+    "pages.author.works": {"text":{"one":"{count} call guide","other":"{count} call guides"},"src":"18abfef1"},
+    "pages.author.with": {"text":"With","src":"54af4ede"},
+    "pages.author.fileLinks": {"text":"Links in this file","src":"68b82fe2"},
+    "pages.author.identity": {"text":"This page groups call guides by credited name: everything under the same credit is listed here. CheerBook doesn't verify who is behind a credited name.","src":"aec62061"},
+    "pages.crumbs.label": {"text":"Breadcrumb","src":"1fb4d574"},
+    "pages.crumbs.home": {"text":"Browse calls","src":"bb7cf9ba"},
+    "pages.action.watch": {"text":"Watch on the web","src":"9b3e7bd7"},
+    "pages.action.liveglow": {"text":"Open in Liveglow","src":"263d2aa2"},
+    "pages.action.download": {"text":"Download","src":"4673a230"},
+    "pages.action.github": {"text":"GitHub","src":"f911e414"},
+    "pages.action.copyLink": {"text":"Copy link","src":"8e86f9b1"},
+    "pages.action.copied": {"text":"Copied","src":"8f6f8d97"},
+    "pages.action.copyFailed": {"text":"Couldn't copy. Copy it yourself:","src":"4bbce150"},
+    "pages.share.description": {"text":"Watch this call guide on the web.","src":"9a0581bd"},
+    "pages.share.open": {"text":"Open this call guide","src":"d1e7d320"},
+    "pages.fact.events": {"text":{"one":"{count} mark","other":"{count} marks"},"src":"01dee2e8"},
+    "pages.fact.videos": {"text":{"one":"{count} synced video","other":"{count} synced videos"},"src":"a2cdd6d9"},
+    "pages.permission.original": {"text":"Personal version","src":"ac9d3bc7"},
+    "pages.permission.openLicense": {"text":"Open license","src":"912e9c48"},
+    "pages.permission.consented": {"text":"Reposted with permission","src":"7805e97d"},
+    "pages.license.byConsent": {"text":"On the terms the original creator agreed to (see the submission guide)","src":"0b044219"},
+    "pages.listSeparator": {"text":", ","src":"c4a40ea8"},
+    "pages.og.alt": {"text":"CheerBook: a community library of call timelines for idol songs","src":"72c6b869"},
+    "pages.og.tagline": {"text":"Write idol call guides, together.","src":"ae166d6a"}
   }
 }

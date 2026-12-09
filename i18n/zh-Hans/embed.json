@@ -1,8 +1,5 @@
 {
-  "meta": {
-    "locale": "zh-Hans",
-    "status": "reviewed"
-  },
+  "meta": {"locale":"zh-Hans","status":"reviewed"},
   "messages": {
     "embed.title": "{title} · {artist} 的应援 · CheerBook 应援本",
     "embed.by": "应援：",

@@ -1,954 +1,237 @@
 {
-  "meta": {
-    "locale": "en",
-    "status": "machine"
-  },
+  "meta": {"locale":"en","status":"machine"},
   "messages": {
-    "mixForm.noscript": {
-      "text": "This page needs JavaScript turned on.",
-      "src": "9a263337"
-    },
-    "mixForm.links.label": {
-      "text": "Related pages",
-      "src": "81410268"
-    },
-    "mixForm.links.library": {
-      "text": "MIX list",
-      "src": "3788e2ad"
-    },
-    "mixForm.links.editor": {
-      "text": "Make a call guide",
-      "src": "4bdc743c"
-    },
-    "mixForm.title": {
-      "text": "Make a MIX",
-      "src": "c1fa4127"
-    },
-    "mixForm.intro": {
-      "text": "Fill in the chant, readings, and number of bars. The panel on the right (below on narrow screens) checks and previews it as you go. Your draft is saved automatically in this browser.",
-      "src": "970518b7"
-    },
-    "mixForm.start.label": {
-      "text": "Submission type and file",
-      "src": "5e0cbfd8"
-    },
-    "mixForm.type.legend": {
-      "text": "What are you making?",
-      "src": "9e444729"
-    },
-    "mixForm.type.artist": {
-      "text": "Submit an artist-specific MIX",
-      "src": "e387987a"
-    },
-    "mixForm.type.artistHint": {
-      "text": "Only shows up when editing call guides for this artist (or the songs you pick). You can submit the chants and arrangements you've put together yourself.",
-      "src": "8316d11c"
-    },
-    "mixForm.type.proposal": {
-      "text": "Propose a common MIX",
-      "src": "1a730fd1"
-    },
-    "mixForm.type.proposalHint": {
-      "text": "Once a maintainer reviews and merges it, it's added to the built-in library, used by the editor's insert and suggestion features, and included in a later Liveglow version. Only chants common across the idol scene that don't belong to any one group are accepted, and you need to include at least two public web pages where the chant can be seen.",
-      "src": "8fff4df5"
-    },
-    "mixForm.import": {
-      "text": "Import file…",
-      "src": "d99a10e2"
-    },
-    "mixForm.reset": {
-      "text": "Clear…",
-      "src": "e7ade81b"
-    },
-    "mixForm.importHint": {
-      "text": "Open a .mix.json from your device (either type works) to keep editing.",
-      "src": "e602c668"
-    },
-    "mixForm.artist.title": {
-      "text": "Artist and songs",
-      "src": "86aa6d76"
-    },
-    "mixForm.group.artist": {
-      "text": "Artist",
-      "src": "f9b6bb6a"
-    },
-    "mixForm.artist.hint": {
-      "text": "Write it the way it appears in the song info. The file goes in this artist's folder.",
-      "src": "03ae8c66"
-    },
-    "mixForm.songs.legend": {
-      "text": "Specific songs (optional)",
-      "src": "070385b6"
-    },
-    "mixForm.songs.hint": {
-      "text": "Leave empty to use it for all of this artist's songs; fill it in and it only shows up in these songs.",
-      "src": "685a3b8b"
-    },
-    "mixForm.songs.add": {
-      "text": "Add song",
-      "src": "5f51cf36"
-    },
-    "mixForm.chant.title": {
-      "text": "Chant",
-      "src": "2eac2bfb"
-    },
-    "mixForm.group.name": {
-      "text": "Name",
-      "src": "d44e9b3d"
-    },
-    "mixForm.name.hint": {
-      "text": "Shown on the call bar and in the MIX list, up to 32 characters, e.g. \"スタンダードMIX\".",
-      "src": "b0fa5deb"
-    },
-    "mixForm.group.kind": {
-      "text": "Type",
-      "src": "a28cf187"
-    },
-    "mixForm.group.text": {
-      "text": "Chant",
-      "src": "2eac2bfb"
-    },
-    "mixForm.text.hint": {
-      "text": "Words are split at \"!\". Write <code>{{name}}</code> where a member's name goes; it's replaced with the current member when inserted. For literal braces, write <code>{{{{</code> and <code>}}}}</code>.",
-      "src": "e76f5c20"
-    },
-    "mixForm.group.readings": {
-      "text": "Word-by-word readings",
-      "src": "7cb0f89d"
-    },
-    "mixForm.readings.columnsLabel": {
-      "text": "Readings to include",
-      "src": "af7b19fb"
-    },
-    "mixForm.readings.kana": {
-      "text": "Hiragana",
-      "src": "9ff15e20"
-    },
-    "mixForm.readings.romaji": {
-      "text": "Romaji",
-      "src": "02c9b8fc"
-    },
-    "mixForm.readings.columnsHint": {
-      "text": "Turn off the one you don't need; turn both off to skip readings.",
-      "src": "4cdea363"
-    },
-    "mixForm.readings.hint": {
-      "text": "One word per line. Write member names in readings as <code>{{name}}</code> too.",
-      "src": "734313f4"
-    },
-    "mixForm.readings.hintProposal": {
-      "text": "A common MIX needs both readings.",
-      "src": "12b702ee"
-    },
-    "mixForm.readings.empty": {
-      "text": "Once you fill in the chant, each word split at \"!\" is listed here.",
-      "src": "b65297ec"
-    },
-    "mixForm.readings.off": {
-      "text": "No readings.",
-      "src": "ac84e406"
-    },
-    "mixForm.readings.caption": {
-      "text": "Reading of each word",
-      "src": "7b4519a3"
-    },
-    "mixForm.readings.word": {
-      "text": "Word",
-      "src": "52ff1aed"
-    },
-    "mixForm.group.romaji": {
-      "text": "Full romaji",
-      "src": "87817ce8"
-    },
-    "mixForm.optional": {
-      "text": "(optional)",
-      "src": "3d5c3c3d"
-    },
-    "mixForm.romaji.hint": {
-      "text": "Same style as the built-in library: capitalize the first letter and write long vowels as ā ī ū ē ō, e.g. \"Taigā! Faiyā!\".",
-      "src": "bf106ce3"
-    },
-    "mixForm.group.id": {
-      "text": "ID",
-      "src": "fc147721"
-    },
-    "mixForm.use.title": {
-      "text": "Length and position",
-      "src": "0ff01ce9"
-    },
-    "mixForm.group.bars": {
-      "text": "Bars",
-      "src": "de5b2db7"
-    },
-    "mixForm.bars.min": {
-      "text": "Min",
-      "src": "477e3eac"
-    },
-    "mixForm.bars.max": {
-      "text": "Max",
-      "src": "eea3b2d2"
-    },
-    "mixForm.bars.hint": {
-      "text": "About how many bars one full run of the chant takes; use the same number twice if the length is fixed.",
-      "src": "9b21f520"
-    },
-    "mixForm.group.positions": {
-      "text": "Typical positions",
-      "src": "4c2f011a"
-    },
-    "mixForm.positions.hint": {
-      "text": "MIX suggestions use these to find a spot; pick none to leave it out of suggestions.",
-      "src": "d1a6979a"
-    },
-    "mixForm.note.label": {
-      "text": "Note (optional)",
-      "src": "bd5b18f0"
-    },
-    "mixForm.note.hint": {
-      "text": "One sentence, up to 200 characters, e.g. which MIX it's often chained with.",
-      "src": "9408bcc3"
-    },
-    "mixForm.readingNote.label": {
-      "text": "Reading note (optional)",
-      "src": "2e7e5fa3"
-    },
-    "mixForm.readingNote.hint": {
-      "text": "If there are several ways to say it, note them here, up to 200 characters.",
-      "src": "02a27e77"
-    },
-    "mixForm.group.sources": {
-      "text": "Verification sources",
-      "src": "569dca03"
-    },
-    "mixForm.sources.legend": {
-      "text": "Public web pages (2–10)",
-      "src": "b8aac311"
-    },
-    "mixForm.sources.hint": {
-      "text": "Each page must show this chant, ideally from different websites.",
-      "src": "e09b6c78"
-    },
-    "mixForm.sources.add": {
-      "text": "Add page",
-      "src": "f6827edf"
-    },
-    "mixForm.group.retrieved": {
-      "text": "Date viewed",
-      "src": "2f420b01"
-    },
-    "mixForm.retrieved.hint": {
-      "text": "The date you looked at these pages.",
-      "src": "d2713670"
-    },
-    "mixForm.group.credits": {
-      "text": "Publishing info",
-      "src": "849fa6c2"
-    },
-    "mixForm.authors.legend": {
-      "text": "Creators",
-      "src": "7d4146ca"
-    },
-    "mixForm.authors.hint": {
-      "text": "A nickname is fine. Your own version is shared under CC BY 4.0 by default.",
-      "src": "c75fad93"
-    },
-    "mixForm.authors.add": {
-      "text": "Add creator",
-      "src": "2f65868d"
-    },
-    "mixForm.references.legend": {
-      "text": "References (optional)",
-      "src": "f192817b"
-    },
-    "mixForm.references.add": {
-      "text": "Add reference link",
-      "src": "6290b4e4"
-    },
-    "mixForm.publishing.summary": {
-      "text": "Repost or change the sharing license",
-      "src": "a3b3e774"
-    },
-    "mixForm.permission.legend": {
-      "text": "How you're publishing",
-      "src": "2e824136"
-    },
-    "mixForm.permission.original": {
-      "text": "Publish my own version",
-      "src": "d5a070ce"
-    },
-    "mixForm.permission.openLicense": {
-      "text": "Repost openly licensed work",
-      "src": "3f2e236e"
-    },
-    "mixForm.permission.consented": {
-      "text": "Repost with the creator's permission",
-      "src": "96daf41d"
-    },
-    "mixForm.license.label": {
-      "text": "License",
-      "src": "310c6254"
-    },
-    "mixForm.sourceLink.label": {
-      "text": "Source link",
-      "src": "4d1b7b08"
-    },
-    "mixForm.creditNote.label": {
-      "text": "Credit note (optional)",
-      "src": "b679194a"
-    },
-    "mixForm.creditNote.hint": {
-      "text": "One sentence, up to 200 characters.",
-      "src": "a3bdd4e5"
-    },
-    "mixForm.output.title": {
-      "text": "Check and preview",
-      "src": "b10faf01"
-    },
-    "mixForm.output.preview": {
-      "text": "How it looks on the call bar",
-      "src": "dc261226"
-    },
-    "mixForm.download": {
-      "text": "Download file",
-      "src": "3926d1bb"
-    },
-    "mixForm.submit.new": {
-      "text": "Submit on GitHub",
-      "src": "1dd3fdaf"
-    },
-    "mixForm.output.file": {
-      "text": "File contents",
-      "src": "5310f1c1"
-    },
-    "mixForm.group.songs": {
-      "text": "Specific songs",
-      "src": "aadc3ce9"
-    },
-    "mixForm.group.note": {
-      "text": "Note",
-      "src": "4262c45d"
-    },
-    "mixForm.group.readingNote": {
-      "text": "Reading note",
-      "src": "029c4adc"
-    },
-    "mixForm.kind.hint": {
-      "text": "A MIX is a string of chants, up to {mix} characters; a call is a short line shouted along with the song, up to {call} characters.",
-      "src": "18a02cf3"
-    },
-    "mixForm.id.hintProposal": {
-      "text": "Becomes the file name mix/proposals/<ID>.mix.json, and tradition:<ID> once added. Generated from the romaji automatically; you can change it. Use only lowercase letters (a–z), digits, and . _ -. Clear it to regenerate.",
-      "src": "8e47d33a"
-    },
-    "mixForm.id.hintArtist": {
-      "text": "Becomes the file name <ID>.mix.json in the artist's folder. Generated from the romaji automatically; you can change it. Use only lowercase letters (a–z), digits, and . _ -. Clear it to regenerate.",
-      "src": "20147863"
-    },
-    "mixForm.editing": {
-      "text": "You're editing {path} from the site.",
-      "src": "cf4044ec"
-    },
-    "mixForm.songs.rowLabel": {
-      "text": "Song {n}",
-      "src": "10827824"
-    },
-    "mixForm.songs.remove": {
-      "text": "Remove song {n}",
-      "src": "c46c1bc2"
-    },
-    "mixForm.row.remove": {
-      "text": "Remove",
-      "src": "2f9daa82"
-    },
-    "mixForm.sources.rowLabel": {
-      "text": "Source page {n}",
-      "src": "794b997a"
-    },
-    "mixForm.sources.remove": {
-      "text": "Remove source page {n}",
-      "src": "4dafd033"
-    },
-    "mixForm.references.urlLabel": {
-      "text": "Reference link {n}",
-      "src": "a930338a"
-    },
-    "mixForm.references.titlePlaceholder": {
-      "text": "Title (optional)",
-      "src": "d6a41c02"
-    },
-    "mixForm.references.titleLabel": {
-      "text": "Title of reference {n}",
-      "src": "5a012627"
-    },
-    "mixForm.references.remove": {
-      "text": "Remove reference {n}",
-      "src": "6fabbebc"
-    },
-    "mixForm.authors.nameLabel": {
-      "text": "Name of creator {n}",
-      "src": "00486d16"
-    },
-    "mixForm.authors.namePlaceholder": {
-      "text": "Name",
-      "src": "67733104"
-    },
-    "mixForm.authors.urlLabel": {
-      "text": "Link for creator {n} (optional)",
-      "src": "00e3acbb"
-    },
-    "mixForm.authors.urlPlaceholder": {
-      "text": "https:// (optional)",
-      "src": "4edc54f0"
-    },
-    "mixForm.authors.remove": {
-      "text": "Remove creator {n}",
-      "src": "16bdf0cb"
-    },
-    "mixForm.license.none": {
-      "text": "None (per the original creator's terms)",
-      "src": "f8c25120"
-    },
-    "mixForm.license.choose": {
-      "text": "Choose one",
-      "src": "da590a8f"
-    },
-    "mixForm.license.default": {
-      "text": "{name} (default)",
-      "src": "737ede03"
-    },
-    "mixForm.license.hintOriginal": {
-      "text": "Your submission is published under this license; the default is {name} (others can use it with credit).",
-      "src": "c4943fb5"
-    },
-    "mixForm.license.hintOpenLicense": {
-      "text": "The open license of the original work you used. Required.",
-      "src": "c7beac23"
-    },
-    "mixForm.license.hintConsented": {
-      "text": "If the original creator agreed to a license when giving permission, pick it; if not, leave it empty.",
-      "src": "a61b7a4e"
-    },
-    "mixForm.license.hintNone": {
-      "text": "Pick an option above first.",
-      "src": "02a8bae3"
-    },
-    "mixForm.sourceLink.hintConsented": {
-      "text": "The original work's page. When you submit, state in the pull request description that the original creator agreed to the repost (e.g. link to their post giving permission).",
-      "src": "3e6ed7d7"
-    },
-    "mixForm.sourceLink.hint": {
-      "text": "A page that shows the original work and its license.",
-      "src": "b1a82c4e"
-    },
-    "mixForm.sourceLink.extraOriginal": {
-      "text": {
-        "one": "The file includes {count} repost source. Check how you're publishing.",
-        "other": "The file includes {count} repost sources. Check how you're publishing."
-      },
-      "src": "b72d7164"
-    },
-    "mixForm.sourceLink.extraKept": {
-      "text": {
-        "one": "The imported file has {count} more source, which will be kept as is.",
-        "other": "The imported file has {count} more sources, which will be kept as is."
-      },
-      "src": "495edef6"
-    },
-    "mixForm.readings.cellLabel": {
-      "text": "{column} for word {n} \"{word}\"",
-      "src": "1253988d"
-    },
-    "mixForm.summary.libraryFailed": {
-      "text": "Couldn't load the built-in MIX library, so we didn't check for chants or IDs that duplicate it.",
-      "src": "9f35cb27"
-    },
-    "mixForm.summary.libraryLoading": {
-      "text": "Loading the built-in MIX library…",
-      "src": "9c5d9dd3"
-    },
-    "mixForm.summary.ok": {
-      "text": "No issues found. You can download or submit.",
-      "src": "47aba0f4"
-    },
-    "mixForm.summary.count": {
-      "text": {
-        "one": "{count} issue left",
-        "other": "{count} issues left"
-      },
-      "src": "9c702acf"
-    },
-    "mixForm.summary.jumpLabel": {
-      "text": "Go to \"{group}\"",
-      "src": "bd726e91"
-    },
-    "mixForm.summary.jump": {
-      "text": "Go",
-      "src": "d69b5ab4"
-    },
-    "mixForm.preview.member": {
-      "text": "Member",
-      "src": "86215bb8"
-    },
-    "mixForm.preview.noName": {
-      "text": "(No name yet)",
-      "src": "d0a9b3af"
-    },
-    "mixForm.preview.label": {
-      "text": "Call bar preview",
-      "src": "410a66f1"
-    },
-    "mixForm.preview.idle": {
-      "text": "Once you fill in the chant, this shows how it looks on the call bar.",
-      "src": "9d301ef6"
-    },
-    "mixForm.preview.length": {
-      "text": "Length",
-      "src": "fcd53935"
-    },
-    "mixForm.preview.bars": {
-      "text": {
-        "one": "About {count} bar",
-        "other": "About {count} bars"
-      },
-      "src": "b0f35302"
-    },
-    "mixForm.preview.barsRange": {
-      "text": "About {low}–{high} bars",
-      "src": "bb1bb9d7"
-    },
-    "mixForm.preview.noPositions": {
-      "text": "Not in suggestions",
-      "src": "50812b01"
-    },
-    "mixForm.preview.noArtist": {
-      "text": "(No artist yet)",
-      "src": "9ec9fb83"
-    },
-    "mixForm.preview.scope": {
-      "text": "Applies to",
-      "src": "dc7b30c1"
-    },
-    "mixForm.preview.scopeSongs": {
-      "text": "{artist}: {songs}",
-      "src": "3d847d6e"
-    },
-    "mixForm.preview.scopeAll": {
-      "text": "All songs by {artist}",
-      "src": "39340e85"
-    },
-    "mixForm.submit.edit": {
-      "text": "Submit changes",
-      "src": "541d8537"
-    },
-    "mixForm.submit.noteProblems": {
-      "text": {
-        "one": "{count} issue left to fix before you can submit. You can keep the downloaded file and edit it later.",
-        "other": "{count} issues left to fix before you can submit. You can keep the downloaded file and edit it later."
-      },
-      "src": "e242a6f2"
-    },
-    "mixForm.submit.noteEditing": {
-      "text": "This copies the file contents and opens the GitHub edit page for {path}: select all the old contents, paste, then propose the changes. Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.",
-      "src": "315ef4f9"
-    },
-    "mixForm.submit.noteNewArtist": {
-      "text": "This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a pull request. New artist-specific MIXes are added automatically once they pass the checks.",
-      "src": "14973c45"
-    },
-    "mixForm.submit.noteNewProposal": {
-      "text": "This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a pull request. MIX proposals are reviewed manually by a maintainer.",
-      "src": "10ec30fe"
-    },
-    "mixForm.submit.noteNewFile": {
-      "text": "This will be a new file; the original {path} stays unless you delete it separately.",
-      "src": "2d17cad8"
-    },
-    "mixForm.submit.noteConsented": {
-      "text": "Remember to state in the pull request description that the original creator agreed to the repost.",
-      "src": "41b844a3"
-    },
-    "mixForm.summary.none": {
-      "text": "No issues found",
-      "src": "f9c65bd0"
-    },
-    "mixForm.import.dropped": {
-      "text": "These fields were empty or unrecognized and were left out: {fields}.",
-      "src": "5c3d95ec"
-    },
-    "mixForm.import.realigned": {
-      "text": "The number of readings didn't match the number of words in the chant, so they were realigned by word. Please check them.",
-      "src": "01b39984"
-    },
-    "mixForm.open.cannot": {
-      "text": "Can't open {file}: {reason}",
-      "src": "602e4124"
-    },
-    "mixForm.open.notMix": {
-      "text": "Can't open {file}: format must be {proposal} (MIX proposal) or {artist} (artist-specific MIX).",
-      "src": "6c56da38"
-    },
-    "mixForm.import.confirm": {
-      "text": "Importing replaces what you've filled in (not yet downloaded or submitted). Continue?",
-      "src": "365fb951"
-    },
-    "mixForm.import.openedArtist": {
-      "text": "Opened {file} (artist-specific MIX). {note}",
-      "src": "d6273504"
-    },
-    "mixForm.import.openedProposal": {
-      "text": "Opened {file} (MIX proposal). {note}",
-      "src": "cc0efc15"
-    },
-    "mixForm.open.badParam": {
-      "text": "The file named in the link isn't a .mix.json file under this site's /mix/artists/, so it wasn't opened.",
-      "src": "f638ebaf"
-    },
-    "mixForm.open.notFound": {
-      "text": "{path} isn't on the site (it may have been renamed or taken down).",
-      "src": "88ed608c"
-    },
-    "mixForm.open.serverError": {
-      "text": "Couldn't load {path} (the server returned {status}).",
-      "src": "ae1ec6b4"
-    },
-    "mixForm.open.network": {
-      "text": "Couldn't load {path}. Check your connection and refresh.",
-      "src": "2de551fd"
-    },
-    "mixForm.open.notArtist": {
-      "text": "{path} isn't an artist-specific MIX file, so it wasn't opened.",
-      "src": "796dcd61"
-    },
-    "mixForm.open.confirm": {
-      "text": "Opening {path} from the site replaces the draft in this browser. Continue?",
-      "src": "3218b80c"
-    },
-    "mixForm.open.kept": {
-      "text": "Didn't open the file from the site. Continuing with your draft.",
-      "src": "ab3dd2c9"
-    },
-    "mixForm.open.opened": {
-      "text": "Opened {path}. When you're done, click \"Submit changes\". {note}",
-      "src": "e444f1dd"
-    },
-    "mixForm.download.problems": {
-      "text": {
-        "one": "Downloaded {file}; it still has {count} issue to fix before you submit.",
-        "other": "Downloaded {file}; it still has {count} issues to fix before you submit."
-      },
-      "src": "034490ad"
-    },
-    "mixForm.download.done": {
-      "text": "Downloaded {file}.",
-      "src": "2540aac3"
-    },
-    "mixForm.submit.editCopied": {
-      "text": "The contents are copied to your clipboard, and the GitHub edit page for this file is open: select all the old contents, paste, then click \"Propose changes\". Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.",
-      "src": "0d059e37"
-    },
-    "mixForm.submit.editDownloaded": {
-      "text": "Couldn't copy to your clipboard, so the file was downloaded, and the GitHub edit page for this file is open (paste in the downloaded file's contents): select all the old contents, paste, then click \"Propose changes\". Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.",
-      "src": "4cdbda01"
-    },
-    "mixForm.submit.opened": {
-      "text": "Opened GitHub's new file page (file name and contents filled in). Sign in and follow the prompts to open a pull request.",
-      "src": "d5636edf"
-    },
-    "mixForm.submit.longCopied": {
-      "text": "The file is long, so the contents were copied to your clipboard: paste them into the GitHub page that opened, then open a pull request.",
-      "src": "fcfa5de1"
-    },
-    "mixForm.submit.longDownloaded": {
-      "text": "The file is long, so it was downloaded: paste its contents into the GitHub page that opened, then open a pull request.",
-      "src": "a1615e32"
-    },
-    "mixForm.import.failed": {
-      "text": "Couldn't read {file}.",
-      "src": "cde7ea16"
-    },
-    "mixForm.reset.confirm": {
-      "text": "Clear everything you've filled in and start over? (Files you've downloaded aren't affected.)",
-      "src": "23ad1293"
-    },
-    "mixForm.reset.done": {
-      "text": "Cleared.",
-      "src": "1a3fd312"
-    },
-    "mixForm.submit.failed": {
-      "text": "Couldn't open GitHub. Please try again later.",
-      "src": "fe2bbd15"
-    },
-    "mixForm.start.replaceArtist": {
-      "text": "The link wants to make an artist-specific MIX for \"{artist}\". Your current draft is an artist-specific MIX for \"{draft}\". Clear it and start over? Cancel to keep editing your draft.",
-      "src": "afbbf8f7"
-    },
-    "mixForm.start.replaceProposal": {
-      "text": "The link wants to make an artist-specific MIX for \"{artist}\". Your current draft is a MIX proposal. Clear it and start over? Cancel to keep editing your draft.",
-      "src": "24fde581"
-    },
-    "mixForm.start.continue": {
-      "text": "Continuing with the draft in this browser.",
-      "src": "a70fed51"
-    },
-    "mixForm.start.restored": {
-      "text": "Restored the draft in this browser.",
-      "src": "f83e1b9b"
-    },
-    "mixForm.list.separator": {
-      "text": ", ",
-      "src": "c4a40ea8"
-    },
-    "mixForm.list.position": {
-      "text": "{id} ({title})",
-      "src": "b1a01102"
-    },
-    "mixForm.position.intro": {
-      "text": "Intro",
-      "src": "e51b863f"
-    },
-    "mixForm.position.afterMix": {
-      "text": "After a MIX",
-      "src": "91795648"
-    },
-    "mixForm.position.interlude": {
-      "text": "Interlude",
-      "src": "f1de3712"
-    },
-    "mixForm.position.chorusLead": {
-      "text": "Before the chorus",
-      "src": "6e3e5383"
-    },
-    "mixForm.position.outro": {
-      "text": "Outro",
-      "src": "4e229c3e"
-    },
-    "mixForm.position.verse": {
-      "text": "While someone sings",
-      "src": "71441f02"
-    },
-    "mixForm.problem.tooLarge": {
-      "text": "The file is over {kb} KB.",
-      "src": "53a75abc"
-    },
-    "mixForm.problem.bom": {
-      "text": "The file can't start with a BOM (save it as UTF-8 without BOM).",
-      "src": "1b67d03a"
-    },
-    "mixForm.problem.notUTF8": {
-      "text": "Not a valid UTF-8 JSON file.",
-      "src": "5546d218"
-    },
-    "mixForm.problem.notJSON": {
-      "text": "Not valid JSON (it has unpaired surrogates or out-of-range numbers).",
-      "src": "a1180a89"
-    },
-    "mixForm.problem.duplicateKey": {
-      "text": "The field {path} appears twice.",
-      "src": "c4758e0c"
-    },
-    "mixForm.problem.notObject": {
-      "text": "The file must be a JSON object.",
-      "src": "66c9f294"
-    },
-    "mixForm.problem.unknownKey": {
-      "text": "Unknown field {key}; only {allowed} are allowed here.",
-      "src": "19690105"
-    },
-    "mixForm.problem.format": {
-      "text": "format must be {format}, and version must be 1.",
-      "src": "aeb122fb"
-    },
-    "mixForm.problem.idFormat": {
-      "text": "The ID must be 1–54 lowercase letters (a–z), digits, or . _ -, starting with a letter or digit.",
-      "src": "1d17166c"
-    },
-    "mixForm.problem.idReserved": {
-      "text": "The ID becomes the file name, so it can't be a Windows reserved name like con, nul, or com1.",
-      "src": "6ef9821c"
-    },
-    "mixForm.problem.name": {
-      "text": "The name must be 1–{limit} characters, on one line.",
-      "src": "9b2bb88f"
-    },
-    "mixForm.problem.kind": {
-      "text": "The kind must be `mix` or `call`.",
-      "src": "f7710699"
-    },
-    "mixForm.problem.text": {
-      "text": "The chant must be 1–{limit} characters on one line; write {{name}} where a member's name goes, and {{{{ and }}}} for literal braces.",
-      "src": "b3deebd5"
-    },
-    "mixForm.problem.romaji": {
-      "text": "The full romaji must be 1–{limit} characters, on one line.",
-      "src": "476d35e8"
-    },
-    "mixForm.problem.bars": {
-      "text": "Bars must be two whole numbers [min, max], with 1 ≤ min ≤ max ≤ {limit}.",
-      "src": "e0d8379a"
-    },
-    "mixForm.problem.positions": {
-      "text": "Typical positions can only be picked from {positions}, with no repeats; use an empty array to leave it out of suggestions.",
-      "src": "35df649b"
-    },
-    "mixForm.problem.note": {
-      "text": "The note must be 1–{limit} characters, on one line; leave the field out if there's no note.",
-      "src": "42327eea"
-    },
-    "mixForm.problem.readingNote": {
-      "text": "The reading note must be 1–{limit} characters, on one line; leave the field out if there isn't one.",
-      "src": "63377b0e"
-    },
-    "mixForm.problem.readingsMissing": {
-      "text": "Write hiragana (`kana`) and romaji (`romaji`) readings for each word.",
-      "src": "b16a7ebe"
-    },
-    "mixForm.problem.readingsBoth": {
-      "text": "Readings need both hiragana (`kana`) and romaji (`romaji`) for each word, one per word in the chant, each 1–120 characters on one line.",
-      "src": "ee668475"
-    },
-    "mixForm.problem.readingsBothCount": {
-      "text": "Readings need both hiragana (`kana`) and romaji (`romaji`) for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.",
-      "src": "dfc74216"
-    },
-    "mixForm.problem.readingsAny": {
-      "text": "Readings need hiragana (`kana`), romaji (`romaji`), or both for each word, one per word in the chant, each 1–120 characters on one line.",
-      "src": "59af1c23"
-    },
-    "mixForm.problem.readingsAnyCount": {
-      "text": "Readings need hiragana (`kana`), romaji (`romaji`), or both for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.",
-      "src": "b85d80b3"
-    },
-    "mixForm.problem.proposalPath": {
-      "text": "A proposal must go at {path}: in the folder {dir}/, with a file name matching the ID.",
-      "src": "79d5ebf5"
-    },
-    "mixForm.problem.idTaken": {
-      "text": "The built-in library already has the ID {id}. Please pick another.",
-      "src": "52c98e9b"
-    },
-    "mixForm.problem.proposalInLibrary": {
-      "text": "This chant is the same as {name} in the built-in library, so there's no need to propose it.",
-      "src": "3edd6aa6"
-    },
-    "mixForm.problem.sources": {
-      "text": "Verification sources must be 2–{limit} http(s) web page links (no spaces), each showing this chant.",
-      "src": "cd8e5ca4"
-    },
-    "mixForm.problem.sourcesDuplicate": {
-      "text": "Verification sources include a duplicate link.",
-      "src": "5d3611a7"
-    },
-    "mixForm.problem.retrieved": {
-      "text": "The date viewed must be a real date in YYYY-MM-DD (when you looked at these pages), no later than today.",
-      "src": "0af87380"
-    },
-    "mixForm.problem.creditsMissing": {
-      "text": "The `credits` field is missing.",
-      "src": "dabcc8de"
-    },
-    "mixForm.problem.authors": {
-      "text": "There must be 1–{limit} creators.",
-      "src": "3f98c579"
-    },
-    "mixForm.problem.authorNotObject": {
-      "text": "Creator {n} must be an object.",
-      "src": "fba38293"
-    },
-    "mixForm.problem.authorName": {
-      "text": "The name of creator {n} must be 1–{limit} characters, on one line.",
-      "src": "b50aaa60"
-    },
-    "mixForm.problem.authorURL": {
-      "text": "The link for creator {n} must be an http(s) link.",
-      "src": "7419816d"
-    },
-    "mixForm.problem.permission": {
-      "text": "Choose your own version, or fill in the license for a reposted work.",
-      "src": "2048f9d0"
-    },
-    "mixForm.problem.permissionOriginal": {
-      "text": "For your own version, put references in credits.references; to repost existing work, fill in the matching license.",
-      "src": "eed8fd11"
-    },
-    "mixForm.problem.license": {
-      "text": "The license must be one of {licenses}; for your own work, leaving it out means {defaultLicense}.",
-      "src": "ba68c0e8"
-    },
-    "mixForm.problem.licenseRequired": {
-      "text": "Open license (`open-license`) requires the `license` field.",
-      "src": "fc880ada"
-    },
-    "mixForm.problem.creditNote": {
-      "text": "The note must be 1–{limit} characters, on one line.",
-      "src": "676b2241"
-    },
-    "mixForm.problem.artist": {
-      "text": "The artist must be 1–{limit} characters, on one line.",
-      "src": "dd92f516"
-    },
-    "mixForm.problem.songs": {
-      "text": "Specific songs must be 1–{songs} song titles, each 1–{limit} characters; leave the field out to apply to all of this artist's songs.",
-      "src": "6cf091e1"
-    },
-    "mixForm.problem.songsDuplicate": {
-      "text": "Specific songs include a duplicate title.",
-      "src": "3407feee"
-    },
-    "mixForm.problem.artistPath": {
-      "text": "Based on the artist and ID in the file, it should go at {path}.",
-      "src": "376a1077"
-    },
-    "mixForm.problem.artistInLibrary": {
-      "text": "This is {name} from the built-in library. The editor already has it, so there's no need to submit it.",
-      "src": "e81efe09"
-    },
-    "mixForm.problem.creditSources": {
-      "text": "Up to {limit} sources.",
-      "src": "ecb069a7"
-    },
-    "mixForm.problem.creditSourceNotObject": {
-      "text": "Source {n} must be an object.",
-      "src": "4b683bd0"
-    },
-    "mixForm.problem.creditSourceKind": {
-      "text": "Source {n} has an invalid type.",
-      "src": "f5ab72f5"
-    },
-    "mixForm.problem.creditSourceTitle": {
-      "text": "The title of source {n} must be 1–{limit} characters, on one line.",
-      "src": "ede3e333"
-    },
-    "mixForm.problem.creditSourceURL": {
-      "text": "The link for source {n} must be an http(s) link.",
-      "src": "2c999613"
-    },
-    "mixForm.problem.creditSourceDate": {
-      "text": "The date of source {n} must be a real date in YYYY-MM-DD.",
-      "src": "2f8e522e"
-    },
-    "mixForm.problem.creditReferences": {
-      "text": "Up to {limit} references.",
-      "src": "a08d78ed"
-    },
-    "mixForm.problem.creditReferenceNotObject": {
-      "text": "Reference {n} must be an object.",
-      "src": "f2d2fa61"
-    },
-    "mixForm.problem.creditReferenceKind": {
-      "text": "Reference {n} has an invalid type.",
-      "src": "f4b3a9c3"
-    },
-    "mixForm.problem.creditReferenceTitle": {
-      "text": "The title of reference {n} must be 1–{limit} characters, on one line.",
-      "src": "c8939e45"
-    },
-    "mixForm.problem.creditReferenceURL": {
-      "text": "The link for reference {n} must be an http(s) link.",
-      "src": "ebd6bf95"
-    },
-    "mixForm.problem.creditReferenceDate": {
-      "text": "The date of reference {n} must be a real date in YYYY-MM-DD.",
-      "src": "704a66e5"
-    }
+    "mixForm.noscript": {"text":"This page needs JavaScript turned on.","src":"9a263337"},
+    "mixForm.links.label": {"text":"Related pages","src":"81410268"},
+    "mixForm.links.library": {"text":"MIX list","src":"3788e2ad"},
+    "mixForm.links.editor": {"text":"Make a call guide","src":"4bdc743c"},
+    "mixForm.title": {"text":"Make a MIX","src":"c1fa4127"},
+    "mixForm.intro": {"text":"Fill in the chant, readings, and number of bars. The panel on the right (below on narrow screens) checks and previews it as you go. Your draft is saved automatically in this browser.","src":"970518b7"},
+    "mixForm.start.label": {"text":"Submission type and file","src":"5e0cbfd8"},
+    "mixForm.type.legend": {"text":"What are you making?","src":"9e444729"},
+    "mixForm.type.artist": {"text":"Submit an artist-specific MIX","src":"e387987a"},
+    "mixForm.type.artistHint": {"text":"Only shows up when editing call guides for this artist (or the songs you pick). You can submit the chants and arrangements you've put together yourself.","src":"8316d11c"},
+    "mixForm.type.proposal": {"text":"Propose a common MIX","src":"1a730fd1"},
+    "mixForm.type.proposalHint": {"text":"Once a maintainer reviews and merges it, it's added to the built-in library, used by the editor's insert and suggestion features, and included in a later Liveglow version. Only chants common across the idol scene that don't belong to any one group are accepted, and you need to include at least two public web pages where the chant can be seen.","src":"8fff4df5"},
+    "mixForm.import": {"text":"Import file…","src":"d99a10e2"},
+    "mixForm.reset": {"text":"Clear…","src":"e7ade81b"},
+    "mixForm.importHint": {"text":"Open a .mix.json from your device (either type works) to keep editing.","src":"e602c668"},
+    "mixForm.artist.title": {"text":"Artist and songs","src":"86aa6d76"},
+    "mixForm.group.artist": {"text":"Artist","src":"f9b6bb6a"},
+    "mixForm.artist.hint": {"text":"Write it the way it appears in the song info. The file goes in this artist's folder.","src":"03ae8c66"},
+    "mixForm.songs.legend": {"text":"Specific songs (optional)","src":"070385b6"},
+    "mixForm.songs.hint": {"text":"Leave empty to use it for all of this artist's songs; fill it in and it only shows up in these songs.","src":"685a3b8b"},
+    "mixForm.songs.add": {"text":"Add song","src":"5f51cf36"},
+    "mixForm.chant.title": {"text":"Chant","src":"2eac2bfb"},
+    "mixForm.group.name": {"text":"Name","src":"d44e9b3d"},
+    "mixForm.name.hint": {"text":"Shown on the call bar and in the MIX list, up to 32 characters, e.g. \"スタンダードMIX\".","src":"b0fa5deb"},
+    "mixForm.group.kind": {"text":"Type","src":"a28cf187"},
+    "mixForm.group.text": {"text":"Chant","src":"2eac2bfb"},
+    "mixForm.text.hint": {"text":"Words are split at \"!\". Write <code>{{name}}</code> where a member's name goes; it's replaced with the current member when inserted. For literal braces, write <code>{{{{</code> and <code>}}}}</code>.","src":"e76f5c20"},
+    "mixForm.group.readings": {"text":"Word-by-word readings","src":"7cb0f89d"},
+    "mixForm.readings.columnsLabel": {"text":"Readings to include","src":"af7b19fb"},
+    "mixForm.readings.kana": {"text":"Hiragana","src":"9ff15e20"},
+    "mixForm.readings.romaji": {"text":"Romaji","src":"02c9b8fc"},
+    "mixForm.readings.columnsHint": {"text":"Turn off the one you don't need; turn both off to skip readings.","src":"4cdea363"},
+    "mixForm.readings.hint": {"text":"One word per line. Write member names in readings as <code>{{name}}</code> too.","src":"734313f4"},
+    "mixForm.readings.hintProposal": {"text":"A common MIX needs both readings.","src":"12b702ee"},
+    "mixForm.readings.empty": {"text":"Once you fill in the chant, each word split at \"!\" is listed here.","src":"b65297ec"},
+    "mixForm.readings.off": {"text":"No readings.","src":"ac84e406"},
+    "mixForm.readings.caption": {"text":"Reading of each word","src":"7b4519a3"},
+    "mixForm.readings.word": {"text":"Word","src":"52ff1aed"},
+    "mixForm.group.romaji": {"text":"Full romaji","src":"87817ce8"},
+    "mixForm.optional": {"text":"(optional)","src":"3d5c3c3d"},
+    "mixForm.romaji.hint": {"text":"Same style as the built-in library: capitalize the first letter and write long vowels as ā ī ū ē ō, e.g. \"Taigā! Faiyā!\".","src":"bf106ce3"},
+    "mixForm.group.id": {"text":"ID","src":"fc147721"},
+    "mixForm.use.title": {"text":"Length and position","src":"0ff01ce9"},
+    "mixForm.group.bars": {"text":"Bars","src":"de5b2db7"},
+    "mixForm.bars.min": {"text":"Min","src":"477e3eac"},
+    "mixForm.bars.max": {"text":"Max","src":"eea3b2d2"},
+    "mixForm.bars.hint": {"text":"About how many bars one full run of the chant takes; use the same number twice if the length is fixed.","src":"9b21f520"},
+    "mixForm.group.positions": {"text":"Typical positions","src":"4c2f011a"},
+    "mixForm.positions.hint": {"text":"MIX suggestions use these to find a spot; pick none to leave it out of suggestions.","src":"d1a6979a"},
+    "mixForm.note.label": {"text":"Note (optional)","src":"bd5b18f0"},
+    "mixForm.note.hint": {"text":"One sentence, up to 200 characters, e.g. which MIX it's often chained with.","src":"9408bcc3"},
+    "mixForm.readingNote.label": {"text":"Reading note (optional)","src":"2e7e5fa3"},
+    "mixForm.readingNote.hint": {"text":"If there are several ways to say it, note them here, up to 200 characters.","src":"02a27e77"},
+    "mixForm.group.sources": {"text":"Verification sources","src":"569dca03"},
+    "mixForm.sources.legend": {"text":"Public web pages (2–10)","src":"b8aac311"},
+    "mixForm.sources.hint": {"text":"Each page must show this chant, ideally from different websites.","src":"e09b6c78"},
+    "mixForm.sources.add": {"text":"Add page","src":"f6827edf"},
+    "mixForm.group.retrieved": {"text":"Date viewed","src":"2f420b01"},
+    "mixForm.retrieved.hint": {"text":"The date you looked at these pages.","src":"d2713670"},
+    "mixForm.group.credits": {"text":"Publishing info","src":"849fa6c2"},
+    "mixForm.authors.legend": {"text":"Creators","src":"7d4146ca"},
+    "mixForm.authors.hint": {"text":"A nickname is fine. Your own version is shared under CC BY 4.0 by default.","src":"c75fad93"},
+    "mixForm.authors.add": {"text":"Add creator","src":"2f65868d"},
+    "mixForm.references.legend": {"text":"References (optional)","src":"f192817b"},
+    "mixForm.references.add": {"text":"Add reference link","src":"6290b4e4"},
+    "mixForm.publishing.summary": {"text":"Repost or change the sharing license","src":"a3b3e774"},
+    "mixForm.permission.legend": {"text":"How you're publishing","src":"2e824136"},
+    "mixForm.permission.original": {"text":"Publish my own version","src":"d5a070ce"},
+    "mixForm.permission.openLicense": {"text":"Repost openly licensed work","src":"3f2e236e"},
+    "mixForm.permission.consented": {"text":"Repost with the creator's permission","src":"96daf41d"},
+    "mixForm.license.label": {"text":"License","src":"310c6254"},
+    "mixForm.sourceLink.label": {"text":"Source link","src":"4d1b7b08"},
+    "mixForm.creditNote.label": {"text":"Credit note (optional)","src":"b679194a"},
+    "mixForm.creditNote.hint": {"text":"One sentence, up to 200 characters.","src":"a3bdd4e5"},
+    "mixForm.output.title": {"text":"Check and preview","src":"b10faf01"},
+    "mixForm.output.preview": {"text":"How it looks on the call bar","src":"dc261226"},
+    "mixForm.download": {"text":"Download file","src":"3926d1bb"},
+    "mixForm.submit.new": {"text":"Submit on GitHub","src":"1dd3fdaf"},
+    "mixForm.output.file": {"text":"File contents","src":"5310f1c1"},
+    "mixForm.group.songs": {"text":"Specific songs","src":"aadc3ce9"},
+    "mixForm.group.note": {"text":"Note","src":"4262c45d"},
+    "mixForm.group.readingNote": {"text":"Reading note","src":"029c4adc"},
+    "mixForm.kind.hint": {"text":"A MIX is a string of chants, up to {mix} characters; a call is a short line shouted along with the song, up to {call} characters.","src":"18a02cf3"},
+    "mixForm.id.hintProposal": {"text":"Becomes the file name mix/proposals/<ID>.mix.json, and tradition:<ID> once added. Generated from the romaji automatically; you can change it. Use only lowercase letters (a–z), digits, and . _ -. Clear it to regenerate.","src":"8e47d33a"},
+    "mixForm.id.hintArtist": {"text":"Becomes the file name <ID>.mix.json in the artist's folder. Generated from the romaji automatically; you can change it. Use only lowercase letters (a–z), digits, and . _ -. Clear it to regenerate.","src":"20147863"},
+    "mixForm.editing": {"text":"You're editing {path} from the site.","src":"cf4044ec"},
+    "mixForm.songs.rowLabel": {"text":"Song {n}","src":"10827824"},
+    "mixForm.songs.remove": {"text":"Remove song {n}","src":"c46c1bc2"},
+    "mixForm.row.remove": {"text":"Remove","src":"2f9daa82"},
+    "mixForm.sources.rowLabel": {"text":"Source page {n}","src":"794b997a"},
+    "mixForm.sources.remove": {"text":"Remove source page {n}","src":"4dafd033"},
+    "mixForm.references.urlLabel": {"text":"Reference link {n}","src":"a930338a"},
+    "mixForm.references.titlePlaceholder": {"text":"Title (optional)","src":"d6a41c02"},
+    "mixForm.references.titleLabel": {"text":"Title of reference {n}","src":"5a012627"},
+    "mixForm.references.remove": {"text":"Remove reference {n}","src":"6fabbebc"},
+    "mixForm.authors.nameLabel": {"text":"Name of creator {n}","src":"00486d16"},
+    "mixForm.authors.namePlaceholder": {"text":"Name","src":"67733104"},
+    "mixForm.authors.urlLabel": {"text":"Link for creator {n} (optional)","src":"00e3acbb"},
+    "mixForm.authors.urlPlaceholder": {"text":"https:// (optional)","src":"4edc54f0"},
+    "mixForm.authors.remove": {"text":"Remove creator {n}","src":"16bdf0cb"},
+    "mixForm.license.none": {"text":"None (per the original creator's terms)","src":"f8c25120"},
+    "mixForm.license.choose": {"text":"Choose one","src":"da590a8f"},
+    "mixForm.license.default": {"text":"{name} (default)","src":"737ede03"},
+    "mixForm.license.hintOriginal": {"text":"Your submission is published under this license; the default is {name} (others can use it with credit).","src":"c4943fb5"},
+    "mixForm.license.hintOpenLicense": {"text":"The open license of the original work you used. Required.","src":"c7beac23"},
+    "mixForm.license.hintConsented": {"text":"If the original creator agreed to a license when giving permission, pick it; if not, leave it empty.","src":"a61b7a4e"},
+    "mixForm.license.hintNone": {"text":"Pick an option above first.","src":"02a8bae3"},
+    "mixForm.sourceLink.hintConsented": {"text":"The original work's page. When you submit, state in the pull request description that the original creator agreed to the repost (e.g. link to their post giving permission).","src":"3e6ed7d7"},
+    "mixForm.sourceLink.hint": {"text":"A page that shows the original work and its license.","src":"b1a82c4e"},
+    "mixForm.sourceLink.extraOriginal": {"text":{"one":"The file includes {count} repost source. Check how you're publishing.","other":"The file includes {count} repost sources. Check how you're publishing."},"src":"b72d7164"},
+    "mixForm.sourceLink.extraKept": {"text":{"one":"The imported file has {count} more source, which will be kept as is.","other":"The imported file has {count} more sources, which will be kept as is."},"src":"495edef6"},
+    "mixForm.readings.cellLabel": {"text":"{column} for word {n} \"{word}\"","src":"1253988d"},
+    "mixForm.summary.libraryFailed": {"text":"Couldn't load the built-in MIX library, so we didn't check for chants or IDs that duplicate it.","src":"9f35cb27"},
+    "mixForm.summary.libraryLoading": {"text":"Loading the built-in MIX library…","src":"9c5d9dd3"},
+    "mixForm.summary.ok": {"text":"No issues found. You can download or submit.","src":"47aba0f4"},
+    "mixForm.summary.count": {"text":{"one":"{count} issue left","other":"{count} issues left"},"src":"9c702acf"},
+    "mixForm.summary.jumpLabel": {"text":"Go to \"{group}\"","src":"bd726e91"},
+    "mixForm.summary.jump": {"text":"Go","src":"d69b5ab4"},
+    "mixForm.preview.member": {"text":"Member","src":"86215bb8"},
+    "mixForm.preview.noName": {"text":"(No name yet)","src":"d0a9b3af"},
+    "mixForm.preview.label": {"text":"Call bar preview","src":"410a66f1"},
+    "mixForm.preview.idle": {"text":"Once you fill in the chant, this shows how it looks on the call bar.","src":"9d301ef6"},
+    "mixForm.preview.length": {"text":"Length","src":"fcd53935"},
+    "mixForm.preview.bars": {"text":{"one":"About {count} bar","other":"About {count} bars"},"src":"b0f35302"},
+    "mixForm.preview.barsRange": {"text":"About {low}–{high} bars","src":"bb1bb9d7"},
+    "mixForm.preview.noPositions": {"text":"Not in suggestions","src":"50812b01"},
+    "mixForm.preview.noArtist": {"text":"(No artist yet)","src":"9ec9fb83"},
+    "mixForm.preview.scope": {"text":"Applies to","src":"dc7b30c1"},
+    "mixForm.preview.scopeSongs": {"text":"{artist}: {songs}","src":"3d847d6e"},
+    "mixForm.preview.scopeAll": {"text":"All songs by {artist}","src":"39340e85"},
+    "mixForm.submit.edit": {"text":"Submit changes","src":"541d8537"},
+    "mixForm.submit.noteProblems": {"text":{"one":"{count} issue left to fix before you can submit. You can keep the downloaded file and edit it later.","other":"{count} issues left to fix before you can submit. You can keep the downloaded file and edit it later."},"src":"e242a6f2"},
+    "mixForm.submit.noteEditing": {"text":"This copies the file contents and opens the GitHub edit page for {path}: select all the old contents, paste, then propose the changes. Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.","src":"315ef4f9"},
+    "mixForm.submit.noteNewArtist": {"text":"This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a pull request. New artist-specific MIXes are added automatically once they pass the checks.","src":"14973c45"},
+    "mixForm.submit.noteNewProposal": {"text":"This opens GitHub's new file page with the file name {path} and the contents filled in; sign in and open a pull request. MIX proposals are reviewed manually by a maintainer.","src":"10ec30fe"},
+    "mixForm.submit.noteNewFile": {"text":"This will be a new file; the original {path} stays unless you delete it separately.","src":"2d17cad8"},
+    "mixForm.submit.noteConsented": {"text":"Remember to state in the pull request description that the original creator agreed to the repost.","src":"41b844a3"},
+    "mixForm.summary.none": {"text":"No issues found","src":"f9c65bd0"},
+    "mixForm.import.dropped": {"text":"These fields were empty or unrecognized and were left out: {fields}.","src":"5c3d95ec"},
+    "mixForm.import.realigned": {"text":"The number of readings didn't match the number of words in the chant, so they were realigned by word. Please check them.","src":"01b39984"},
+    "mixForm.open.cannot": {"text":"Can't open {file}: {reason}","src":"602e4124"},
+    "mixForm.open.notMix": {"text":"Can't open {file}: format must be {proposal} (MIX proposal) or {artist} (artist-specific MIX).","src":"6c56da38"},
+    "mixForm.import.confirm": {"text":"Importing replaces what you've filled in (not yet downloaded or submitted). Continue?","src":"365fb951"},
+    "mixForm.import.openedArtist": {"text":"Opened {file} (artist-specific MIX). {note}","src":"d6273504"},
+    "mixForm.import.openedProposal": {"text":"Opened {file} (MIX proposal). {note}","src":"cc0efc15"},
+    "mixForm.open.badParam": {"text":"The file named in the link isn't a .mix.json file under this site's /mix/artists/, so it wasn't opened.","src":"f638ebaf"},
+    "mixForm.open.notFound": {"text":"{path} isn't on the site (it may have been renamed or taken down).","src":"88ed608c"},
+    "mixForm.open.serverError": {"text":"Couldn't load {path} (the server returned {status}).","src":"ae1ec6b4"},
+    "mixForm.open.network": {"text":"Couldn't load {path}. Check your connection and refresh.","src":"2de551fd"},
+    "mixForm.open.notArtist": {"text":"{path} isn't an artist-specific MIX file, so it wasn't opened.","src":"796dcd61"},
+    "mixForm.open.confirm": {"text":"Opening {path} from the site replaces the draft in this browser. Continue?","src":"3218b80c"},
+    "mixForm.open.kept": {"text":"Didn't open the file from the site. Continuing with your draft.","src":"ab3dd2c9"},
+    "mixForm.open.opened": {"text":"Opened {path}. When you're done, click \"Submit changes\". {note}","src":"e444f1dd"},
+    "mixForm.download.problems": {"text":{"one":"Downloaded {file}; it still has {count} issue to fix before you submit.","other":"Downloaded {file}; it still has {count} issues to fix before you submit."},"src":"034490ad"},
+    "mixForm.download.done": {"text":"Downloaded {file}.","src":"2540aac3"},
+    "mixForm.submit.editCopied": {"text":"The contents are copied to your clipboard, and the GitHub edit page for this file is open: select all the old contents, paste, then click \"Propose changes\". Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.","src":"0d059e37"},
+    "mixForm.submit.editDownloaded": {"text":"Couldn't copy to your clipboard, so the file was downloaded, and the GitHub edit page for this file is open (paste in the downloaded file's contents): select all the old contents, paste, then click \"Propose changes\". Changes to an existing file need approval from the original creator or a maintainer, and a maintainer merges them.","src":"4cdbda01"},
+    "mixForm.submit.opened": {"text":"Opened GitHub's new file page (file name and contents filled in). Sign in and follow the prompts to open a pull request.","src":"d5636edf"},
+    "mixForm.submit.longCopied": {"text":"The file is long, so the contents were copied to your clipboard: paste them into the GitHub page that opened, then open a pull request.","src":"fcfa5de1"},
+    "mixForm.submit.longDownloaded": {"text":"The file is long, so it was downloaded: paste its contents into the GitHub page that opened, then open a pull request.","src":"a1615e32"},
+    "mixForm.import.failed": {"text":"Couldn't read {file}.","src":"cde7ea16"},
+    "mixForm.reset.confirm": {"text":"Clear everything you've filled in and start over? (Files you've downloaded aren't affected.)","src":"23ad1293"},
+    "mixForm.reset.done": {"text":"Cleared.","src":"1a3fd312"},
+    "mixForm.submit.failed": {"text":"Couldn't open GitHub. Please try again later.","src":"fe2bbd15"},
+    "mixForm.start.replaceArtist": {"text":"The link wants to make an artist-specific MIX for \"{artist}\". Your current draft is an artist-specific MIX for \"{draft}\". Clear it and start over? Cancel to keep editing your draft.","src":"afbbf8f7"},
+    "mixForm.start.replaceProposal": {"text":"The link wants to make an artist-specific MIX for \"{artist}\". Your current draft is a MIX proposal. Clear it and start over? Cancel to keep editing your draft.","src":"24fde581"},
+    "mixForm.start.continue": {"text":"Continuing with the draft in this browser.","src":"a70fed51"},
+    "mixForm.start.restored": {"text":"Restored the draft in this browser.","src":"f83e1b9b"},
+    "mixForm.list.separator": {"text":", ","src":"c4a40ea8"},
+    "mixForm.list.position": {"text":"{id} ({title})","src":"b1a01102"},
+    "mixForm.position.intro": {"text":"Intro","src":"e51b863f"},
+    "mixForm.position.afterMix": {"text":"After a MIX","src":"91795648"},
+    "mixForm.position.interlude": {"text":"Interlude","src":"f1de3712"},
+    "mixForm.position.chorusLead": {"text":"Before the chorus","src":"6e3e5383"},
+    "mixForm.position.outro": {"text":"Outro","src":"4e229c3e"},
+    "mixForm.position.verse": {"text":"While someone sings","src":"71441f02"},
+    "mixForm.problem.tooLarge": {"text":"The file is over {kb} KB.","src":"53a75abc"},
+    "mixForm.problem.bom": {"text":"The file can't start with a BOM (save it as UTF-8 without BOM).","src":"1b67d03a"},
+    "mixForm.problem.notUTF8": {"text":"Not a valid UTF-8 JSON file.","src":"5546d218"},
+    "mixForm.problem.notJSON": {"text":"Not valid JSON (it has unpaired surrogates or out-of-range numbers).","src":"a1180a89"},
+    "mixForm.problem.duplicateKey": {"text":"The field {path} appears twice.","src":"c4758e0c"},
+    "mixForm.problem.notObject": {"text":"The file must be a JSON object.","src":"66c9f294"},
+    "mixForm.problem.unknownKey": {"text":"Unknown field {key}; only {allowed} are allowed here.","src":"19690105"},
+    "mixForm.problem.format": {"text":"format must be {format}, and version must be 1.","src":"aeb122fb"},
+    "mixForm.problem.idFormat": {"text":"The ID must be 1–54 lowercase letters (a–z), digits, or . _ -, starting with a letter or digit.","src":"1d17166c"},
+    "mixForm.problem.idReserved": {"text":"The ID becomes the file name, so it can't be a Windows reserved name like con, nul, or com1.","src":"6ef9821c"},
+    "mixForm.problem.name": {"text":"The name must be 1–{limit} characters, on one line.","src":"9b2bb88f"},
+    "mixForm.problem.kind": {"text":"The kind must be `mix` or `call`.","src":"f7710699"},
+    "mixForm.problem.text": {"text":"The chant must be 1–{limit} characters on one line; write {{name}} where a member's name goes, and {{{{ and }}}} for literal braces.","src":"b3deebd5"},
+    "mixForm.problem.romaji": {"text":"The full romaji must be 1–{limit} characters, on one line.","src":"476d35e8"},
+    "mixForm.problem.bars": {"text":"Bars must be two whole numbers [min, max], with 1 ≤ min ≤ max ≤ {limit}.","src":"e0d8379a"},
+    "mixForm.problem.positions": {"text":"Typical positions can only be picked from {positions}, with no repeats; use an empty array to leave it out of suggestions.","src":"35df649b"},
+    "mixForm.problem.note": {"text":"The note must be 1–{limit} characters, on one line; leave the field out if there's no note.","src":"42327eea"},
+    "mixForm.problem.readingNote": {"text":"The reading note must be 1–{limit} characters, on one line; leave the field out if there isn't one.","src":"63377b0e"},
+    "mixForm.problem.readingsMissing": {"text":"Write hiragana (`kana`) and romaji (`romaji`) readings for each word.","src":"b16a7ebe"},
+    "mixForm.problem.readingsBoth": {"text":"Readings need both hiragana (`kana`) and romaji (`romaji`) for each word, one per word in the chant, each 1–120 characters on one line.","src":"ee668475"},
+    "mixForm.problem.readingsBothCount": {"text":"Readings need both hiragana (`kana`) and romaji (`romaji`) for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.","src":"dfc74216"},
+    "mixForm.problem.readingsAny": {"text":"Readings need hiragana (`kana`), romaji (`romaji`), or both for each word, one per word in the chant, each 1–120 characters on one line.","src":"59af1c23"},
+    "mixForm.problem.readingsAnyCount": {"text":"Readings need hiragana (`kana`), romaji (`romaji`), or both for each word, matching the number of words in the chant ({words}), each 1–120 characters on one line.","src":"b85d80b3"},
+    "mixForm.problem.proposalPath": {"text":"A proposal must go at {path}: in the folder {dir}/, with a file name matching the ID.","src":"79d5ebf5"},
+    "mixForm.problem.idTaken": {"text":"The built-in library already has the ID {id}. Please pick another.","src":"52c98e9b"},
+    "mixForm.problem.proposalInLibrary": {"text":"This chant is the same as {name} in the built-in library, so there's no need to propose it.","src":"3edd6aa6"},
+    "mixForm.problem.sources": {"text":"Verification sources must be 2–{limit} http(s) web page links (no spaces), each showing this chant.","src":"cd8e5ca4"},
+    "mixForm.problem.sourcesDuplicate": {"text":"Verification sources include a duplicate link.","src":"5d3611a7"},
+    "mixForm.problem.retrieved": {"text":"The date viewed must be a real date in YYYY-MM-DD (when you looked at these pages), no later than today.","src":"0af87380"},
+    "mixForm.problem.creditsMissing": {"text":"The `credits` field is missing.","src":"dabcc8de"},
+    "mixForm.problem.authors": {"text":"There must be 1–{limit} creators.","src":"3f98c579"},
+    "mixForm.problem.authorNotObject": {"text":"Creator {n} must be an object.","src":"fba38293"},
+    "mixForm.problem.authorName": {"text":"The name of creator {n} must be 1–{limit} characters, on one line.","src":"b50aaa60"},
+    "mixForm.problem.authorURL": {"text":"The link for creator {n} must be an http(s) link.","src":"7419816d"},
+    "mixForm.problem.permission": {"text":"Choose your own version, or fill in the license for a reposted work.","src":"2048f9d0"},
+    "mixForm.problem.permissionOriginal": {"text":"For your own version, put references in credits.references; to repost existing work, fill in the matching license.","src":"eed8fd11"},
+    "mixForm.problem.license": {"text":"The license must be one of {licenses}; for your own work, leaving it out means {defaultLicense}.","src":"ba68c0e8"},
+    "mixForm.problem.licenseRequired": {"text":"Open license (`open-license`) requires the `license` field.","src":"fc880ada"},
+    "mixForm.problem.creditNote": {"text":"The note must be 1–{limit} characters, on one line.","src":"676b2241"},
+    "mixForm.problem.artist": {"text":"The artist must be 1–{limit} characters, on one line.","src":"dd92f516"},
+    "mixForm.problem.songs": {"text":"Specific songs must be 1–{songs} song titles, each 1–{limit} characters; leave the field out to apply to all of this artist's songs.","src":"6cf091e1"},
+    "mixForm.problem.songsDuplicate": {"text":"Specific songs include a duplicate title.","src":"3407feee"},
+    "mixForm.problem.artistPath": {"text":"Based on the artist and ID in the file, it should go at {path}.","src":"376a1077"},
+    "mixForm.problem.artistInLibrary": {"text":"This is {name} from the built-in library. The editor already has it, so there's no need to submit it.","src":"e81efe09"},
+    "mixForm.problem.creditSources": {"text":"Up to {limit} sources.","src":"ecb069a7"},
+    "mixForm.problem.creditSourceNotObject": {"text":"Source {n} must be an object.","src":"4b683bd0"},
+    "mixForm.problem.creditSourceKind": {"text":"Source {n} has an invalid type.","src":"f5ab72f5"},
+    "mixForm.problem.creditSourceTitle": {"text":"The title of source {n} must be 1–{limit} characters, on one line.","src":"ede3e333"},
+    "mixForm.problem.creditSourceURL": {"text":"The link for source {n} must be an http(s) link.","src":"2c999613"},
+    "mixForm.problem.creditSourceDate": {"text":"The date of source {n} must be a real date in YYYY-MM-DD.","src":"2f8e522e"},
+    "mixForm.problem.creditReferences": {"text":"Up to {limit} references.","src":"a08d78ed"},
+    "mixForm.problem.creditReferenceNotObject": {"text":"Reference {n} must be an object.","src":"f2d2fa61"},
+    "mixForm.problem.creditReferenceKind": {"text":"Reference {n} has an invalid type.","src":"f4b3a9c3"},
+    "mixForm.problem.creditReferenceTitle": {"text":"The title of reference {n} must be 1–{limit} characters, on one line.","src":"c8939e45"},
+    "mixForm.problem.creditReferenceURL": {"text":"The link for reference {n} must be an http(s) link.","src":"ebd6bf95"},
+    "mixForm.problem.creditReferenceDate": {"text":"The date of reference {n} must be a real date in YYYY-MM-DD.","src":"704a66e5"}
   }
 }

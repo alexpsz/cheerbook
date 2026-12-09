@@ -1,7 +1,7 @@
 // Lyric loading and display, the following list and the band of current cheers.
 import { rows } from '/editor/app-timeline.js';
 import { V, $, root, transport, SPRING, lyricLines, duration, state, E, chart, cheerTime, songBegun, t, L, drafts, LYRICS_KEY, updateSong, hasAudio, cheerLang, documentDraft } from '/editor/app.js';
-import { reducedMotion } from '/editor/app-motion.js';
+import { reducedMotion, paintedShift } from '/editor/app-motion.js';
 import { graphemes, splitInk, paintInk, settleInk } from '/editor/app-ink.js';
 import { clear, h, formatClock } from '/editor/dom.js';
 import { status, statusWord } from '/editor/app-status.js';
@@ -12,7 +12,6 @@ import { changed, sourceUnchanged } from '/editor/app-drafts.js';
 
 const BAND_LEAD = 5;
 
-// ---------------------------------------------------------------------------------------------
 // The lyric list, as Liveglow's 歌词 view (lib/lyricsview.js): it moves to the next row 0.3 s
 // early, the focus row sits at 30% of the list, rows below follow as a wave on a no-bounce spring,
 // every lyric is a dim ink and the sung part fills to full ink — word by word with word timing,
@@ -79,8 +78,7 @@ function moveList(box, target, focus, animated) {
     // Interrupt a running move where it is, so a quick second change never jumps.
     let carry = 0;
     for (const running of node.getAnimations()) {
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform);
-      carry = matrix.m42;
+      carry = paintedShift(node);
       running.cancel();
       break;
     }
@@ -127,7 +125,6 @@ export function noteManualScroll() {
 }
 
 
-// ---------------------------------------------------------------------------------------------
 // The band: what a listener sees at this moment, as the app shows it during playback.
 
 let bandKey = '';
@@ -188,7 +185,6 @@ function fitBand(band) {
   }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Lyrics dialog: paste, import a file, or look up LRCLIB on request.
 
 export let lyricsDocument;

@@ -10,10 +10,8 @@
 // time on its first line.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve } = require('./cover-morph-browser.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, tablet, phone, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
+const { withSite } = require('./cover-morph-browser.cjs');
+const { desktop, tablet, phone, watchPageErrors } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 
 const HINT = '合成提示：副歌前把应援棒换成红色，听到鼓点再一起举高';
@@ -150,22 +148,11 @@ async function withLyrics(browser, origin) {
   assertNoErrors();
 }
 
-async function main() {
-  const { work, out } = build();
-  let server, browser;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    for (const viewport of [desktop[0], tablet.portrait, tablet.landscape, phone.portrait, phone.landscape]) await review(browser, origin, viewport);
-    await withLyrics(browser, origin);
-    console.log('watching without lyrics shows whole cheers: ok');
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
-  }
+async function main(browser, origin) {
+  for (const viewport of [desktop[0], tablet.portrait, tablet.landscape, phone.portrait, phone.landscape]) await review(browser, origin, viewport);
+  await withLyrics(browser, origin);
+  console.log('watching without lyrics shows whole cheers: ok');
 }
 
 module.exports = { CHART };
-if (require.main === module) main().catch(error => { console.error(error); process.exit(1); });
+if (require.main === module) withSite(main);

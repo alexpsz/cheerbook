@@ -30,7 +30,7 @@ export function setText(node, text) { if (node.textContent !== text) node.textCo
 
 /** Copy presentation from a fresh render of the same component. Live controls
  * keep their value, listeners, focus, selection, and in-progress composition. */
-export function refreshLabels(live, next) {
+function refreshLabels(live, next) {
   if (live.nodeType !== next.nodeType || live.nodeName !== next.nodeName) return;
   if (live.nodeType === Node.TEXT_NODE) {
     if (live.data !== next.data) live.data = next.data;
@@ -42,6 +42,13 @@ export function refreshLabels(live, next) {
   if (live.matches('textarea,input')) return;
   const count = Math.min(live.childNodes.length, next.childNodes.length);
   for (let index = 0; index < count; index++) refreshLabels(live.childNodes[index], next.childNodes[index]);
+}
+
+/** `render` draws `live` again on an empty copy, and only the copy's words go over (refreshLabels). */
+export function retranslate(live, render) {
+  const next = live.cloneNode(false);
+  render(next);
+  refreshLabels(live, next);
 }
 
 /** 75.36 → "1:15.4"; negative times read as 0. */
@@ -75,6 +82,25 @@ export function download(name, content, type = 'application/json') {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+const REPO = 'https://github.com/alexpsz/cheerbook';
+
+/**
+ * Opens GitHub's page for `path` in this repository: its edit page when `editing`, else a new file with `text`
+ * in the address when that stays within 7500 characters. GitHub's edit page cannot be prefilled, so there (and
+ * for a longer text) `text` goes to the clipboard, or a download named `name`. Says 'opened', 'copied' or 'downloaded'.
+ */
+export async function openOnGitHub({ path, editing, text, name }) {
+  const base = editing ? `${REPO}/edit/main/${path.split('/').map(encodeURIComponent).join('/')}` : `${REPO}/new/main?filename=${encodeURIComponent(path)}`;
+  if (!editing) {
+    const full = `${base}&value=${encodeURIComponent(text)}`;
+    if (full.length <= 7500) { window.open(full, '_blank', 'noopener'); return 'opened'; }
+  }
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch { download(name, text); }
+  window.open(base, '_blank', 'noopener');
+  return copied ? 'copied' : 'downloaded';
 }
 
 /**

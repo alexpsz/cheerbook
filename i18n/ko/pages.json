@@ -1,152 +1,38 @@
 {
-  "meta": {
-    "locale": "ko",
-    "status": "machine"
-  },
+  "meta": {"locale":"ko","status":"machine"},
   "messages": {
-    "pages.song.title": {
-      "text": "{title}({artist}) 응원법 · CheerBook",
-      "src": "f52c89aa"
-    },
-    "pages.song.description": {
-      "text": {
-        "other": "{artist}의 「{title}」 응원법 {count}개: 작성자, 라이선스, 웹에서 시청하는 링크를 모았어요. 파일에는 타임라인만 있고 가사는 없어요."
-      },
-      "src": "f9c43382"
-    },
-    "pages.song.versions": {
-      "text": {
-        "other": "응원법 {count}개"
-      },
-      "src": "b3b87180"
-    },
-    "pages.song.album": {
-      "text": "앨범",
-      "src": "9e070772"
-    },
-    "pages.song.note": {
-      "text": "설명",
-      "src": "4262c45d"
-    },
-    "pages.song.mypick": {
-      "text": "MyPick에서 이 곡 정보 보기",
-      "src": "ae18270c"
-    },
-    "pages.song.mypickNote": {
-      "text": "비공식 팬 사이트",
-      "src": "1d8ed437"
-    },
-    "pages.author.title": {
-      "text": "{name}의 응원법 · CheerBook",
-      "src": "fb5e89a4"
-    },
-    "pages.author.description": {
-      "text": {
-        "other": "{name} 님이 만든 아이돌 곡 응원법 {count}개를 웹에서 시청하거나 내려받을 수 있어요."
-      },
-      "src": "b8ed3c0c"
-    },
-    "pages.author.works": {
-      "text": {
-        "other": "응원법 {count}개"
-      },
-      "src": "18abfef1"
-    },
-    "pages.author.with": {
-      "text": "함께 만든 사람",
-      "src": "54af4ede"
-    },
-    "pages.author.fileLinks": {
-      "text": "이 파일에 적힌 링크",
-      "src": "68b82fe2"
-    },
-    "pages.author.identity": {
-      "text": "이 페이지는 크레딧 기준으로 모은 것으로, 같은 크레딧의 응원법이 모두 여기에 나와요. CheerBook은 크레딧의 실제 주인이 누구인지 확인하지 않아요.",
-      "src": "aec62061"
-    },
-    "pages.crumbs.label": {
-      "text": "위치",
-      "src": "1fb4d574"
-    },
-    "pages.crumbs.home": {
-      "text": "응원법 둘러보기",
-      "src": "bb7cf9ba"
-    },
-    "pages.action.watch": {
-      "text": "웹에서 시청",
-      "src": "9b3e7bd7"
-    },
-    "pages.action.liveglow": {
-      "text": "Liveglow에서 열기",
-      "src": "263d2aa2"
-    },
-    "pages.action.download": {
-      "text": "다운로드",
-      "src": "4673a230"
-    },
-    "pages.action.github": {
-      "text": "GitHub",
-      "src": "f911e414"
-    },
-    "pages.action.copyLink": {
-      "text": "링크 복사",
-      "src": "8e86f9b1"
-    },
-    "pages.action.copied": {
-      "text": "복사했어요",
-      "src": "8f6f8d97"
-    },
-    "pages.action.copyFailed": {
-      "text": "복사하지 못했어요. 직접 복사해 주세요:",
-      "src": "4bbce150"
-    },
-    "pages.share.description": {
-      "text": "이 응원법을 웹에서 시청하세요.",
-      "src": "9a0581bd"
-    },
-    "pages.share.open": {
-      "text": "이 응원법 열기",
-      "src": "d1e7d320"
-    },
-    "pages.fact.events": {
-      "text": {
-        "other": "항목 {count}개"
-      },
-      "src": "01dee2e8"
-    },
-    "pages.fact.videos": {
-      "text": {
-        "other": "싱크 영상 {count}개"
-      },
-      "src": "a2cdd6d9"
-    },
-    "pages.permission.original": {
-      "text": "직접 제작",
-      "src": "ac9d3bc7"
-    },
-    "pages.permission.openLicense": {
-      "text": "오픈 라이선스",
-      "src": "912e9c48"
-    },
-    "pages.permission.consented": {
-      "text": "작성자 허락을 받은 게시",
-      "src": "7805e97d"
-    },
-    "pages.license.byConsent": {
-      "text": "원작자가 허락한 조건에 따름(제출 가이드 참고)",
-      "src": "0b044219"
-    },
-    "pages.listSeparator": {
-      "text": ", ",
-      "src": "c4a40ea8"
-    },
-    "pages.og.alt": {
-      "text": "CheerBook: 아이돌 곡 응원법 타임라인 커뮤니티 라이브러리",
-      "src": "72c6b869"
-    },
-    "pages.og.tagline": {
-      "text": "아이돌 노래의 응원법, 함께 만들어요.",
-      "src": "ae166d6a"
-    }
+    "pages.song.title": {"text":"{title}({artist}) 응원법 · CheerBook","src":"f52c89aa"},
+    "pages.song.description": {"text":{"other":"{artist}의 「{title}」 응원법 {count}개: 작성자, 라이선스, 웹에서 시청하는 링크를 모았어요. 파일에는 타임라인만 있고 가사는 없어요."},"src":"f9c43382"},
+    "pages.song.versions": {"text":{"other":"응원법 {count}개"},"src":"b3b87180"},
+    "pages.song.album": {"text":"앨범","src":"9e070772"},
+    "pages.song.note": {"text":"설명","src":"4262c45d"},
+    "pages.song.mypick": {"text":"MyPick에서 이 곡 정보 보기","src":"ae18270c"},
+    "pages.song.mypickNote": {"text":"비공식 팬 사이트","src":"1d8ed437"},
+    "pages.author.title": {"text":"{name}의 응원법 · CheerBook","src":"fb5e89a4"},
+    "pages.author.description": {"text":{"other":"{name} 님이 만든 아이돌 곡 응원법 {count}개를 웹에서 시청하거나 내려받을 수 있어요."},"src":"b8ed3c0c"},
+    "pages.author.works": {"text":{"other":"응원법 {count}개"},"src":"18abfef1"},
+    "pages.author.with": {"text":"함께 만든 사람","src":"54af4ede"},
+    "pages.author.fileLinks": {"text":"이 파일에 적힌 링크","src":"68b82fe2"},
+    "pages.author.identity": {"text":"이 페이지는 크레딧 기준으로 모은 것으로, 같은 크레딧의 응원법이 모두 여기에 나와요. CheerBook은 크레딧의 실제 주인이 누구인지 확인하지 않아요.","src":"aec62061"},
+    "pages.crumbs.label": {"text":"위치","src":"1fb4d574"},
+    "pages.crumbs.home": {"text":"응원법 둘러보기","src":"bb7cf9ba"},
+    "pages.action.watch": {"text":"웹에서 시청","src":"9b3e7bd7"},
+    "pages.action.liveglow": {"text":"Liveglow에서 열기","src":"263d2aa2"},
+    "pages.action.download": {"text":"다운로드","src":"4673a230"},
+    "pages.action.github": {"text":"GitHub","src":"f911e414"},
+    "pages.action.copyLink": {"text":"링크 복사","src":"8e86f9b1"},
+    "pages.action.copied": {"text":"복사했어요","src":"8f6f8d97"},
+    "pages.action.copyFailed": {"text":"복사하지 못했어요. 직접 복사해 주세요:","src":"4bbce150"},
+    "pages.share.description": {"text":"이 응원법을 웹에서 시청하세요.","src":"9a0581bd"},
+    "pages.share.open": {"text":"이 응원법 열기","src":"d1e7d320"},
+    "pages.fact.events": {"text":{"other":"항목 {count}개"},"src":"01dee2e8"},
+    "pages.fact.videos": {"text":{"other":"싱크 영상 {count}개"},"src":"a2cdd6d9"},
+    "pages.permission.original": {"text":"직접 제작","src":"ac9d3bc7"},
+    "pages.permission.openLicense": {"text":"오픈 라이선스","src":"912e9c48"},
+    "pages.permission.consented": {"text":"작성자 허락을 받은 게시","src":"7805e97d"},
+    "pages.license.byConsent": {"text":"원작자가 허락한 조건에 따름(제출 가이드 참고)","src":"0b044219"},
+    "pages.listSeparator": {"text":", ","src":"c4a40ea8"},
+    "pages.og.alt": {"text":"CheerBook: 아이돌 곡 응원법 타임라인 커뮤니티 라이브러리","src":"72c6b869"},
+    "pages.og.tagline": {"text":"아이돌 노래의 응원법, 함께 만들어요.","src":"ae166d6a"}
   }
 }

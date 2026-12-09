@@ -1,7 +1,4 @@
 {
-  "meta": {
-    "locale": "zh-Hans",
-    "status": "reviewed"
-  },
+  "meta": {"locale":"zh-Hans","status":"reviewed"},
   "messages": {}
 }

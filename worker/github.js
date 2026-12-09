@@ -1,12 +1,9 @@
-import { createHash, sign } from 'node:crypto';
+import { sign } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { reject } from './common.js';
+import { reject, REPO, hex, sha256 } from './common.js';
 import { originalOf } from './chart.js';
 
 const API = 'https://api.github.com';
-const REPO = '/repos/alexpsz/cheerbook';
-const hex = /^[a-f\d]{40}$/;
-const sha256 = value => createHash('sha256').update(value).digest('hex');
 const b64url = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 function github(fetcher, token) {

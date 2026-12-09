@@ -1,9 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve } = require('./cover-morph-browser.cjs');
-const { desktop, short, phone, common, colorSchemes, locales, reducedMotion, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { withSite } = require('./cover-morph-browser.cjs');
+const { short, common, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { PREFIX: prefix, LEGACY } = require('../lib/drafts');
 const { encode } = require('../lib/handoff');
 const syntheticPath = '/cheers/synthetic/example/source.cheer.json';
@@ -202,7 +200,7 @@ async function createAndDelete(browser, origin) {
   } finally { await ctx.close(); }
 }
 
-async function review(browser, origin, options, shot) {
+async function review(browser, origin, options) {
   const ctx = await browser.newContext(options);
   try {
     await localOnly(ctx, origin);
@@ -225,8 +223,6 @@ async function review(browser, origin, options, shot) {
       await p.locator('#draft-toggle:enabled').waitFor();
     };
     await showToggle();
-    const capture = async name => { if (shot) await p.screenshot({ path: '.local/shots/' + shot + '-' + name + '.png', animations: 'disabled' }); };
-    await capture('source');
     await p.locator('#draft-toggle').click();
     await untilTitle(p, 'Synthetic Original');
     assert.ok(new URL(p.url()).searchParams.has('cheer'));
@@ -237,10 +233,8 @@ async function review(browser, origin, options, shot) {
     await list(p);
     assert.equal(await p.locator('#draft-list li').count(), 3);
     await assertAccessibleNames(p);
-    await capture('list');
     const row = p.locator('#draft-list li').filter({ hasText: long });
     await row.locator('.danger').click();
-    await capture('delete');
     await row.getByRole('button').last().click();
     assert.equal(await p.locator('#draft-list li').count(), 3);
     assert.equal(await row.locator('button').count(), 1);
@@ -249,7 +243,6 @@ async function review(browser, origin, options, shot) {
     await storageFailure(p, 'QuotaExceededError');
     await edit(p, '合成练习曲（修改中）');
     await p.locator('#draft-failure').waitFor();
-    await capture('failure');
     await storageFailure(p, null);
     await p.evaluate(() => dispatchEvent(new Event('beforeunload')));
     await p.locator('#draft-failure').waitFor({ state: 'hidden' });
@@ -273,50 +266,30 @@ async function migration(browser, origin) {
   }
 }
 
-// `origin`: a running site, e.g. http://127.0.0.1:8788; the shots are written to .local/shots.
-async function previewShots(browser, origin) {
-  fs.mkdirSync('.local/shots', { recursive: true });
-  for (const viewport of [desktop[0], phone.portrait]) for (const colorScheme of colorSchemes) {
-    const mobile = viewport === phone.portrait;
-    await review(browser, origin, { viewport, colorScheme, locale: locales[0], reducedMotion: reducedMotion[1], isMobile: mobile, hasTouch: mobile },
-      (mobile ? 'phone' : 'desktop') + '-' + colorScheme);
-  }
+async function run(browser, origin) {
+  const ctx = await browser.newContext(common[0]);
+  await ctx.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+  const a = await ctx.newPage();
+  await a.goto(origin + '/editor/');
+  await a.locator('#song-summary .song-title').waitFor({ state: 'attached' });
+  await importFile(a, 'A');
+  assert.equal((await records(a)).length, 1, 'import creates its own durable draft before reporting success');
+  const b = await ctx.newPage();
+  await b.goto(origin + '/editor/');
+  await untilTitle(b, 'A');
+  await edit(a, 'A last edit');
+  assert.equal(await title(b), 'A');
+  assert.match(await b.locator('#status').textContent(), /另一页/);
+  await edit(b, 'B last edit');
+  assert.deepEqual((await records(b)).map(d => d.chart.song.title).sort(), ['A last edit', 'B last edit']);
+  await Promise.all([a.reload(), b.reload()]);
+  await untilTitle(a, 'A last edit');
+  await untilTitle(b, 'B last edit');
+  await ctx.close();
+  await switchAndRecover(browser, origin);
+  await migration(browser, origin);
+  await createAndDelete(browser, origin);
+  for (const options of [...common, { ...common[0], viewport: short[0] }]) await review(browser, origin, options);
 }
-
-async function run() {
-  const { work, out } = build();
-  let browser, server;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    const ctx = await browser.newContext(common[0]);
-    await ctx.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
-    const a = await ctx.newPage();
-    await a.goto(origin + '/editor/');
-    await a.locator('#song-summary .song-title').waitFor({ state: 'attached' });
-    await importFile(a, 'A');
-    assert.equal((await records(a)).length, 1, 'import creates its own durable draft before reporting success');
-    const b = await ctx.newPage();
-    await b.goto(origin + '/editor/');
-    await untilTitle(b, 'A');
-    await edit(a, 'A last edit');
-    assert.equal(await title(b), 'A');
-    assert.match(await b.locator('#status').textContent(), /另一页/);
-    await edit(b, 'B last edit');
-    assert.deepEqual((await records(b)).map(d => d.chart.song.title).sort(), ['A last edit', 'B last edit']);
-    await Promise.all([a.reload(), b.reload()]);
-    await untilTitle(a, 'A last edit');
-    await untilTitle(b, 'B last edit');
-    await ctx.close();
-    await switchAndRecover(browser, origin);
-    await migration(browser, origin);
-    await createAndDelete(browser, origin);
-    for (const options of [...common, { ...common[0], viewport: short[0] }]) await review(browser, origin, options);
-    if (process.env.DRAFTS_PREVIEW_ORIGIN) await previewShots(browser, process.env.DRAFTS_PREVIEW_ORIGIN);
-  } finally {
-    await browser?.close(); server?.close(); fs.rmSync(work, { recursive: true, force: true });
-  }
-}
-module.exports = { previewShots, importFile, edit, list, storageFailure, title, untilTitle, records, chart, localOnly };
-if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { importFile, edit, list, storageFailure, title, untilTitle, records, chart, localOnly };
+if (require.main === module) withSite(run);

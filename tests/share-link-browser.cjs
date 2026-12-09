@@ -12,12 +12,10 @@
 // chromium 给剪贴板权限后读真实剪贴板；webkit 没有这项权限，用替身记录 writeText 收到的文字。
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve, SONG_A, youtube, FAKE_API } = require('./cover-morph-browser.cjs');
-const { withoutEngineErrors, launchBrowser } = require('./browser-matrix.cjs');
+const { withSite, SONG_A, youtube, FAKE_API } = require('./cover-morph-browser.cjs');
+const { withoutEngineErrors } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 const { shareId } = require('../lib/library');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 const message = (ns, key) => require('../i18n/zh-Hans/' + ns + '.json').messages[key];
 
@@ -309,36 +307,25 @@ async function publishedDespiteLocalCopies(browser, origin) {
   } finally { await context.close(); }
 }
 
-async function main() {
-  const { work, out } = build();
-  let server, browser;
-  try {
-    server = await serve(out);
-    const origin = `http://127.0.0.1:${server.address().port}`;
-    browser = await launchBrowser(pw, engine);
-    await publishedDespiteLocalCopies(browser, origin);
-    await songPage(browser, origin, false);
-    await songPage(browser, origin, true);
-    console.log('song page copies the short link: ok');
-    await refused(browser, origin);
-    console.log('refused clipboard shows the link to copy by hand: ok');
-    await homeCard(browser, origin);
-    console.log('home card copies the short link: ok');
-    await viewer(browser, origin, false);
-    await viewer(browser, origin, true);
-    console.log('short link opens the viewer; menu item follows the chart: ok');
-    await viewerRefused(browser, origin, false);
-    await viewerRefused(browser, origin, true);
-    console.log('viewer with a refused clipboard shows the link to copy by hand: ok');
-    await indexRetry(browser, origin);
-    console.log('a failed read of the index is tried again: ok');
-    await savedThenWarned(browser, origin);
-    console.log('a warning about a file just saved is not held behind "已保存": ok');
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
-  }
+async function main(browser, origin) {
+  await publishedDespiteLocalCopies(browser, origin);
+  await songPage(browser, origin, false);
+  await songPage(browser, origin, true);
+  console.log('song page copies the short link: ok');
+  await refused(browser, origin);
+  console.log('refused clipboard shows the link to copy by hand: ok');
+  await homeCard(browser, origin);
+  console.log('home card copies the short link: ok');
+  await viewer(browser, origin, false);
+  await viewer(browser, origin, true);
+  console.log('short link opens the viewer; menu item follows the chart: ok');
+  await viewerRefused(browser, origin, false);
+  await viewerRefused(browser, origin, true);
+  console.log('viewer with a refused clipboard shows the link to copy by hand: ok');
+  await indexRetry(browser, origin);
+  console.log('a failed read of the index is tried again: ok');
+  await savedThenWarned(browser, origin);
+  console.log('a warning about a file just saved is not held behind "已保存": ok');
 }
 
-main().catch(error => { console.error(error); process.exit(1); });
+withSite(main);

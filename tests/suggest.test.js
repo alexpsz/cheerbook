@@ -33,19 +33,19 @@ function chart({ members = true, duration = 104 } = {}) {
 
 const assertClean = value => assert.deepEqual(validateChart(value), { valid: true, errors: [], warnings: [] });
 const ids = run => run.map(mix => mix.id);
+// The web editor commits suggest's edits as one undo step each (site/editor/app-members.js insertMix).
+function insertMix(editor, mix, position, at, { spans = [] } = {}) {
+  const result = suggest.insertMix(editor.chart, mix, position, at, editor.currentMember, { spans });
+  if (result.index !== null) editor.apply(result.chart);
+  return result.index;
+}
 
-test('the grid comes from the beat map', () => {
-  const beats = Array.from({ length: 16 }, (_, i) => ({ time: 0.25 + i * 0.5, combo: i % 4 === 1 ? 'downbeat' : 'rebound' }));
-  const found = suggest.gridFromBeatMap({ beats, gridStep: 0.5 });
-  assert.ok(found);
+test('a grid gives its bar lines and beats', () => {
+  const found = suggest.makeGrid(0.5, 0.75, 'beatMap');
   assert.equal(found.bpm, 120);
-  assert.equal(found.anchor, 0.75);
-  assert.equal(found.source, 'beatMap');
   assert.equal(suggest.barLine(found, 1), 2.75);
   assert.equal(suggest.nextBeat(found, 1.1), 1.25);
   assert.equal(suggest.nextBeat(found, 1.25), 1.25);
-  assert.equal(suggest.gridFromBeatMap({ beats: beats.slice(0, 3) }), null);
-  assert.equal(suggest.gridFromBeatMap({}), null);
 });
 
 test('taps estimate the tempo and the bar line', () => {
@@ -194,14 +194,14 @@ test('suggestions skip filled gaps and know when they cannot count bars', () => 
 
 test('a MIX inserts on the next beat, and accepting a suggestion is one step', () => {
   const editor = new CheerEditor(chart());
-  const index = editor.insertMix(entry('standard'), 10.1, grid);
+  const index = insertMix(editor, entry('standard'), 10.1, grid);
   assert.notEqual(index, null);
   assert.deepEqual([editor.chart.events[index].start, editor.chart.events[index].end], [10.5, 18.5]);
-  const free = editor.insertMix(entry('standard'), 30.2, null);
+  const free = insertMix(editor, entry('standard'), 30.2, null);
   assert.deepEqual([editor.chart.events[free].start, editor.chart.events[free].end], [30.2, 38.2]);
   assertClean(editor.chart);
   const suggestion = suggest.suggestions(song, 104, grid, chart(), library)[0];
-  editor.accept(suggestion, 0, grid);
+  editor.apply(suggest.acceptSuggestion(editor.chart, suggestion, 0, grid, editor.currentMember));
   assert.equal(editor.chart.events.length, 4);
   editor.undo();
   assert.equal(editor.chart.events.length, 2);
@@ -284,23 +284,23 @@ test('an inserted MIX sits in the lyric gap', () => {
   const lyricSpans = suggest.spans(song);
   const editor = new CheerEditor(chart());
   // In the interlude (43.5–64): from the next beat to the bar line before the next line.
-  const a = editor.insertMix(entry('oborozuki'), 44.2, grid, { spans: lyricSpans });
+  const a = insertMix(editor, entry('oborozuki'), 44.2, grid, { spans: lyricSpans });
   assert.deepEqual([editor.chart.events[a].start, editor.chart.events[a].end], [44.5, 64]);
   assert.equal(editor.chart.events[a].steps.length, 12);
   assertClean(editor.chart);
   // Asked for mid-line (20–23.5), it waits for the line to end and stops before the next.
-  const b = editor.insertMix(entry('oborozuki'), 21, null, { spans: lyricSpans });
+  const b = insertMix(editor, entry('oborozuki'), 21, null, { spans: lyricSpans });
   assert.deepEqual([editor.chart.events[b].start, editor.chart.events[b].end], [23.5, 24]);
   // No lyrics: its own length, 8 bars at two seconds a bar.
-  const c = editor.insertMix(entry('oborozuki'), 90, null);
+  const c = insertMix(editor, entry('oborozuki'), 90, null);
   assert.equal(editor.chart.events[c].end, 106);
 });
 
 test('chained cheers meet without overlapping', () => {
   const lyricSpans = suggest.spans(song);
   const editor = new CheerEditor(chart());
-  const mix = editor.insertMix(entry('oborozuki'), 44, null, { spans: lyricSpans });
-  const call = editor.insertMix(entry('ppph'), 56, null, { spans: lyricSpans });
+  const mix = insertMix(editor, entry('oborozuki'), 44, null, { spans: lyricSpans });
+  const call = insertMix(editor, entry('ppph'), 56, null, { spans: lyricSpans });
   // The MIX now ends where the call starts; the call still ends before the next line.
   assert.equal(editor.chart.events[mix].end, 56);
   assert.deepEqual([editor.chart.events[call].start, editor.chart.events[call].end], [56, 64]);
@@ -308,7 +308,7 @@ test('chained cheers meet without overlapping', () => {
   // A MIX inserted before an existing call stops at it.
   const other = new CheerEditor(chart());
   other.edit(value => { value.events.push({ start: 50, end: 52, kind: 'call', text: 'Alpha！' }); });
-  const early = other.insertMix(entry('oborozuki'), 44, null, { spans: lyricSpans });
+  const early = insertMix(other, entry('oborozuki'), 44, null, { spans: lyricSpans });
   assert.equal(other.chart.events[early].end, 50);
 });
 
@@ -350,7 +350,7 @@ test('edges shift by seconds or beats', () => {
 test('an accepted suggestion fits the gap', () => {
   const editor = new CheerEditor(chart());
   const suggestion = suggest.suggestions(song, 104, grid, chart(), library)[2];
-  editor.accept(suggestion, 0, grid, { spans: suggest.spans(song) });
+  editor.apply(suggest.acceptSuggestion(editor.chart, suggestion, 0, grid, editor.currentMember, { spans: suggest.spans(song) }));
   assert.equal(editor.chart.events.at(-1).end, 64);
   assertClean(editor.chart);
 });
@@ -358,11 +358,11 @@ test('an accepted suggestion fits the gap', () => {
 test('respread words finish before the next line', () => {
   const editor = new CheerEditor(chart());
   editor.edit(value => { value.events = [{ start: 60, end: 70, kind: 'mix', text: 'A！B！C！D！' }]; });
-  editor.redistributeSteps(0, null, suggest.spans(song));
+  editor.apply(suggest.redistributeSteps(editor.chart, 0, null, suggest.spans(song)));
   // The line at 64 is where the words must be done; the edges stay where they were.
   assert.deepEqual(editor.chart.events[0].steps, [0, 1, 2, 3]);
   assert.equal(editor.chart.events[0].end, 70);
-  editor.redistributeSteps(0, null);
+  editor.apply(suggest.redistributeSteps(editor.chart, 0, null));
   assert.deepEqual(editor.chart.events[0].steps, [0, 2.5, 5, 7.5]);
 });
 
@@ -387,7 +387,7 @@ test('the user’s case: an old 朧月MIX fits before the next line', () => {
 
 test('a MIX inserted with tapped bars starts on the next beat', () => {
   const editor = new CheerEditor(chart({ members: false, duration: 240 }));
-  const index = editor.insertMix(entry('standard'), 10.2, tapGrid);
+  const index = insertMix(editor, entry('standard'), 10.2, tapGrid);
   assert.equal(editor.chart.events[index].start, 10.5);
 });
 

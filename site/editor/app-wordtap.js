@@ -9,7 +9,6 @@ import { dropHeld } from '/editor/app-members.js';
 import { manual } from '/editor/app-video.js';
 import { changed } from '/editor/app-drafts.js';
 
-// ---------------------------------------------------------------------------------------------
 // 逐词跟拍 (word-by-word tapping), as in Liveglow's editor: on the selected MIX or call, playback
 // starts a beat before the lyric line ahead of it; each Space (or a tap on "记下一个词") is the
 // start of the next word; the first press is the new start. The presses are written as one undo

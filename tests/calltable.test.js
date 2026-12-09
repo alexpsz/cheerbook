@@ -240,8 +240,6 @@ test('lyric offsets, custom lengths and time 0 are respected', () => {
 test('fuzzy matching tolerates small differences and keeps order', () => {
   const rows = parse('あかい そら!\nあおいうみよ\nしろいくも').rows;
   assert.deepEqual(calltable.matchLines(rows, lyrics), [0, 1, 4]);
-  assert.equal(calltable.similarity('あいう', 'あいう'), 1);
-  assert.equal(calltable.similarity('', 'あ'), 0);
 });
 
 test('placed draft events are valid cheer events', () => {

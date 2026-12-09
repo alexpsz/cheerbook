@@ -2,9 +2,8 @@
 .p-work main { padding-block: var(--cb-space-6) var(--cb-space-8); }
 .p-work main .wrap > * { max-inline-size: 52rem; }
 .p-work .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--cb-space-2); margin: 0 0 var(--cb-space-4); padding: 0; list-style: none; font-size: var(--cb-type-label); color: var(--cb-muted); }
-.p-work .crumbs li { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); }
+.p-work .crumbs li, .p-work .crumbs a, .p-work .hero > .related a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); }
 .p-work .crumbs li + li::before { content: "›"; margin-inline-end: var(--cb-space-2); color: var(--cb-muted); }
-.p-work .crumbs a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); }
 .p-work .hero { display: grid; gap: var(--cb-space-2); margin-block-end: var(--cb-space-6); }
 .p-work h1 { overflow-wrap: anywhere; }
 .p-work .hero > .byline { font-size: var(--cb-type-title); color: var(--cb-muted); }
@@ -13,7 +12,6 @@
 .p-work .fact { display: inline-block; max-inline-size: 100%; font-variant-numeric: tabular-nums; }
 .p-work .links { display: flex; flex-wrap: wrap; gap: 0 var(--cb-space-3); margin: 0; padding: 0; list-style: none; }
 .p-work .links a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); overflow-wrap: anywhere; }
-.p-work ol.group { margin: 0; }
 .p-work .group-row { display: grid; gap: var(--cb-space-1); }
 .p-work .group-row h3 { overflow-wrap: anywhere; }
 .p-work .group-row .byline { font-size: var(--cb-type-label); }
@@ -26,4 +24,3 @@
 }
 /* 歌曲页标题下的外站入口（MyPick）：链接占满触控高度，后面一句弱化的说明交代它是什么站。 */
 .p-work .hero > .related { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--cb-space-3); }
-.p-work .hero > .related a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); }

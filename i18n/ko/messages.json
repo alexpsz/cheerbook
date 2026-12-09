@@ -1,588 +1,150 @@
 {
-  "meta": {
-    "locale": "ko",
-    "status": "machine"
-  },
+  "meta": {"locale":"ko","status":"machine"},
   "messages": {
-    "messages.issue.appleMusicID": {
-      "text": "곡의 Apple Music ID 형식이 올바르지 않아요.",
-      "src": "5d4a7e22"
-    },
-    "messages.issue.authorMissing": {
-      "text": "작성자 이름을 적어 주세요. 닉네임도 괜찮아요.",
-      "src": "f7d2eed2"
-    },
-    "messages.issue.authorName": {
-      "text": "작성자 이름은 최대 64자예요.",
-      "src": "8f93f13a"
-    },
-    "messages.issue.derivedMarkedOriginal": {
-      "text": "이 응원법에는 재게시 출처가 적혀 있어요. 재게시한 버전이라면 이용 허락 상태를 적어 주세요. 직접 싱크를 찍었다면 참고한 자료를 참고 링크에 넣으세요.",
-      "src": "a94f3003"
-    },
-    "messages.issue.duplicateKey": {
-      "text": "파일에 중복된 항목이 있어 어느 것을 써야 할지 알 수 없으므로 읽을 수 없어요.",
-      "src": "b14d479b"
-    },
-    "messages.issue.duplicateMember": {
-      "text": "멤버 두 명이 같은 내부 ID를 쓰고 있어요.",
-      "src": "65c7ec3c"
-    },
-    "messages.issue.duplicateVideo": {
-      "text": "같은 영상이 두 번 적혀 있어요.",
-      "src": "4b491f3d"
-    },
-    "messages.issue.echo": {
-      "text": "'따라 부르기'는 콜에만 쓸 수 있고, 텍스트를 함께 적을 수 없어요.",
-      "src": "96d2396b"
-    },
-    "messages.issue.eventName": {
-      "text": "이름은 MIX나 콜에만 쓸 수 있고, 최대 32자이며 줄을 바꿀 수 없어요.",
-      "src": "8bd911d9"
-    },
-    "messages.issue.eventPastSongEnd": {
-      "text": "종료 시간이 곡 길이를 넘었어요.",
-      "src": "26d20661"
-    },
-    "messages.issue.eventTime": {
-      "text": "시간이 올바르지 않아요. 시작은 0초보다 빠를 수 없고, 길이는 0.05초 이상이어야 해요.",
-      "src": "242dafca"
-    },
-    "messages.issue.generator": {
-      "text": "제작 도구 이름이 너무 길어요.",
-      "src": "da5e0716"
-    },
-    "messages.issue.isrc": {
-      "text": "곡의 ISRC 형식이 올바르지 않아요.",
-      "src": "901c4573"
-    },
-    "messages.issue.language": {
-      "text": "콘텐츠 언어가 인식할 수 있는 언어 태그(예: ja, ko, zh-Hans, en)로 적혀 있지 않아 무시했어요.",
-      "src": "45f4e693"
-    },
-    "messages.issue.licenseRequired": {
-      "text": "오픈 라이선스를 선택했다면 라이선스 이름을 적어 주세요.",
-      "src": "f965cc3a"
-    },
-    "messages.issue.lyricField": {
-      "text": "파일에 가사가 들어 있어요. 응원법 파일에는 가사를 넣을 수 없으므로 사용할 수 없어요.",
-      "src": "c717ffcd"
-    },
-    "messages.issue.lyricOverlap.note": {
-      "text": "작성자 메모가 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없으니 지우거나 바꿔 쓰세요.",
-      "src": "81088a82"
-    },
-    "messages.issue.lyricOverlap.readings": {
-      "text": "읽는 법이 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없어요. 가사를 따라 외치는 콜이라면 '이 항목'에서 '이 소절 따라 부르기'에 체크하세요. 읽는 법도 함께 지워져요. 그렇지 않다면 다르게 써 주세요.",
-      "src": "d37af4d6"
-    },
-    "messages.issue.lyricOverlap.text": {
-      "text": "텍스트가 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없어요. 가사를 따라 외치는 콜이라면 '이 항목'에서 '이 소절 따라 부르기'에 체크하세요. 그렇지 않다면 다르게 써 주세요.",
-      "src": "29374721"
-    },
-    "messages.issue.lyricsUnchecked": {
-      "text": "가사를 대조하지 못했어요. 파일에 가사 원문이 없는지 확인한 뒤 공유하세요.",
-      "src": "09ab15b9"
-    },
-    "messages.issue.malformed": {
-      "text": "파일에 빠진 내용이 있거나 형식이 올바르지 않아 읽을 수 없어요.",
-      "src": "4f5517ec"
-    },
-    "messages.issue.memberColor": {
-      "text": "멤버 컬러가 올바르지 않아요. 다시 선택하세요.",
-      "src": "2a8c3655"
-    },
-    "messages.issue.memberID": {
-      "text": "멤버의 내부 ID 형식이 올바르지 않아요.",
-      "src": "5a05c99e"
-    },
-    "messages.issue.memberName": {
-      "text": "멤버 이름을 적어 주세요(최대 32자).",
-      "src": "846902d7"
-    },
-    "messages.issue.mixRef": {
-      "text": "참조한 MIX가 올바르지 않아요. 다시 선택하세요.",
-      "src": "3325eabb"
-    },
-    "messages.issue.notJSON": {
-      "text": "올바른 응원법 파일이 아니어서 내용을 읽을 수 없어요.",
-      "src": "ae3c1ae3"
-    },
-    "messages.issue.note": {
-      "text": "설명이 너무 길어요. 최대 200자예요.",
-      "src": "be749762"
-    },
-    "messages.issue.offset": {
-      "text": "전체 오프셋은 앞뒤 10초를 넘을 수 없어요.",
-      "src": "a9b9d6ba"
-    },
-    "messages.issue.partWithoutMember": {
-      "text": "파트에는 멤버를 한 명 선택해야 해요.",
-      "src": "73b14808"
-    },
-    "messages.issue.readings": {
-      "text": "읽는 법이 텍스트와 맞지 않아 이 항목의 읽는 법을 무시했어요. 텍스트를 바탕으로 다시 만들어져요.",
-      "src": "875a8146"
-    },
-    "messages.issue.retrievedDate": {
-      "text": "날짜는 2026-10-18 같은 형식으로 적어 주세요.",
-      "src": "e4ce8a4e"
-    },
-    "messages.issue.slot": {
-      "text": "이름 표기가 올바르지 않아요. 멤버 이름 자리에는 {{name}} 표기를 쓰세요.",
-      "src": "2e6e7335"
-    },
-    "messages.issue.slotWithoutMember": {
-      "text": "텍스트에 {{name}} 표기가 있어요. 이 항목에 멤버를 한 명 선택하세요.",
-      "src": "28dac149"
-    },
-    "messages.issue.songArtist": {
-      "text": "아티스트가 없어요.",
-      "src": "d0c6b98c"
-    },
-    "messages.issue.songDuration": {
-      "text": "곡 길이가 올바르지 않아요.",
-      "src": "fa9d11ca"
-    },
-    "messages.issue.songTitle": {
-      "text": "곡명이 없어요.",
-      "src": "4868573c"
-    },
-    "messages.issue.sourceTitle": {
-      "text": "출처 설명이 너무 길어요. 최대 120자예요.",
-      "src": "ceb9d9bb"
-    },
-    "messages.issue.steps": {
-      "text": "단어별 타이밍이 텍스트와 맞지 않아요. 박을 다시 배분하세요.",
-      "src": "f162c7a2"
-    },
-    "messages.issue.textForbidden": {
-      "text": "파트에는 텍스트를 적을 수 없어요. 부르는 가사는 재생할 때 가사에서 표시돼요.",
-      "src": "0806a51e"
-    },
-    "messages.issue.textRequired": {
-      "text": "텍스트를 적어 주세요.",
-      "src": "34015d90"
-    },
-    "messages.issue.textTooLong": {
-      "text": "텍스트가 너무 길어요. 최대 {detail}자예요.",
-      "src": "4a114a90"
-    },
-    "messages.issue.tooDeep": {
-      "text": "파일 구조가 너무 복잡해서 읽을 수 없어요.",
-      "src": "baae8dc9"
-    },
-    "messages.issue.tooLarge": {
-      "text": "파일이 너무 커요. 응원법 파일은 512 KB를 넘을 수 없어요.",
-      "src": "ce8a1c4f"
-    },
-    "messages.issue.tooManyEvents": {
-      "text": "응원법 항목이 너무 많아요. 최대 2000개예요.",
-      "src": "ff04dc1a"
-    },
-    "messages.issue.tooManyMembers": {
-      "text": "멤버가 너무 많아요. 최대 64명이에요.",
-      "src": "3282c6c2"
-    },
-    "messages.issue.tooManyVideos": {
-      "text": "싱크 영상이 너무 많아요. 최대 4개예요.",
-      "src": "5d7e35a9"
-    },
-    "messages.issue.unknownKind": {
-      "text": "이 버전이 모르는 응원법 항목 종류({detail})가 있어 건너뛰었어요.",
-      "src": "936d61ac"
-    },
-    "messages.issue.unknownMember": {
-      "text": "지정한 멤버가 더 이상 멤버 목록에 없어요. 다시 선택하세요.",
-      "src": "e7c70cf0"
-    },
-    "messages.issue.unknownPlatform": {
-      "text": "이 버전이 모르는 영상 플랫폼({detail})이 있어 이 영상을 건너뛰었어요.",
-      "src": "83e75f3f"
-    },
-    "messages.issue.unsupportedVersion": {
-      "text": "새 버전의 Liveglow로 만든 파일이에요(버전 {detail}). 업데이트한 뒤 여세요.",
-      "src": "7e465445"
-    },
-    "messages.issue.unusableVideo": {
-      "text": "이 영상 항목은 쓸 수 없어요. 형식에 맞지 않아요({detail}). 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
-      "src": "ff393193"
-    },
-    "messages.issue.unusableVideo.duplicateVideo": {
-      "text": "이 영상 항목은 쓸 수 없어요. 같은 영상이 두 번 적혀 있으니 하나를 삭제하세요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
-      "src": "785e23bb"
-    },
-    "messages.issue.unusableVideo.videoID": {
-      "text": "이 영상 항목은 쓸 수 없어요. ID가 올바르지 않아요. niconico는 sm, so, nm 뒤에 1~12자리 숫자가 오며 첫 자리는 0이 아니에요(예: sm9). 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
-      "src": "912f31a0"
-    },
-    "messages.issue.unusableVideo.videoKind": {
-      "text": "이 영상 항목은 쓸 수 없어요. 영상 종류가 올바르지 않으니 다시 선택하세요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
-      "src": "052f8dd6"
-    },
-    "messages.issue.unusableVideo.videoPage": {
-      "text": "이 영상 항목은 쓸 수 없어요. 파트 번호(P)는 Bilibili에만 쓰며, niconico 영상에는 적지 않아요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
-      "src": "1a940692"
-    },
-    "messages.issue.unusableVideo.videoStart": {
-      "text": "이 영상 항목은 쓸 수 없어요. 곡 시작점이 범위를 벗어났어요(영상의 −2시간에서 24시간 사이). 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.",
-      "src": "9ab35979"
-    },
-    "messages.issue.url": {
-      "text": "링크는 http:// 또는 https://로 시작하는 올바른 주소여야 해요.",
-      "src": "fbbdac96"
-    },
-    "messages.issue.videoID": {
-      "text": "영상 ID가 올바르지 않아요. YouTube는 11자리 ID, Bilibili는 BV로 시작하는 ID, niconico는 sm, so, nm 뒤에 1~12자리 숫자가 오는 ID(첫 자리는 0이 아님, 예: sm9)예요.",
-      "src": "83bf4ad6"
-    },
-    "messages.issue.videoKind": {
-      "text": "영상 종류가 올바르지 않아요. 다시 선택하세요.",
-      "src": "1ffd040d"
-    },
-    "messages.issue.videoPage": {
-      "text": "파트 번호(P)는 Bilibili에만 쓰며, 1에서 1000 사이의 정수여야 해요.",
-      "src": "7f1ec753"
-    },
-    "messages.issue.videoStart": {
-      "text": "곡 시작점이 범위를 벗어났어요(영상의 −2시간에서 24시간 사이).",
-      "src": "19a2a041"
-    },
-    "messages.issue.wrongFormat": {
-      "text": "Liveglow 응원법 파일이 아니에요.",
-      "src": "a8a0ad80"
-    },
-    "messages.place.authorURL": {
-      "text": "{n}번째 작성자의 링크",
-      "src": "b9de73a2"
-    },
-    "messages.place.event": {
-      "text": "{n}번째 응원법 항목",
-      "src": "cc133f96"
-    },
-    "messages.place.join": {
-      "text": "{place}: {sentence}",
-      "src": "dfbba5e4"
-    },
-    "messages.place.member": {
-      "text": "{n}번째 멤버",
-      "src": "098320d8"
-    },
-    "messages.place.reference": {
-      "text": "{n}번째 참고 자료",
-      "src": "f38cb485"
-    },
-    "messages.place.source": {
-      "text": "{n}번째 출처",
-      "src": "02235e5a"
-    },
-    "messages.place.video": {
-      "text": "{n}번째 싱크 영상",
-      "src": "60e89d17"
-    },
-    "messages.submit.challenge": {
-      "text": "봇 방지 확인을 마쳐 주세요.",
-      "src": "da28dec1"
-    },
-    "messages.submit.challengeFailed": {
-      "text": "봇 방지 확인에 실패했어요. 다시 확인하세요.",
-      "src": "02681044"
-    },
-    "messages.submit.done": {
-      "text": "제출이 접수됐어요. 링크를 저장해 두면 검사와 검토 진행 상황을 언제든 볼 수 있어요.",
-      "src": "e91957a2"
-    },
-    "messages.submit.entryResult": {
-      "text": "{label}: {reason}",
-      "src": "c0b68272"
-    },
-    "messages.submit.entrySending": {
-      "text": "{label}: 제출하는 중…",
-      "src": "3a37d30f"
-    },
-    "messages.submit.expired": {
-      "text": "봇 방지 확인이 만료됐어요. 다시 확인하세요.",
-      "src": "c2ca776e"
-    },
-    "messages.submit.failed": {
-      "text": "제출하지 못했어요. 잠시 후 다시 시도하세요.",
-      "src": "1c2fd367"
-    },
-    "messages.submit.loading": {
-      "text": "봇 방지 확인을 불러오는 중…",
-      "src": "1d5756f3"
-    },
-    "messages.submit.noReceipt": {
-      "text": "확인할 수 있는 제출 기록 링크를 받지 못했어요. 잠시 후 다시 시도하세요.",
-      "src": "baadaf9c"
-    },
-    "messages.submit.receiptLink": {
-      "text": "제출 #{number} 보기",
-      "src": "dfcbac57"
-    },
-    "messages.submit.sending": {
-      "text": "제출 기록을 만드는 중…",
-      "src": "ac106a25"
-    },
-    "messages.submit.timedOut": {
-      "text": "봇 방지 확인 시간이 초과됐어요. 다시 확인하세요.",
-      "src": "3e390dfd"
-    },
-    "messages.submit.unavailable": {
-      "text": "지금은 계정 없이 제출할 수 없어요. 다시 시도하거나, 파일을 내려받거나, GitHub에서 직접 제출하세요.",
-      "src": "70ced1d6"
-    },
-    "messages.submit.unknown": {
-      "text": "제출 결과를 아직 확인할 수 없어요. 임시 저장본은 계속 편집할 수 있어요. 다시 확인을 거친 뒤 시도하세요.",
-      "src": "7554005e"
-    },
-    "messages.submit.verified": {
-      "text": "봇 방지 확인을 마쳤어요.",
-      "src": "c0035b70"
-    },
-    "messages.worker.album": {
-      "text": "앨범명은 최대 {limit}자예요.",
-      "src": "5109e8c1"
-    },
-    "messages.worker.appNotReady": {
-      "text": "GitHub App 설치가 아직 준비되지 않았어요.",
-      "src": "2b889f93"
-    },
-    "messages.worker.authors": {
-      "text": "작성자는 최대 {limit}명이에요.",
-      "src": "bfebdd06"
-    },
-    "messages.worker.baseUnknown": {
-      "text": "제출의 기준 버전을 확인할 수 없어요.",
-      "src": "553d6108"
-    },
-    "messages.worker.bodyMissing": {
-      "text": "내용이 없어요.",
-      "src": "17eccb2a"
-    },
-    "messages.worker.bodyTooLarge": {
-      "text": "내용이 너무 커서 읽을 수 없어요.",
-      "src": "1a0ba715"
-    },
-    "messages.worker.bom": {
-      "text": "파일 맨 앞에 BOM이 있으면 안 돼요(BOM 없는 UTF-8로 저장하세요).",
-      "src": "1b67d03a"
-    },
-    "messages.worker.branchBaseMissing": {
-      "text": "기존 제출 브랜치의 기준이 기본 브랜치 기록에 없어요.",
-      "src": "293b3892"
-    },
-    "messages.worker.branchBaseUnverifiable": {
-      "text": "제출 기준을 확인할 수 없어요.",
-      "src": "37df4aef"
-    },
-    "messages.worker.branchDiffers": {
-      "text": "기존 제출 브랜치의 내용이 달라요. 관리자에게 연락하세요.",
-      "src": "974cfe36"
-    },
-    "messages.worker.branchUnreadable": {
-      "text": "기존 제출 브랜치를 확인할 수 없어요. 관리자에게 연락하세요.",
-      "src": "f52a9347"
-    },
-    "messages.worker.branchUnverifiable": {
-      "text": "기존 제출 브랜치를 확인할 수 없어요.",
-      "src": "cf105f78"
-    },
-    "messages.worker.challengeFailed": {
-      "text": "봇 방지 확인을 통과하지 못했거나 만료됐어요. 다시 확인하세요.",
-      "src": "045ee348"
-    },
-    "messages.worker.challengeMissing": {
-      "text": "봇 방지 확인을 마친 뒤 제출하세요.",
-      "src": "19b2fe15"
-    },
-    "messages.worker.challengeUnavailable": {
-      "text": "봇 방지 확인 서비스를 지금 쓸 수 없어요. 잠시 후 다시 시도하세요.",
-      "src": "b942be8d"
-    },
-    "messages.worker.chartMissing": {
-      "text": "응원법 파일이 없어요.",
-      "src": "3fbc9ca8"
-    },
-    "messages.worker.chartTooLarge": {
-      "text": "응원법 파일은 512 KiB를 넘을 수 없어요.",
-      "src": "cddf210e"
-    },
-    "messages.worker.clientAddress": {
-      "text": "요청 출처를 확인할 수 없어요. 공식 사이트에서 다시 시도하세요.",
-      "src": "f5d34f0e"
-    },
-    "messages.worker.commitFailed": {
-      "text": "제출 커밋을 준비하지 못했어요.",
-      "src": "782b66fd"
-    },
-    "messages.worker.contact": {
-      "text": "연락처는 공개 HTTPS 홈페이지나 X의 @사용자 이름으로 적어 주세요.",
-      "src": "a2503637"
-    },
-    "messages.worker.contentType": {
-      "text": "제출은 JSON 형식으로 보내 주세요.",
-      "src": "f32e561e"
-    },
-    "messages.worker.fileExists": {
-      "text": "같은 이름의 파일이 이미 있어요. 고치려면 라이브러리에서 그 파일을 열고 '라이브러리의 원본 파일 수정'을 선택하세요.",
-      "src": "819eb976"
-    },
-    "messages.worker.fileName": {
-      "text": "파일 이름은 1–{limit}자여야 하고, / \\ : * ? \" < > | 와 제어 문자, 보이지 않는 문자를 포함할 수 없으며, 공백이나 마침표로 끝날 수 없고, CON, NUL 같은 Windows 예약 이름도 쓸 수 없어요.",
-      "src": "842de022"
-    },
-    "messages.worker.folder": {
-      "text": "파일의 곡명과 아티스트에 따르면 {folder} 아래에 두어야 해요.",
-      "src": "13510b20"
-    },
-    "messages.worker.githubFailed": {
-      "text": "GitHub가 지금 제출을 처리할 수 없어요. 잠시 후 다시 시도하세요.",
-      "src": "4e100bdc"
-    },
-    "messages.worker.invalidBody": {
-      "text": "제출 내용에 필요한 필드가 없어요.",
-      "src": "a044652e"
-    },
-    "messages.worker.invalidJSON": {
-      "text": "제출 내용이 올바른 UTF-8 JSON이 아니에요.",
-      "src": "0a482dbf"
-    },
-    "messages.worker.license": {
-      "text": "{license} 라이선스는 라이브러리가 받는 범위(CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0)에 들어가지 않아요. license를 적지 않으면 직접 받아 적은 파일은 CC-BY-4.0으로 공개돼요.",
-      "src": "2ad71c7a"
-    },
-    "messages.worker.lyricsMatch": {
-      "text": "응원법 텍스트가 이 음원의 참고 가사와 겹쳐요. 가사 원문을 지운 뒤 제출하세요.",
-      "src": "69f48f70"
-    },
-    "messages.worker.method": {
-      "text": "요청 방식이 올바르지 않아요.",
-      "src": "13f5f241"
-    },
-    "messages.worker.nickname": {
-      "text": "한 줄짜리 공개 닉네임을 적어 주세요. 최대 64자예요.",
-      "src": "a9a54453"
-    },
-    "messages.worker.notConfigured": {
-      "text": "계정 없이 제출하는 기능이 아직 설정되지 않았어요. 파일을 저장하거나 직접 PR을 올릴 수 있어요.",
-      "src": "f3f238f1"
-    },
-    "messages.worker.notFound": {
-      "text": "이 엔드포인트를 찾을 수 없어요.",
-      "src": "5466a060"
-    },
-    "messages.worker.notShareable": {
-      "text": "이용 허락 상태: {permission}. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작자의 동의(consented)가 있어야 해요.",
-      "src": "8f5eecd6"
-    },
-    "messages.worker.notShareable.original": {
-      "text": "이용 허락 상태: {permission}. 하지만 출처에 다른 사람의 자료가 있어요. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작자의 동의(consented)가 있어야 해요.",
-      "src": "7c2c4945"
-    },
-    "messages.worker.origin": {
-      "text": "CheerBook 만들기 페이지에서 제출하세요.",
-      "src": "e8cf56e9"
-    },
-    "messages.worker.originalAmbiguous": {
-      "text": "원본 파일에 중복된 항목이 있어 원래 크레딧을 확인할 수 없어요. 관리자에게 연락하세요.",
-      "src": "561151a2"
-    },
-    "messages.worker.originalChanged": {
-      "text": "원본 파일이 이미 바뀌었어요. 라이브러리에서 최신 버전을 다시 열고 수정을 제출하세요.",
-      "src": "e8c62ff3"
-    },
-    "messages.worker.originalCreditUnreadable": {
-      "text": "원본 파일의 제출자 크레딧을 읽을 수 없어 유지할 수 없어요. 관리자에게 연락하세요.",
-      "src": "794ffd23"
-    },
-    "messages.worker.originalUnreadable": {
-      "text": "원본 파일을 읽을 수 없어요. 관리자에게 연락하세요.",
-      "src": "ebb24590"
-    },
-    "messages.worker.path": {
-      "text": "응원법 파일은 cheers/<아티스트>/<곡명>/<파일명>.cheer.json에 두어야 해요.",
-      "src": "64516b58"
-    },
-    "messages.worker.pathNotNFC": {
-      "text": "파일 경로는 Unicode NFC 형식이어야 해요(macOS에서 새로 만든 폴더 이름이 가끔 분해된 형식일 수 있으니, 폴더 이름을 다시 입력하세요).",
-      "src": "e668b942"
-    },
-    "messages.worker.pathUnsafe": {
-      "text": "이 곡의 cheers 경로에만 제출할 수 있어요.",
-      "src": "a48ff381"
-    },
-    "messages.worker.pullFailed": {
-      "text": "GitHub에서 제출 검토 페이지를 만들지 못했어요. 잠시 후 다시 시도하세요.",
-      "src": "f6a16986"
-    },
-    "messages.worker.rateLimited": {
-      "text": "제출 횟수가 너무 많아요. 1분 뒤에 다시 시도하세요.",
-      "src": "96533c2b"
-    },
-    "messages.worker.recordsUnreadable": {
-      "text": "제출 기록을 읽지 못했어요. 잠시 후 다시 시도하세요.",
-      "src": "4bb0e1ad"
-    },
-    "messages.worker.rightsNotConfirmed": {
-      "text": "제출 라이선스, 공개 크레딧, 파일에 가사가 없다는 점을 먼저 확인하세요.",
-      "src": "0238bdf4"
-    },
-    "messages.worker.schema": {
-      "text": "응원법 파일이 공개 JSON Schema에 맞지 않아요. 만들기 페이지에서 검사한 뒤 다시 시도하세요.",
-      "src": "1a312ebb"
-    },
-    "messages.worker.signedTooLarge": {
-      "text": "공개 크레딧을 붙인 응원법 파일이 512 KiB를 넘어요. 파일 크기를 줄이세요.",
-      "src": "769adf17"
-    },
-    "messages.worker.submitterSchema": {
-      "text": "공개 크레딧이 응원법 파일 형식에 맞지 않아요.",
-      "src": "7f2da505"
-    },
-    "messages.worker.targetInvalid": {
-      "text": "기존 파일을 수정할 때는 라이브러리 파일 경로와 원본 SHA-256을 함께 보내야 해요.",
-      "src": "03bd2564"
-    },
-    "messages.worker.unavailable": {
-      "text": "제출 서비스를 지금 쓸 수 없어요. 임시 저장본은 남아 있으니 잠시 후 다시 시도하세요.",
-      "src": "348c01c2"
-    },
-    "messages.worker.unchanged": {
-      "text": "파일이 현재 버전과 같아서 다시 제출할 필요가 없어요.",
-      "src": "5401452f"
-    },
-    "messages.worker.unknownFields": {
-      "text": "파일에 현재 제출 형식에 없는 필드가 있어요. 편집기에서 공유용 파일을 내보낸 뒤 다시 시도하세요.",
-      "src": "af68f53f"
-    },
-    "messages.worker.videoFields": {
-      "text": "싱크 영상(videos)의 각 항목에는 platform, id, page, start, kind만 적을 수 있고, 제목, 설명, 주소는 넣을 수 없어요(spec/README.md §3.6).",
-      "src": "b8258483"
-    },
-    "messages.bridge.title": {
-      "text": "제출 인증 · CheerBook",
-      "src": "72524a6c"
-    },
-    "messages.bridge.standalone": {
-      "text": "Liveglow의 제출 패널에서 사용하는 페이지입니다. 브라우저에서는 <editor>편집기</editor>에서 제출하세요.",
-      "src": "c999f2cb"
-    },
-    "messages.submit.checking": {
-      "text": "제출할 수 있는지 확인하는 중…",
-      "src": "96e19632"
-    },
-    "messages.submit.detailsChanged": {
-      "text": "내용이 바뀌었어요. 다시 제출해 주세요.",
-      "src": "a07dc7a9"
-    },
-    "messages.submit.editorUnavailable": {
-      "text": "지금은 계정 없이 제출할 수 없어요. 공유 파일을 다운로드하거나 GitHub에서 직접 제출해 주세요.",
-      "src": "8afb56c3"
-    },
-    "messages.submit.interactive": {
-      "text": "봇 방지 확인을 마치면 자동으로 제출돼요.",
-      "src": "7c956f96"
-    }
+    "messages.issue.appleMusicID": {"text":"곡의 Apple Music ID 형식이 올바르지 않아요.","src":"5d4a7e22"},
+    "messages.issue.authorMissing": {"text":"작성자 이름을 적어 주세요. 닉네임도 괜찮아요.","src":"f7d2eed2"},
+    "messages.issue.authorName": {"text":"작성자 이름은 최대 64자예요.","src":"8f93f13a"},
+    "messages.issue.derivedMarkedOriginal": {"text":"이 응원법에는 재게시 출처가 적혀 있어요. 재게시한 버전이라면 이용 허락 상태를 적어 주세요. 직접 싱크를 찍었다면 참고한 자료를 참고 링크에 넣으세요.","src":"a94f3003"},
+    "messages.issue.duplicateKey": {"text":"파일에 중복된 항목이 있어 어느 것을 써야 할지 알 수 없으므로 읽을 수 없어요.","src":"b14d479b"},
+    "messages.issue.duplicateMember": {"text":"멤버 두 명이 같은 내부 ID를 쓰고 있어요.","src":"65c7ec3c"},
+    "messages.issue.duplicateVideo": {"text":"같은 영상이 두 번 적혀 있어요.","src":"4b491f3d"},
+    "messages.issue.echo": {"text":"'따라 부르기'는 콜에만 쓸 수 있고, 텍스트를 함께 적을 수 없어요.","src":"96d2396b"},
+    "messages.issue.eventName": {"text":"이름은 MIX나 콜에만 쓸 수 있고, 최대 32자이며 줄을 바꿀 수 없어요.","src":"8bd911d9"},
+    "messages.issue.eventPastSongEnd": {"text":"종료 시간이 곡 길이를 넘었어요.","src":"26d20661"},
+    "messages.issue.eventTime": {"text":"시간이 올바르지 않아요. 시작은 0초보다 빠를 수 없고, 길이는 0.05초 이상이어야 해요.","src":"242dafca"},
+    "messages.issue.generator": {"text":"제작 도구 이름이 너무 길어요.","src":"da5e0716"},
+    "messages.issue.isrc": {"text":"곡의 ISRC 형식이 올바르지 않아요.","src":"901c4573"},
+    "messages.issue.language": {"text":"콘텐츠 언어가 인식할 수 있는 언어 태그(예: ja, ko, zh-Hans, en)로 적혀 있지 않아 무시했어요.","src":"45f4e693"},
+    "messages.issue.licenseRequired": {"text":"오픈 라이선스를 선택했다면 라이선스 이름을 적어 주세요.","src":"f965cc3a"},
+    "messages.issue.lyricField": {"text":"파일에 가사가 들어 있어요. 응원법 파일에는 가사를 넣을 수 없으므로 사용할 수 없어요.","src":"c717ffcd"},
+    "messages.issue.lyricOverlap.note": {"text":"작성자 메모가 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없으니 지우거나 바꿔 쓰세요.","src":"81088a82"},
+    "messages.issue.lyricOverlap.readings": {"text":"읽는 법이 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없어요. 가사를 따라 외치는 콜이라면 '이 항목'에서 '이 소절 따라 부르기'에 체크하세요. 읽는 법도 함께 지워져요. 그렇지 않다면 다르게 써 주세요.","src":"d37af4d6"},
+    "messages.issue.lyricOverlap.text": {"text":"텍스트가 가사와 겹쳐요. 공유하는 파일에는 가사 원문을 넣을 수 없어요. 가사를 따라 외치는 콜이라면 '이 항목'에서 '이 소절 따라 부르기'에 체크하세요. 그렇지 않다면 다르게 써 주세요.","src":"29374721"},
+    "messages.issue.lyricsUnchecked": {"text":"가사를 대조하지 못했어요. 파일에 가사 원문이 없는지 확인한 뒤 공유하세요.","src":"09ab15b9"},
+    "messages.issue.malformed": {"text":"파일에 빠진 내용이 있거나 형식이 올바르지 않아 읽을 수 없어요.","src":"4f5517ec"},
+    "messages.issue.memberColor": {"text":"멤버 컬러가 올바르지 않아요. 다시 선택하세요.","src":"2a8c3655"},
+    "messages.issue.memberID": {"text":"멤버의 내부 ID 형식이 올바르지 않아요.","src":"5a05c99e"},
+    "messages.issue.memberName": {"text":"멤버 이름을 적어 주세요(최대 32자).","src":"846902d7"},
+    "messages.issue.mixRef": {"text":"참조한 MIX가 올바르지 않아요. 다시 선택하세요.","src":"3325eabb"},
+    "messages.issue.notJSON": {"text":"올바른 응원법 파일이 아니어서 내용을 읽을 수 없어요.","src":"ae3c1ae3"},
+    "messages.issue.note": {"text":"설명이 너무 길어요. 최대 200자예요.","src":"be749762"},
+    "messages.issue.offset": {"text":"전체 오프셋은 앞뒤 10초를 넘을 수 없어요.","src":"a9b9d6ba"},
+    "messages.issue.partWithoutMember": {"text":"파트에는 멤버를 한 명 선택해야 해요.","src":"73b14808"},
+    "messages.issue.readings": {"text":"읽는 법이 텍스트와 맞지 않아 이 항목의 읽는 법을 무시했어요. 텍스트를 바탕으로 다시 만들어져요.","src":"875a8146"},
+    "messages.issue.retrievedDate": {"text":"날짜는 2026-10-18 같은 형식으로 적어 주세요.","src":"e4ce8a4e"},
+    "messages.issue.slot": {"text":"이름 표기가 올바르지 않아요. 멤버 이름 자리에는 {{name}} 표기를 쓰세요.","src":"2e6e7335"},
+    "messages.issue.slotWithoutMember": {"text":"텍스트에 {{name}} 표기가 있어요. 이 항목에 멤버를 한 명 선택하세요.","src":"28dac149"},
+    "messages.issue.songArtist": {"text":"아티스트가 없어요.","src":"d0c6b98c"},
+    "messages.issue.songDuration": {"text":"곡 길이가 올바르지 않아요.","src":"fa9d11ca"},
+    "messages.issue.songTitle": {"text":"곡명이 없어요.","src":"4868573c"},
+    "messages.issue.sourceTitle": {"text":"출처 설명이 너무 길어요. 최대 120자예요.","src":"ceb9d9bb"},
+    "messages.issue.steps": {"text":"단어별 타이밍이 텍스트와 맞지 않아요. 박을 다시 배분하세요.","src":"f162c7a2"},
+    "messages.issue.textForbidden": {"text":"파트에는 텍스트를 적을 수 없어요. 부르는 가사는 재생할 때 가사에서 표시돼요.","src":"0806a51e"},
+    "messages.issue.textRequired": {"text":"텍스트를 적어 주세요.","src":"34015d90"},
+    "messages.issue.textTooLong": {"text":"텍스트가 너무 길어요. 최대 {detail}자예요.","src":"4a114a90"},
+    "messages.issue.tooDeep": {"text":"파일 구조가 너무 복잡해서 읽을 수 없어요.","src":"baae8dc9"},
+    "messages.issue.tooLarge": {"text":"파일이 너무 커요. 응원법 파일은 512 KB를 넘을 수 없어요.","src":"ce8a1c4f"},
+    "messages.issue.tooManyEvents": {"text":"응원법 항목이 너무 많아요. 최대 2000개예요.","src":"ff04dc1a"},
+    "messages.issue.tooManyMembers": {"text":"멤버가 너무 많아요. 최대 64명이에요.","src":"3282c6c2"},
+    "messages.issue.tooManyVideos": {"text":"싱크 영상이 너무 많아요. 최대 4개예요.","src":"5d7e35a9"},
+    "messages.issue.unknownKind": {"text":"이 버전이 모르는 응원법 항목 종류({detail})가 있어 건너뛰었어요.","src":"936d61ac"},
+    "messages.issue.unknownMember": {"text":"지정한 멤버가 더 이상 멤버 목록에 없어요. 다시 선택하세요.","src":"e7c70cf0"},
+    "messages.issue.unknownPlatform": {"text":"이 버전이 모르는 영상 플랫폼({detail})이 있어 이 영상을 건너뛰었어요.","src":"83e75f3f"},
+    "messages.issue.unsupportedVersion": {"text":"새 버전의 Liveglow로 만든 파일이에요(버전 {detail}). 업데이트한 뒤 여세요.","src":"7e465445"},
+    "messages.issue.unusableVideo": {"text":"이 영상 항목은 쓸 수 없어요. 형식에 맞지 않아요({detail}). 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.","src":"ff393193"},
+    "messages.issue.unusableVideo.duplicateVideo": {"text":"이 영상 항목은 쓸 수 없어요. 같은 영상이 두 번 적혀 있으니 하나를 삭제하세요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.","src":"785e23bb"},
+    "messages.issue.unusableVideo.videoID": {"text":"이 영상 항목은 쓸 수 없어요. ID가 올바르지 않아요. niconico는 sm, so, nm 뒤에 1~12자리 숫자가 오며 첫 자리는 0이 아니에요(예: sm9). 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.","src":"912f31a0"},
+    "messages.issue.unusableVideo.videoKind": {"text":"이 영상 항목은 쓸 수 없어요. 영상 종류가 올바르지 않으니 다시 선택하세요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.","src":"052f8dd6"},
+    "messages.issue.unusableVideo.videoPage": {"text":"이 영상 항목은 쓸 수 없어요. 파트 번호(P)는 Bilibili에만 쓰며, niconico 영상에는 적지 않아요. 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.","src":"1a940692"},
+    "messages.issue.unusableVideo.videoStart": {"text":"이 영상 항목은 쓸 수 없어요. 곡 시작점이 범위를 벗어났어요(영상의 −2시간에서 24시간 사이). 이 영상은 건너뛰고 타임라인은 그대로 열었어요. 고친 뒤 이 영상을 다시 첨부하거나 삭제하세요.","src":"9ab35979"},
+    "messages.issue.url": {"text":"링크는 http:// 또는 https://로 시작하는 올바른 주소여야 해요.","src":"fbbdac96"},
+    "messages.issue.videoID": {"text":"영상 ID가 올바르지 않아요. YouTube는 11자리 ID, Bilibili는 BV로 시작하는 ID, niconico는 sm, so, nm 뒤에 1~12자리 숫자가 오는 ID(첫 자리는 0이 아님, 예: sm9)예요.","src":"83bf4ad6"},
+    "messages.issue.videoKind": {"text":"영상 종류가 올바르지 않아요. 다시 선택하세요.","src":"1ffd040d"},
+    "messages.issue.videoPage": {"text":"파트 번호(P)는 Bilibili에만 쓰며, 1에서 1000 사이의 정수여야 해요.","src":"7f1ec753"},
+    "messages.issue.videoStart": {"text":"곡 시작점이 범위를 벗어났어요(영상의 −2시간에서 24시간 사이).","src":"19a2a041"},
+    "messages.issue.wrongFormat": {"text":"Liveglow 응원법 파일이 아니에요.","src":"a8a0ad80"},
+    "messages.place.authorURL": {"text":"{n}번째 작성자의 링크","src":"b9de73a2"},
+    "messages.place.event": {"text":"{n}번째 응원법 항목","src":"cc133f96"},
+    "messages.place.join": {"text":"{place}: {sentence}","src":"dfbba5e4"},
+    "messages.place.member": {"text":"{n}번째 멤버","src":"098320d8"},
+    "messages.place.reference": {"text":"{n}번째 참고 자료","src":"f38cb485"},
+    "messages.place.source": {"text":"{n}번째 출처","src":"02235e5a"},
+    "messages.place.video": {"text":"{n}번째 싱크 영상","src":"60e89d17"},
+    "messages.submit.challenge": {"text":"봇 방지 확인을 마쳐 주세요.","src":"da28dec1"},
+    "messages.submit.challengeFailed": {"text":"봇 방지 확인에 실패했어요. 다시 확인하세요.","src":"02681044"},
+    "messages.submit.done": {"text":"제출이 접수됐어요. 링크를 저장해 두면 검사와 검토 진행 상황을 언제든 볼 수 있어요.","src":"e91957a2"},
+    "messages.submit.entryResult": {"text":"{label}: {reason}","src":"c0b68272"},
+    "messages.submit.entrySending": {"text":"{label}: 제출하는 중…","src":"3a37d30f"},
+    "messages.submit.expired": {"text":"봇 방지 확인이 만료됐어요. 다시 확인하세요.","src":"c2ca776e"},
+    "messages.submit.failed": {"text":"제출하지 못했어요. 잠시 후 다시 시도하세요.","src":"1c2fd367"},
+    "messages.submit.loading": {"text":"봇 방지 확인을 불러오는 중…","src":"1d5756f3"},
+    "messages.submit.noReceipt": {"text":"확인할 수 있는 제출 기록 링크를 받지 못했어요. 잠시 후 다시 시도하세요.","src":"baadaf9c"},
+    "messages.submit.receiptLink": {"text":"제출 #{number} 보기","src":"dfcbac57"},
+    "messages.submit.sending": {"text":"제출 기록을 만드는 중…","src":"ac106a25"},
+    "messages.submit.timedOut": {"text":"봇 방지 확인 시간이 초과됐어요. 다시 확인하세요.","src":"3e390dfd"},
+    "messages.submit.unavailable": {"text":"지금은 계정 없이 제출할 수 없어요. 다시 시도하거나, 파일을 내려받거나, GitHub에서 직접 제출하세요.","src":"70ced1d6"},
+    "messages.submit.unknown": {"text":"제출 결과를 아직 확인할 수 없어요. 임시 저장본은 계속 편집할 수 있어요. 다시 확인을 거친 뒤 시도하세요.","src":"7554005e"},
+    "messages.submit.verified": {"text":"봇 방지 확인을 마쳤어요.","src":"c0035b70"},
+    "messages.worker.album": {"text":"앨범명은 최대 {limit}자예요.","src":"5109e8c1"},
+    "messages.worker.appNotReady": {"text":"GitHub App 설치가 아직 준비되지 않았어요.","src":"2b889f93"},
+    "messages.worker.authors": {"text":"작성자는 최대 {limit}명이에요.","src":"bfebdd06"},
+    "messages.worker.baseUnknown": {"text":"제출의 기준 버전을 확인할 수 없어요.","src":"553d6108"},
+    "messages.worker.bodyMissing": {"text":"내용이 없어요.","src":"17eccb2a"},
+    "messages.worker.bodyTooLarge": {"text":"내용이 너무 커서 읽을 수 없어요.","src":"1a0ba715"},
+    "messages.worker.bom": {"text":"파일 맨 앞에 BOM이 있으면 안 돼요(BOM 없는 UTF-8로 저장하세요).","src":"1b67d03a"},
+    "messages.worker.branchBaseMissing": {"text":"기존 제출 브랜치의 기준이 기본 브랜치 기록에 없어요.","src":"293b3892"},
+    "messages.worker.branchBaseUnverifiable": {"text":"제출 기준을 확인할 수 없어요.","src":"37df4aef"},
+    "messages.worker.branchDiffers": {"text":"기존 제출 브랜치의 내용이 달라요. 관리자에게 연락하세요.","src":"974cfe36"},
+    "messages.worker.branchUnreadable": {"text":"기존 제출 브랜치를 확인할 수 없어요. 관리자에게 연락하세요.","src":"f52a9347"},
+    "messages.worker.branchUnverifiable": {"text":"기존 제출 브랜치를 확인할 수 없어요.","src":"cf105f78"},
+    "messages.worker.challengeFailed": {"text":"봇 방지 확인을 통과하지 못했거나 만료됐어요. 다시 확인하세요.","src":"045ee348"},
+    "messages.worker.challengeMissing": {"text":"봇 방지 확인을 마친 뒤 제출하세요.","src":"19b2fe15"},
+    "messages.worker.challengeUnavailable": {"text":"봇 방지 확인 서비스를 지금 쓸 수 없어요. 잠시 후 다시 시도하세요.","src":"b942be8d"},
+    "messages.worker.chartMissing": {"text":"응원법 파일이 없어요.","src":"3fbc9ca8"},
+    "messages.worker.chartTooLarge": {"text":"응원법 파일은 512 KiB를 넘을 수 없어요.","src":"cddf210e"},
+    "messages.worker.clientAddress": {"text":"요청 출처를 확인할 수 없어요. 공식 사이트에서 다시 시도하세요.","src":"f5d34f0e"},
+    "messages.worker.commitFailed": {"text":"제출 커밋을 준비하지 못했어요.","src":"782b66fd"},
+    "messages.worker.contact": {"text":"연락처는 공개 HTTPS 홈페이지나 X의 @사용자 이름으로 적어 주세요.","src":"a2503637"},
+    "messages.worker.contentType": {"text":"제출은 JSON 형식으로 보내 주세요.","src":"f32e561e"},
+    "messages.worker.fileExists": {"text":"같은 이름의 파일이 이미 있어요. 고치려면 라이브러리에서 그 파일을 열고 '라이브러리의 원본 파일 수정'을 선택하세요.","src":"819eb976"},
+    "messages.worker.fileName": {"text":"파일 이름은 1–{limit}자여야 하고, / \\ : * ? \" < > | 와 제어 문자, 보이지 않는 문자를 포함할 수 없으며, 공백이나 마침표로 끝날 수 없고, CON, NUL 같은 Windows 예약 이름도 쓸 수 없어요.","src":"842de022"},
+    "messages.worker.folder": {"text":"파일의 곡명과 아티스트에 따르면 {folder} 아래에 두어야 해요.","src":"13510b20"},
+    "messages.worker.githubFailed": {"text":"GitHub가 지금 제출을 처리할 수 없어요. 잠시 후 다시 시도하세요.","src":"4e100bdc"},
+    "messages.worker.invalidBody": {"text":"제출 내용에 필요한 필드가 없어요.","src":"a044652e"},
+    "messages.worker.invalidJSON": {"text":"제출 내용이 올바른 UTF-8 JSON이 아니에요.","src":"0a482dbf"},
+    "messages.worker.license": {"text":"{license} 라이선스는 라이브러리가 받는 범위(CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0)에 들어가지 않아요. license를 적지 않으면 직접 받아 적은 파일은 CC-BY-4.0으로 공개돼요.","src":"2ad71c7a"},
+    "messages.worker.lyricsMatch": {"text":"응원법 텍스트가 이 음원의 참고 가사와 겹쳐요. 가사 원문을 지운 뒤 제출하세요.","src":"69f48f70"},
+    "messages.worker.method": {"text":"요청 방식이 올바르지 않아요.","src":"13f5f241"},
+    "messages.worker.nickname": {"text":"한 줄짜리 공개 닉네임을 적어 주세요. 최대 64자예요.","src":"a9a54453"},
+    "messages.worker.notConfigured": {"text":"계정 없이 제출하는 기능이 아직 설정되지 않았어요. 파일을 저장하거나 직접 PR을 올릴 수 있어요.","src":"f3f238f1"},
+    "messages.worker.notFound": {"text":"이 엔드포인트를 찾을 수 없어요.","src":"5466a060"},
+    "messages.worker.notShareable": {"text":"이용 허락 상태: {permission}. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작자의 동의(consented)가 있어야 해요.","src":"8f5eecd6"},
+    "messages.worker.notShareable.original": {"text":"이용 허락 상태: {permission}. 하지만 출처에 다른 사람의 자료가 있어요. 이런 파일은 이 기기에서만 쓸 수 있고, 라이브러리에는 올릴 수 없어요. 직접 기록한 버전은 original로 하고, 참고 자료는 필요하면 credits.references에 적으세요. 다른 사람의 응원법 전체를 재게시하려면 오픈 라이선스(open-license)나 원작자의 동의(consented)가 있어야 해요.","src":"7c2c4945"},
+    "messages.worker.origin": {"text":"CheerBook 만들기 페이지에서 제출하세요.","src":"e8cf56e9"},
+    "messages.worker.originalAmbiguous": {"text":"원본 파일에 중복된 항목이 있어 원래 크레딧을 확인할 수 없어요. 관리자에게 연락하세요.","src":"561151a2"},
+    "messages.worker.originalChanged": {"text":"원본 파일이 이미 바뀌었어요. 라이브러리에서 최신 버전을 다시 열고 수정을 제출하세요.","src":"e8c62ff3"},
+    "messages.worker.originalCreditUnreadable": {"text":"원본 파일의 제출자 크레딧을 읽을 수 없어 유지할 수 없어요. 관리자에게 연락하세요.","src":"794ffd23"},
+    "messages.worker.originalUnreadable": {"text":"원본 파일을 읽을 수 없어요. 관리자에게 연락하세요.","src":"ebb24590"},
+    "messages.worker.path": {"text":"응원법 파일은 cheers/<아티스트>/<곡명>/<파일명>.cheer.json에 두어야 해요.","src":"64516b58"},
+    "messages.worker.pathNotNFC": {"text":"파일 경로는 Unicode NFC 형식이어야 해요(macOS에서 새로 만든 폴더 이름이 가끔 분해된 형식일 수 있으니, 폴더 이름을 다시 입력하세요).","src":"e668b942"},
+    "messages.worker.pathUnsafe": {"text":"이 곡의 cheers 경로에만 제출할 수 있어요.","src":"a48ff381"},
+    "messages.worker.pullFailed": {"text":"GitHub에서 제출 검토 페이지를 만들지 못했어요. 잠시 후 다시 시도하세요.","src":"f6a16986"},
+    "messages.worker.rateLimited": {"text":"제출 횟수가 너무 많아요. 1분 뒤에 다시 시도하세요.","src":"96533c2b"},
+    "messages.worker.recordsUnreadable": {"text":"제출 기록을 읽지 못했어요. 잠시 후 다시 시도하세요.","src":"4bb0e1ad"},
+    "messages.worker.rightsNotConfirmed": {"text":"제출 라이선스, 공개 크레딧, 파일에 가사가 없다는 점을 먼저 확인하세요.","src":"0238bdf4"},
+    "messages.worker.schema": {"text":"응원법 파일이 공개 JSON Schema에 맞지 않아요. 만들기 페이지에서 검사한 뒤 다시 시도하세요.","src":"1a312ebb"},
+    "messages.worker.signedTooLarge": {"text":"공개 크레딧을 붙인 응원법 파일이 512 KiB를 넘어요. 파일 크기를 줄이세요.","src":"769adf17"},
+    "messages.worker.submitterSchema": {"text":"공개 크레딧이 응원법 파일 형식에 맞지 않아요.","src":"7f2da505"},
+    "messages.worker.targetInvalid": {"text":"기존 파일을 수정할 때는 라이브러리 파일 경로와 원본 SHA-256을 함께 보내야 해요.","src":"03bd2564"},
+    "messages.worker.unavailable": {"text":"제출 서비스를 지금 쓸 수 없어요. 임시 저장본은 남아 있으니 잠시 후 다시 시도하세요.","src":"348c01c2"},
+    "messages.worker.unchanged": {"text":"파일이 현재 버전과 같아서 다시 제출할 필요가 없어요.","src":"5401452f"},
+    "messages.worker.unknownFields": {"text":"파일에 현재 제출 형식에 없는 필드가 있어요. 편집기에서 공유용 파일을 내보낸 뒤 다시 시도하세요.","src":"af68f53f"},
+    "messages.worker.videoFields": {"text":"싱크 영상(videos)의 각 항목에는 platform, id, page, start, kind만 적을 수 있고, 제목, 설명, 주소는 넣을 수 없어요(spec/README.md §3.6).","src":"b8258483"},
+    "messages.bridge.title": {"text":"제출 인증 · CheerBook","src":"72524a6c"},
+    "messages.bridge.standalone": {"text":"Liveglow의 제출 패널에서 사용하는 페이지입니다. 브라우저에서는 <editor>편집기</editor>에서 제출하세요.","src":"c999f2cb"},
+    "messages.submit.checking": {"text":"제출할 수 있는지 확인하는 중…","src":"96e19632"},
+    "messages.submit.detailsChanged": {"text":"내용이 바뀌었어요. 다시 제출해 주세요.","src":"a07dc7a9"},
+    "messages.submit.editorUnavailable": {"text":"지금은 계정 없이 제출할 수 없어요. 공유 파일을 다운로드하거나 GitHub에서 직접 제출해 주세요.","src":"8afb56c3"},
+    "messages.submit.interactive": {"text":"봇 방지 확인을 마치면 자동으로 제출돼요.","src":"7c956f96"}
   }
 }

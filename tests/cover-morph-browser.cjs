@@ -73,6 +73,26 @@ function serve(site) {
   return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+/** The site `make` builds (default: the synthetic one) served here, and this run's browser: what `make` returned
+ *  ({ work, out, … }) with { browser, origin, close }. */
+async function openSite({ make = build, chromiumOptions } = {}) {
+  const site = { ...make(), async close() { await site.browser?.close(); site.server?.close(); fs.rmSync(site.work, { recursive: true, force: true }); } };
+  try {
+    site.server = await serve(site.out);
+    site.origin = 'http://127.0.0.1:' + site.server.address().port;
+    site.browser = await launchBrowser(pw, process.env.BROWSER, chromiumOptions);
+    return site;
+  } catch (error) {
+    await site.close();
+    throw error;
+  }
+}
+/** Runs one regression, `check(browser, origin, site)`, on openSite(options) and cleans up; a failure fails the run. */
+function withSite(check, options) {
+  return openSite(options).then(async site => { try { await check(site.browser, site.origin, site); } finally { await site.close(); } })
+    .catch(error => { console.error(error); process.exitCode = 1; });
+}
+
 // A stand-in for YouTube's IFrame Player API: an empty frame, ready shortly after, paused.
 const FAKE_API = `(() => {
   const PlayerState = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 };
@@ -94,6 +114,16 @@ const FAKE_API = `(() => {
   window.YT = { Player, PlayerState };
   if (typeof window.onYouTubeIframeAPIReady === 'function') window.onYouTubeIframeAPIReady();
 })();`;
+
+// `seconds` of silent mono PCM, taken by the editor's ordinary audio file input.
+function silentWave(seconds) {
+  const size = seconds * 8000 * 2, wav = Buffer.alloc(44 + size);
+  wav.write('RIFF'); wav.writeUInt32LE(36 + size, 4); wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(size, 40);
+  return wav;
+}
 
 /** Every request to YouTube: the player script by `api(route)` (default: the stand-in), anything else refused. */
 async function youtube(context, api = route => route.fulfill({ contentType: 'text/javascript', body: FAKE_API })) {
@@ -153,11 +183,7 @@ async function opened(page, song) {
 
 const namesLeft = page => page.evaluate(() => [...document.querySelectorAll('a.cover')].filter(cover => getComputedStyle(cover).viewTransitionName !== 'none').length);
 
-async function main() {
-  const { work, out } = build();
-  const server = await serve(out);
-  const site = `http://127.0.0.1:${server.address().port}`;
-  const browser = await launchBrowser(pw, engine, { ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+async function main(browser, site) {
   const errors = [];
   const results = [];
   const newPage = async (options = {}) => {
@@ -168,151 +194,145 @@ async function main() {
     await watch(page);
     return { context, page };
   };
-  try {
-    // 1. Enter on a cover: the card the home page named as it left is the one the editor's first frame shows.
-    {
-      const { context, page } = await newPage();
-      await youtube(context);
-      await page.goto(site + '/');
-      const startLength = await page.evaluate(() => history.length);
-      await openByEnter(page, SONG_A);
-      await opened(page, SONG_A);
-      await page.waitForFunction(() => window.__reveal && window.__reveal.paired !== null, null, { timeout: 5000 });
-      const swap = await page.evaluate(() => JSON.parse(sessionStorage.getItem('test.swap')));
-      const reveal = await page.evaluate(() => window.__reveal);
-      assert.deepEqual(swap, { transition: true, named: [SONG_A.path] }, 'the home page named exactly the clicked card as it left');
-      assert.deepEqual(reveal, { transition: true, cover: true, named: 'cb-cover', paired: true }, 'the first frame has the same name and pairs');
-      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-cover-morph') && !document.getElementById('video-cover'), null, { timeout: 5000 });
-      results.push('1 首页 pageswap 命名被点卡片，与编辑器首帧配对；cheer 路径正确');
+  // 1. Enter on a cover: the card the home page named as it left is the one the editor's first frame shows.
+  {
+    const { context, page } = await newPage();
+    await youtube(context);
+    await page.goto(site + '/');
+    const startLength = await page.evaluate(() => history.length);
+    await openByEnter(page, SONG_A);
+    await opened(page, SONG_A);
+    await page.waitForFunction(() => window.__reveal && window.__reveal.paired !== null, null, { timeout: 5000 });
+    const swap = await page.evaluate(() => JSON.parse(sessionStorage.getItem('test.swap')));
+    const reveal = await page.evaluate(() => window.__reveal);
+    assert.deepEqual(swap, { transition: true, named: [SONG_A.path] }, 'the home page named exactly the clicked card as it left');
+    assert.deepEqual(reveal, { transition: true, cover: true, named: 'cb-cover', paired: true }, 'the first frame has the same name and pairs');
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-cover-morph') && !document.getElementById('video-cover'), null, { timeout: 5000 });
+    results.push('1 首页 pageswap 命名被点卡片，与编辑器首帧配对；cheer 路径正确');
 
-      // 2. Back from the cache, then at once Enter on another card: that one opens, by its own transition.
-      await page.evaluate(() => sessionStorage.removeItem('test.show'));
-      await page.goBack({ waitUntil: 'commit' });
-      await page.waitForURL(site + '/', { waitUntil: 'commit' });
-      await page.waitForFunction(() => sessionStorage.getItem('test.show') !== null);
-      const show = await page.evaluate(() => JSON.parse(sessionStorage.getItem('test.show')));
-      // Playwright's own WebKit never keeps a page for Back (and has no switch for it): there the page loads again,
-      // and the rest still holds; Chrome must restore it from the cache.
-      if (engine !== 'webkit') assert.equal(show.persisted, true, 'Back restored the home page from the back/forward cache');
-      assert.equal(await namesLeft(page), 0, 'no transition name left on the home page after Back');
-      await openByEnter(page, SONG_B);
-      await opened(page, SONG_B);
-      await page.waitForFunction(() => window.__reveal && window.__reveal.paired !== null, null, { timeout: 5000 });
-      const again = await page.evaluate(() => ({ swap: JSON.parse(sessionStorage.getItem('test.swap')), reveal: window.__reveal, length: history.length, note: sessionStorage.getItem('cheerbook.cover.v1') }));
-      assert.deepEqual(again.swap, { transition: true, named: [SONG_B.path] }, 'only the second card was named');
-      assert.equal(again.reveal.paired, true);
-      assert.equal(again.length, startLength + 1, 'Back then a new link replaces the forward entry: home and one editor');
-      assert.equal(again.note, null, 'the note is used once');
-      await page.goBack({ waitUntil: 'commit' });
-      await page.waitForURL(site + '/', { waitUntil: 'commit' });
-      assert.equal(await namesLeft(page), 0);
-      results.push(`2 后退${show.persisted ? '由往返缓存恢复（persisted: true）' : '重新加载（persisted: false，Playwright 的 WebKit 不保留往返缓存）'}，无残留名；改点另一张打开的是它，历史只多一条`);
-      await context.close();
-    }
+    // 2. Back from the cache, then at once Enter on another card: that one opens, by its own transition.
+    await page.evaluate(() => sessionStorage.removeItem('test.show'));
+    await page.goBack({ waitUntil: 'commit' });
+    await page.waitForURL(site + '/', { waitUntil: 'commit' });
+    await page.waitForFunction(() => sessionStorage.getItem('test.show') !== null);
+    const show = await page.evaluate(() => JSON.parse(sessionStorage.getItem('test.show')));
+    // Playwright's own WebKit never keeps a page for Back (and has no switch for it): there the page loads again,
+    // and the rest still holds; Chrome must restore it from the cache.
+    if (engine !== 'webkit') assert.equal(show.persisted, true, 'Back restored the home page from the back/forward cache');
+    assert.equal(await namesLeft(page), 0, 'no transition name left on the home page after Back');
+    await openByEnter(page, SONG_B);
+    await opened(page, SONG_B);
+    await page.waitForFunction(() => window.__reveal && window.__reveal.paired !== null, null, { timeout: 5000 });
+    const again = await page.evaluate(() => ({ swap: JSON.parse(sessionStorage.getItem('test.swap')), reveal: window.__reveal, length: history.length, note: sessionStorage.getItem('cheerbook.cover.v1') }));
+    assert.deepEqual(again.swap, { transition: true, named: [SONG_B.path] }, 'only the second card was named');
+    assert.equal(again.reveal.paired, true);
+    assert.equal(again.length, startLength + 1, 'Back then a new link replaces the forward entry: home and one editor');
+    assert.equal(again.note, null, 'the note is used once');
+    await page.goBack({ waitUntil: 'commit' });
+    await page.waitForURL(site + '/', { waitUntil: 'commit' });
+    assert.equal(await namesLeft(page), 0);
+    results.push(`2 后退${show.persisted ? '由往返缓存恢复（persisted: true）' : '重新加载（persisted: false，Playwright 的 WebKit 不保留往返缓存）'}，无残留名；改点另一张打开的是它，历史只多一条`);
+    await context.close();
+  }
 
-    // 3. The cover's retry: offered after the script failed; the focused cover node stays; while connecting, no retry.
-    {
-      const { context, page } = await newPage();
-      let calls = 0, held = null;
-      await youtube(context, route => {
-        calls += 1;
-        if (calls === 1) return route.abort();
-        held = route; // the second request stays out until released below
-        return undefined;
-      });
-      await page.goto(site + '/');
-      await openByEnter(page, SONG_A);
-      await opened(page, SONG_A);
-      const retry = page.locator('#video-cover .video-cover-problem button');
-      await retry.waitFor({ timeout: 8000 });
-      await retry.focus();
-      await page.evaluate(() => { window.__coverNode = document.getElementById('video-cover'); });
-      await page.keyboard.press('Enter');
-      for (let i = 0; !held && i < 50; i++) await page.waitForTimeout(100);
-      const during = await page.evaluate(() => ({ same: document.activeElement === window.__coverNode, connected: window.__coverNode.isConnected, label: window.__coverNode.getAttribute('aria-label') }));
-      assert.deepEqual(during, { same: true, connected: true, label: '正在连接 YouTube…' }, 'focus stays on the same cover node while the video loads again');
-      assert.ok(held, 'the retry asked for the player script again');
-      // Nothing ready after the wait, but the script is still on its way: connecting, and no retry offered.
-      await page.waitForSelector('#video-cover .video-cover-problem[data-kind="connecting"]', { timeout: 8000 });
-      const connecting = await page.evaluate(() => {
-        const box = document.querySelector('#video-cover .video-cover-problem');
-        return { text: box.querySelector('p').textContent, buttons: box.querySelectorAll('button').length, links: box.querySelectorAll('a').length, same: document.getElementById('video-cover') === window.__coverNode };
-      });
-      assert.deepEqual(connecting, { text: '正在连接 YouTube…', buttons: 0, links: 1, same: true });
-      // The script arrives: the player takes over, and focus goes to it.
-      await held.fulfill({ contentType: 'text/javascript', body: FAKE_API });
-      await page.waitForFunction(() => !document.getElementById('video-cover'), null, { timeout: 5000 });
-      assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME', 'focus handed to the player');
-      results.push('3 失败才给重试；Enter 重试焦点留在同一封面节点；连接中显示“正在连接 YouTube…”无重试；脚本到达后焦点交给播放器');
-      await context.close();
-    }
+  // 3. The cover's retry: offered after the script failed; the focused cover node stays; while connecting, no retry.
+  {
+    const { context, page } = await newPage();
+    let calls = 0, held = null;
+    await youtube(context, route => {
+      calls += 1;
+      if (calls === 1) return route.abort();
+      held = route; // the second request stays out until released below
+      return undefined;
+    });
+    await page.goto(site + '/');
+    await openByEnter(page, SONG_A);
+    await opened(page, SONG_A);
+    const retry = page.locator('#video-cover .video-cover-problem button');
+    await retry.waitFor({ timeout: 8000 });
+    await retry.focus();
+    await page.evaluate(() => { window.__coverNode = document.getElementById('video-cover'); });
+    await page.keyboard.press('Enter');
+    for (let i = 0; !held && i < 50; i++) await page.waitForTimeout(100);
+    const during = await page.evaluate(() => ({ same: document.activeElement === window.__coverNode, connected: window.__coverNode.isConnected, label: window.__coverNode.getAttribute('aria-label') }));
+    assert.deepEqual(during, { same: true, connected: true, label: '正在连接 YouTube…' }, 'focus stays on the same cover node while the video loads again');
+    assert.ok(held, 'the retry asked for the player script again');
+    // Nothing ready after the wait, but the script is still on its way: connecting, and no retry offered.
+    await page.waitForSelector('#video-cover .video-cover-problem[data-kind="connecting"]', { timeout: 8000 });
+    const connecting = await page.evaluate(() => {
+      const box = document.querySelector('#video-cover .video-cover-problem');
+      return { text: box.querySelector('p').textContent, buttons: box.querySelectorAll('button').length, links: box.querySelectorAll('a').length, same: document.getElementById('video-cover') === window.__coverNode };
+    });
+    assert.deepEqual(connecting, { text: '正在连接 YouTube…', buttons: 0, links: 1, same: true });
+    // The script arrives: the player takes over, and focus goes to it.
+    await held.fulfill({ contentType: 'text/javascript', body: FAKE_API });
+    await page.waitForFunction(() => !document.getElementById('video-cover'), null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'IFRAME', 'focus handed to the player');
+    results.push('3 失败才给重试；Enter 重试焦点留在同一封面节点；连接中显示“正在连接 YouTube…”无重试；脚本到达后焦点交给播放器');
+    await context.close();
+  }
 
-    // 4. Less motion: Enter still opens the video, with no cover note and nothing drawn over the player.
-    {
-      const { context, page } = await newPage({ reducedMotion: 'reduce' });
-      await youtube(context);
-      await page.goto(site + '/');
-      // First held on the home page (the page's own listener runs first, in the capture phase): what did the click leave?
-      await page.evaluate(() => {
-        window.__hold = event => { event.preventDefault(); window.__left = { note: sessionStorage.getItem('cheerbook.cover.v1'), play: sessionStorage.getItem('cheerbook.play.v1') }; };
-        addEventListener('click', window.__hold);
-      });
-      await openByEnter(page, SONG_A);
-      const left = await page.evaluate(() => { removeEventListener('click', window.__hold); return window.__left; });
-      assert.equal(left.note, null, 'no cover note under reduced motion');
-      assert.equal(left.play, null, 'an ordinary cover needs no session record under reduced motion');
-      await openByEnter(page, SONG_A);
-      await opened(page, SONG_A);
-      const reveal = await page.evaluate(() => window.__reveal);
-      assert.equal(reveal.transition, false);
-      assert.equal(reveal.cover, false);
-      results.push('4 减少动态：无封面记录、无遮层、无过渡');
-      await context.close();
-    }
+  // 4. Less motion: Enter still opens the video, with no cover note and nothing drawn over the player.
+  {
+    const { context, page } = await newPage({ reducedMotion: 'reduce' });
+    await youtube(context);
+    await page.goto(site + '/');
+    // First held on the home page (the page's own listener runs first, in the capture phase): what did the click leave?
+    await page.evaluate(() => {
+      window.__hold = event => { event.preventDefault(); window.__left = { note: sessionStorage.getItem('cheerbook.cover.v1'), play: sessionStorage.getItem('cheerbook.play.v1') }; };
+      addEventListener('click', window.__hold);
+    });
+    await openByEnter(page, SONG_A);
+    const left = await page.evaluate(() => { removeEventListener('click', window.__hold); return window.__left; });
+    assert.equal(left.note, null, 'no cover note under reduced motion');
+    assert.equal(left.play, null, 'an ordinary cover needs no session record under reduced motion');
+    await openByEnter(page, SONG_A);
+    await opened(page, SONG_A);
+    const reveal = await page.evaluate(() => window.__reveal);
+    assert.equal(reveal.transition, false);
+    assert.equal(reveal.cover, false);
+    results.push('4 减少动态：无封面记录、无遮层、无过渡');
+    await context.close();
+  }
 
-    // 5. The first frame is held longer than the browser waits: it gives the transition up before `pagereveal`,
-    // which then carries none. The rejection of that transition's `ready` must not surface as a page error.
-    {
-      const { context, page } = await newPage();
-      await youtube(context);
-      await page.goto(site + '/');
-      const before = errors.length;
-      await context.route(url => url.origin === site && url.pathname === '/editor/app.js', async route => {
-        await new Promise(resolve => setTimeout(resolve, 5000));
-        await route.continue();
-      });
-      await openByEnter(page, SONG_A);
-      await page.waitForFunction(() => location.pathname === '/editor/' && window.__reveal, null, { timeout: 30000 });
-      await opened(page, SONG_A);
-      // Chrome gives up after about four seconds; this proves the path was taken, not passed by.
-      if (engine !== 'webkit') assert.equal((await page.evaluate(() => window.__reveal)).transition, false, 'the browser gave the transition up first');
-      assert.deepEqual(errors.slice(before), [], 'a transition given up before the first frame is not reported');
-      results.push('5 首帧被扣住到浏览器放弃过渡：不报未处理的拒绝');
-      await context.close();
-    }
+  // 5. The first frame is held longer than the browser waits: it gives the transition up before `pagereveal`,
+  // which then carries none. The rejection of that transition's `ready` must not surface as a page error.
+  {
+    const { context, page } = await newPage();
+    await youtube(context);
+    await page.goto(site + '/');
+    const before = errors.length;
+    await context.route(url => url.origin === site && url.pathname === '/editor/app.js', async route => {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      await route.continue();
+    });
+    await openByEnter(page, SONG_A);
+    await page.waitForFunction(() => location.pathname === '/editor/' && window.__reveal, null, { timeout: 30000 });
+    await opened(page, SONG_A);
+    // Chrome gives up after about four seconds; this proves the path was taken, not passed by.
+    if (engine !== 'webkit') assert.equal((await page.evaluate(() => window.__reveal)).transition, false, 'the browser gave the transition up first');
+    assert.deepEqual(errors.slice(before), [], 'a transition given up before the first frame is not reported');
+    results.push('5 首帧被扣住到浏览器放弃过渡：不报未处理的拒绝');
+    await context.close();
+  }
 
-    // 6. A cover pressed before the home page's script arrived: nothing skipped or named that transition, and
-    // the browser drops it on the editor's side.
-    {
-      const { context, page } = await newPage();
-      await youtube(context);
-      await context.route(url => url.origin === site && url.pathname === '/browse.js', () => {});
-      const before = errors.length;
-      await page.goto(site + '/', { waitUntil: 'commit' });
-      await page.locator('a.cover[data-video]:visible').first().waitFor();
-      await openByEnter(page, SONG_A);
-      await opened(page, SONG_A);
-      await page.waitForFunction(() => window.__reveal, null, { timeout: 10000 });
-      // The rejection follows the reveal by a moment.
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 300))));
-      assert.deepEqual(errors.slice(before), [], 'a transition the home page never prepared is not reported');
-      results.push('6 首页脚本未到就点封面：不报未处理的拒绝');
-      await context.close();
-    }
-  } finally {
-    await browser.close();
-    server.close();
-    fs.rmSync(work, { recursive: true, force: true });
+  // 6. A cover pressed before the home page's script arrived: nothing skipped or named that transition, and
+  // the browser drops it on the editor's side.
+  {
+    const { context, page } = await newPage();
+    await youtube(context);
+    await context.route(url => url.origin === site && url.pathname === '/browse.js', () => {});
+    const before = errors.length;
+    await page.goto(site + '/', { waitUntil: 'commit' });
+    await page.locator('a.cover[data-video]:visible').first().waitFor();
+    await openByEnter(page, SONG_A);
+    await opened(page, SONG_A);
+    await page.waitForFunction(() => window.__reveal, null, { timeout: 10000 });
+    // The rejection follows the reveal by a moment.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 300))));
+    assert.deepEqual(errors.slice(before), [], 'a transition the home page never prepared is not reported');
+    results.push('6 首页脚本未到就点封面：不报未处理的拒绝');
+    await context.close();
   }
   // WebKit reports a ResizeObserver loop when the editor lays out a video a home-page click loads, before this
   // feature too: harmless, and not this check's concern.
@@ -321,5 +341,5 @@ async function main() {
   console.log(`封面变形真实浏览器验收通过（${engine}）。`);
 }
 
-module.exports = { build, serve, youtube, openByEnter, SONG_A, SONG_B, FAKE_API };
-if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = { build, serve, openSite, withSite, youtube, silentWave, openByEnter, SONG_A, SONG_B, FAKE_API };
+if (require.main === module) withSite(main, { chromiumOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] } });

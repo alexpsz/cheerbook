@@ -89,4 +89,15 @@ function browserInstallHint(playwright, engines) {
     + `  node ${cli} install --no-shell ${missing.join(' ')}`;
 }
 
-module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser, browserInstallHint };
+/** The playwright-core path `npm run <command>` runs `engines` with; throws saying what to set or install. */
+function resolvePlaywright(engines, command) {
+  if (engines.some(engine => !['chromium', 'webkit'].includes(engine))) throw Error('BROWSER 请设为 chromium 或 webkit。');
+  let playwright;
+  try { playwright = require.resolve(process.env.PLAYWRIGHT_PATH || 'playwright-core', { paths: [path.resolve(__dirname, '..')] }); }
+  catch { throw Error(`找不到 Playwright。请设置 PLAYWRIGHT_PATH=/本机路径/node_modules/playwright-core，再运行 npm run ${command}。`); }
+  const missing = browserInstallHint(playwright, engines);
+  if (missing) throw Error(missing);
+  return playwright;
+}
+
+module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser, browserInstallHint, resolvePlaywright };

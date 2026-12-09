@@ -1,11 +1,9 @@
 // The submission and challenge are local test doubles. No request leaves the fixture site.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve } = require('./cover-morph-browser.cjs');
+const { withSite } = require('./cover-morph-browser.cjs');
 const { challengeHost, stubTurnstile } = require('./fixtures/submission-turnstile.cjs');
-const { common, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { common, watchPageErrors } = require('./browser-matrix.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 const key = 'cheerbook.editor.submission.v1';
@@ -181,18 +179,7 @@ async function review(browser, origin) {
   }
 }
 
-async function run() {
-  const { work, out } = build();
-  const server = await serve(out);
-  let browser;
-  try {
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    await review(browser, 'http://127.0.0.1:' + server.address().port);
-    console.log('Passed remembered submission fields, path matching, and persistence on receipt');
-  } finally {
-    if (browser) await browser.close();
-    server.close();
-    fs.rmSync(work, { recursive: true, force: true });
-  }
-}
-run().catch(error => { console.error(error); process.exitCode = 1; });
+withSite(async (browser, origin) => {
+  await review(browser, origin);
+  console.log('Passed remembered submission fields, path matching, and persistence on receipt');
+});

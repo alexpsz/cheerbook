@@ -1,948 +1,237 @@
 {
-  "meta": {
-    "locale": "ko",
-    "status": "machine"
-  },
+  "meta": {"locale":"ko","status":"machine"},
   "messages": {
-    "mixForm.noscript": {
-      "text": "이 페이지는 JavaScript를 켜야 사용할 수 있어요.",
-      "src": "9a263337"
-    },
-    "mixForm.links.label": {
-      "text": "관련 페이지",
-      "src": "81410268"
-    },
-    "mixForm.links.library": {
-      "text": "MIX 목록",
-      "src": "3788e2ad"
-    },
-    "mixForm.links.editor": {
-      "text": "응원법 만들기",
-      "src": "4bdc743c"
-    },
-    "mixForm.title": {
-      "text": "MIX 만들기",
-      "src": "c1fa4127"
-    },
-    "mixForm.intro": {
-      "text": "구호, 읽는 법, 마디 수를 입력하면 오른쪽(좁은 화면에서는 아래)에서 바로 검사하고 미리 보여 줘요. 임시 저장본은 이 브라우저에 자동으로 저장돼요.",
-      "src": "970518b7"
-    },
-    "mixForm.start.label": {
-      "text": "제출 종류와 파일",
-      "src": "5e0cbfd8"
-    },
-    "mixForm.type.legend": {
-      "text": "무엇을 만들까요",
-      "src": "9e444729"
-    },
-    "mixForm.type.artist": {
-      "text": "아티스트 전용 MIX 제출",
-      "src": "e387987a"
-    },
-    "mixForm.type.artistHint": {
-      "text": "이 아티스트(또는 지정한 곡)의 응원법을 편집할 때만 나타나요. 직접 정리한 구호와 구성을 게시할 수 있어요.",
-      "src": "8316d11c"
-    },
-    "mixForm.type.proposal": {
-      "text": "공통 MIX 제안",
-      "src": "1a730fd1"
-    },
-    "mixForm.type.proposalHint": {
-      "text": "관리자가 검토해 반영하면 내장 라이브러리에 들어가 편집기의 삽입과 추천에 쓰이고, Liveglow 이후 버전에도 반영돼요. 특정 그룹에 속하지 않는, 아이돌 팬덤에서 공통으로 쓰는 구호만 받으며, 그 구호를 확인할 수 있는 공개 웹페이지를 2개 이상 함께 적어야 해요.",
-      "src": "8fff4df5"
-    },
-    "mixForm.import": {
-      "text": "파일 가져오기…",
-      "src": "d99a10e2"
-    },
-    "mixForm.reset": {
-      "text": "비우기…",
-      "src": "e7ade81b"
-    },
-    "mixForm.importHint": {
-      "text": "이 기기에 있는 .mix.json(두 종류 모두 가능)을 열어 이어서 편집해요.",
-      "src": "e602c668"
-    },
-    "mixForm.artist.title": {
-      "text": "아티스트와 곡",
-      "src": "86aa6d76"
-    },
-    "mixForm.group.artist": {
-      "text": "아티스트",
-      "src": "f9b6bb6a"
-    },
-    "mixForm.artist.hint": {
-      "text": "곡 정보에 적힌 표기대로 입력하세요. 파일은 이 아티스트의 폴더에 들어가요.",
-      "src": "03ae8c66"
-    },
-    "mixForm.songs.legend": {
-      "text": "지정 곡(선택)",
-      "src": "070385b6"
-    },
-    "mixForm.songs.hint": {
-      "text": "비워 두면 이 아티스트의 모든 곡에 적용되고, 입력하면 이 곡들에서만 나타나요.",
-      "src": "685a3b8b"
-    },
-    "mixForm.songs.add": {
-      "text": "곡 추가",
-      "src": "5f51cf36"
-    },
-    "mixForm.chant.title": {
-      "text": "구호",
-      "src": "2eac2bfb"
-    },
-    "mixForm.group.name": {
-      "text": "이름",
-      "src": "d44e9b3d"
-    },
-    "mixForm.name.hint": {
-      "text": "응원법 바와 MIX 목록에 표시돼요. 최대 32자, 예: 'スタンダードMIX'.",
-      "src": "b0fa5deb"
-    },
-    "mixForm.group.kind": {
-      "text": "종류",
-      "src": "a28cf187"
-    },
-    "mixForm.group.text": {
-      "text": "구호",
-      "src": "2eac2bfb"
-    },
-    "mixForm.text.hint": {
-      "text": "! 기준으로 단어를 나눠요. 멤버 이름 자리에는 <code>{{name}}</code> 표시를 쓰면 삽입할 때 현재 멤버 이름으로 바뀌어요. 중괄호 자체는 <code>{{{{</code>와 <code>}}}}</code>로 써요.",
-      "src": "e76f5c20"
-    },
-    "mixForm.group.readings": {
-      "text": "단어별 읽는 법",
-      "src": "7cb0f89d"
-    },
-    "mixForm.readings.columnsLabel": {
-      "text": "적을 읽는 법",
-      "src": "af7b19fb"
-    },
-    "mixForm.readings.kana": {
-      "text": "히라가나",
-      "src": "9ff15e20"
-    },
-    "mixForm.readings.romaji": {
-      "text": "로마자",
-      "src": "02c9b8fc"
-    },
-    "mixForm.readings.columnsHint": {
-      "text": "필요 없는 쪽은 끌 수 있어요. 둘 다 끄면 읽는 법을 적지 않아요.",
-      "src": "4cdea363"
-    },
-    "mixForm.readings.hint": {
-      "text": "한 줄에 한 단어씩 적어요. 읽는 법 속 멤버 이름도 <code>{{name}}</code> 표시로 써요.",
-      "src": "734313f4"
-    },
-    "mixForm.readings.hintProposal": {
-      "text": "공통 MIX는 두 가지 읽는 법을 모두 적어야 해요.",
-      "src": "12b702ee"
-    },
-    "mixForm.readings.empty": {
-      "text": "구호를 입력하면 '!' 기준으로 나눈 단어가 여기에 나열돼요.",
-      "src": "b65297ec"
-    },
-    "mixForm.readings.off": {
-      "text": "읽는 법을 적지 않아요.",
-      "src": "ac84e406"
-    },
-    "mixForm.readings.caption": {
-      "text": "단어별 읽는 법",
-      "src": "7b4519a3"
-    },
-    "mixForm.readings.word": {
-      "text": "단어",
-      "src": "52ff1aed"
-    },
-    "mixForm.group.romaji": {
-      "text": "전체 로마자",
-      "src": "87817ce8"
-    },
-    "mixForm.optional": {
-      "text": "(선택)",
-      "src": "3d5c3c3d"
-    },
-    "mixForm.romaji.hint": {
-      "text": "내장 라이브러리와 같은 표기로 써요. 첫 글자는 대문자, 장음은 ā ī ū ē ō, 예: 'Taigā! Faiyā!'.",
-      "src": "bf106ce3"
-    },
-    "mixForm.group.id": {
-      "text": "ID",
-      "src": "fc147721"
-    },
-    "mixForm.use.title": {
-      "text": "길이와 위치",
-      "src": "0ff01ce9"
-    },
-    "mixForm.group.bars": {
-      "text": "마디 수",
-      "src": "de5b2db7"
-    },
-    "mixForm.bars.min": {
-      "text": "최소",
-      "src": "477e3eac"
-    },
-    "mixForm.bars.max": {
-      "text": "최대",
-      "src": "eea3b2d2"
-    },
-    "mixForm.bars.hint": {
-      "text": "한 번 다 외치는 데 대략 몇 마디가 걸리는지 적어요. 길이가 정해져 있으면 두 숫자를 같게 써요.",
-      "src": "9b21f520"
-    },
-    "mixForm.group.positions": {
-      "text": "주로 쓰는 위치",
-      "src": "4c2f011a"
-    },
-    "mixForm.positions.hint": {
-      "text": "MIX를 추천할 때 여기를 보고 위치를 찾아요. 아무것도 고르지 않으면 추천에서 빠져요.",
-      "src": "d1a6979a"
-    },
-    "mixForm.note.label": {
-      "text": "설명(선택)",
-      "src": "bd5b18f0"
-    },
-    "mixForm.note.hint": {
-      "text": "한 문장, 최대 200자. 예: 어떤 MIX와 자주 이어서 외치는지.",
-      "src": "9408bcc3"
-    },
-    "mixForm.readingNote.label": {
-      "text": "읽는 법 설명(선택)",
-      "src": "2e7e5fa3"
-    },
-    "mixForm.readingNote.hint": {
-      "text": "읽는 법이 여러 가지일 때 여기에 적어요. 최대 200자.",
-      "src": "02a27e77"
-    },
-    "mixForm.group.sources": {
-      "text": "확인 출처",
-      "src": "569dca03"
-    },
-    "mixForm.sources.legend": {
-      "text": "공개 웹페이지(2–10개)",
-      "src": "b8aac311"
-    },
-    "mixForm.sources.hint": {
-      "text": "각 웹페이지에서 이 구호를 확인할 수 있어야 하고, 되도록 서로 다른 사이트면 좋아요.",
-      "src": "e09b6c78"
-    },
-    "mixForm.sources.add": {
-      "text": "웹페이지 추가",
-      "src": "f6827edf"
-    },
-    "mixForm.group.retrieved": {
-      "text": "확인한 날짜",
-      "src": "2f420b01"
-    },
-    "mixForm.retrieved.hint": {
-      "text": "이 웹페이지들을 본 날짜예요.",
-      "src": "d2713670"
-    },
-    "mixForm.group.credits": {
-      "text": "게시 정보",
-      "src": "849fa6c2"
-    },
-    "mixForm.authors.legend": {
-      "text": "작성자",
-      "src": "7d4146ca"
-    },
-    "mixForm.authors.hint": {
-      "text": "닉네임을 써도 돼요. 직접 제작한 버전은 기본적으로 CC BY 4.0으로 공유돼요.",
-      "src": "c75fad93"
-    },
-    "mixForm.authors.add": {
-      "text": "작성자 추가",
-      "src": "2f65868d"
-    },
-    "mixForm.references.legend": {
-      "text": "참고 자료(선택)",
-      "src": "f192817b"
-    },
-    "mixForm.references.add": {
-      "text": "참고 링크 추가",
-      "src": "6290b4e4"
-    },
-    "mixForm.publishing.summary": {
-      "text": "재게시 또는 공유 라이선스 변경",
-      "src": "a3b3e774"
-    },
-    "mixForm.permission.legend": {
-      "text": "게시 방식",
-      "src": "2e824136"
-    },
-    "mixForm.permission.original": {
-      "text": "내가 만든 버전 게시",
-      "src": "d5a070ce"
-    },
-    "mixForm.permission.openLicense": {
-      "text": "오픈 라이선스 결과물 재게시",
-      "src": "3f2e236e"
-    },
-    "mixForm.permission.consented": {
-      "text": "원작자 허락을 받은 결과물 재게시",
-      "src": "96daf41d"
-    },
-    "mixForm.license.label": {
-      "text": "라이선스",
-      "src": "310c6254"
-    },
-    "mixForm.sourceLink.label": {
-      "text": "출처 링크",
-      "src": "4d1b7b08"
-    },
-    "mixForm.creditNote.label": {
-      "text": "크레딧 설명(선택)",
-      "src": "b679194a"
-    },
-    "mixForm.creditNote.hint": {
-      "text": "한 문장, 최대 200자.",
-      "src": "a3bdd4e5"
-    },
-    "mixForm.output.title": {
-      "text": "검사와 미리 보기",
-      "src": "b10faf01"
-    },
-    "mixForm.output.preview": {
-      "text": "응원법 바에 보이는 모습",
-      "src": "dc261226"
-    },
-    "mixForm.download": {
-      "text": "파일 다운로드",
-      "src": "3926d1bb"
-    },
-    "mixForm.submit.new": {
-      "text": "GitHub에 제출하기",
-      "src": "1dd3fdaf"
-    },
-    "mixForm.output.file": {
-      "text": "파일 내용",
-      "src": "5310f1c1"
-    },
-    "mixForm.group.songs": {
-      "text": "지정 곡",
-      "src": "aadc3ce9"
-    },
-    "mixForm.group.note": {
-      "text": "설명",
-      "src": "4262c45d"
-    },
-    "mixForm.group.readingNote": {
-      "text": "읽는 법 설명",
-      "src": "029c4adc"
-    },
-    "mixForm.kind.hint": {
-      "text": "MIX는 이어지는 구호로 최대 {mix}자, 콜은 노래에 맞춰 외치는 짧은 구절로 최대 {call}자예요.",
-      "src": "18a02cf3"
-    },
-    "mixForm.id.hintProposal": {
-      "text": "파일 이름 mix/proposals/<ID>.mix.json이 되고, 게시되면 tradition:<ID>로 적혀요. 로마자로 자동 생성되며 바꿀 수 있어요. 영문 소문자, 숫자, . _ -만 써요. 비우면 다시 자동 생성돼요.",
-      "src": "8e47d33a"
-    },
-    "mixForm.id.hintArtist": {
-      "text": "파일 이름 <ID>.mix.json이 되어 아티스트 폴더에 들어가요. 로마자로 자동 생성되며 바꿀 수 있어요. 영문 소문자, 숫자, . _ -만 써요. 비우면 다시 자동 생성돼요.",
-      "src": "20147863"
-    },
-    "mixForm.editing": {
-      "text": "사이트에 있는 {path} 파일을 수정하고 있어요.",
-      "src": "cf4044ec"
-    },
-    "mixForm.songs.rowLabel": {
-      "text": "곡명 {n}",
-      "src": "10827824"
-    },
-    "mixForm.songs.remove": {
-      "text": "곡명 {n} 삭제",
-      "src": "c46c1bc2"
-    },
-    "mixForm.row.remove": {
-      "text": "삭제",
-      "src": "2f9daa82"
-    },
-    "mixForm.sources.rowLabel": {
-      "text": "확인 웹페이지 {n}",
-      "src": "794b997a"
-    },
-    "mixForm.sources.remove": {
-      "text": "확인 웹페이지 {n} 삭제",
-      "src": "4dafd033"
-    },
-    "mixForm.references.urlLabel": {
-      "text": "참고 링크 {n}",
-      "src": "a930338a"
-    },
-    "mixForm.references.titlePlaceholder": {
-      "text": "제목(선택)",
-      "src": "d6a41c02"
-    },
-    "mixForm.references.titleLabel": {
-      "text": "참고 자료 {n}의 제목",
-      "src": "5a012627"
-    },
-    "mixForm.references.remove": {
-      "text": "참고 자료 {n} 삭제",
-      "src": "6fabbebc"
-    },
-    "mixForm.authors.nameLabel": {
-      "text": "작성자 {n}의 이름",
-      "src": "00486d16"
-    },
-    "mixForm.authors.namePlaceholder": {
-      "text": "이름",
-      "src": "67733104"
-    },
-    "mixForm.authors.urlLabel": {
-      "text": "작성자 {n}의 링크(선택)",
-      "src": "00e3acbb"
-    },
-    "mixForm.authors.urlPlaceholder": {
-      "text": "https://(선택)",
-      "src": "4edc54f0"
-    },
-    "mixForm.authors.remove": {
-      "text": "작성자 {n} 삭제",
-      "src": "16bdf0cb"
-    },
-    "mixForm.license.none": {
-      "text": "적지 않음(원작자가 허락한 조건에 따름)",
-      "src": "f8c25120"
-    },
-    "mixForm.license.choose": {
-      "text": "선택하세요",
-      "src": "da590a8f"
-    },
-    "mixForm.license.default": {
-      "text": "{name}(기본값)",
-      "src": "737ede03"
-    },
-    "mixForm.license.hintOriginal": {
-      "text": "제출하면 이 라이선스로 공개돼요. 기본값: {name}(크레딧을 표시하면 다른 사람도 쓸 수 있어요).",
-      "src": "c4943fb5"
-    },
-    "mixForm.license.hintOpenLicense": {
-      "text": "사용한 원작에 적용된 오픈 라이선스예요. 꼭 골라야 해요.",
-      "src": "c7beac23"
-    },
-    "mixForm.license.hintConsented": {
-      "text": "원작자가 허락할 때 라이선스를 정했다면 골라요. 정하지 않았다면 적지 않아요.",
-      "src": "a61b7a4e"
-    },
-    "mixForm.license.hintNone": {
-      "text": "먼저 위에서 하나를 골라 주세요.",
-      "src": "02a8bae3"
-    },
-    "mixForm.sourceLink.hintConsented": {
-      "text": "원작의 웹페이지예요. 제출할 때 Pull Request 설명에 원작자가 재게시를 허락했다는 사실을 적어 주세요(예: 허락받은 게시물 링크 첨부).",
-      "src": "3e6ed7d7"
-    },
-    "mixForm.sourceLink.hint": {
-      "text": "원작과 그 라이선스를 확인할 수 있는 웹페이지예요.",
-      "src": "b1a82c4e"
-    },
-    "mixForm.sourceLink.extraOriginal": {
-      "text": {
-        "other": "파일에 재게시 출처가 {count}개 있어요. 게시 방식을 확인해 주세요."
-      },
-      "src": "b72d7164"
-    },
-    "mixForm.sourceLink.extraKept": {
-      "text": {
-        "other": "가져온 파일에 출처가 {count}개 더 있으며, 그대로 유지돼요."
-      },
-      "src": "495edef6"
-    },
-    "mixForm.readings.cellLabel": {
-      "text": "{n}번째 단어 '{word}'의 {column}",
-      "src": "1253988d"
-    },
-    "mixForm.summary.libraryFailed": {
-      "text": "내장 MIX 라이브러리를 불러오지 못해서, 라이브러리의 구호나 ID와 겹치는지 검사하지 않았어요.",
-      "src": "9f35cb27"
-    },
-    "mixForm.summary.libraryLoading": {
-      "text": "내장 MIX 라이브러리를 불러오는 중…",
-      "src": "9c5d9dd3"
-    },
-    "mixForm.summary.ok": {
-      "text": "수정할 항목이 없어요. 다운로드하거나 제출할 수 있어요.",
-      "src": "47aba0f4"
-    },
-    "mixForm.summary.count": {
-      "text": {
-        "other": "수정할 항목 {count}개"
-      },
-      "src": "9c702acf"
-    },
-    "mixForm.summary.jumpLabel": {
-      "text": "이동: '{group}'",
-      "src": "bd726e91"
-    },
-    "mixForm.summary.jump": {
-      "text": "이동",
-      "src": "d69b5ab4"
-    },
-    "mixForm.preview.member": {
-      "text": "멤버 이름",
-      "src": "86215bb8"
-    },
-    "mixForm.preview.noName": {
-      "text": "(아직 이름 없음)",
-      "src": "d0a9b3af"
-    },
-    "mixForm.preview.label": {
-      "text": "응원법 바 미리 보기",
-      "src": "410a66f1"
-    },
-    "mixForm.preview.idle": {
-      "text": "구호를 입력하면 응원법 바에 보이는 모습이 여기에 나타나요.",
-      "src": "9d301ef6"
-    },
-    "mixForm.preview.length": {
-      "text": "길이",
-      "src": "fcd53935"
-    },
-    "mixForm.preview.bars": {
-      "text": {
-        "other": "약 {count}마디"
-      },
-      "src": "b0f35302"
-    },
-    "mixForm.preview.barsRange": {
-      "text": "약 {low}–{high}마디",
-      "src": "bb1bb9d7"
-    },
-    "mixForm.preview.noPositions": {
-      "text": "추천에서 제외",
-      "src": "50812b01"
-    },
-    "mixForm.preview.noArtist": {
-      "text": "(아직 아티스트 없음)",
-      "src": "9ec9fb83"
-    },
-    "mixForm.preview.scope": {
-      "text": "적용 범위",
-      "src": "dc7b30c1"
-    },
-    "mixForm.preview.scopeSongs": {
-      "text": "{artist}: {songs}",
-      "src": "3d847d6e"
-    },
-    "mixForm.preview.scopeAll": {
-      "text": "{artist}의 모든 곡",
-      "src": "39340e85"
-    },
-    "mixForm.submit.edit": {
-      "text": "수정 제출하기",
-      "src": "541d8537"
-    },
-    "mixForm.submit.noteProblems": {
-      "text": {
-        "other": "수정할 항목이 {count}개 남아 있어서, 고친 뒤에 제출할 수 있어요. 다운로드한 파일은 보관해 두었다가 나중에 고쳐도 돼요."
-      },
-      "src": "e242a6f2"
-    },
-    "mixForm.submit.noteEditing": {
-      "text": "파일 내용을 복사하고 GitHub에서 {path}의 편집 페이지를 열어요. 기존 내용을 모두 선택해 붙여넣은 뒤 수정을 제안하세요. 기존 파일 수정은 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.",
-      "src": "315ef4f9"
-    },
-    "mixForm.submit.noteNewArtist": {
-      "text": "GitHub의 새 파일 페이지가 파일 이름 {path}, 내용이 채워진 상태로 열려요. 로그인한 뒤 Pull Request를 제출하세요. 새로 추가한 아티스트 전용 MIX는 검사를 통과하면 자동으로 게시돼요.",
-      "src": "14973c45"
-    },
-    "mixForm.submit.noteNewProposal": {
-      "text": "GitHub의 새 파일 페이지가 파일 이름 {path}, 내용이 채워진 상태로 열려요. 로그인한 뒤 Pull Request를 제출하세요. 공통 MIX 제안은 관리자가 직접 검토해요.",
-      "src": "10ec30fe"
-    },
-    "mixForm.submit.noteNewFile": {
-      "text": "새 파일로 만들어져요. 따로 삭제하지 않는 한 기존 {path} 파일은 그대로 남아요.",
-      "src": "2d17cad8"
-    },
-    "mixForm.submit.noteConsented": {
-      "text": "Pull Request 설명에 원작자가 재게시를 허락했다는 사실을 꼭 적어 주세요.",
-      "src": "41b844a3"
-    },
-    "mixForm.summary.none": {
-      "text": "수정할 항목 없음",
-      "src": "f9c65bd0"
-    },
-    "mixForm.import.dropped": {
-      "text": "비어 있거나 알 수 없는 필드라서 뺐어요: {fields}.",
-      "src": "5c3d95ec"
-    },
-    "mixForm.import.realigned": {
-      "text": "읽는 법의 개수가 구호의 단어 수와 달라서 단어 기준으로 맞췄어요. 확인해 주세요.",
-      "src": "01b39984"
-    },
-    "mixForm.open.cannot": {
-      "text": "{file} 파일을 열 수 없어요: {reason}",
-      "src": "602e4124"
-    },
-    "mixForm.open.notMix": {
-      "text": "{file} 파일을 열 수 없어요: format은 {proposal}(공통 MIX 제안) 또는 {artist}(아티스트 전용 MIX)여야 해요.",
-      "src": "6c56da38"
-    },
-    "mixForm.import.confirm": {
-      "text": "가져오면 지금 입력한 내용(아직 다운로드하거나 제출하지 않음)이 바뀌어요. 계속할까요?",
-      "src": "365fb951"
-    },
-    "mixForm.import.openedArtist": {
-      "text": "{file} 파일을 열었어요(아티스트 전용 MIX). {note}",
-      "src": "d6273504"
-    },
-    "mixForm.import.openedProposal": {
-      "text": "{file} 파일을 열었어요(공통 MIX 제안). {note}",
-      "src": "cc0efc15"
-    },
-    "mixForm.open.badParam": {
-      "text": "링크의 mix 매개변수가 이 사이트 /mix/artists/ 아래의 .mix.json 파일이 아니라서 열지 않았어요.",
-      "src": "f638ebaf"
-    },
-    "mixForm.open.notFound": {
-      "text": "사이트에 {path} 파일이 없어요(이름이 바뀌었거나 게시 중단되었을 수 있어요).",
-      "src": "88ed608c"
-    },
-    "mixForm.open.serverError": {
-      "text": "{path} 파일을 불러오지 못했어요(서버 응답 {status}).",
-      "src": "ae1ec6b4"
-    },
-    "mixForm.open.network": {
-      "text": "{path} 파일을 불러오지 못했어요. 네트워크를 확인한 뒤 새로고침해 주세요.",
-      "src": "2de551fd"
-    },
-    "mixForm.open.notArtist": {
-      "text": "{path} 파일은 아티스트 전용 MIX 파일이 아니라서 열지 않았어요.",
-      "src": "796dcd61"
-    },
-    "mixForm.open.confirm": {
-      "text": "사이트의 {path} 파일을 열면 이 브라우저의 임시 저장본이 바뀌어요. 계속할까요?",
-      "src": "3218b80c"
-    },
-    "mixForm.open.kept": {
-      "text": "사이트의 파일을 열지 않고 임시 저장본을 계속 편집해요.",
-      "src": "ab3dd2c9"
-    },
-    "mixForm.open.opened": {
-      "text": "{path} 파일을 열었어요. 다 고친 뒤 '수정 제출하기'를 누르세요. {note}",
-      "src": "e444f1dd"
-    },
-    "mixForm.download.problems": {
-      "text": {
-        "other": "{file} 파일을 다운로드했어요. 수정할 항목이 {count}개 남아 있으니 제출 전에 고쳐 주세요."
-      },
-      "src": "034490ad"
-    },
-    "mixForm.download.done": {
-      "text": "{file} 파일을 다운로드했어요.",
-      "src": "2540aac3"
-    },
-    "mixForm.submit.editCopied": {
-      "text": "내용을 클립보드에 복사하고 GitHub에서 이 파일의 편집 페이지를 열었어요. 기존 내용을 모두 선택해 붙여넣은 뒤 수정을 제안(Propose changes)하세요. 기존 파일 수정은 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.",
-      "src": "0d059e37"
-    },
-    "mixForm.submit.editDownloaded": {
-      "text": "클립보드에 복사하지 못해서 파일을 다운로드하고, GitHub에서 이 파일의 편집 페이지를 열었어요(다운로드한 파일의 내용을 붙여넣으세요). 기존 내용을 모두 선택해 붙여넣은 뒤 수정을 제안(Propose changes)하세요. 기존 파일 수정은 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.",
-      "src": "4cdbda01"
-    },
-    "mixForm.submit.opened": {
-      "text": "GitHub의 새 파일 페이지를 열었어요(파일 이름과 내용이 채워져 있어요). 로그인한 뒤 페이지 안내에 따라 Pull Request를 제출하세요.",
-      "src": "d5636edf"
-    },
-    "mixForm.submit.longCopied": {
-      "text": "파일이 길어서 내용을 클립보드에 복사했어요. 열린 GitHub 페이지에 붙여넣은 뒤 Pull Request를 제출하세요.",
-      "src": "fcfa5de1"
-    },
-    "mixForm.submit.longDownloaded": {
-      "text": "파일이 길어서 파일을 다운로드했어요. 열린 GitHub 페이지에 파일 내용을 붙여넣은 뒤 Pull Request를 제출하세요.",
-      "src": "a1615e32"
-    },
-    "mixForm.import.failed": {
-      "text": "{file} 파일을 읽지 못했어요.",
-      "src": "cde7ea16"
-    },
-    "mixForm.reset.confirm": {
-      "text": "입력한 내용을 모두 비우고 처음부터 다시 시작할까요? (다운로드한 파일에는 영향이 없어요)",
-      "src": "23ad1293"
-    },
-    "mixForm.reset.done": {
-      "text": "비웠어요.",
-      "src": "1a3fd312"
-    },
-    "mixForm.submit.failed": {
-      "text": "GitHub를 열지 못했어요. 잠시 후 다시 시도해 주세요.",
-      "src": "fe2bbd15"
-    },
-    "mixForm.start.replaceArtist": {
-      "text": "링크는 '{artist}'의 전용 MIX를 만들려고 해요. 지금 임시 저장본은 '{draft}'의 전용 MIX예요. 비우고 처음부터 다시 시작할까요? 취소하면 임시 저장본을 계속 편집해요.",
-      "src": "afbbf8f7"
-    },
-    "mixForm.start.replaceProposal": {
-      "text": "링크는 '{artist}'의 전용 MIX를 만들려고 해요. 지금 임시 저장본은 공통 MIX 제안이에요. 비우고 처음부터 다시 시작할까요? 취소하면 임시 저장본을 계속 편집해요.",
-      "src": "24fde581"
-    },
-    "mixForm.start.continue": {
-      "text": "이 브라우저의 임시 저장본을 계속 편집해요.",
-      "src": "a70fed51"
-    },
-    "mixForm.start.restored": {
-      "text": "이 브라우저의 임시 저장본을 복원했어요.",
-      "src": "f83e1b9b"
-    },
-    "mixForm.list.separator": {
-      "text": ", ",
-      "src": "c4a40ea8"
-    },
-    "mixForm.list.position": {
-      "text": "{id}({title})",
-      "src": "b1a01102"
-    },
-    "mixForm.position.intro": {
-      "text": "인트로",
-      "src": "e51b863f"
-    },
-    "mixForm.position.afterMix": {
-      "text": "MIX 다음",
-      "src": "91795648"
-    },
-    "mixForm.position.interlude": {
-      "text": "간주",
-      "src": "f1de3712"
-    },
-    "mixForm.position.chorusLead": {
-      "text": "후렴 직전",
-      "src": "6e3e5383"
-    },
-    "mixForm.position.outro": {
-      "text": "아웃트로",
-      "src": "4e229c3e"
-    },
-    "mixForm.position.verse": {
-      "text": "노래하는 중",
-      "src": "71441f02"
-    },
-    "mixForm.problem.tooLarge": {
-      "text": "파일이 {kb} KB를 넘어요.",
-      "src": "53a75abc"
-    },
-    "mixForm.problem.bom": {
-      "text": "파일 맨 앞에 BOM이 있으면 안 돼요(BOM 없는 UTF-8로 저장하세요).",
-      "src": "1b67d03a"
-    },
-    "mixForm.problem.notUTF8": {
-      "text": "올바른 UTF-8 JSON 파일이 아니에요.",
-      "src": "5546d218"
-    },
-    "mixForm.problem.notJSON": {
-      "text": "올바른 JSON이 아니에요(짝이 맞지 않는 서로게이트나 범위를 벗어난 숫자가 있어요).",
-      "src": "a1180a89"
-    },
-    "mixForm.problem.duplicateKey": {
-      "text": "{path} 필드가 두 번 적혀 있어요.",
-      "src": "c4758e0c"
-    },
-    "mixForm.problem.notObject": {
-      "text": "파일은 JSON 객체 하나여야 해요.",
-      "src": "66c9f294"
-    },
-    "mixForm.problem.unknownKey": {
-      "text": "알 수 없는 필드예요: {key}. 여기에는 {allowed}만 쓸 수 있어요.",
-      "src": "19690105"
-    },
-    "mixForm.problem.format": {
-      "text": "format은 {format}, version은 1이어야 해요.",
-      "src": "aeb122fb"
-    },
-    "mixForm.problem.idFormat": {
-      "text": "ID는 영문 소문자, 숫자, . _ - 1–54자로, 영문자나 숫자로 시작해야 해요.",
-      "src": "1d17166c"
-    },
-    "mixForm.problem.idReserved": {
-      "text": "ID는 파일 이름이 되므로 con, nul, com1 같은 Windows 예약 이름은 쓸 수 없어요.",
-      "src": "6ef9821c"
-    },
-    "mixForm.problem.name": {
-      "text": "이름은 줄바꿈 없이 1–{limit}자여야 해요.",
-      "src": "9b2bb88f"
-    },
-    "mixForm.problem.kind": {
-      "text": "종류는 mix 또는 call이어야 해요.",
-      "src": "f7710699"
-    },
-    "mixForm.problem.text": {
-      "text": "구호는 줄바꿈 없이 1–{limit}자여야 해요. 멤버 이름 자리는 {{name}}, 중괄호 자체는 {{{{와 }}}}로 써요.",
-      "src": "b3deebd5"
-    },
-    "mixForm.problem.romaji": {
-      "text": "전체 로마자는 줄바꿈 없이 1–{limit}자여야 해요.",
-      "src": "476d35e8"
-    },
-    "mixForm.problem.bars": {
-      "text": "마디 수는 [최소, 최대] 두 정수로, 1 ≤ 최소 ≤ 최대 ≤ {limit} 조건을 만족해야 해요.",
-      "src": "e0d8379a"
-    },
-    "mixForm.problem.positions": {
-      "text": "주로 쓰는 위치는 {positions} 중에서 중복 없이 골라야 해요. 추천에서 제외하려면 빈 배열을 써요.",
-      "src": "35df649b"
-    },
-    "mixForm.problem.note": {
-      "text": "설명은 줄바꿈 없이 1–{limit}자여야 해요. 설명이 없으면 이 필드를 쓰지 않아요.",
-      "src": "42327eea"
-    },
-    "mixForm.problem.readingNote": {
-      "text": "읽는 법 설명은 줄바꿈 없이 1–{limit}자여야 해요. 없으면 이 필드를 쓰지 않아요.",
-      "src": "63377b0e"
-    },
-    "mixForm.problem.readingsMissing": {
-      "text": "단어별로 히라가나(kana)와 로마자(romaji) 읽는 법을 적어야 해요.",
-      "src": "b16a7ebe"
-    },
-    "mixForm.problem.readingsBoth": {
-      "text": "읽는 법은 단어별로 히라가나(kana)와 로마자(romaji) 두 가지를 모두 적고, 개수는 구호의 단어 수와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.",
-      "src": "ee668475"
-    },
-    "mixForm.problem.readingsBothCount": {
-      "text": "읽는 법은 단어별로 히라가나(kana)와 로마자(romaji) 두 가지를 모두 적고, 개수는 구호의 단어 수({words})와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.",
-      "src": "dfc74216"
-    },
-    "mixForm.problem.readingsAny": {
-      "text": "읽는 법은 단어별로 히라가나(kana), 로마자(romaji) 또는 두 가지를 적고, 개수는 구호의 단어 수와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.",
-      "src": "59af1c23"
-    },
-    "mixForm.problem.readingsAnyCount": {
-      "text": "읽는 법은 단어별로 히라가나(kana), 로마자(romaji) 또는 두 가지를 적고, 개수는 구호의 단어 수({words})와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.",
-      "src": "b85d80b3"
-    },
-    "mixForm.problem.proposalPath": {
-      "text": "제안은 {path}에 두어야 해요. 폴더는 {dir}/, 파일 이름은 ID와 같아야 해요.",
-      "src": "79d5ebf5"
-    },
-    "mixForm.problem.idTaken": {
-      "text": "내장 라이브러리에 이미 같은 ID({id})가 있어요. 다른 ID를 써 주세요.",
-      "src": "52c98e9b"
-    },
-    "mixForm.problem.proposalInLibrary": {
-      "text": "내장 라이브러리의 '{name}' MIX와 구호가 같아서 따로 제안할 필요가 없어요.",
-      "src": "3edd6aa6"
-    },
-    "mixForm.problem.sources": {
-      "text": "확인 출처는 http(s) 웹페이지 링크(공백 없음) 2–{limit}개여야 하고, 각 페이지에서 이 구호를 확인할 수 있어야 해요.",
-      "src": "cd8e5ca4"
-    },
-    "mixForm.problem.sourcesDuplicate": {
-      "text": "확인 출처에 중복된 링크가 있어요.",
-      "src": "5d3611a7"
-    },
-    "mixForm.problem.retrieved": {
-      "text": "확인한 날짜는 실제 날짜 YYYY-MM-DD(이 페이지들을 본 날짜)여야 하고, 오늘보다 늦으면 안 돼요.",
-      "src": "0af87380"
-    },
-    "mixForm.problem.creditsMissing": {
-      "text": "크레딧(credits)이 없어요.",
-      "src": "dabcc8de"
-    },
-    "mixForm.problem.authors": {
-      "text": "작성자는 1–{limit}명이어야 해요.",
-      "src": "3f98c579"
-    },
-    "mixForm.problem.authorNotObject": {
-      "text": "{n}번째 작성자는 객체여야 해요.",
-      "src": "fba38293"
-    },
-    "mixForm.problem.authorName": {
-      "text": "{n}번째 작성자의 이름은 줄바꿈 없이 1–{limit}자여야 해요.",
-      "src": "b50aaa60"
-    },
-    "mixForm.problem.authorURL": {
-      "text": "{n}번째 작성자의 링크는 http(s) 링크여야 해요.",
-      "src": "7419816d"
-    },
-    "mixForm.problem.permission": {
-      "text": "직접 만든 버전을 고르거나, 재게시하는 결과물의 라이선스를 입력해 주세요.",
-      "src": "2048f9d0"
-    },
-    "mixForm.problem.permissionOriginal": {
-      "text": "직접 제작한 버전의 참고 자료는 credits.references에 적어 주세요. 기존 결과물을 재게시하려면 해당 라이선스를 입력해 주세요.",
-      "src": "eed8fd11"
-    },
-    "mixForm.problem.license": {
-      "text": "라이선스는 {licenses} 중 하나여야 해요. 직접 만든 것은 적지 않으면 {defaultLicense} 라이선스가 적용돼요.",
-      "src": "ba68c0e8"
-    },
-    "mixForm.problem.licenseRequired": {
-      "text": "오픈 라이선스(open-license)는 라이선스(license)를 꼭 적어야 해요.",
-      "src": "fc880ada"
-    },
-    "mixForm.problem.creditNote": {
-      "text": "설명은 줄바꿈 없이 1–{limit}자여야 해요.",
-      "src": "676b2241"
-    },
-    "mixForm.problem.artist": {
-      "text": "아티스트는 줄바꿈 없이 1–{limit}자여야 해요.",
-      "src": "dd92f516"
-    },
-    "mixForm.problem.songs": {
-      "text": "지정 곡은 곡명 1–{songs}개, 각각 1–{limit}자여야 해요. 이 아티스트의 모든 곡에 적용하려면 이 필드를 쓰지 않아요.",
-      "src": "6cf091e1"
-    },
-    "mixForm.problem.songsDuplicate": {
-      "text": "지정 곡에 중복된 곡명이 있어요.",
-      "src": "3407feee"
-    },
-    "mixForm.problem.artistPath": {
-      "text": "파일의 아티스트와 ID에 따라 {path}에 두어야 해요.",
-      "src": "376a1077"
-    },
-    "mixForm.problem.artistInLibrary": {
-      "text": "내장 라이브러리에 이미 있는 MIX({name})예요. 편집기에서 이미 제공하므로 따로 제출할 필요가 없어요.",
-      "src": "e81efe09"
-    },
-    "mixForm.problem.creditSources": {
-      "text": "출처는 최대 {limit}개예요.",
-      "src": "ecb069a7"
-    },
-    "mixForm.problem.creditSourceNotObject": {
-      "text": "{n}번째 출처는 객체여야 해요.",
-      "src": "4b683bd0"
-    },
-    "mixForm.problem.creditSourceKind": {
-      "text": "{n}번째 출처의 유형이 올바르지 않아요.",
-      "src": "f5ab72f5"
-    },
-    "mixForm.problem.creditSourceTitle": {
-      "text": "{n}번째 출처의 제목은 줄바꿈 없이 1–{limit}자여야 해요.",
-      "src": "ede3e333"
-    },
-    "mixForm.problem.creditSourceURL": {
-      "text": "{n}번째 출처의 링크는 http(s) 링크여야 해요.",
-      "src": "2c999613"
-    },
-    "mixForm.problem.creditSourceDate": {
-      "text": "{n}번째 출처의 날짜는 실제 날짜 YYYY-MM-DD여야 해요.",
-      "src": "2f8e522e"
-    },
-    "mixForm.problem.creditReferences": {
-      "text": "참고 자료는 최대 {limit}개예요.",
-      "src": "a08d78ed"
-    },
-    "mixForm.problem.creditReferenceNotObject": {
-      "text": "{n}번째 참고 자료는 객체여야 해요.",
-      "src": "f2d2fa61"
-    },
-    "mixForm.problem.creditReferenceKind": {
-      "text": "{n}번째 참고 자료의 유형이 올바르지 않아요.",
-      "src": "f4b3a9c3"
-    },
-    "mixForm.problem.creditReferenceTitle": {
-      "text": "{n}번째 참고 자료의 제목은 줄바꿈 없이 1–{limit}자여야 해요.",
-      "src": "c8939e45"
-    },
-    "mixForm.problem.creditReferenceURL": {
-      "text": "{n}번째 참고 자료의 링크는 http(s) 링크여야 해요.",
-      "src": "ebd6bf95"
-    },
-    "mixForm.problem.creditReferenceDate": {
-      "text": "{n}번째 참고 자료의 날짜는 실제 날짜 YYYY-MM-DD여야 해요.",
-      "src": "704a66e5"
-    }
+    "mixForm.noscript": {"text":"이 페이지는 JavaScript를 켜야 사용할 수 있어요.","src":"9a263337"},
+    "mixForm.links.label": {"text":"관련 페이지","src":"81410268"},
+    "mixForm.links.library": {"text":"MIX 목록","src":"3788e2ad"},
+    "mixForm.links.editor": {"text":"응원법 만들기","src":"4bdc743c"},
+    "mixForm.title": {"text":"MIX 만들기","src":"c1fa4127"},
+    "mixForm.intro": {"text":"구호, 읽는 법, 마디 수를 입력하면 오른쪽(좁은 화면에서는 아래)에서 바로 검사하고 미리 보여 줘요. 임시 저장본은 이 브라우저에 자동으로 저장돼요.","src":"970518b7"},
+    "mixForm.start.label": {"text":"제출 종류와 파일","src":"5e0cbfd8"},
+    "mixForm.type.legend": {"text":"무엇을 만들까요","src":"9e444729"},
+    "mixForm.type.artist": {"text":"아티스트 전용 MIX 제출","src":"e387987a"},
+    "mixForm.type.artistHint": {"text":"이 아티스트(또는 지정한 곡)의 응원법을 편집할 때만 나타나요. 직접 정리한 구호와 구성을 게시할 수 있어요.","src":"8316d11c"},
+    "mixForm.type.proposal": {"text":"공통 MIX 제안","src":"1a730fd1"},
+    "mixForm.type.proposalHint": {"text":"관리자가 검토해 반영하면 내장 라이브러리에 들어가 편집기의 삽입과 추천에 쓰이고, Liveglow 이후 버전에도 반영돼요. 특정 그룹에 속하지 않는, 아이돌 팬덤에서 공통으로 쓰는 구호만 받으며, 그 구호를 확인할 수 있는 공개 웹페이지를 2개 이상 함께 적어야 해요.","src":"8fff4df5"},
+    "mixForm.import": {"text":"파일 가져오기…","src":"d99a10e2"},
+    "mixForm.reset": {"text":"비우기…","src":"e7ade81b"},
+    "mixForm.importHint": {"text":"이 기기에 있는 .mix.json(두 종류 모두 가능)을 열어 이어서 편집해요.","src":"e602c668"},
+    "mixForm.artist.title": {"text":"아티스트와 곡","src":"86aa6d76"},
+    "mixForm.group.artist": {"text":"아티스트","src":"f9b6bb6a"},
+    "mixForm.artist.hint": {"text":"곡 정보에 적힌 표기대로 입력하세요. 파일은 이 아티스트의 폴더에 들어가요.","src":"03ae8c66"},
+    "mixForm.songs.legend": {"text":"지정 곡(선택)","src":"070385b6"},
+    "mixForm.songs.hint": {"text":"비워 두면 이 아티스트의 모든 곡에 적용되고, 입력하면 이 곡들에서만 나타나요.","src":"685a3b8b"},
+    "mixForm.songs.add": {"text":"곡 추가","src":"5f51cf36"},
+    "mixForm.chant.title": {"text":"구호","src":"2eac2bfb"},
+    "mixForm.group.name": {"text":"이름","src":"d44e9b3d"},
+    "mixForm.name.hint": {"text":"응원법 바와 MIX 목록에 표시돼요. 최대 32자, 예: 'スタンダードMIX'.","src":"b0fa5deb"},
+    "mixForm.group.kind": {"text":"종류","src":"a28cf187"},
+    "mixForm.group.text": {"text":"구호","src":"2eac2bfb"},
+    "mixForm.text.hint": {"text":"! 기준으로 단어를 나눠요. 멤버 이름 자리에는 <code>{{name}}</code> 표시를 쓰면 삽입할 때 현재 멤버 이름으로 바뀌어요. 중괄호 자체는 <code>{{{{</code>와 <code>}}}}</code>로 써요.","src":"e76f5c20"},
+    "mixForm.group.readings": {"text":"단어별 읽는 법","src":"7cb0f89d"},
+    "mixForm.readings.columnsLabel": {"text":"적을 읽는 법","src":"af7b19fb"},
+    "mixForm.readings.kana": {"text":"히라가나","src":"9ff15e20"},
+    "mixForm.readings.romaji": {"text":"로마자","src":"02c9b8fc"},
+    "mixForm.readings.columnsHint": {"text":"필요 없는 쪽은 끌 수 있어요. 둘 다 끄면 읽는 법을 적지 않아요.","src":"4cdea363"},
+    "mixForm.readings.hint": {"text":"한 줄에 한 단어씩 적어요. 읽는 법 속 멤버 이름도 <code>{{name}}</code> 표시로 써요.","src":"734313f4"},
+    "mixForm.readings.hintProposal": {"text":"공통 MIX는 두 가지 읽는 법을 모두 적어야 해요.","src":"12b702ee"},
+    "mixForm.readings.empty": {"text":"구호를 입력하면 '!' 기준으로 나눈 단어가 여기에 나열돼요.","src":"b65297ec"},
+    "mixForm.readings.off": {"text":"읽는 법을 적지 않아요.","src":"ac84e406"},
+    "mixForm.readings.caption": {"text":"단어별 읽는 법","src":"7b4519a3"},
+    "mixForm.readings.word": {"text":"단어","src":"52ff1aed"},
+    "mixForm.group.romaji": {"text":"전체 로마자","src":"87817ce8"},
+    "mixForm.optional": {"text":"(선택)","src":"3d5c3c3d"},
+    "mixForm.romaji.hint": {"text":"내장 라이브러리와 같은 표기로 써요. 첫 글자는 대문자, 장음은 ā ī ū ē ō, 예: 'Taigā! Faiyā!'.","src":"bf106ce3"},
+    "mixForm.group.id": {"text":"ID","src":"fc147721"},
+    "mixForm.use.title": {"text":"길이와 위치","src":"0ff01ce9"},
+    "mixForm.group.bars": {"text":"마디 수","src":"de5b2db7"},
+    "mixForm.bars.min": {"text":"최소","src":"477e3eac"},
+    "mixForm.bars.max": {"text":"최대","src":"eea3b2d2"},
+    "mixForm.bars.hint": {"text":"한 번 다 외치는 데 대략 몇 마디가 걸리는지 적어요. 길이가 정해져 있으면 두 숫자를 같게 써요.","src":"9b21f520"},
+    "mixForm.group.positions": {"text":"주로 쓰는 위치","src":"4c2f011a"},
+    "mixForm.positions.hint": {"text":"MIX를 추천할 때 여기를 보고 위치를 찾아요. 아무것도 고르지 않으면 추천에서 빠져요.","src":"d1a6979a"},
+    "mixForm.note.label": {"text":"설명(선택)","src":"bd5b18f0"},
+    "mixForm.note.hint": {"text":"한 문장, 최대 200자. 예: 어떤 MIX와 자주 이어서 외치는지.","src":"9408bcc3"},
+    "mixForm.readingNote.label": {"text":"읽는 법 설명(선택)","src":"2e7e5fa3"},
+    "mixForm.readingNote.hint": {"text":"읽는 법이 여러 가지일 때 여기에 적어요. 최대 200자.","src":"02a27e77"},
+    "mixForm.group.sources": {"text":"확인 출처","src":"569dca03"},
+    "mixForm.sources.legend": {"text":"공개 웹페이지(2–10개)","src":"b8aac311"},
+    "mixForm.sources.hint": {"text":"각 웹페이지에서 이 구호를 확인할 수 있어야 하고, 되도록 서로 다른 사이트면 좋아요.","src":"e09b6c78"},
+    "mixForm.sources.add": {"text":"웹페이지 추가","src":"f6827edf"},
+    "mixForm.group.retrieved": {"text":"확인한 날짜","src":"2f420b01"},
+    "mixForm.retrieved.hint": {"text":"이 웹페이지들을 본 날짜예요.","src":"d2713670"},
+    "mixForm.group.credits": {"text":"게시 정보","src":"849fa6c2"},
+    "mixForm.authors.legend": {"text":"작성자","src":"7d4146ca"},
+    "mixForm.authors.hint": {"text":"닉네임을 써도 돼요. 직접 제작한 버전은 기본적으로 CC BY 4.0으로 공유돼요.","src":"c75fad93"},
+    "mixForm.authors.add": {"text":"작성자 추가","src":"2f65868d"},
+    "mixForm.references.legend": {"text":"참고 자료(선택)","src":"f192817b"},
+    "mixForm.references.add": {"text":"참고 링크 추가","src":"6290b4e4"},
+    "mixForm.publishing.summary": {"text":"재게시 또는 공유 라이선스 변경","src":"a3b3e774"},
+    "mixForm.permission.legend": {"text":"게시 방식","src":"2e824136"},
+    "mixForm.permission.original": {"text":"내가 만든 버전 게시","src":"d5a070ce"},
+    "mixForm.permission.openLicense": {"text":"오픈 라이선스 결과물 재게시","src":"3f2e236e"},
+    "mixForm.permission.consented": {"text":"원작자 허락을 받은 결과물 재게시","src":"96daf41d"},
+    "mixForm.license.label": {"text":"라이선스","src":"310c6254"},
+    "mixForm.sourceLink.label": {"text":"출처 링크","src":"4d1b7b08"},
+    "mixForm.creditNote.label": {"text":"크레딧 설명(선택)","src":"b679194a"},
+    "mixForm.creditNote.hint": {"text":"한 문장, 최대 200자.","src":"a3bdd4e5"},
+    "mixForm.output.title": {"text":"검사와 미리 보기","src":"b10faf01"},
+    "mixForm.output.preview": {"text":"응원법 바에 보이는 모습","src":"dc261226"},
+    "mixForm.download": {"text":"파일 다운로드","src":"3926d1bb"},
+    "mixForm.submit.new": {"text":"GitHub에 제출하기","src":"1dd3fdaf"},
+    "mixForm.output.file": {"text":"파일 내용","src":"5310f1c1"},
+    "mixForm.group.songs": {"text":"지정 곡","src":"aadc3ce9"},
+    "mixForm.group.note": {"text":"설명","src":"4262c45d"},
+    "mixForm.group.readingNote": {"text":"읽는 법 설명","src":"029c4adc"},
+    "mixForm.kind.hint": {"text":"MIX는 이어지는 구호로 최대 {mix}자, 콜은 노래에 맞춰 외치는 짧은 구절로 최대 {call}자예요.","src":"18a02cf3"},
+    "mixForm.id.hintProposal": {"text":"파일 이름 mix/proposals/<ID>.mix.json이 되고, 게시되면 tradition:<ID>로 적혀요. 로마자로 자동 생성되며 바꿀 수 있어요. 영문 소문자, 숫자, . _ -만 써요. 비우면 다시 자동 생성돼요.","src":"8e47d33a"},
+    "mixForm.id.hintArtist": {"text":"파일 이름 <ID>.mix.json이 되어 아티스트 폴더에 들어가요. 로마자로 자동 생성되며 바꿀 수 있어요. 영문 소문자, 숫자, . _ -만 써요. 비우면 다시 자동 생성돼요.","src":"20147863"},
+    "mixForm.editing": {"text":"사이트에 있는 {path} 파일을 수정하고 있어요.","src":"cf4044ec"},
+    "mixForm.songs.rowLabel": {"text":"곡명 {n}","src":"10827824"},
+    "mixForm.songs.remove": {"text":"곡명 {n} 삭제","src":"c46c1bc2"},
+    "mixForm.row.remove": {"text":"삭제","src":"2f9daa82"},
+    "mixForm.sources.rowLabel": {"text":"확인 웹페이지 {n}","src":"794b997a"},
+    "mixForm.sources.remove": {"text":"확인 웹페이지 {n} 삭제","src":"4dafd033"},
+    "mixForm.references.urlLabel": {"text":"참고 링크 {n}","src":"a930338a"},
+    "mixForm.references.titlePlaceholder": {"text":"제목(선택)","src":"d6a41c02"},
+    "mixForm.references.titleLabel": {"text":"참고 자료 {n}의 제목","src":"5a012627"},
+    "mixForm.references.remove": {"text":"참고 자료 {n} 삭제","src":"6fabbebc"},
+    "mixForm.authors.nameLabel": {"text":"작성자 {n}의 이름","src":"00486d16"},
+    "mixForm.authors.namePlaceholder": {"text":"이름","src":"67733104"},
+    "mixForm.authors.urlLabel": {"text":"작성자 {n}의 링크(선택)","src":"00e3acbb"},
+    "mixForm.authors.urlPlaceholder": {"text":"https://(선택)","src":"4edc54f0"},
+    "mixForm.authors.remove": {"text":"작성자 {n} 삭제","src":"16bdf0cb"},
+    "mixForm.license.none": {"text":"적지 않음(원작자가 허락한 조건에 따름)","src":"f8c25120"},
+    "mixForm.license.choose": {"text":"선택하세요","src":"da590a8f"},
+    "mixForm.license.default": {"text":"{name}(기본값)","src":"737ede03"},
+    "mixForm.license.hintOriginal": {"text":"제출하면 이 라이선스로 공개돼요. 기본값: {name}(크레딧을 표시하면 다른 사람도 쓸 수 있어요).","src":"c4943fb5"},
+    "mixForm.license.hintOpenLicense": {"text":"사용한 원작에 적용된 오픈 라이선스예요. 꼭 골라야 해요.","src":"c7beac23"},
+    "mixForm.license.hintConsented": {"text":"원작자가 허락할 때 라이선스를 정했다면 골라요. 정하지 않았다면 적지 않아요.","src":"a61b7a4e"},
+    "mixForm.license.hintNone": {"text":"먼저 위에서 하나를 골라 주세요.","src":"02a8bae3"},
+    "mixForm.sourceLink.hintConsented": {"text":"원작의 웹페이지예요. 제출할 때 Pull Request 설명에 원작자가 재게시를 허락했다는 사실을 적어 주세요(예: 허락받은 게시물 링크 첨부).","src":"3e6ed7d7"},
+    "mixForm.sourceLink.hint": {"text":"원작과 그 라이선스를 확인할 수 있는 웹페이지예요.","src":"b1a82c4e"},
+    "mixForm.sourceLink.extraOriginal": {"text":{"other":"파일에 재게시 출처가 {count}개 있어요. 게시 방식을 확인해 주세요."},"src":"b72d7164"},
+    "mixForm.sourceLink.extraKept": {"text":{"other":"가져온 파일에 출처가 {count}개 더 있으며, 그대로 유지돼요."},"src":"495edef6"},
+    "mixForm.readings.cellLabel": {"text":"{n}번째 단어 '{word}'의 {column}","src":"1253988d"},
+    "mixForm.summary.libraryFailed": {"text":"내장 MIX 라이브러리를 불러오지 못해서, 라이브러리의 구호나 ID와 겹치는지 검사하지 않았어요.","src":"9f35cb27"},
+    "mixForm.summary.libraryLoading": {"text":"내장 MIX 라이브러리를 불러오는 중…","src":"9c5d9dd3"},
+    "mixForm.summary.ok": {"text":"수정할 항목이 없어요. 다운로드하거나 제출할 수 있어요.","src":"47aba0f4"},
+    "mixForm.summary.count": {"text":{"other":"수정할 항목 {count}개"},"src":"9c702acf"},
+    "mixForm.summary.jumpLabel": {"text":"이동: '{group}'","src":"bd726e91"},
+    "mixForm.summary.jump": {"text":"이동","src":"d69b5ab4"},
+    "mixForm.preview.member": {"text":"멤버 이름","src":"86215bb8"},
+    "mixForm.preview.noName": {"text":"(아직 이름 없음)","src":"d0a9b3af"},
+    "mixForm.preview.label": {"text":"응원법 바 미리 보기","src":"410a66f1"},
+    "mixForm.preview.idle": {"text":"구호를 입력하면 응원법 바에 보이는 모습이 여기에 나타나요.","src":"9d301ef6"},
+    "mixForm.preview.length": {"text":"길이","src":"fcd53935"},
+    "mixForm.preview.bars": {"text":{"other":"약 {count}마디"},"src":"b0f35302"},
+    "mixForm.preview.barsRange": {"text":"약 {low}–{high}마디","src":"bb1bb9d7"},
+    "mixForm.preview.noPositions": {"text":"추천에서 제외","src":"50812b01"},
+    "mixForm.preview.noArtist": {"text":"(아직 아티스트 없음)","src":"9ec9fb83"},
+    "mixForm.preview.scope": {"text":"적용 범위","src":"dc7b30c1"},
+    "mixForm.preview.scopeSongs": {"text":"{artist}: {songs}","src":"3d847d6e"},
+    "mixForm.preview.scopeAll": {"text":"{artist}의 모든 곡","src":"39340e85"},
+    "mixForm.submit.edit": {"text":"수정 제출하기","src":"541d8537"},
+    "mixForm.submit.noteProblems": {"text":{"other":"수정할 항목이 {count}개 남아 있어서, 고친 뒤에 제출할 수 있어요. 다운로드한 파일은 보관해 두었다가 나중에 고쳐도 돼요."},"src":"e242a6f2"},
+    "mixForm.submit.noteEditing": {"text":"파일 내용을 복사하고 GitHub에서 {path}의 편집 페이지를 열어요. 기존 내용을 모두 선택해 붙여넣은 뒤 수정을 제안하세요. 기존 파일 수정은 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.","src":"315ef4f9"},
+    "mixForm.submit.noteNewArtist": {"text":"GitHub의 새 파일 페이지가 파일 이름 {path}, 내용이 채워진 상태로 열려요. 로그인한 뒤 Pull Request를 제출하세요. 새로 추가한 아티스트 전용 MIX는 검사를 통과하면 자동으로 게시돼요.","src":"14973c45"},
+    "mixForm.submit.noteNewProposal": {"text":"GitHub의 새 파일 페이지가 파일 이름 {path}, 내용이 채워진 상태로 열려요. 로그인한 뒤 Pull Request를 제출하세요. 공통 MIX 제안은 관리자가 직접 검토해요.","src":"10ec30fe"},
+    "mixForm.submit.noteNewFile": {"text":"새 파일로 만들어져요. 따로 삭제하지 않는 한 기존 {path} 파일은 그대로 남아요.","src":"2d17cad8"},
+    "mixForm.submit.noteConsented": {"text":"Pull Request 설명에 원작자가 재게시를 허락했다는 사실을 꼭 적어 주세요.","src":"41b844a3"},
+    "mixForm.summary.none": {"text":"수정할 항목 없음","src":"f9c65bd0"},
+    "mixForm.import.dropped": {"text":"비어 있거나 알 수 없는 필드라서 뺐어요: {fields}.","src":"5c3d95ec"},
+    "mixForm.import.realigned": {"text":"읽는 법의 개수가 구호의 단어 수와 달라서 단어 기준으로 맞췄어요. 확인해 주세요.","src":"01b39984"},
+    "mixForm.open.cannot": {"text":"{file} 파일을 열 수 없어요: {reason}","src":"602e4124"},
+    "mixForm.open.notMix": {"text":"{file} 파일을 열 수 없어요: format은 {proposal}(공통 MIX 제안) 또는 {artist}(아티스트 전용 MIX)여야 해요.","src":"6c56da38"},
+    "mixForm.import.confirm": {"text":"가져오면 지금 입력한 내용(아직 다운로드하거나 제출하지 않음)이 바뀌어요. 계속할까요?","src":"365fb951"},
+    "mixForm.import.openedArtist": {"text":"{file} 파일을 열었어요(아티스트 전용 MIX). {note}","src":"d6273504"},
+    "mixForm.import.openedProposal": {"text":"{file} 파일을 열었어요(공통 MIX 제안). {note}","src":"cc0efc15"},
+    "mixForm.open.badParam": {"text":"링크의 mix 매개변수가 이 사이트 /mix/artists/ 아래의 .mix.json 파일이 아니라서 열지 않았어요.","src":"f638ebaf"},
+    "mixForm.open.notFound": {"text":"사이트에 {path} 파일이 없어요(이름이 바뀌었거나 게시 중단되었을 수 있어요).","src":"88ed608c"},
+    "mixForm.open.serverError": {"text":"{path} 파일을 불러오지 못했어요(서버 응답 {status}).","src":"ae1ec6b4"},
+    "mixForm.open.network": {"text":"{path} 파일을 불러오지 못했어요. 네트워크를 확인한 뒤 새로고침해 주세요.","src":"2de551fd"},
+    "mixForm.open.notArtist": {"text":"{path} 파일은 아티스트 전용 MIX 파일이 아니라서 열지 않았어요.","src":"796dcd61"},
+    "mixForm.open.confirm": {"text":"사이트의 {path} 파일을 열면 이 브라우저의 임시 저장본이 바뀌어요. 계속할까요?","src":"3218b80c"},
+    "mixForm.open.kept": {"text":"사이트의 파일을 열지 않고 임시 저장본을 계속 편집해요.","src":"ab3dd2c9"},
+    "mixForm.open.opened": {"text":"{path} 파일을 열었어요. 다 고친 뒤 '수정 제출하기'를 누르세요. {note}","src":"e444f1dd"},
+    "mixForm.download.problems": {"text":{"other":"{file} 파일을 다운로드했어요. 수정할 항목이 {count}개 남아 있으니 제출 전에 고쳐 주세요."},"src":"034490ad"},
+    "mixForm.download.done": {"text":"{file} 파일을 다운로드했어요.","src":"2540aac3"},
+    "mixForm.submit.editCopied": {"text":"내용을 클립보드에 복사하고 GitHub에서 이 파일의 편집 페이지를 열었어요. 기존 내용을 모두 선택해 붙여넣은 뒤 수정을 제안(Propose changes)하세요. 기존 파일 수정은 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.","src":"0d059e37"},
+    "mixForm.submit.editDownloaded": {"text":"클립보드에 복사하지 못해서 파일을 다운로드하고, GitHub에서 이 파일의 편집 페이지를 열었어요(다운로드한 파일의 내용을 붙여넣으세요). 기존 내용을 모두 선택해 붙여넣은 뒤 수정을 제안(Propose changes)하세요. 기존 파일 수정은 원작자나 관리자의 승인이 필요하고, 관리자가 반영해요.","src":"4cdbda01"},
+    "mixForm.submit.opened": {"text":"GitHub의 새 파일 페이지를 열었어요(파일 이름과 내용이 채워져 있어요). 로그인한 뒤 페이지 안내에 따라 Pull Request를 제출하세요.","src":"d5636edf"},
+    "mixForm.submit.longCopied": {"text":"파일이 길어서 내용을 클립보드에 복사했어요. 열린 GitHub 페이지에 붙여넣은 뒤 Pull Request를 제출하세요.","src":"fcfa5de1"},
+    "mixForm.submit.longDownloaded": {"text":"파일이 길어서 파일을 다운로드했어요. 열린 GitHub 페이지에 파일 내용을 붙여넣은 뒤 Pull Request를 제출하세요.","src":"a1615e32"},
+    "mixForm.import.failed": {"text":"{file} 파일을 읽지 못했어요.","src":"cde7ea16"},
+    "mixForm.reset.confirm": {"text":"입력한 내용을 모두 비우고 처음부터 다시 시작할까요? (다운로드한 파일에는 영향이 없어요)","src":"23ad1293"},
+    "mixForm.reset.done": {"text":"비웠어요.","src":"1a3fd312"},
+    "mixForm.submit.failed": {"text":"GitHub를 열지 못했어요. 잠시 후 다시 시도해 주세요.","src":"fe2bbd15"},
+    "mixForm.start.replaceArtist": {"text":"링크는 '{artist}'의 전용 MIX를 만들려고 해요. 지금 임시 저장본은 '{draft}'의 전용 MIX예요. 비우고 처음부터 다시 시작할까요? 취소하면 임시 저장본을 계속 편집해요.","src":"afbbf8f7"},
+    "mixForm.start.replaceProposal": {"text":"링크는 '{artist}'의 전용 MIX를 만들려고 해요. 지금 임시 저장본은 공통 MIX 제안이에요. 비우고 처음부터 다시 시작할까요? 취소하면 임시 저장본을 계속 편집해요.","src":"24fde581"},
+    "mixForm.start.continue": {"text":"이 브라우저의 임시 저장본을 계속 편집해요.","src":"a70fed51"},
+    "mixForm.start.restored": {"text":"이 브라우저의 임시 저장본을 복원했어요.","src":"f83e1b9b"},
+    "mixForm.list.separator": {"text":", ","src":"c4a40ea8"},
+    "mixForm.list.position": {"text":"{id}({title})","src":"b1a01102"},
+    "mixForm.position.intro": {"text":"인트로","src":"e51b863f"},
+    "mixForm.position.afterMix": {"text":"MIX 다음","src":"91795648"},
+    "mixForm.position.interlude": {"text":"간주","src":"f1de3712"},
+    "mixForm.position.chorusLead": {"text":"후렴 직전","src":"6e3e5383"},
+    "mixForm.position.outro": {"text":"아웃트로","src":"4e229c3e"},
+    "mixForm.position.verse": {"text":"노래하는 중","src":"71441f02"},
+    "mixForm.problem.tooLarge": {"text":"파일이 {kb} KB를 넘어요.","src":"53a75abc"},
+    "mixForm.problem.bom": {"text":"파일 맨 앞에 BOM이 있으면 안 돼요(BOM 없는 UTF-8로 저장하세요).","src":"1b67d03a"},
+    "mixForm.problem.notUTF8": {"text":"올바른 UTF-8 JSON 파일이 아니에요.","src":"5546d218"},
+    "mixForm.problem.notJSON": {"text":"올바른 JSON이 아니에요(짝이 맞지 않는 서로게이트나 범위를 벗어난 숫자가 있어요).","src":"a1180a89"},
+    "mixForm.problem.duplicateKey": {"text":"{path} 필드가 두 번 적혀 있어요.","src":"c4758e0c"},
+    "mixForm.problem.notObject": {"text":"파일은 JSON 객체 하나여야 해요.","src":"66c9f294"},
+    "mixForm.problem.unknownKey": {"text":"알 수 없는 필드예요: {key}. 여기에는 {allowed}만 쓸 수 있어요.","src":"19690105"},
+    "mixForm.problem.format": {"text":"format은 {format}, version은 1이어야 해요.","src":"aeb122fb"},
+    "mixForm.problem.idFormat": {"text":"ID는 영문 소문자, 숫자, . _ - 1–54자로, 영문자나 숫자로 시작해야 해요.","src":"1d17166c"},
+    "mixForm.problem.idReserved": {"text":"ID는 파일 이름이 되므로 con, nul, com1 같은 Windows 예약 이름은 쓸 수 없어요.","src":"6ef9821c"},
+    "mixForm.problem.name": {"text":"이름은 줄바꿈 없이 1–{limit}자여야 해요.","src":"9b2bb88f"},
+    "mixForm.problem.kind": {"text":"종류는 mix 또는 call이어야 해요.","src":"f7710699"},
+    "mixForm.problem.text": {"text":"구호는 줄바꿈 없이 1–{limit}자여야 해요. 멤버 이름 자리는 {{name}}, 중괄호 자체는 {{{{와 }}}}로 써요.","src":"b3deebd5"},
+    "mixForm.problem.romaji": {"text":"전체 로마자는 줄바꿈 없이 1–{limit}자여야 해요.","src":"476d35e8"},
+    "mixForm.problem.bars": {"text":"마디 수는 [최소, 최대] 두 정수로, 1 ≤ 최소 ≤ 최대 ≤ {limit} 조건을 만족해야 해요.","src":"e0d8379a"},
+    "mixForm.problem.positions": {"text":"주로 쓰는 위치는 {positions} 중에서 중복 없이 골라야 해요. 추천에서 제외하려면 빈 배열을 써요.","src":"35df649b"},
+    "mixForm.problem.note": {"text":"설명은 줄바꿈 없이 1–{limit}자여야 해요. 설명이 없으면 이 필드를 쓰지 않아요.","src":"42327eea"},
+    "mixForm.problem.readingNote": {"text":"읽는 법 설명은 줄바꿈 없이 1–{limit}자여야 해요. 없으면 이 필드를 쓰지 않아요.","src":"63377b0e"},
+    "mixForm.problem.readingsMissing": {"text":"단어별로 히라가나(kana)와 로마자(romaji) 읽는 법을 적어야 해요.","src":"b16a7ebe"},
+    "mixForm.problem.readingsBoth": {"text":"읽는 법은 단어별로 히라가나(kana)와 로마자(romaji) 두 가지를 모두 적고, 개수는 구호의 단어 수와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.","src":"ee668475"},
+    "mixForm.problem.readingsBothCount": {"text":"읽는 법은 단어별로 히라가나(kana)와 로마자(romaji) 두 가지를 모두 적고, 개수는 구호의 단어 수({words})와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.","src":"dfc74216"},
+    "mixForm.problem.readingsAny": {"text":"읽는 법은 단어별로 히라가나(kana), 로마자(romaji) 또는 두 가지를 적고, 개수는 구호의 단어 수와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.","src":"59af1c23"},
+    "mixForm.problem.readingsAnyCount": {"text":"읽는 법은 단어별로 히라가나(kana), 로마자(romaji) 또는 두 가지를 적고, 개수는 구호의 단어 수({words})와 같아야 하며, 각각 줄바꿈 없이 1–120자여야 해요.","src":"b85d80b3"},
+    "mixForm.problem.proposalPath": {"text":"제안은 {path}에 두어야 해요. 폴더는 {dir}/, 파일 이름은 ID와 같아야 해요.","src":"79d5ebf5"},
+    "mixForm.problem.idTaken": {"text":"내장 라이브러리에 이미 같은 ID({id})가 있어요. 다른 ID를 써 주세요.","src":"52c98e9b"},
+    "mixForm.problem.proposalInLibrary": {"text":"내장 라이브러리의 '{name}' MIX와 구호가 같아서 따로 제안할 필요가 없어요.","src":"3edd6aa6"},
+    "mixForm.problem.sources": {"text":"확인 출처는 http(s) 웹페이지 링크(공백 없음) 2–{limit}개여야 하고, 각 페이지에서 이 구호를 확인할 수 있어야 해요.","src":"cd8e5ca4"},
+    "mixForm.problem.sourcesDuplicate": {"text":"확인 출처에 중복된 링크가 있어요.","src":"5d3611a7"},
+    "mixForm.problem.retrieved": {"text":"확인한 날짜는 실제 날짜 YYYY-MM-DD(이 페이지들을 본 날짜)여야 하고, 오늘보다 늦으면 안 돼요.","src":"0af87380"},
+    "mixForm.problem.creditsMissing": {"text":"크레딧(credits)이 없어요.","src":"dabcc8de"},
+    "mixForm.problem.authors": {"text":"작성자는 1–{limit}명이어야 해요.","src":"3f98c579"},
+    "mixForm.problem.authorNotObject": {"text":"{n}번째 작성자는 객체여야 해요.","src":"fba38293"},
+    "mixForm.problem.authorName": {"text":"{n}번째 작성자의 이름은 줄바꿈 없이 1–{limit}자여야 해요.","src":"b50aaa60"},
+    "mixForm.problem.authorURL": {"text":"{n}번째 작성자의 링크는 http(s) 링크여야 해요.","src":"7419816d"},
+    "mixForm.problem.permission": {"text":"직접 만든 버전을 고르거나, 재게시하는 결과물의 라이선스를 입력해 주세요.","src":"2048f9d0"},
+    "mixForm.problem.permissionOriginal": {"text":"직접 제작한 버전의 참고 자료는 credits.references에 적어 주세요. 기존 결과물을 재게시하려면 해당 라이선스를 입력해 주세요.","src":"eed8fd11"},
+    "mixForm.problem.license": {"text":"라이선스는 {licenses} 중 하나여야 해요. 직접 만든 것은 적지 않으면 {defaultLicense} 라이선스가 적용돼요.","src":"ba68c0e8"},
+    "mixForm.problem.licenseRequired": {"text":"오픈 라이선스(open-license)는 라이선스(license)를 꼭 적어야 해요.","src":"fc880ada"},
+    "mixForm.problem.creditNote": {"text":"설명은 줄바꿈 없이 1–{limit}자여야 해요.","src":"676b2241"},
+    "mixForm.problem.artist": {"text":"아티스트는 줄바꿈 없이 1–{limit}자여야 해요.","src":"dd92f516"},
+    "mixForm.problem.songs": {"text":"지정 곡은 곡명 1–{songs}개, 각각 1–{limit}자여야 해요. 이 아티스트의 모든 곡에 적용하려면 이 필드를 쓰지 않아요.","src":"6cf091e1"},
+    "mixForm.problem.songsDuplicate": {"text":"지정 곡에 중복된 곡명이 있어요.","src":"3407feee"},
+    "mixForm.problem.artistPath": {"text":"파일의 아티스트와 ID에 따라 {path}에 두어야 해요.","src":"376a1077"},
+    "mixForm.problem.artistInLibrary": {"text":"내장 라이브러리에 이미 있는 MIX({name})예요. 편집기에서 이미 제공하므로 따로 제출할 필요가 없어요.","src":"e81efe09"},
+    "mixForm.problem.creditSources": {"text":"출처는 최대 {limit}개예요.","src":"ecb069a7"},
+    "mixForm.problem.creditSourceNotObject": {"text":"{n}번째 출처는 객체여야 해요.","src":"4b683bd0"},
+    "mixForm.problem.creditSourceKind": {"text":"{n}번째 출처의 유형이 올바르지 않아요.","src":"f5ab72f5"},
+    "mixForm.problem.creditSourceTitle": {"text":"{n}번째 출처의 제목은 줄바꿈 없이 1–{limit}자여야 해요.","src":"ede3e333"},
+    "mixForm.problem.creditSourceURL": {"text":"{n}번째 출처의 링크는 http(s) 링크여야 해요.","src":"2c999613"},
+    "mixForm.problem.creditSourceDate": {"text":"{n}번째 출처의 날짜는 실제 날짜 YYYY-MM-DD여야 해요.","src":"2f8e522e"},
+    "mixForm.problem.creditReferences": {"text":"참고 자료는 최대 {limit}개예요.","src":"a08d78ed"},
+    "mixForm.problem.creditReferenceNotObject": {"text":"{n}번째 참고 자료는 객체여야 해요.","src":"f2d2fa61"},
+    "mixForm.problem.creditReferenceKind": {"text":"{n}번째 참고 자료의 유형이 올바르지 않아요.","src":"f4b3a9c3"},
+    "mixForm.problem.creditReferenceTitle": {"text":"{n}번째 참고 자료의 제목은 줄바꿈 없이 1–{limit}자여야 해요.","src":"c8939e45"},
+    "mixForm.problem.creditReferenceURL": {"text":"{n}번째 참고 자료의 링크는 http(s) 링크여야 해요.","src":"ebd6bf95"},
+    "mixForm.problem.creditReferenceDate": {"text":"{n}번째 참고 자료의 날짜는 실제 날짜 YYYY-MM-DD여야 해요.","src":"704a66e5"}
   }
 }

@@ -1,6 +1,6 @@
 # Brings the records kept in the repository up to date, when a maintainer starts it by hand:
-# accepted MIX proposals go into spec/mix-library.json (tools/accept-mix-proposals.js, when it
-# exists) and contributors.json records the GitHub account that contributed each new file
+# accepted MIX proposals go into spec/mix-library.json (tools/accept-mix-proposals.js) and
+# contributors.json records the GitHub account that contributed each new file
 # (tools/record-contributors.js). Nothing here writes to main. main changes only through
 # reviewed pull requests, so the run commits to a new records/ branch and prints the link that opens
 # the pull request; a maintainer opens it, because workflows here may not open pull requests and
@@ -53,12 +53,7 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" > "$RUNNER_TEMP/pulls/$sha.json"
           done < "$RUNNER_TEMP/commits.txt"
       - name: 收录通过的 MIX 提议
-        run: |
-          if [ -f tools/accept-mix-proposals.js ]; then
-            node tools/accept-mix-proposals.js
-          else
-            echo "还没有 MIX 提议工具，跳过。"
-          fi
+        run: node tools/accept-mix-proposals.js
       - name: 记录投稿者
         run: node tools/record-contributors.js --after "$GITHUB_SHA" --pulls "$RUNNER_TEMP/pulls" --branch "$GITHUB_REF_NAME"
       - name: 推送到记录分支

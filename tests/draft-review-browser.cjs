@@ -1,22 +1,14 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve } = require('./cover-morph-browser.cjs');
-const { common, launchBrowser } = require('./browser-matrix.cjs');
+const { openSite } = require('./cover-morph-browser.cjs');
+const { common } = require('./browser-matrix.cjs');
 const { importFile, edit, list, storageFailure, untilTitle, records, chart, localOnly } = require('./drafts-browser.cjs');
 const { PREFIX, LEGACY } = require('../lib/drafts');
 const { encode } = require('../lib/handoff');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-let work, browser, server, origin;
-before(async () => {
-  const site = build();
-  work = site.work;
-  server = await serve(site.out);
-  origin = 'http://127.0.0.1:' + server.address().port;
-  browser = await launchBrowser(pw, process.env.BROWSER);
-});
-after(async () => { await browser?.close(); server?.close(); if (work) fs.rmSync(work, { recursive: true, force: true }); });
+let browser, origin, close;
+before(async () => ({ browser, origin, close } = await openSite()));
+after(() => close?.());
 async function setup(t) {
   const c = await browser.newContext(common[0]);
   t.after(() => c.close());

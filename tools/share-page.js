@@ -8,21 +8,14 @@
 // keeps a plain link for whoever is not moved. Everything a contributor wrote is escaped.
 const I = require('../lib/i18n');
 const P = require('./build-pages');
-const CL = require('../lib/contentlang');
 const { shareId } = require('../lib/library');
 const { originalSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
 
-const PREFIX = '/s/';
-const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
-const plain = value => String(value).replace(BIDI_CONTROLS, '');
 // A submitter's words: never translated by the browser, tagged with their script's language (lib/contentlang.js).
-const userText = value => {
-  const text = plain(value);
-  const lang = CL.textLang(text);
-  return `<bdi translate="no"${lang ? ` lang="${lang}"` : ''}>${escapeHTML(text)}</bdi>`;
-};
+const { escapeHTML, plain, nameHTML: userText } = require('./html');
+
+const PREFIX = '/s/';
 
 /** The address of a cheer file's share page: cheers/A/S/F.cheer.json → /s/0123abcd/. */
 const sharePath = file => PREFIX + shareId(file) + '/';

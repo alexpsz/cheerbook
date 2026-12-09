@@ -4,26 +4,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const P = require('../tools/build-pages');
 const T = require('../tools/i18n');
 const { buildSite, headersFor, SITE_ORIGIN } = require('../tools/build-site');
 const { RESERVED } = require('../lib/paths');
 const CL = require('../lib/contentlang');
+const { makeRepo, read } = require('./helpers.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
-function makeRepo(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-pages-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), JSON.stringify(content, null, 2) + '\n');
-  }
-  return root;
-}
 function chart(song, authors, extra = {}) {
   return {
     format: 'liveglow-cheer', version: 1, song,
@@ -31,7 +21,6 @@ function chart(song, authors, extra = {}) {
     credits: { authors, permission: 'original', ...extra },
   };
 }
-const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8').replace(/ data-cb="\d+"/g, '');
 
 test('a slug keeps the name readable and safe as one path segment', () => {
   assert.deepEqual(P.slugPart('笑って フラジール'), { slug: '笑って-フラジール', cut: false });

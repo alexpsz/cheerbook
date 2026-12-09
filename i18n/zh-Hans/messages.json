@@ -1,8 +1,5 @@
 {
-  "meta": {
-    "locale": "zh-Hans",
-    "status": "reviewed"
-  },
+  "meta": {"locale":"zh-Hans","status":"reviewed"},
   "messages": {
     "messages.issue.appleMusicID": "歌曲的 Apple Music 编号格式不对。",
     "messages.issue.authorMissing": "请填写作者名字，可以用昵称。",

@@ -1,11 +1,11 @@
 'use strict';
-// The read-only embed page: one page per cheer file at /embed/<artist>/<song>/<file>/ (and
-// /<loc>/embed/… in every language the site is built in), which other sites may show in an iframe.
+// The read-only embed page: one page per cheer file at /embed/<artist>/<song>/<file>/, which other
+// sites may show in an iframe.
 // It shows the song, the cheer timeline and a silent clock that plays it, and nothing else: no
 // submission, no editing, no video, no request to another site, no storage. Its words come from the
 // `embed` catalog (i18n/<locale>/embed.json); everything a contributor wrote is escaped.
 //
-// Only these pages may be framed by other sites: _headers gives /embed/* (and /<loc>/embed/*) its own
+// Only these pages may be framed by other sites: _headers gives /embed/* its own
 // policy, VIEWER_CSP, whose `frame-ancestors *` is the one place the site lets anyone frame it. Every
 // other page keeps `frame-ancestors 'none'`. Like every page it has one address for all four
 // languages and loads /locale.js, which shows the visitor's language in place; a framed page never moves
@@ -13,7 +13,6 @@
 // there the browser's language decides.
 const cheer = require('../lib/cheer');
 const editor = require('../lib/editor');
-const suggest = require('../lib/suggest');
 const I = require('../lib/i18n');
 const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
@@ -28,17 +27,11 @@ const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
 const KIND_KEYS = { mix: 'embed.kind.mix', call: 'embed.kind.call', part: 'embed.kind.part', note: 'embed.kind.note' };
 const PERMISSION_KEYS = { original: 'embed.permission.original', 'open-license': 'embed.permission.open-license', consented: 'embed.permission.consented' };
 const { licenseName } = require('../lib/paths');
-
-const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
-const plain = value => String(value).replace(BIDI_CONTROLS, '');
-const userText = value => `<bdi>${escapeHTML(plain(value))}</bdi>`;
 // The song's title and artist and the authors' names, which the file's `language` does not speak for: tagged with
-// their script's language (lib/contentlang.js textLang).
-const scriptText = value => {
-  const text = plain(value), lang = CL.textLang(text);
-  return `<bdi${lang ? ` lang="${lang}"` : ''}>${escapeHTML(text)}</bdi>`;
-};
+// their script's language (`scriptText`).
+const { escapeHTML, plain, userText: scriptText } = require('./html');
+
+const userText = value => `<bdi>${escapeHTML(plain(value))}</bdi>`;
 const encodePath = pathname => pathname.split('/').map(encodeURIComponent).join('/');
 // Whole seconds, rounded down, as the page's clock shows them while it plays (site/viewer.js), so a row
 // marked 0:10 shows 0:10 when chosen and a 201.5 s song ends at 3:21 / 3:21.
@@ -50,7 +43,7 @@ const round = value => Math.round(value * 1000) / 1000;
 // The artist as every page shows it (lib/groups.js artistName: "nearly-equal-joy" is ≒JOY); the file is not changed.
 const shownArtist = song => plain(artistName(song.artist));
 
-/** The Chinese address of a cheer file's embed page: cheers/A/S/F.cheer.json → /embed/A/S/F/ (not encoded). */
+/** The address of a cheer file's embed page: cheers/A/S/F.cheer.json → /embed/A/S/F/ (not encoded). */
 function embedPath(file) {
   const parts = file.split('/');
   if (parts.length !== 4 || parts[0] !== 'cheers' || !parts[3].endsWith('.cheer.json')) throw new Error(`not a cheer file path: ${file}`);
@@ -74,9 +67,8 @@ function snippet({ t }, entry, src) {
  */
 function cueTitle(t, event, chart, library) {
   if (event.echo === true) return t('embed.kind.echo');
-  if (typeof event.name === 'string' && cheer.trimmed(event.name)) return cheer.trimmed(event.name);
-  const entry = suggest.mixEntry(library, event.mixRef) ?? suggest.libraryEntries(library).find(item => item.text === event.text);
-  if (entry) return entry.name;
+  const named = editor.eventName(event, library);
+  if (named) return named;
   const label = Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
   const text = typeof event.text === 'string' ? editor.fillSlots(event.text, event.members, chart.members) : '';
   if (event.kind === 'mix') {

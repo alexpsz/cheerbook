@@ -7,15 +7,7 @@ function readSubtitle(path) {
   try {
     const stat = fs.fstatSync(fd);
     if (!stat.isFile() || stat.size > MAX_ASS_BYTES) throw new Error('请选择不超过 2 MB 的字幕文件。');
-    const bytes = Buffer.alloc(stat.size + 1);
-    let used = 0;
-    while (used < bytes.length) {
-      const count = fs.readSync(fd, bytes, used, bytes.length - used, null);
-      if (!count) break;
-      used += count;
-    }
-    if (used > stat.size) throw new Error('字幕文件正在变动，请重新读取。');
-    return decodeASS(bytes.subarray(0, used));
+    return decodeASS(fs.readFileSync(fd));
   } finally { fs.closeSync(fd); }
 }
 

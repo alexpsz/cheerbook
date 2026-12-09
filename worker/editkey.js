@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto';
-import { reject } from './common.js';
+import { reject, REPO, hex, sha256 } from './common.js';
 import text from './zh.json' with { type: 'json' };
 
 // Edit keys. The editor makes one random key per browser and sends it with every accountless
@@ -17,14 +16,11 @@ import text from './zh.json' with { type: 'json' };
 // A file added by hand, added again after a takedown by someone without a key, moved in by a rename,
 // or whose history cannot be read, gets no mark.
 export const KEY_FORMAT = /^cbk1_[A-Za-z0-9_-]{43}$/;
-const REPO = '/repos/alexpsz/cheerbook';
 // How many of the path's newest commits are read to find the one that added it; past that, no mark.
 const HISTORY = 20;
 const VERDICTS = ['verified', 'unverified', 'unavailable'];
 // What a retry answers when the pull request exists but what it was told cannot be read back.
 const UNKNOWN = 'unknown';
-const hex = /^[a-f\d]{40}$/;
-const sha256 = value => createHash('sha256').update(value).digest('hex');
 export const keyHash = key => sha256('cheerbook-edit-key\0' + key);
 /** The record of the key a new file's pull request `pr` brought, for `path`. */
 export const recordName = (path, pr) => 'edit-key:' + sha256(path) + ':' + pr;

@@ -3,10 +3,8 @@
 // Run with PLAYWRIGHT_PATH pointing to the installed playwright-core. Synthetic data only.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve, youtube } = require('./cover-morph-browser.cjs');
-const { common, desktop, phone, colorSchemes, locales, reducedMotion, contrast: contrasts, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { withSite, youtube, silentWave } = require('./cover-morph-browser.cjs');
+const { common, desktop, phone, colorSchemes, locales, reducedMotion, contrast: contrasts, watchPageErrors } = require('./browser-matrix.cjs');
 
 const DRAFT = 'cheerbook.editor.draft.v2.fixture';
 const MIX = 'あか！しろ！きい！みど！';
@@ -35,16 +33,6 @@ const chart = {
   credits: { authors: [{ name: 'Synthetic Author' }], permission: 'original' },
 };
 const LYRICS = '[00:10.00]Synthetic first line\n[00:14.00]Synthetic second line\n[00:20.00]Synthetic third line\n';
-
-// Thirty seconds of silent mono PCM, taken by the editor's ordinary audio file input.
-function silentWave(seconds = 30) {
-  const size = seconds * 8000 * 2, wav = Buffer.alloc(44 + size);
-  wav.write('RIFF'); wav.writeUInt32LE(36 + size, 4); wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
-  wav.write('data', 36); wav.writeUInt32LE(size, 40);
-  return wav;
-}
 
 /** Every cheer under the lines as drawn: its words' pieces with the ink each was given and the ink it shows. */
 const cues = (page, holder = '.cue') => page.evaluate(holder => [...document.querySelectorAll('#timeline ' + holder)].map(cue => {
@@ -137,7 +125,7 @@ async function open(browser, origin, options, { lyrics = LYRICS, file = chart, v
   await page.goto(origin + '/editor/?draft=fixture');
   await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, file.song.title);
   if (video) await page.locator('#video-frame iframe[data-video="SynthFill01"]').waitFor();
-  else await page.locator('#audio-file').setInputFiles({ name: 'synthetic.wav', mimeType: 'audio/wav', buffer: silentWave() });
+  else await page.locator('#audio-file').setInputFiles({ name: 'synthetic.wav', mimeType: 'audio/wav', buffer: silentWave(30) });
   await page.waitForFunction(() => !document.querySelector('#seek').disabled && Number(document.querySelector('#seek').max) >= 29);
   return { context, page, noErrors };
 }
@@ -512,26 +500,15 @@ async function languages(browser, origin) {
   console.log('PASS the words of a file tagged with their language');
 }
 
-async function main() {
-  const { work, out } = build();
-  let browser, server;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    await languages(browser, origin);
-    for (const options of common) {
-      await scenario(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.locale, options.reducedMotion].join(' '));
-    }
-    for (const colorScheme of colorSchemes) await contrast(browser, origin, colorScheme);
-    for (const options of [common[0], common[2], common[3], { viewport: phone.portrait, colorScheme: colorSchemes[0], locale: locales[0], reducedMotion: reducedMotion[1], isMobile: true, hasTouch: true }]) {
-      await bare(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.reducedMotion].join(' '));
-    }
-    await beforeSong(browser, origin);
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
+async function main(browser, origin) {
+  await languages(browser, origin);
+  for (const options of common) {
+    await scenario(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.locale, options.reducedMotion].join(' '));
   }
+  for (const colorScheme of colorSchemes) await contrast(browser, origin, colorScheme);
+  for (const options of [common[0], common[2], common[3], { viewport: phone.portrait, colorScheme: colorSchemes[0], locale: locales[0], reducedMotion: reducedMotion[1], isMobile: true, hasTouch: true }]) {
+    await bare(browser, origin, options, [options.viewport.width + '×' + options.viewport.height, options.colorScheme, options.reducedMotion].join(' '));
+  }
+  await beforeSong(browser, origin);
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+withSite(main);

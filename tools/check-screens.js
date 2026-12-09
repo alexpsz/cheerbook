@@ -3,14 +3,16 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { escapeHTML } = require('./build-site');
-const { locales, reducedMotion, phone, launchBrowser, browserInstallHint } = require('../tests/browser-matrix.cjs');
+const { escapeHTML } = require('./html');
+const { locales, reducedMotion, phone, resolvePlaywright } = require('../tests/browser-matrix.cjs');
 const screens = require('../tests/screens.cjs');
 
 const root = path.resolve(__dirname, '..');
 const record = path.join(root, 'tests/fixtures/screen-layouts.json');
 const local = path.join(root, '.local/screens');
-const json = value => JSON.stringify(value, null, 2) + '\n';
+// The record keeps one measured element per line, so a diff still names the element that moved.
+const nested = (value, indent, inner) => '{\n' + Object.entries(value).map(([key, item]) => indent + '  ' + JSON.stringify(key) + ': ' + inner(item)).join(',\n') + '\n' + indent + '}';
+const layouts = record => nested(record, '', scenes => nested(scenes, '  ', items => nested(items, '    ', JSON.stringify))) + '\n';
 const keys = (a, b) => new Set([...Object.keys(a), ...Object.keys(b)]);
 const object = value => value !== null && typeof value === 'object';
 
@@ -161,7 +163,8 @@ async function capture(browser, origin, scene, dir, youtube) {
   }
 }
 
-const digest = fingerprint => createHash('sha256').update(json(fingerprint)).digest('hex');
+// Stamped on the pretty-printed form the approved folders on disk were recorded with.
+const digest = fingerprint => createHash('sha256').update(JSON.stringify(fingerprint, null, 2) + '\n').digest('hex');
 function report(changed, folder, before, after) {
   const approved = path.join(folder, 'approved');
   const stamp = path.join(approved, 'fingerprint.sha256');
@@ -198,24 +201,15 @@ async function main(args) {
   const update = args.length === 1 && args[0] === '--update';
   if (args.length && !update) throw Error('用法：npm run check:screens [-- --update]');
   const engine = process.env.BROWSER || 'chromium';
-  if (!['chromium', 'webkit'].includes(engine)) throw Error('BROWSER 请设为 chromium 或 webkit。');
-  let playwright;
-  try { playwright = require.resolve(process.env.PLAYWRIGHT_PATH || 'playwright-core', { paths: [root] }); }
-  catch { throw Error('找不到 Playwright。请设置 PLAYWRIGHT_PATH=/本机路径/node_modules/playwright-core，再运行 npm run check:screens。'); }
-  process.env.PLAYWRIGHT_PATH = playwright;
-  const missing = browserInstallHint(playwright, [engine]);
-  if (missing) throw Error(missing);
-  const { build, serve, youtube } = require('../tests/cover-morph-browser.cjs');
+  process.env.PLAYWRIGHT_PATH = resolvePlaywright([engine], 'check:screens');
+  const { openSite, youtube } = require('../tests/cover-morph-browser.cjs');
   const folder = path.join(local, engine);
   fs.mkdirSync(folder, { recursive: true });
   const stage = fs.mkdtempSync(path.join(folder, '.run-'));
-  let server, browser, work;
+  let site;
   try {
-    const site = build();
-    work = site.work;
-    server = await serve(site.out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(require(playwright), engine);
+    site = await openSite();
+    const { browser, origin } = site;
     const shots = path.join(stage, 'shots');
     fs.mkdirSync(shots);
     const current = {};
@@ -241,7 +235,7 @@ async function main(args) {
         fs.writeFileSync(path.join(approved, 'fingerprint.sha256'), digest(current) + '\n');
         recorded[engine] = current;
         const pending = path.join(stage, 'record.json');
-        fs.writeFileSync(pending, json(recorded));
+        fs.writeFileSync(pending, layouts(recorded));
         const target = path.join(folder, 'approved'), old = path.join(stage, 'old-approved');
         replaceDir(approved, target, old);
         try { fs.renameSync(pending, record); }
@@ -269,9 +263,7 @@ async function main(args) {
       fs.rmdirSync(lock);
     }
   } finally {
-    await browser?.close();
-    server?.close();
-    if (work) fs.rmSync(work, { recursive: true, force: true });
+    await site?.close();
     fs.rmSync(stage, { recursive: true, force: true });
   }
 }

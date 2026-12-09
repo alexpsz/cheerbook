@@ -4,12 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const V = require('../lib/lyricsview');
 
-test('the focus moves 0.3 s before a line and says when it moves next', () => {
+test('the focus moves 0.3 s before a line', () => {
   const starts = [11, 15];
   assert.equal(V.focusIndex(starts, 10.6), -1);
   assert.equal(V.focusIndex(starts, 10.71), 0);
-  assert.ok(Math.abs(V.secondsUntilFocusChange(starts, 6) - 4.7) < 1e-9);
-  assert.equal(V.secondsUntilFocusChange(starts, 15), null);
   assert.equal(V.focusIndex(starts, 14.75), 1);
   assert.equal(V.focusIndex(starts, NaN), -1);
 });
@@ -38,17 +36,6 @@ test('word timing fills each word between its start and end; a sweep lights the 
   assert.equal(V.brightness(0, 30, 15), 1);
   assert.equal(V.brightness(20, 27.5, 15), 0.5);
   assert.equal(V.brightness(30, 20, 15), 0);
-});
-
-test('every line is one dim ink; others are slightly smaller unless motion or contrast say no', () => {
-  assert.equal(V.dimInk(false), 0.42);
-  assert.deepEqual(V.lineStyle(0), { opacity: 0.42, scale: 1 });
-  for (const distance of [-7, -1, 1, 40]) assert.deepEqual(V.lineStyle(distance), { opacity: 0.42, scale: 0.98 });
-  assert.deepEqual(V.lineStyle(3, { hovered: true }), { opacity: 1, scale: 0.98 });
-  assert.deepEqual(V.lineStyle(1, { reduceMotion: true }), { opacity: 0.42, scale: 1 });
-  assert.deepEqual(V.lineStyle(1, { increasedContrast: true }), { opacity: 0.65, scale: 1 });
-  assert.equal(V.lineStyle(0, { increasedContrast: true }).opacity, 0.65);
-  assert.deepEqual(V.lineStyle(2, { browsing: true }), { opacity: 0.42, scale: 1 });
 });
 
 test('the list follows as a wave below the focus, at once above it', () => {

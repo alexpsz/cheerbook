@@ -4,14 +4,12 @@ const fs = require('node:fs');
 const test = require('node:test');
 const { encode } = require('../lib/handoff');
 const path = require('node:path');
-const { build, serve, SONG_A, SONG_B, youtube } = require('./cover-morph-browser.cjs');
+const { openSite, SONG_A, SONG_B, youtube, silentWave } = require('./cover-morph-browser.cjs');
 const { shareId } = require('../lib/library');
-const { desktop, short, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors, launchBrowser } = require('./browser-matrix.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { desktop, short, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors } = require('./browser-matrix.cjs');
 const engine = process.env.BROWSER || 'chromium';
 const draftKey = 'cheerbook.editor.draft.v2.fixture';
 const shortLink = song => '/s/' + shareId(song.path.slice(1)) + '/';
-const shots = process.env.VIDEO_SHOTS && path.resolve('.local/shots');
 
 async function player(page, id) {
   const frame = page.locator('#video-frame iframe[data-video="' + id + '"]');
@@ -52,9 +50,6 @@ async function review(browser, origin, viewport, chart) {
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await youtube(context);
   await context.route('https://player.bilibili.com/**', route => route.fulfill({ contentType: 'text/html', body: '<body>Bilibili</body>' }));
-  const shot = async name => {
-    if (shots) await page.screenshot({ path: path.join(shots, (mobile ? 'phone-' : 'desktop-') + name + '.png') });
-  };
   try {
     await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(encodeURI(SONG_A.path)));
     const frame = await player(page, 'Synth0Video');
@@ -64,12 +59,10 @@ async function review(browser, origin, viewport, chart) {
       await page.emulateMedia({ colorScheme });
       await page.goto(origin + shortLink(SONG_A));
       await player(page, 'Synth0Video');
-      await shot('short-' + colorScheme);
       if (colorScheme === colorSchemes[0]) {
         await expandVideoTiming(page);
         await page.locator('#video-more-button').press('Enter');
         await page.locator('#video-more:popover-open').waitFor();
-        await shot('video-menu');
         await page.keyboard.press('Escape');
       }
     }
@@ -83,7 +76,6 @@ async function review(browser, origin, viewport, chart) {
 
     const alternatives = await videoMenu(page);
     await alternatives.getByRole('button', { name: /Bilibili/ }).waitFor();
-    await shot('switch');
     await alternatives.getByRole('button', { name: /Bilibili/ }).click();
     const bili = page.locator('iframe[src*="player.bilibili.com"]');
     await bili.waitFor();
@@ -163,7 +155,6 @@ async function review(browser, origin, viewport, chart) {
     assert.equal(await failure.locator('#video-status').innerText(), '上传者禁止嵌入播放。');
     const original = failure.getByRole('link', { name: '原站打开' });
     assert.match(await original.getAttribute('href'), /youtube\.com\/watch\?v=Synth0Video/);
-    await shot('failure');
     await page.locator('#play').click();
     await page.waitForFunction(() => Number(document.querySelector('#seek').value) > 0);
     await page.locator('#play').click();
@@ -171,28 +162,9 @@ async function review(browser, origin, viewport, chart) {
     await bili.waitFor();
     await page.goto(origin + '/privacy/');
     await page.locator('#privacy-third').waitFor({ state: 'attached' });
-    await shot('privacy');
     assert.deepEqual(withoutEngineErrors(errors, engine), []);
     console.log(engine, viewport, '直接打开、短链接、刷新、草稿、替换、切换与失败回退通过');
   } finally { await context.close(); }
-}
-
-// Twelve seconds of synthetic mono PCM, accepted by the editor's ordinary audio file input.
-function silentWave() {
-  const size = 12 * 8000 * 2, wav = Buffer.alloc(44 + size);
-  wav.write('RIFF');
-  wav.writeUInt32LE(36 + size, 4);
-  wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(8000, 24);
-  wav.writeUInt32LE(16000, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write('data', 36);
-  wav.writeUInt32LE(size, 40);
-  return wav;
 }
 
 // Track actual third-party player requests, including the script that starts YouTube.
@@ -205,20 +177,12 @@ function playerRequests(page) {
   return urls;
 }
 
-let work, out, chart, server, browser, origin;
+let out, chart, browser, origin, close;
 test.before(async () => {
-  ({ work, out } = build());
+  ({ out, browser, origin, close } = await openSite());
   chart = JSON.parse(fs.readFileSync(path.join(out, SONG_A.path)));
-  server = await serve(out);
-  origin = 'http://127.0.0.1:' + server.address().port;
-  if (shots) fs.mkdirSync(shots, { recursive: true });
-  browser = await launchBrowser(pw, engine);
 });
-test.after(async () => {
-  await browser?.close();
-  server?.close();
-  if (work) fs.rmSync(work, { recursive: true, force: true });
-});
+test.after(() => close?.());
 
 async function editorPage(t, viewport = desktop[0]) {
   const mobile = Object.values(phone).includes(viewport);
@@ -378,7 +342,7 @@ test('恢复的手动节拍用于无声播放和随后选择的本地音频，�
   }, draftKey);
   await page.goto(origin+'/editor/?draft=fixture');
   await page.waitForFunction(() => !document.querySelector('#metronome').disabled && document.querySelector('#grid-status').textContent.includes('102'));
-  await page.locator('#audio-file').setInputFiles({name:'合成.wav',mimeType:'audio/wav',buffer:silentWave()});
+  await page.locator('#audio-file').setInputFiles({name:'合成.wav',mimeType:'audio/wav',buffer:silentWave(12)});
   await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
   assert.ok(await page.locator('#metronome').isEnabled());
   assert.match(await page.locator('#grid-status').textContent(), /102/);
@@ -397,7 +361,7 @@ test('同长的另一个 WAV 使用自己的分析，回到原文件仍有手填
   }));
   await page.goto(origin + '/editor/?draft=fixture');
   await page.waitForFunction(() => !document.querySelector('#editor').inert);
-  const choose = name => page.locator('#audio-file').setInputFiles({name,mimeType:'audio/wav',buffer:silentWave()});
+  const choose = name => page.locator('#audio-file').setInputFiles({name,mimeType:'audio/wav',buffer:silentWave(12)});
   const beat = bpm => page.waitForFunction(bpm => document.querySelector('#grid-status').textContent.includes(bpm), String(bpm));
   const click = id => page.locator('#' + id).evaluate(button => button.click());
   await choose('A.wav');
@@ -485,7 +449,7 @@ async function switchSource(t, viewport) {
   const original = await saved();
   assert.equal(original.lyricsText, lyrics);
   const location = page.url();
-  await page.locator('#audio-file').setInputFiles({name:'synthetic.wav',mimeType:'audio/wav',buffer:silentWave()});
+  await page.locator('#audio-file').setInputFiles({name:'synthetic.wav',mimeType:'audio/wav',buffer:silentWave(12)});
   await page.waitForFunction(() => document.querySelector('#source').textContent === '本地音频');
   const localPlaybackRequests = playerRequests(page);
   const before = await saved();

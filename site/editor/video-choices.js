@@ -7,18 +7,14 @@
 import { h, clear, setText } from '/editor/dom.js';
 import { menuSize } from '/editor/app-motion.js';
 
-export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo, wireMenu }) {
+export function setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, siteName, videoKinds, fileVideoChoice, loadVideo, wireMenu }) {
   const loaded = kind => kind === 'video' ? fileVideos() : [];
   const index = files => files.findIndex(entry => VD.sameVideo(entry, state.video.link));
   // What tells the file's videos apart for someone choosing one: the type its maker gave it ("YouTube · MV").
   // Where two would read the same (no type, or the same one), the place in the file is added ("YouTube 2").
   function names(files) {
     const kinds = videoKinds();
-    const plain = files.map(entry => {
-      const link = VD.linkFromFile(entry), platform = platformName(link);
-      const site = link.platform === 'bilibili' && link.page > 1 ? t('editor.video.platformPage', { platform, page: link.page }) : platform;
-      return { site, kind: kinds[entry.kind] };
-    });
+    const plain = files.map(entry => ({ site: siteName(VD.linkFromFile(entry)), kind: kinds[entry.kind] }));
     return plain.map(({ site, kind }, at) => {
       const name = kind ? `${site} · ${kind}` : site;
       const alone = plain.filter(other => other.site === site && other.kind === kind).length === 1;

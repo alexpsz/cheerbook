@@ -1,8 +1,5 @@
 {
-  "meta": {
-    "locale": "zh-Hans",
-    "status": "reviewed"
-  },
+  "meta": {"locale":"zh-Hans","status":"reviewed"},
   "messages": {
     "site.notFound.title": "没有这个页面",
     "site.notFound.description": "没有这个页面。",
@@ -18,12 +15,8 @@
     "site.home.devText": "格式说明见 <spec>spec/README.md</spec>；机器可读的 <index>index.json</index>、<schema>JSON Schema</schema>、<library>MIX 库</library>与<artists>艺人专属 MIX</artists>都可以直接获取。",
     "site.home.videoNote": "视频由投稿者提供，点封面直接加载。YouTube 视频适用<terms>YouTube 服务条款</terms>，详见<privacy>隐私说明</privacy>。",
     "site.filter.label": "搜索",
-    "site.filter.foundCheers": {
-      "other": "找到 {count} 份应援"
-    },
-    "site.filter.foundMixes": {
-      "other": "找到 {count} 条 MIX"
-    },
+    "site.filter.foundCheers": {"other":"找到 {count} 份应援"},
+    "site.filter.foundMixes": {"other":"找到 {count} 条 MIX"},
     "site.filter.none": "没有找到，换个关键词试试",
     "site.tile.coverPlay": "{title}，播放 {video}",
     "site.tile.coverPlayLast": "{title}，播放上次看的 {video}",
@@ -31,9 +24,7 @@
     "site.tile.coverNoVideo": "{title}，打开应援（无视频）",
     "site.tile.noVideo": "无视频",
     "site.tile.otherVideos": "其他视频：",
-    "site.tile.marks": {
-      "other": "{count} 处标记"
-    },
+    "site.tile.marks": {"other":"{count} 处标记"},
     "site.tile.more": "{title}，更多",
     "site.tile.moreShort": "更多",
     "site.tile.noteLabel": "说明：",
@@ -65,9 +56,7 @@
     "site.mix.onlyFor": "只用于：",
     "site.mix.allSongs": "用于这位艺人的所有歌",
     "site.mix.editInWeb": "在网页中编辑",
-    "site.mix.bars": {
-      "other": "约 {bars} 小节"
-    },
+    "site.mix.bars": {"other":"约 {bars} 小节"},
     "site.mix.positions": "常见位置",
     "site.mix.note": "说明",
     "site.mix.readingNote": "读音",

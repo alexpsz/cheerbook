@@ -9,7 +9,7 @@ import { setupWatchToolbar } from '/editor/watch-toolbar.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { formatSignedStart } from '/editor/videostart.js';
 import { dropHeld } from '/editor/app-members.js';
-import { videoFits, loadVideo, currentVideoChoice, closeVideo, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, songStartOf, setMode } from '/editor/app-video.js';
+import { videoFits, loadVideo, currentVideoChoice, closeVideo, fileVideos, preferredVideo, platformName, siteName, videoKinds, fileVideoChoice, songStartOf, setMode } from '/editor/app-video.js';
 
 export let videoChoices = null;
 export let watchToolbar = null;
@@ -478,6 +478,21 @@ function wirePhoneLanguage() {
   }, true);
 }
 
+// A tab list's arrows (Up/Down too when it stands vertically), Home and End: the tab to move to from `at`, or null.
+// A key it takes is handled here: the editor's own arrow keys (seek) must not also run.
+function rovingTarget(event, count, at) {
+  if (at < 0) return null;
+  const vertical = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
+  const next = event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown');
+  const prev = event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp');
+  const to = next ? (at + 1) % count : prev ? (at + count - 1) % count
+    : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : null;
+  if (to === null) return null;
+  event.preventDefault();
+  event.stopPropagation();
+  return to;
+}
+
 /** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */
 export function wireLayout() {
   const fields = $('song-fields'), summary = $('song-summary');
@@ -496,42 +511,24 @@ export function wireLayout() {
   wireMenu($('video-more'), $('video-more-button'));
   wireMenu($('beat-menu'), $('beat-button'), { up: true });
   wireMenu($('rate-menu'), $('rate'), { up: true });
-  videoChoices = setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, videoKinds, fileVideoChoice, loadVideo, wireMenu });
+  videoChoices = setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, siteName, videoKinds, fileVideoChoice, loadVideo, wireMenu });
   wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();
   $('ph-fold').addEventListener('click', () => $('sticks-toggle').click());
   for (const tab of $('ph-seg').children) tab.addEventListener('click', () => phoneSeg(tab.dataset.seg));
   $('ph-seg').addEventListener('keydown', event => {
-    const tabs = [...event.currentTarget.children], at = tabs.indexOf(event.target);
-    if (at < 0) return;
-    const vertical = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
-    const next = event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown');
-    const prev = event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp');
-    const to = next ? (at + 1) % tabs.length : prev ? (at + tabs.length - 1) % tabs.length
-      : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
-    if (to === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    phoneSeg(tabs[to].dataset.seg, { focus: true });
+    const tabs = [...event.currentTarget.children];
+    const to = rovingTarget(event, tabs.length, tabs.indexOf(event.target));
+    if (to !== null) phoneSeg(tabs[to].dataset.seg, { focus: true });
   });
   wireDivider('x');
   wireDivider('y');
 
   for (const name of TABS) $(`tab-${name}`).addEventListener('click', () => showTab(name));
   document.querySelector('.tab-list').addEventListener('keydown', event => {
-    const at = TABS.findIndex(name => $(`tab-${name}`) === document.activeElement);
-    if (at < 0) return;
-    const vertical = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
-    const next = event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown');
-    const prev = event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp');
-    const to = next ? (at + 1) % TABS.length : prev ? (at + TABS.length - 1) % TABS.length
-      : event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : null;
-    if (to === null) return;
-    // Handled here: the editor's own arrow keys (seek) must not also run.
-    event.preventDefault();
-    event.stopPropagation();
-    showTab(TABS[to], { focus: true });
+    const to = rovingTarget(event, TABS.length, TABS.findIndex(name => $(`tab-${name}`) === document.activeElement));
+    if (to !== null) showTab(TABS[to], { focus: true });
   });
 
   wireTiming();

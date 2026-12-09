@@ -2,26 +2,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { browserInstallHint } = require('../tests/browser-matrix.cjs');
+const { resolvePlaywright } = require('../tests/browser-matrix.cjs');
 
 const root = path.resolve(__dirname, '..');
 const tests = path.join(root, 'tests');
 const engines = process.argv.includes('--all') ? ['chromium', 'webkit'] : [process.env.BROWSER || 'chromium'];
-if (engines.some(engine => !['chromium', 'webkit'].includes(engine))) {
-  console.error('BROWSER 请设为 chromium 或 webkit。');
-  process.exit(1);
-}
-
 let playwright;
-try {
-  playwright = require.resolve(process.env.PLAYWRIGHT_PATH || 'playwright-core', { paths: [root] });
-} catch {
-  console.error('找不到 Playwright。请设置 PLAYWRIGHT_PATH=/本机路径/node_modules/playwright-core，再运行 npm run check:browser。');
-  process.exit(1);
-}
-const missing = browserInstallHint(playwright, engines);
-if (missing) {
-  console.error(missing);
+try { playwright = resolvePlaywright(engines, 'check:browser'); }
+catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
 

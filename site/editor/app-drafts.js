@@ -12,12 +12,11 @@ import { dropHeld } from '/editor/app-members.js';
 import { cancelWordTap } from '/editor/app-wordtap.js';
 import { setLoadedLyrics, parsedLyrics } from '/editor/app-lyrics.js';
 
-export let incomingError = null;
-export let failedImportIdentity = null;
+let incomingError = null;
+let failedImportIdentity = null;
 
 let deleting = null;
 
-// ---------------------------------------------------------------------------------------------
 // Import, export and sharing.
 
 export function importCheer(file) {
@@ -188,7 +187,6 @@ let relatedId = null;
 let relatedDraft = null;
 export let draftError = null;
 
-// ---------------------------------------------------------------------------------------------
 // Draft and editor lifecycle.
 
 function newChart(song = {}) {
@@ -336,7 +334,6 @@ export function commit(next, coalescing) {
   changed();
 }
 
-// ---------------------------------------------------------------------------------------------
 // Live check: the same reader the community checks use, plus the lyric check (spec §10).
 
 export const check = debounce(() => {

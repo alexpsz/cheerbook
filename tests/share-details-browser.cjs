@@ -4,9 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { challengeHost, stubTurnstile } = require('./fixtures/submission-turnstile.cjs');
-const { common, desktop, phone, locales, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
-const { build, serve, youtube } = require('./cover-morph-browser.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
+const { common, desktop, phone, locales, watchPageErrors } = require('./browser-matrix.cjs');
+const { withSite, youtube } = require('./cover-morph-browser.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 // Pressing the dialog's button is the agreement, and the same sentence stands under 投稿, 更新已有文件… and the
@@ -133,9 +132,6 @@ async function review(browser, origin, scenario, width = 390) {
       return;
     }
     assert.equal(await page.locator('#share-details').evaluate(el => el.open), restricted);
-    if (process.env.SHARE_EVIDENCE_DIR && (scenario === 'ordinary' || restricted)) {
-      await page.screenshot({ path: path.join(process.env.SHARE_EVIDENCE_DIR, restricted ? 'share-original-credit-390.png' : 'share-new-390.png') });
-    }
     if (restricted) {
       assert.ok(await page.locator('#share-link').isDisabled());
       assert.equal(await page.locator('#share-link').inputValue(), chart.credits.sources[0].url);
@@ -180,7 +176,6 @@ async function review(browser, origin, scenario, width = 390) {
       assert.equal(await dialog.locator('#submission-update-agreement').innerText(), AGREEMENT);
       assert.equal(posts.length, 0);
       assert.deepEqual(traffic, []);
-      if (process.env.SHARE_EVIDENCE_DIR) await page.screenshot({ path: path.join(process.env.SHARE_EVIDENCE_DIR, 'confirm-update-' + width + '.png') });
       await dialog.getByRole('button', { name: '取消' }).click();
       assert.equal(posts.length, 0);
       assert.deepEqual(traffic, []);
@@ -301,31 +296,20 @@ async function agreementInEveryLanguage(browser, origin) {
   assert.equal(new Set(sentences.values()).size, locales.length, 'each language has its own sentence');
 }
 
-async function run() {
-  const { work, out } = build();
-  const server = await serve(out);
-  let browser;
-  try {
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    // Scenario names given on the command line run alone.
-    const wanted = process.argv.slice(2);
-    const mobile = phone.portrait.width, wide = desktop[0].width;
-    const cases = [['update', mobile], ['update', wide], ['original', wide],
-      ...['ordinary', 'checked', 'overlap', 'invalid', 'restricted', 'imported'].map(name => [name, mobile]), ['typed', mobile], ['typed', wide]];
-    for (const [scenario, width] of cases) {
-      if (wanted.length && !wanted.includes(scenario)) continue;
-      await review(browser, origin, scenario, width);
-      console.log('Passed', scenario, 'at', width);
-    }
-    if (!wanted.length || wanted.includes('agreement')) {
-      await agreementInEveryLanguage(browser, origin);
-      console.log('Passed agreement in', locales.join(', '));
-    }
-  } finally {
-    if (browser) await browser.close();
-    server.close();
-    fs.rmSync(work, { recursive: true, force: true });
+async function run(browser, origin) {
+  // Scenario names given on the command line run alone.
+  const wanted = process.argv.slice(2);
+  const mobile = phone.portrait.width, wide = desktop[0].width;
+  const cases = [['update', mobile], ['update', wide], ['original', wide],
+    ...['ordinary', 'checked', 'overlap', 'invalid', 'restricted', 'imported'].map(name => [name, mobile]), ['typed', mobile], ['typed', wide]];
+  for (const [scenario, width] of cases) {
+    if (wanted.length && !wanted.includes(scenario)) continue;
+    await review(browser, origin, scenario, width);
+    console.log('Passed', scenario, 'at', width);
+  }
+  if (!wanted.length || wanted.includes('agreement')) {
+    await agreementInEveryLanguage(browser, origin);
+    console.log('Passed agreement in', locales.join(', '));
   }
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+withSite(run);

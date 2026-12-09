@@ -13,10 +13,8 @@
 // stays under the player.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, tablet, phone, safari, safariInsets, watchPageErrors, engineOwnErrors, launchBrowser } = require('./browser-matrix.cjs');
+const { withSite, youtube, SONG_B } = require('./cover-morph-browser.cjs');
+const { desktop, tablet, phone, safari, safariInsets, watchPageErrors, engineOwnErrors } = require('./browser-matrix.cjs');
 const engine = process.env.BROWSER === 'webkit' ? 'webkit' : 'chromium';
 // WebKit reports a ResizeObserver loop while the editor lays out a video on a phone held sideways (it did
 // before this layout too, tests/browser-matrix.cjs); nothing else may be reported.
@@ -43,18 +41,26 @@ const withInsets = (context, { side = 0, bottom = 0 }) => context.route(url => u
   await route.fulfill({ response, body });
 });
 
-async function phoneSideways(browser, origin, viewport, insets, where) {
+// The editor on a phone of `viewport` with safe-area `insets`, opening `chart` as its draft (and `cues` as its cue settings).
+async function phonePage(browser, origin, viewport, insets, chart, cues) {
   const context = await browser.newContext({ viewport, locale: 'zh-CN', isMobile: true, hasTouch: true });
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   if (insets) await withInsets(context, insets);
   await youtube(context);
-  await context.addInitScript(chart => {
+  await context.addInitScript(([chart, cues]) => {
     localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-  }, { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] });
+    if (cues) localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify(cues));
+  }, [chart, cues]);
   const page = await context.newPage();
   const assertNoErrors = phoneErrors(page);
   page.setDefaultTimeout(8000);
   await page.goto(origin + '/editor/');
+  return { context, page, assertNoErrors };
+}
+const WITH_VIDEO = { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] };
+
+async function phoneSideways(browser, origin, viewport, insets, where) {
+  const { context, page, assertNoErrors } = await phonePage(browser, origin, viewport, insets, WITH_VIDEO);
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').matches('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
   await page.locator('#video-frame iframe').waitFor();
   await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
@@ -109,18 +115,7 @@ async function phoneSideways(browser, origin, viewport, insets, where) {
 
 // The cheers only under the lyrics: no room is kept for the band, and switching it back on finds it room again.
 async function phoneSidewaysBandOff(browser, origin) {
-  const context = await browser.newContext({ viewport: safari.tabs, locale: 'zh-CN', isMobile: true, hasTouch: true });
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await withInsets(context, safariInsets);
-  await youtube(context);
-  await context.addInitScript(chart => {
-    localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-    localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify({ band: false, below: true }));
-  }, { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] });
-  const page = await context.newPage();
-  const assertNoErrors = phoneErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(origin + '/editor/');
+  const { context, page, assertNoErrors } = await phonePage(browser, origin, safari.tabs, safariInsets, WITH_VIDEO, { band: false, below: true });
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').matches('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
   await page.locator('#video-frame iframe').waitFor();
   await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
@@ -150,17 +145,7 @@ async function phoneSidewaysBandOff(browser, origin) {
 async function phoneNotched(browser, origin) {
   const INSET = 47;
   for (const video of [true, false]) {
-    const context = await browser.newContext({ viewport: phone.landscape, locale: 'zh-CN', isMobile: true, hasTouch: true });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await withInsets(context, { side: INSET });
-    await youtube(context);
-    await context.addInitScript(chart => {
-      localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-    }, video ? { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] } : CHART);
-    const page = await context.newPage();
-    const assertNoErrors = phoneErrors(page);
-    page.setDefaultTimeout(8000);
-    await page.goto(origin + '/editor/');
+    const { context, page, assertNoErrors } = await phonePage(browser, origin, phone.landscape, { side: INSET }, video ? WITH_VIDEO : CHART);
     await page.waitForFunction(video => {
       const root = document.querySelector('#editor');
       return root?.inert === false && root.matches('[data-phone="wide"][data-mode="watch"]') && (root.dataset.video === 'frame') === video;
@@ -222,58 +207,47 @@ async function playerLevelWithList(browser, origin, viewport) {
   return Math.abs(at.video.top - at.list.top) <= 1 ? null : `${where}: the player starts at ${at.video.top}, the list at ${at.list.top}`;
 }
 
-async function main() {
-  const { work, out } = build();
-  let server, browser;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    await phoneSideways(browser, origin, phone.landscape, null, 'sideways');
-    await phoneSideways(browser, origin, safari.toolbar, safariInsets, 'sideways in Safari, toolbar showing');
-    await phoneSideways(browser, origin, safari.tabs, safariInsets, 'sideways in Safari, toolbar and tab bar showing');
-    await phoneSidewaysBandOff(browser, origin);
-    await phoneNotched(browser, origin);
-    const apart = [];
-    for (const viewport of [...desktop, tablet.landscape]) apart.push(await playerLevelWithList(browser, origin, viewport));
-    assert.deepEqual(apart.filter(Boolean), [], 'the player starts level with the list');
-    console.log('watching beside the list on computers and a tablet held sideways: the player level with the list: ok');
-    const context = await browser.newContext({ viewport: tablet.portrait, locale: 'zh-CN', hasTouch: true });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await youtube(context);
-    const page = await context.newPage();
-    const assertNoErrors = watchPageErrors(page);
-    page.setDefaultTimeout(8000);
-    await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(SONG_B.path));
-    await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'watch');
-    await page.locator('#video-frame iframe').waitFor();
-    await laidOut(page, 'page');
-    const upright = await measure(page);
-    assert.ok(upright.below && !upright.sideways, 'upright: the list is under the player');
-    assert.ok(upright.video >= upright.work - 1, `upright: the player takes the whole width (${upright.video} of ${upright.work})`);
-    assert.ok(upright.listHeight >= 256, `upright: the list keeps its room (${upright.listHeight})`);
+async function main(browser, origin) {
+  await phoneSideways(browser, origin, phone.landscape, null, 'sideways');
+  await phoneSideways(browser, origin, safari.toolbar, safariInsets, 'sideways in Safari, toolbar showing');
+  await phoneSideways(browser, origin, safari.tabs, safariInsets, 'sideways in Safari, toolbar and tab bar showing');
+  await phoneSidewaysBandOff(browser, origin);
+  await phoneNotched(browser, origin);
+  const apart = [];
+  for (const viewport of [...desktop, tablet.landscape]) apart.push(await playerLevelWithList(browser, origin, viewport));
+  assert.deepEqual(apart.filter(Boolean), [], 'the player starts level with the list');
+  console.log('watching beside the list on computers and a tablet held sideways: the player level with the list: ok');
+  const context = await browser.newContext({ viewport: tablet.portrait, locale: 'zh-CN', hasTouch: true });
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await youtube(context);
+  const page = await context.newPage();
+  const assertNoErrors = watchPageErrors(page);
+  page.setDefaultTimeout(8000);
+  await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(SONG_B.path));
+  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'watch');
+  await page.locator('#video-frame iframe').waitFor();
+  await laidOut(page, 'page');
+  const upright = await measure(page);
+  assert.ok(upright.below && !upright.sideways, 'upright: the list is under the player');
+  assert.ok(upright.video >= upright.work - 1, `upright: the player takes the whole width (${upright.video} of ${upright.work})`);
+  assert.ok(upright.listHeight >= 256, `upright: the list keeps its room (${upright.listHeight})`);
 
-    await page.setViewportSize(tablet.landscape);
-    await laidOut(page, 'bench');
-    const sideways = await measure(page);
-    assert.ok(sideways.beside && !sideways.sideways, 'sideways: the list is beside the player');
-    assert.ok(sideways.list >= 384, `sideways: the list keeps its width (${sideways.list})`);
+  await page.setViewportSize(tablet.landscape);
+  await laidOut(page, 'bench');
+  const sideways = await measure(page);
+  assert.ok(sideways.beside && !sideways.sideways, 'sideways: the list is beside the player');
+  assert.ok(sideways.list >= 384, `sideways: the list keeps its width (${sideways.list})`);
 
-    await page.setViewportSize(tablet.portrait);
-    await laidOut(page, 'page');
-    assert.ok((await measure(page)).video >= upright.work - 1, 'upright again: the whole width again');
-    // Editing keeps its two columns at the same size.
-    await openMenu(page);
-    await page.locator('#mode-edit').click();
-    await laidOut(page, 'bench');
-    await context.close();
-    assertNoErrors();
-    console.log('watching on a tablet, upright and sideways: ok');
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
-  }
+  await page.setViewportSize(tablet.portrait);
+  await laidOut(page, 'page');
+  assert.ok((await measure(page)).video >= upright.work - 1, 'upright again: the whole width again');
+  // Editing keeps its two columns at the same size.
+  await openMenu(page);
+  await page.locator('#mode-edit').click();
+  await laidOut(page, 'bench');
+  await context.close();
+  assertNoErrors();
+  console.log('watching on a tablet, upright and sideways: ok');
 }
 
-main().catch(error => { console.error(error); process.exit(1); });
+withSite(main);

@@ -13,6 +13,7 @@ const suggest = require('../lib/suggest');
 const { checkLibrary, checkMixLibrary } = require('../lib/library');
 const { serialize, eventTitle, validateChart } = require('../lib/editor');
 const { buildSite } = require('../tools/build-site');
+const H = require('./helpers.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const LIBRARY_TEXT = fs.readFileSync(path.join(ROOT, 'spec', 'mix-library.json'), 'utf8');
@@ -38,17 +39,8 @@ function artistMix(overrides = {}) {
   };
 }
 
-/** A repository in a temporary directory: spec/, lib/ and tools/ copied, `files` written as JSON. */
-function makeRepo(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-mix-'));
-  for (const dir of ['spec', 'lib', 'tools', 'site', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
-  }
-  return root;
-}
+/** A repository in a temporary directory with tools/ as well. */
+const makeRepo = files => H.makeRepo(files, ['spec', 'lib', 'tools', 'site', 'i18n']);
 
 const fields = problems => problems.map(found => found.field);
 

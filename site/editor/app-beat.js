@@ -24,8 +24,7 @@ export const click = {
   },
   enable(on) {
     this.on = on;
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (on && !this.context && Context) this.context = new Context();
+    if (on && !this.context && window.AudioContext) this.context = new window.AudioContext();
     if (on && this.context && this.context.state === 'suspended') this.context.resume();
     this.reset();
   },
@@ -119,12 +118,10 @@ export async function analyseBeat(file) {
  * opened is closed again, whatever happens.
  */
 async function decodeForAnalysis(bytes) {
-  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   for (const rate of [11025, 22050]) {
-    try { return await new Offline(1, 1, rate).decodeAudioData(bytes.slice(0)); } catch { /* try the next rate */ }
+    try { return await new window.OfflineAudioContext(1, 1, rate).decodeAudioData(bytes.slice(0)); } catch { /* try the next rate */ }
   }
-  const Context = window.AudioContext || window.webkitAudioContext;
-  const context = new Context();
+  const context = new window.AudioContext();
   try { return await context.decodeAudioData(bytes.slice(0)); } finally { context.close(); }
 }
 
@@ -257,7 +254,6 @@ export function restoreAutoGrid() {
   status(statusWord('editor.status.beat.restored'), true, { brief: true });
 }
 
-// ---------------------------------------------------------------------------------------------
 // Tap tempo and reaction calibration.
 
 export function syncTapButton() {
@@ -308,8 +304,7 @@ export function tapTempo() {
 }
 
 export async function calibrate() {
-  const Context = window.AudioContext || window.webkitAudioContext;
-  const context = new Context();
+  const context = new window.AudioContext();
   const beat = 0.6, count = 8, startAt = context.currentTime + 0.8;
   const pulses = [];
   for (let i = 0; i < count; i++) {

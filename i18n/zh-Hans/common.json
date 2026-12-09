@@ -1,8 +1,5 @@
 {
-  "meta": {
-    "locale": "zh-Hans",
-    "status": "reviewed"
-  },
+  "meta": {"locale":"zh-Hans","status":"reviewed"},
   "messages": {
     "common.skip": "跳到正文",
     "common.brand": "CheerBook 应援本",

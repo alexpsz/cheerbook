@@ -18,7 +18,6 @@ import { renderShare } from '/editor/app-share.js';
 import { issueText, renderSelected, renderTimeline } from '/editor/app-timeline.js';
 import { changed } from '/editor/app-drafts.js';
 
-// ---------------------------------------------------------------------------------------------
 // Audio: local file only, played through a blob: URL; the beat is analysed in a worker.
 
 export function pickAudio() { $('audio-file').click(); }
@@ -75,7 +74,6 @@ function guessSong(name) {
   return parts.length === 2 ? { artist: parts[0].trim(), title: parts[1].trim() } : { title: base };
 }
 
-// ---------------------------------------------------------------------------------------------
 // A pasted video. YouTube is followed through its own player API; Bilibili can only be
 // shown, so the cheers run on the silent clock, started by hand when the song starts ("手动对时"),
 // as they do for a video playing anywhere else — unless the visitor installed this site's user
@@ -88,6 +86,8 @@ export const manual = () => (state.video && ((state.video.mode === 'bilibili' &&
 /** Whether the loaded video is the time: YouTube, or Bilibili while the visitor's script reports from it. */
 const follows = video => !!video && !video.loading && (VD.followsByAPI({ platform: video.mode }) || (video.mode === 'bilibili' && video.synced === true));
 export const platformName = link => (link.platform === 'youtube' ? 'YouTube' : link.platform === 'niconico' ? 'niconico' : 'Bilibili');
+/** The site a video is on, as its name says it: a Bilibili page past the first says which. */
+export const siteName = link => link.platform === 'bilibili' && link.page > 1 ? t('editor.video.platformPage', { platform: platformName(link), page: link.page }) : platformName(link);
 
 // The videos the cheer file itself carries (spec/README.md §3.6) that this page can play.
 // Written into the file only when the maker asks ("附带到这份应援"); pasting and adjusting stay in this browser.
@@ -111,8 +111,7 @@ export const describeStart = start => start < 0
 
 function describeFileVideo(entry) {
   const link = VD.linkFromFile(entry), offset = VD.fileStart(entry);
-  const platform = platformName(link);
-  const site = link.platform === 'bilibili' && link.page > 1 ? t('editor.video.platformPage', { platform, page: link.page }) : platform;
+  const site = siteName(link);
   const start = describeStart(offset);
   const kind = videoKinds()[entry.kind];
   return t(kind ? 'editor.video.descriptionWithKind' : 'editor.video.description', { site, kind, start });
@@ -336,9 +335,7 @@ export async function loadVideo(link, { start = null, offset = null, marked = fa
     transport.useVideo(player, from);
     transport.setRate(Number($('rate').value) || 1);
     rememberVideo();
-    syncSource();
-    renderVideo();
-    frame(true);
+    refreshVideo();
     // An MV often runs longer than the recording a cheer was timed to (an intro, a drama part): at 0:00
     // the cheers would all come early by however long the video plays before the song starts.
     const extra = player.duration() - (chart().song.duration || 0);
@@ -399,9 +396,7 @@ function videoFailed(video, kind) {
   else if (video.cancelLoad) video.cancelLoad();
   clearVideoFrame();
   state.video = { mode: 'failed', link: video.link, fromFile: video.fromFile, failure: kind, again: { ...again, fromFile: video.fromFile } };
-  syncSource();
-  renderVideo();
-  frame(true);
+  refreshVideo();
 }
 
 /**
@@ -421,9 +416,7 @@ function bilibiliSynced(video, source) {
   transport.useVideo(source, video.songStart);
   transport.setRate(Number($('rate').value) || 1);
   rememberVideo();
-  syncSource();
-  renderVideo();
-  frame(true);
+  refreshVideo();
   const first = !bilibiliUnlocked();
   markBilibiliUnlocked();
   if (stale) { status(statusWord('editor.status.video.staleStartWithRecording', { mark: markName(), dropped }), true); return; }
@@ -450,9 +443,7 @@ export function bilibiliLost(video, messageKey, kind = 'action') {
   if (video.bridge) video.bridge.destroy();
   restAtStart();
   rememberVideo();
-  syncSource();
-  renderVideo();
-  frame(true);
+  refreshVideo();
   status(statusWord(messageKey, { dropped }), true, { kind });
 }
 
@@ -512,9 +503,7 @@ export function closeVideo({ quiet = false, keepWordTap = false } = {}) {
   clearVideoFrame();
   state.video = null;
   fixRate(false);
-  syncSource();
-  renderVideo();
-  frame(true);
+  refreshVideo();
   if (!quiet) {
     status(statusWord(video.link ? 'editor.status.video.closed' : 'editor.status.video.manualEnded'), true, { brief: true });
     $('more-button').focus();
@@ -558,9 +547,7 @@ export function manualReset() {
   hand.ended = false;
   transport.pause();
   transport.seek(0);
-  syncSource();
-  renderVideo();
-  frame(true);
+  refreshVideo();
 }
 
 /** The rate the video plays at: the reaction time is wall time, and the video ran on at this rate meanwhile. */
@@ -665,9 +652,7 @@ export function wireStartEdit() {
 function afterOffset() {
   cancelWordTap(t('editor.status.words.startChanged'), 'action');
   rememberVideo();
-  syncSource();
-  renderVideo();
-  frame(true);
+  refreshVideo();
 }
 /**
  * Cheers that a song of `seconds` would leave past its end (the format allows 5 s over): a length
@@ -698,6 +683,8 @@ const VIDEO_FAILURES = {
   gone: 'editor.video.failure.gone',
   switched: 'editor.niconico.switched',
 };
+
+function refreshVideo() { syncSource(); renderVideo(); frame(true); }
 
 export function renderVideo() {
   const video = state.video;
@@ -818,9 +805,7 @@ export function renderFileVideoRow() {
     prompt.dataset.key = JSON.stringify([VD.videoWatchURL({ ...video.link, start: null }), Math.round(start * 1000)]);
     prompt.hidden = state.skippedShareVideos.has(prompt.dataset.key);
     $('share-video-question').textContent = blocked || t(present ? 'editor.video.attachment.askUpdate' : 'editor.video.attachment.askShare');
-    const platform = platformName(video.link);
-    const site = video.link.page > 1 ? t('editor.video.platformPage', { platform, page: video.link.page }) : platform;
-    $('share-video-detail').textContent = t('editor.video.description', { site, start: describeStart(start) });
+    $('share-video-detail').textContent = t('editor.video.description', { site: siteName(video.link), start: describeStart(start) });
     setText($('share-video-attach'), attach.textContent);
     $('share-video-attach').hidden = attach.disabled;
     setText($('share-video-skip'), t(present ? 'editor.video.attachment.skipUpdate' : 'editor.video.attachment.skipAttach'));

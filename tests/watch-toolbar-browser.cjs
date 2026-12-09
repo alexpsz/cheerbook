@@ -12,12 +12,10 @@
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/watch-toolbar-browser.cjs
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve, youtube, SONG_B } = require('./cover-morph-browser.cjs');
-const { desktop, short, narrow, phone, tablet, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
+const { withSite, youtube, SONG_B } = require('./cover-morph-browser.cjs');
+const { desktop, short, narrow, phone, tablet, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { chart, localOnly, untilTitle } = require('./drafts-browser.cjs');
 const { PREFIX } = require('../lib/drafts');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 
 // Chinese is the source (a string); a translation is kept with the source it was made from ({ src, text }).
@@ -489,25 +487,16 @@ async function forcedColors(browser, origin) {
   } finally { await context.close(); }
 }
 
-async function main() {
-  const { work, out } = build();
-  let server, browser;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, engine);
-    for (const options of [common[0], common[1], { ...common[0], viewport: desktop[1], locale: locales[1] }, { ...common[0], viewport: short[0], locale: locales[3], colorScheme: colorSchemes[1] }]) {
-      await folded(browser, origin, options);
-    }
-    await version(browser, origin);
-    await names(browser, origin);
-    await phones(browser, origin);
-    // WebKit has no forced-colours mode to emulate.
-    if (engine === 'chromium') await forcedColors(browser, origin);
-    console.log('watch toolbar (' + engine + '): ok');
-  } finally {
-    await browser?.close(); server?.close(); fs.rmSync(work, { recursive: true, force: true });
+async function main(browser, origin) {
+  for (const options of [common[0], common[1], { ...common[0], viewport: desktop[1], locale: locales[1] }, { ...common[0], viewport: short[0], locale: locales[3], colorScheme: colorSchemes[1] }]) {
+    await folded(browser, origin, options);
   }
+  await version(browser, origin);
+  await names(browser, origin);
+  await phones(browser, origin);
+  // WebKit has no forced-colours mode to emulate.
+  if (engine === 'chromium') await forcedColors(browser, origin);
+  console.log('watch toolbar (' + engine + '): ok');
 }
 module.exports = { openMenu };
-if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) withSite(main);

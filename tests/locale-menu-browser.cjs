@@ -4,10 +4,8 @@
 // dialog, the editor's phone sheet that borrows the menu) that layer still gets it.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve, youtube } = require('./cover-morph-browser.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, phone, watchPageErrors, launchBrowser } = require('./browser-matrix.cjs');
+const { withSite, youtube } = require('./cover-morph-browser.cjs');
+const { desktop, phone, watchPageErrors } = require('./browser-matrix.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 const focused = page => page.evaluate(() => {
@@ -120,21 +118,10 @@ async function editor(browser, origin) {
   assertNoErrors();
 }
 
-async function main() {
-  const { work, out } = build();
-  let server, browser;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    await home(browser, origin);
-    await editor(browser, origin);
-    console.log('language menu and Escape: ok');
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
-  }
+async function main(browser, origin) {
+  await home(browser, origin);
+  await editor(browser, origin);
+  console.log('language menu and Escape: ok');
 }
 
-main().catch(error => { console.error(error); process.exit(1); });
+withSite(main);

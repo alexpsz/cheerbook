@@ -1,164 +1,44 @@
 {
-  "meta": {
-    "locale": "en",
-    "status": "machine"
-  },
+  "meta": {"locale":"en","status":"machine"},
   "messages": {
-    "mixLibrary.entry.ainu-japanese-kahen.note": {
-      "text": "An 8-bar 可変 MIX combining アイヌ語MIX and ジャパニーズMIX; the \"虎火人造…化繊\" run is double time; with time to spare, add \"飛！除去！\" to reach 9–10 bars",
-      "src": "bc373f32"
-    },
-    "mixLibrary.entry.ainu-japanese-kahen.readingNote": {
-      "text": "The opening \"ウィスペ\" sounds close to \"ウィースペ\"",
-      "src": "1a6f9b66"
-    },
-    "mixLibrary.entry.ainu-wisupe.note": {
-      "text": "Closes the end of a song; only some songs",
-      "src": "d46e5832"
-    },
-    "mixLibrary.entry.ainu.note": {
-      "text": "Third part of the intro, or an interlude or outro",
-      "src": "a4d94e83"
-    },
-    "mixLibrary.entry.arabic.note": {
-      "text": "Arabic version of スタンダードMIX; the source gives no bar count or position, so the bars are an estimate and it is not suggested automatically",
-      "src": "08c205d6"
-    },
-    "mixLibrary.entry.chaos.note": {
-      "text": "Interludes and the quiet chorus (ochisabi); some fans want to hear the lyrics, so check local etiquette first",
-      "src": "79322635"
-    },
-    "mixLibrary.entry.chaos.readingNote": {
-      "text": "\"翔襲叉\" is a word made up for the MIX; its reading \"しょうしゅうしゃ\" appears only in MIX sources. \"金剛山\" is read \"こんごうさん\", as the sources give it.",
-      "src": "2166e783"
-    },
-    "mixLibrary.entry.cheruga.note": {
-      "text": "An 8-bar kōjō for interludes or outros; {name} is the current member",
-      "src": "3da41a4f"
-    },
-    "mixLibrary.entry.chozetsu-kawaii.note": {
-      "text": "Shouted after a member finishes a line; {name} is the member singing",
-      "src": "1778b32d"
-    },
-    "mixLibrary.entry.encho.note": {
-      "text": "Follows スタンダードMIX in a 12-bar intro; only at some shows",
-      "src": "59f4d28f"
-    },
-    "mixLibrary.entry.faibo-waipa.note": {
-      "text": "A short filler phrase for when a bar is left over after a MIX",
-      "src": "bd0252a9"
-    },
-    "mixLibrary.entry.fuwafuwa.note": {
-      "text": "In the chorus: \"おー！ふっふー！\" in bar 2, \"ふわふわ！\" on the last two beats of bar 4",
-      "src": "4ea32ca9"
-    },
-    "mixLibrary.entry.gachikoi.note": {
-      "text": "Long interludes; {name} is the current member",
-      "src": "55656287"
-    },
-    "mixLibrary.entry.german.note": {
-      "text": "German version of スタンダードMIX, launched with \"ゲーエンヴィアー！\"; mostly in outros. Spellings vary: some write \"クゥンス\", \"シュピングング\", \"フェーミーファーザー\", and the last two words are sometimes left out; not suggested automatically",
-      "src": "0c36e4f8"
-    },
-    "mixLibrary.entry.ginga.note": {
-      "text": "A 12-bar kōjō for longer interludes or outros; not suggested automatically (it would otherwise come before \"スタンダードMIX + ジャパニーズMIX\" for a 12-bar gap)",
-      "src": "23e82f94"
-    },
-    "mixLibrary.entry.haiseno-hai.note": {
-      "text": "Mostly in the chorus: \"はいせーの！\", then \"はーい！\" and five \"はい！\"; often follows \"おー！ふっふー！ふわふわ！\"; bars are an estimate",
-      "src": "d3aebe8c"
-    },
-    "mixLibrary.entry.haiseno-oi.note": {
-      "text": "Second half of the chorus: \"はいせーの！\" on the last two beats of bar 2, then \"おーい！おい！おいおいおいおい！\"; bars are an estimate",
-      "src": "8c1c5018"
-    },
-    "mixLibrary.entry.hiroba.note": {
-      "text": "Also called \"ミ広\", originally a 可変MIX; mostly at the top of a song or before スタンダードMIX in the intro, starting with \"はいせーの！\". The source gives no bar count; 4 bars is an estimate",
-      "src": "399d2bb6"
-    },
-    "mixLibrary.entry.italian.note": {
-      "text": "Italian version of スタンダードMIX, launched with \"アンディアモ！\" (sometimes after \"ア！ア！\"); mostly in longer outros; not suggested automatically",
-      "src": "0df8c17d"
-    },
-    "mixLibrary.entry.jaja-hatsudo.note": {
-      "text": "Launches a MIX in place of \"しゃー！いくぞー！\", followed by the MIX itself; 2 claps after \"あー！\"; the launch usually takes the 2 bars before the MIX; not suggested automatically",
-      "src": "4e2f25fb"
-    },
-    "mixLibrary.entry.japa-sanbai-kahen.note": {
-      "text": "A tightly packed 可変 MIX that rearranges the words of ジャパニーズMIX, one line per bar for 8 bars; also written \"ジャパ三倍可変\"",
-      "src": "31de11b3"
-    },
-    "mixLibrary.entry.japa-sanbai-kahen.readingNote": {
-      "text": "Readings as the sources give them: 海女繊維 is \"あません\", 振動繊維化繊飛 is \"しんせんかせとび\"",
-      "src": "f9e78cd5"
-    },
-    "mixLibrary.entry.japanese-double.note": {
-      "text": "Double-time version shouted straight through, with no gaps, in a short interlude of only 2 bars",
-      "src": "77e00735"
-    },
-    "mixLibrary.entry.japanese.note": {
-      "text": "Often follows スタンダードMIX right away; \"飛！除去！\" can be left out",
-      "src": "26a3a79f"
-    },
-    "mixLibrary.entry.koizora.note": {
-      "text": "An 8-bar kōjō, mostly in outros; {name} is the current member. Found in three sources (one kōjō collection, call guides for two groups); not confirmed to be used everywhere",
-      "src": "eba4ad5a"
-    },
-    "mixLibrary.entry.kurofuku.note": {
-      "text": "A variant MIX that opens with \"ジャージャー！ファイボ！\", named after one of the MIX's originators; some versions add \"フィンガー\" before \"ピンガー\"; bars are an estimate; not suggested automatically",
-      "src": "d993cb2b"
-    },
-    "mixLibrary.entry.name-call.note": {
-      "text": "Shout a member's name after they finish a line; the member list holds the name fans shout",
-      "src": "74f0d689"
-    },
-    "mixLibrary.entry.oborozuki.note": {
-      "text": "A MIX strung together from old names for the moon; often in the interlude after a chorus",
-      "src": "2b23bac6"
-    },
-    "mixLibrary.entry.oing.note": {
-      "text": "Often done twice in a row; between phrases of the verse or chorus",
-      "src": "717228aa"
-    },
-    "mixLibrary.entry.oremo.note": {
-      "text": "Shouted right after lyrics like \"好きだよ\" or \"愛してる\"",
-      "src": "d07c81e2"
-    },
-    "mixLibrary.entry.ppph.note": {
-      "text": "Hand claps while someone sings the verse",
-      "src": "da7a0954"
-    },
-    "mixLibrary.entry.spanish.note": {
-      "text": "Spanish version of スタンダードMIX; mostly in longer outros, only some songs",
-      "src": "76e97292"
-    },
-    "mixLibrary.entry.standard-double.note": {
-      "text": "Double-time version with all 7 words shouted straight through, in a short interlude of only 2 bars; sources usually write it as one unbroken run",
-      "src": "296f2f56"
-    },
-    "mixLibrary.entry.standard-yossha.note": {
-      "text": "スタンダードMIX with its traditional opening \"よっしゃー！いくぞー！\"; used like スタンダードMIX; not suggested automatically",
-      "src": "0d42da25"
-    },
-    "mixLibrary.entry.standard.note": {
-      "text": "Starts with 5 claps (1 beat, half, half, 1 beat, 1 beat), then \"しゃー！いくぞー！\". For the traditional opening \"よっしゃー！いくぞー！\", see \"スタンダードMIX（よっしゃいくぞー）\". With an 8-bar intro you can add \"ファイボー！ワイパー！\"",
-      "src": "4dbe45b6"
-    },
-    "mixLibrary.entry.tigerfire.note": {
-      "text": "A spin-off of スタンダードMIX: instead of \"しゃー！いくぞー！\" it launches with \"タイガーファイヤー！\" and runs through to \"ファイボー！ワイパー！\"; \"あー！\" often comes before the launch",
-      "src": "fb97e686"
-    },
-    "mixLibrary.entry.torahi.note": {
-      "text": "A spin-off of ジャパニーズMIX: launches with \"虎火！\", then \"人造！繊維！…\"; before the launch, \"虎！\" is often shouted several times, louder each time; some shows add \"跳！海鵜！舞！農場！\" after it",
-      "src": "7d95eb2c"
-    },
-    "mixLibrary.entry.uryaoi.note": {
-      "text": "Chanted back and forth where no one sings (intro, interludes, outro), often leading into a MIX; usually 4 times; bars are an estimate; not suggested automatically",
-      "src": "ea3d7c06"
-    },
-    "mixLibrary.entry.yettaiga.note": {
-      "text": "Shouted in the 1 bar before the chorus where the vocals and music stop; banned at some shows, so check first; not suggested automatically",
-      "src": "c8454fd3"
-    }
+    "mixLibrary.entry.ainu-japanese-kahen.note": {"text":"An 8-bar 可変 MIX combining アイヌ語MIX and ジャパニーズMIX; the \"虎火人造…化繊\" run is double time; with time to spare, add \"飛！除去！\" to reach 9–10 bars","src":"bc373f32"},
+    "mixLibrary.entry.ainu-japanese-kahen.readingNote": {"text":"The opening \"ウィスペ\" sounds close to \"ウィースペ\"","src":"1a6f9b66"},
+    "mixLibrary.entry.ainu-wisupe.note": {"text":"Closes the end of a song; only some songs","src":"d46e5832"},
+    "mixLibrary.entry.ainu.note": {"text":"Third part of the intro, or an interlude or outro","src":"a4d94e83"},
+    "mixLibrary.entry.arabic.note": {"text":"Arabic version of スタンダードMIX; the source gives no bar count or position, so the bars are an estimate and it is not suggested automatically","src":"08c205d6"},
+    "mixLibrary.entry.chaos.note": {"text":"Interludes and the quiet chorus (ochisabi); some fans want to hear the lyrics, so check local etiquette first","src":"79322635"},
+    "mixLibrary.entry.chaos.readingNote": {"text":"\"翔襲叉\" is a word made up for the MIX; its reading \"しょうしゅうしゃ\" appears only in MIX sources. \"金剛山\" is read \"こんごうさん\", as the sources give it.","src":"2166e783"},
+    "mixLibrary.entry.cheruga.note": {"text":"An 8-bar kōjō for interludes or outros; {name} is the current member","src":"3da41a4f"},
+    "mixLibrary.entry.chozetsu-kawaii.note": {"text":"Shouted after a member finishes a line; {name} is the member singing","src":"1778b32d"},
+    "mixLibrary.entry.encho.note": {"text":"Follows スタンダードMIX in a 12-bar intro; only at some shows","src":"59f4d28f"},
+    "mixLibrary.entry.faibo-waipa.note": {"text":"A short filler phrase for when a bar is left over after a MIX","src":"bd0252a9"},
+    "mixLibrary.entry.fuwafuwa.note": {"text":"In the chorus: \"おー！ふっふー！\" in bar 2, \"ふわふわ！\" on the last two beats of bar 4","src":"4ea32ca9"},
+    "mixLibrary.entry.gachikoi.note": {"text":"Long interludes; {name} is the current member","src":"55656287"},
+    "mixLibrary.entry.german.note": {"text":"German version of スタンダードMIX, launched with \"ゲーエンヴィアー！\"; mostly in outros. Spellings vary: some write \"クゥンス\", \"シュピングング\", \"フェーミーファーザー\", and the last two words are sometimes left out; not suggested automatically","src":"0c36e4f8"},
+    "mixLibrary.entry.ginga.note": {"text":"A 12-bar kōjō for longer interludes or outros; not suggested automatically (it would otherwise come before \"スタンダードMIX + ジャパニーズMIX\" for a 12-bar gap)","src":"23e82f94"},
+    "mixLibrary.entry.haiseno-hai.note": {"text":"Mostly in the chorus: \"はいせーの！\", then \"はーい！\" and five \"はい！\"; often follows \"おー！ふっふー！ふわふわ！\"; bars are an estimate","src":"d3aebe8c"},
+    "mixLibrary.entry.haiseno-oi.note": {"text":"Second half of the chorus: \"はいせーの！\" on the last two beats of bar 2, then \"おーい！おい！おいおいおいおい！\"; bars are an estimate","src":"8c1c5018"},
+    "mixLibrary.entry.hiroba.note": {"text":"Also called \"ミ広\", originally a 可変MIX; mostly at the top of a song or before スタンダードMIX in the intro, starting with \"はいせーの！\". The source gives no bar count; 4 bars is an estimate","src":"399d2bb6"},
+    "mixLibrary.entry.italian.note": {"text":"Italian version of スタンダードMIX, launched with \"アンディアモ！\" (sometimes after \"ア！ア！\"); mostly in longer outros; not suggested automatically","src":"0df8c17d"},
+    "mixLibrary.entry.jaja-hatsudo.note": {"text":"Launches a MIX in place of \"しゃー！いくぞー！\", followed by the MIX itself; 2 claps after \"あー！\"; the launch usually takes the 2 bars before the MIX; not suggested automatically","src":"4e2f25fb"},
+    "mixLibrary.entry.japa-sanbai-kahen.note": {"text":"A tightly packed 可変 MIX that rearranges the words of ジャパニーズMIX, one line per bar for 8 bars; also written \"ジャパ三倍可変\"","src":"31de11b3"},
+    "mixLibrary.entry.japa-sanbai-kahen.readingNote": {"text":"Readings as the sources give them: 海女繊維 is \"あません\", 振動繊維化繊飛 is \"しんせんかせとび\"","src":"f9e78cd5"},
+    "mixLibrary.entry.japanese-double.note": {"text":"Double-time version shouted straight through, with no gaps, in a short interlude of only 2 bars","src":"77e00735"},
+    "mixLibrary.entry.japanese.note": {"text":"Often follows スタンダードMIX right away; \"飛！除去！\" can be left out","src":"26a3a79f"},
+    "mixLibrary.entry.koizora.note": {"text":"An 8-bar kōjō, mostly in outros; {name} is the current member. Found in three sources (one kōjō collection, call guides for two groups); not confirmed to be used everywhere","src":"eba4ad5a"},
+    "mixLibrary.entry.kurofuku.note": {"text":"A variant MIX that opens with \"ジャージャー！ファイボ！\", named after one of the MIX's originators; some versions add \"フィンガー\" before \"ピンガー\"; bars are an estimate; not suggested automatically","src":"d993cb2b"},
+    "mixLibrary.entry.name-call.note": {"text":"Shout a member's name after they finish a line; the member list holds the name fans shout","src":"74f0d689"},
+    "mixLibrary.entry.oborozuki.note": {"text":"A MIX strung together from old names for the moon; often in the interlude after a chorus","src":"2b23bac6"},
+    "mixLibrary.entry.oing.note": {"text":"Often done twice in a row; between phrases of the verse or chorus","src":"717228aa"},
+    "mixLibrary.entry.oremo.note": {"text":"Shouted right after lyrics like \"好きだよ\" or \"愛してる\"","src":"d07c81e2"},
+    "mixLibrary.entry.ppph.note": {"text":"Hand claps while someone sings the verse","src":"da7a0954"},
+    "mixLibrary.entry.spanish.note": {"text":"Spanish version of スタンダードMIX; mostly in longer outros, only some songs","src":"76e97292"},
+    "mixLibrary.entry.standard-double.note": {"text":"Double-time version with all 7 words shouted straight through, in a short interlude of only 2 bars; sources usually write it as one unbroken run","src":"296f2f56"},
+    "mixLibrary.entry.standard-yossha.note": {"text":"スタンダードMIX with its traditional opening \"よっしゃー！いくぞー！\"; used like スタンダードMIX; not suggested automatically","src":"0d42da25"},
+    "mixLibrary.entry.standard.note": {"text":"Starts with 5 claps (1 beat, half, half, 1 beat, 1 beat), then \"しゃー！いくぞー！\". For the traditional opening \"よっしゃー！いくぞー！\", see \"スタンダードMIX（よっしゃいくぞー）\". With an 8-bar intro you can add \"ファイボー！ワイパー！\"","src":"4dbe45b6"},
+    "mixLibrary.entry.tigerfire.note": {"text":"A spin-off of スタンダードMIX: instead of \"しゃー！いくぞー！\" it launches with \"タイガーファイヤー！\" and runs through to \"ファイボー！ワイパー！\"; \"あー！\" often comes before the launch","src":"fb97e686"},
+    "mixLibrary.entry.torahi.note": {"text":"A spin-off of ジャパニーズMIX: launches with \"虎火！\", then \"人造！繊維！…\"; before the launch, \"虎！\" is often shouted several times, louder each time; some shows add \"跳！海鵜！舞！農場！\" after it","src":"7d95eb2c"},
+    "mixLibrary.entry.uryaoi.note": {"text":"Chanted back and forth where no one sings (intro, interludes, outro), often leading into a MIX; usually 4 times; bars are an estimate; not suggested automatically","src":"ea3d7c06"},
+    "mixLibrary.entry.yettaiga.note": {"text":"Shouted in the 1 bar before the chorus where the vocals and music stop; banned at some shows, so check first; not suggested automatically","src":"c8454fd3"}
   }
 }

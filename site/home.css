@@ -3,7 +3,6 @@
 .catalog:has(.tiles > :nth-child(2):last-child) { max-inline-size: 60rem; }
 main { padding-block: var(--cb-space-8); }
 .catalog { display: grid; gap: var(--cb-space-3); }
-.catalog h1 { margin: 0; }
 .browse-bar {
   display: flex;
   flex-wrap: wrap;
@@ -33,15 +32,6 @@ main { padding-block: var(--cb-space-8); }
 .meta, .byline, .also, .empty p {
   color: var(--cb-muted);
   font-size: var(--cb-type-label);
-}
-.more a, .empty a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: var(--cb-hit);
-  min-inline-size: var(--cb-hit);
-  max-inline-size: 100%;
-  vertical-align: baseline;
 }
 .empty { padding: var(--cb-space-6); }
 /* 依实际投稿数设定少量作品的列数，两三份投稿也能铺满同一行。搜索时维持目录原来的列宽。 */
@@ -76,43 +66,6 @@ main { padding-block: var(--cb-space-8); }
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-}
-/* 唱片沟槽和偏心构图由 CSS 在封面内绘制，无论是否允许联网都有完整的封套。 */
-.poster {
-  --home-cover-base: var(--cb-cover-rose);
-  --home-cover-ink: var(--cb-cover-rose-ink);
-  display: flex;
-  align-items: center;
-  padding-inline-start: 12%;
-  color: var(--home-cover-ink);
-  background-color: var(--home-cover-base);
-  overflow: hidden;
-}
-.poster[data-palette="blue"] {
-  --home-cover-base: var(--cb-cover-blue);
-  --home-cover-ink: var(--cb-cover-blue-ink);
-}
-.poster::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: -27%;
-  inset-block-start: -22%;
-  inline-size: 83%;
-  aspect-ratio: 1;
-  border-radius: var(--cb-radius-circle);
-  background:
-    radial-gradient(circle closest-side, var(--home-cover-ink) 1.5%, var(--home-cover-base) 2.4% 23%, transparent 24%),
-    repeating-radial-gradient(circle closest-side, transparent 0 8%, var(--home-cover-base) 8.8%, transparent 9.6% 10%),
-    conic-gradient(from -35deg, var(--home-cover-ink) 18deg, var(--home-cover-base) 65deg, var(--home-cover-ink) 104deg 200deg, var(--home-cover-base) 235deg, var(--home-cover-ink) 270deg);
-  opacity: .57;
-}
-.poster .initial {
-  font-size: var(--cb-type-display);
-  font-weight: var(--cb-weight-emphasis);
-  line-height: 1;
-  /* 首字是封套图形的一部分，以独立图层放大，保持下方歌曲标题的字号层级。 */
-  transform: scale(2.6);
-  transform-origin: left center;
 }
 .cover img.thumb {
   object-fit: cover;
@@ -217,7 +170,6 @@ main { padding-block: var(--cb-space-8); }
 }
 @media (max-width: 540px) {
   .browse-bar { gap: var(--cb-space-2); }
-  .filter { width: auto; }
   .tiles, .tiles:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
   main { padding-block-start: var(--cb-space-4); }
 }

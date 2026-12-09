@@ -14,13 +14,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { checkMixLibrary, checkMixContributions, regularFile } = require('../lib/library');
 const mixes = require('../lib/mixes');
+const { plain } = require('./check-report');
 
 const args = process.argv.slice(2);
 const rootFlag = args.indexOf('--root');
 const root = path.resolve(rootFlag >= 0 ? args[rootFlag + 1] : path.join(__dirname, '..'));
 const libraryFile = 'spec/mix-library.json';
-const LINE_BREAKING = /[\x00-\x1F\x7F\x85\u{2028}\u{2029}]/gu;
-const plain = text => String(text).replace(LINE_BREAKING, c => '\\u' + c.codePointAt(0).toString(16).padStart(4, '0'));
 
 const libraryProblems = checkMixLibrary(root);
 if (libraryProblems.length) {

@@ -6,7 +6,7 @@
 //   PLAYWRIGHT_PATH=/path/to/playwright-core node tools/make-og.cjs
 // Needs playwright-core and the Chromium it brings (`node <playwright-core>/cli.js install --no-shell chromium`);
 // neither is a dependency of the site. Each card shows the brand, the language's tagline (pages.og.tagline in
-// i18n/<locale>/pages.json, else the draft below) and the address.
+// i18n/<locale>/pages.json) and the address.
 // The pictures in the repository were made on 2026-12-03 on macOS 27.0.1 with Google Chrome 158 and
 // playwright-core 1.61.0, in the system fonts named in FONTS (PingFang SC, Hiragino Sans, Helvetica Neue,
 // Apple SD Gothic Neo); another system's fonts give a slightly different picture.
@@ -20,30 +20,20 @@ const T = require('./i18n');
 const I = require('../lib/i18n');
 const { launchBrowser } = require('../tests/browser-matrix.cjs');
 const { OG_SIZE, ogImage } = require('./build-pages');
+const { escapeHTML } = require('./html');
 
 const ROOT = path.join(__dirname, '..');
 const RECORD = path.join(__dirname, 'og-cards.json');
-// Drafts for the languages whose pages.json does not exist yet (each language's own pages.json replaces them).
-const DRAFT = {
-  ja: { name: '応援本', tagline: 'アイドル曲のコール・MIX、みんなで書く応援本。' },
-  en: { name: 'Cheer guides', tagline: 'Call & MIX timelines for idol songs, written together.' },
-  ko: { name: '응원본', tagline: '아이돌 노래의 콜과 MIX, 함께 쓰는 응원본.' },
-};
 const FONTS = {
   'zh-Hans': '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif',
   ja: '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", sans-serif',
   en: '-apple-system, "Helvetica Neue", Arial, sans-serif',
   ko: '"Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif',
 };
-const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function words(catalogs, locale) {
   const messages = T.flatten(catalogs, locale);
-  const brand = messages['common.brand'];
-  return {
-    name: brand ? brand.replace(/^CheerBook\s*/, '') : DRAFT[locale].name,
-    tagline: messages['pages.og.tagline'] || DRAFT[locale].tagline,
-  };
+  return { name: messages['common.brand'].replace(/^CheerBook\s*/, ''), tagline: messages['pages.og.tagline'] };
 }
 
 function card(locale, { name, tagline }, logo) {

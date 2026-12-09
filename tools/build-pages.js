@@ -2,8 +2,8 @@
 // Song pages and author pages, built from the cheer files when the
 // site is built: /songs/<artist>/<song>/ lists every cheer of one song with its authors and a way into
 // the editor to watch it; /authors/<name>/ lists everything one author is credited for, with the links
-// the files give for them (credits.authors[].url). Chinese pages sit at the root, the other languages
-// under their prefix (/ja/songs/…), like every page of the site; tools/build-site.js writes them.
+// the files give for them (credits.authors[].url). Every language shares one address, like every page of
+// the site; tools/build-site.js writes them.
 //
 // Addresses (URL rules). Each address depends on its own key only,
 // never on which other songs or names the library holds, so a link once shared keeps working however the
@@ -37,9 +37,9 @@ const { editorSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
 const { RESERVED, nameKey, licenseName } = require('../lib/paths');
 const { trimmed } = require('../lib/cheer');
-const CL = require('../lib/contentlang');
 const { shareId } = require('../lib/library');
 const MP = require('./mypick');
+const H = require('./html');
 
 const SLUG_BYTES = 120;
 const AWKWARD = /[\s/\\:*?"<>|#%&+]+/gu;
@@ -192,7 +192,6 @@ function shareButton({ t }, escapeHTML, file) {
 }
 
 const PERMISSION_KEYS = { original: 'pages.permission.original', 'open-license': 'pages.permission.openLicense', consented: 'pages.permission.consented' };
-const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 
 /**
  * Every song and author page of `site` (its words, language and languages) as [[file, html]].
@@ -203,14 +202,8 @@ function pages(site, library, shell = require('./build-site')) {
   const { files } = library;
   const { t, locale } = site;
   const { escapeHTML, href, layout, REPO, SITE_ORIGIN } = shell;
-  const BIDI = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
-  const plain = value => String(value).replace(BIDI, '');
   // A submitter's words: isolated, never translated by the browser, tagged with their script's language.
-  const name = value => {
-    const text = plain(value);
-    const lang = CL.textLang(text);
-    return `<bdi translate="no"${lang ? ` lang="${lang}"` : ''}>${escapeHTML(text)}</bdi>`;
-  };
+  const { plain, nameHTML: name, clock } = H;
   const to = target => I.localePath(locale, target);
   const songOf = new Map(library.songs.flatMap(song => song.entries.map(entry => [entry.path, song])));
   const authorPage = new Map(library.authors.map(author => [author.key, author]));

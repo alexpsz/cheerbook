@@ -80,7 +80,6 @@
   --cb-space-8: 2rem;
   --cb-hit: max(44px, 2.75rem);
 
-  --cb-shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.035), 0 12px 32px rgba(0, 0, 0, 0.055);
   --cb-shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.06), 0 24px 80px rgba(0, 0, 0, 0.16);
   --cb-blur: blur(24px) saturate(165%);
   --cb-motion-press: 100ms;
@@ -89,7 +88,6 @@
   /* 跨页变形（首页封面变成编辑器视频区）：比进入稍长，仍在 300ms 左右。 */
   --cb-motion-morph: 300ms;
   --cb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --cb-layer-base: 0;
   --cb-layer-row: 1;
   --cb-layer-sticky: 5;
   --cb-layer-floating: 20;
@@ -121,7 +119,6 @@
     --cb-kind-note: #5A5A5F;
     --cb-kind-tap: #9152C4;
     --cb-suggestion: #BF8BFF;
-    --cb-shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.34);
     --cb-shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.4), 0 24px 80px rgba(0, 0, 0, 0.55);
   }
 }

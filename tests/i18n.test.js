@@ -105,12 +105,6 @@ test('page addresses: Chinese at the root, all four share one address', () => {
   assert.equal(I.localePath('en', '/'), '/');
   assert.equal(I.localePath('ko', '/editor/mix/?type=artist'), '/editor/mix/?type=artist');
   for (const bad of ['editor/', '//example.com/', 'https://example.com/']) assert.throws(() => I.localePath('ja', bad), /不是站内地址/);
-  assert.deepEqual(I.pathLocale('/en/mix/'), { locale: 'en', rest: '/mix/' });
-  assert.deepEqual(I.pathLocale('/ja/'), { locale: 'ja', rest: '/' });
-  assert.deepEqual(I.pathLocale('/editor/'), { locale: 'zh-Hans', rest: '/editor/' });
-  assert.deepEqual(I.pathLocale('/japan/'), { locale: 'zh-Hans', rest: '/japan/' });
-  // '/ja' without its slash is the Japanese home page, as /locale.js reads it.
-  assert.deepEqual(I.pathLocale('/ja'), { locale: 'ja', rest: '/' });
 });
 
 test('page addresses are always on this site: no other host goes in or comes out', () => {
@@ -119,18 +113,6 @@ test('page addresses are always on this site: no other host goes in or comes out
     for (const locale of I.LOCALES) assert.throws(() => I.localePath(locale, bad), /不是站内地址/, JSON.stringify(bad));
   }
   assert.equal(I.localePath('ja', '/editor/a\\b'), '/editor/a\\b');
-  assert.deepEqual(I.pathLocale('/ja//example.com/x'), { locale: 'ja', rest: '/example.com/x' });
-  assert.deepEqual(I.pathLocale('/ja/\\example.com/x'), { locale: 'ja', rest: '/example.com/x' });
-  assert.deepEqual(I.pathLocale('//example.com/x'), { locale: 'zh-Hans', rest: '/example.com/x' });
-  assert.deepEqual(I.pathLocale('/\\example.com/x'), { locale: 'zh-Hans', rest: '/example.com/x' });
-  assert.deepEqual(I.pathLocale('/\t/example.com/'), { locale: 'zh-Hans', rest: '/example.com/' });
-  assert.deepEqual(I.pathLocale('https://example.com/'), { locale: 'zh-Hans', rest: '/https://example.com/' });
-  // Whatever comes in, `rest` resolves on this site and is a path localePath accepts.
-  for (const input of ['/ja//a', '/ko/\\\\a', '\\\\a', '', 'a', '/en', '/en/\t//a', '//', '/\\/']) {
-    const { rest } = I.pathLocale(input);
-    assert.equal(new URL(rest, 'https://cheerbook.example/').origin, 'https://cheerbook.example', JSON.stringify(input));
-    for (const locale of I.LOCALES) assert.doesNotThrow(() => I.localePath(locale, rest), JSON.stringify(input));
-  }
 });
 
 test('t.rich reads the tags of the chosen form before filling parameters', () => {

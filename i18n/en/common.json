@@ -1,84 +1,24 @@
 {
-  "meta": {
-    "locale": "en",
-    "status": "machine"
-  },
+  "meta": {"locale":"en","status":"machine"},
   "messages": {
-    "common.skip": {
-      "text": "Skip to content",
-      "src": "bf95a4da"
-    },
-    "common.brand": {
-      "text": "CheerBook",
-      "src": "a9763c2b"
-    },
-    "common.nav.label": {
-      "text": "Main navigation",
-      "src": "9bae6804"
-    },
-    "common.nav.browse": {
-      "text": "Browse calls",
-      "src": "bb7cf9ba"
-    },
-    "common.nav.make": {
-      "text": "Make a call guide",
-      "src": "4bdc743c"
-    },
-    "common.nav.mix": {
-      "text": "MIX",
-      "src": "a45a4955"
-    },
-    "common.nav.contribute": {
-      "text": "Submit",
-      "src": "d627c377"
-    },
-    "common.nav.github": {
-      "text": "GitHub",
-      "src": "f911e414"
-    },
-    "common.footer.about": {
-      "text": "CheerBook is a community-maintained library of call timelines. It isn't affiliated with any idol group, agency, or music platform, and the files contain no lyrics.",
-      "src": "3a262945"
-    },
-    "common.footer.licenses": {
-      "text": "Code, interface text and documents: PolyForm Noncommercial 1.0.0, noncommercial use only. Name and logo: all rights reserved. Format spec and built-in MIX library: CC0. Submissions use each file's own license (personal versions default to CC BY 4.0).",
-      "src": "bb75b743"
-    },
-    "common.footer.label": {
-      "text": "Site info",
-      "src": "a719b867"
-    },
-    "common.footer.privacy": {
-      "text": "Privacy",
-      "src": "9d06d61e"
-    },
-    "common.footer.takedown": {
-      "text": "Takedown requests",
-      "src": "c499cb56"
-    },
-    "common.footer.source": {
-      "text": "Source code",
-      "src": "606a4e58"
-    },
-    "common.footer.liveglow": {
-      "text": "Liveglow",
-      "src": "c8e263fb"
-    },
-    "common.locale.label": {
-      "text": "Language",
-      "src": "9f6fee1a"
-    },
-    "common.locale.auto": {
-      "text": "Auto",
-      "src": "7eb336e4"
-    },
-    "common.locale.autoNote": {
-      "text": "Matches browser: {language}",
-      "src": "42ef8326"
-    },
-    "common.list.separator": {
-      "text": ", ",
-      "src": "c4a40ea8"
-    }
+    "common.skip": {"text":"Skip to content","src":"bf95a4da"},
+    "common.brand": {"text":"CheerBook","src":"a9763c2b"},
+    "common.nav.label": {"text":"Main navigation","src":"9bae6804"},
+    "common.nav.browse": {"text":"Browse calls","src":"bb7cf9ba"},
+    "common.nav.make": {"text":"Make a call guide","src":"4bdc743c"},
+    "common.nav.mix": {"text":"MIX","src":"a45a4955"},
+    "common.nav.contribute": {"text":"Submit","src":"d627c377"},
+    "common.nav.github": {"text":"GitHub","src":"f911e414"},
+    "common.footer.about": {"text":"CheerBook is a community-maintained library of call timelines. It isn't affiliated with any idol group, agency, or music platform, and the files contain no lyrics.","src":"3a262945"},
+    "common.footer.licenses": {"text":"Code, interface text and documents: PolyForm Noncommercial 1.0.0, noncommercial use only. Name and logo: all rights reserved. Format spec and built-in MIX library: CC0. Submissions use each file's own license (personal versions default to CC BY 4.0).","src":"bb75b743"},
+    "common.footer.label": {"text":"Site info","src":"a719b867"},
+    "common.footer.privacy": {"text":"Privacy","src":"9d06d61e"},
+    "common.footer.takedown": {"text":"Takedown requests","src":"c499cb56"},
+    "common.footer.source": {"text":"Source code","src":"606a4e58"},
+    "common.footer.liveglow": {"text":"Liveglow","src":"c8e263fb"},
+    "common.locale.label": {"text":"Language","src":"9f6fee1a"},
+    "common.locale.auto": {"text":"Auto","src":"7eb336e4"},
+    "common.locale.autoNote": {"text":"Matches browser: {language}","src":"42ef8326"},
+    "common.list.separator": {"text":", ","src":"c4a40ea8"}
   }
 }

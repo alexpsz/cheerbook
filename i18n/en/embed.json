@@ -1,136 +1,37 @@
 {
-  "meta": {
-    "locale": "en",
-    "status": "machine"
-  },
+  "meta": {"locale":"en","status":"machine"},
   "messages": {
-    "embed.title": {
-      "text": "Calls for {title} · {artist} · CheerBook",
-      "src": "efa5fc9b"
-    },
-    "embed.by": {
-      "text": "Calls by ",
-      "src": "b632aa7d"
-    },
-    "embed.listSeparator": {
-      "text": ", ",
-      "src": "c4a40ea8"
-    },
-    "embed.play": {
-      "text": "Play",
-      "src": "c3396195"
-    },
-    "embed.pause": {
-      "text": "Pause",
-      "src": "8d12fc0d"
-    },
-    "embed.seek": {
-      "text": "Playback position",
-      "src": "cbc1b88e"
-    },
-    "embed.now": {
-      "text": "Now",
-      "src": "43584f37"
-    },
-    "embed.next": {
-      "text": "Next",
-      "src": "a52d704c"
-    },
-    "embed.jump": {
-      "text": "Jump to {time}",
-      "src": "1b1c2f5e"
-    },
-    "embed.silent": {
-      "text": "This only plays the call timeline, not the music: press \"Play\" in time with your own player.",
-      "src": "c46512cd"
-    },
-    "embed.events": {
-      "text": "Call timeline",
-      "src": "8ef09d9b"
-    },
-    "embed.empty": {
-      "text": "This call guide has no marks yet.",
-      "src": "a696dccb"
-    },
-    "embed.kind.mix": {
-      "text": "MIX",
-      "src": "a45a4955"
-    },
-    "embed.kind.call": {
-      "text": "Call",
-      "src": "d6e645b7"
-    },
-    "embed.kind.part": {
-      "text": "Part",
-      "src": "10ff0c9d"
-    },
-    "embed.kind.note": {
-      "text": "Cue",
-      "src": "f56c6c82"
-    },
-    "embed.kind.echo": {
-      "text": "Sing-along",
-      "src": "0d3f46b0"
-    },
-    "embed.permission.original": {
-      "text": "Personal version",
-      "src": "ac9d3bc7"
-    },
-    "embed.permission.open-license": {
-      "text": "Open license",
-      "src": "912e9c48"
-    },
-    "embed.permission.consented": {
-      "text": "Reposted with permission",
-      "src": "7805e97d"
-    },
-    "embed.license.consented": {
-      "text": "On the terms the original creator agreed to",
-      "src": "7e9fc032"
-    },
-    "embed.brand": {
-      "text": "CheerBook",
-      "src": "a9763c2b"
-    },
-    "embed.open": {
-      "text": "Open in CheerBook",
-      "src": "50c5bcac"
-    },
-    "embed.download": {
-      "text": "Download file",
-      "src": "3926d1bb"
-    },
-    "embed.share": {
-      "text": "Embed",
-      "src": "00a0cf27"
-    },
-    "embed.code.title": {
-      "text": "Embed on your site",
-      "src": "03b91a66"
-    },
-    "embed.code.hint": {
-      "text": "Paste the code below into your page's HTML to show this call guide on it. The embedded page is view-only: it can't be used to submit or edit, and it doesn't load content from other sites.",
-      "src": "c9674424"
-    },
-    "embed.code.label": {
-      "text": "Embed code",
-      "src": "06ffe576"
-    },
-    "embed.code.copy": {
-      "text": "Copy code",
-      "src": "420c20dd"
-    },
-    "embed.code.copied": {
-      "text": "Copied",
-      "src": "8f6f8d97"
-    },
-    "embed.code.frameTitle": {
-      "text": "Calls for {title} ({artist}) · CheerBook",
-      "src": "660fc5da"
-    },
-    "embed.cueTitle": {
-      "text": "{label}: {text}",
-      "src": "8b84ce6c"
-    }
+    "embed.title": {"text":"Calls for {title} · {artist} · CheerBook","src":"efa5fc9b"},
+    "embed.by": {"text":"Calls by ","src":"b632aa7d"},
+    "embed.listSeparator": {"text":", ","src":"c4a40ea8"},
+    "embed.play": {"text":"Play","src":"c3396195"},
+    "embed.pause": {"text":"Pause","src":"8d12fc0d"},
+    "embed.seek": {"text":"Playback position","src":"cbc1b88e"},
+    "embed.now": {"text":"Now","src":"43584f37"},
+    "embed.next": {"text":"Next","src":"a52d704c"},
+    "embed.jump": {"text":"Jump to {time}","src":"1b1c2f5e"},
+    "embed.silent": {"text":"This only plays the call timeline, not the music: press \"Play\" in time with your own player.","src":"c46512cd"},
+    "embed.events": {"text":"Call timeline","src":"8ef09d9b"},
+    "embed.empty": {"text":"This call guide has no marks yet.","src":"a696dccb"},
+    "embed.kind.mix": {"text":"MIX","src":"a45a4955"},
+    "embed.kind.call": {"text":"Call","src":"d6e645b7"},
+    "embed.kind.part": {"text":"Part","src":"10ff0c9d"},
+    "embed.kind.note": {"text":"Cue","src":"f56c6c82"},
+    "embed.kind.echo": {"text":"Sing-along","src":"0d3f46b0"},
+    "embed.permission.original": {"text":"Personal version","src":"ac9d3bc7"},
+    "embed.permission.open-license": {"text":"Open license","src":"912e9c48"},
+    "embed.permission.consented": {"text":"Reposted with permission","src":"7805e97d"},
+    "embed.license.consented": {"text":"On the terms the original creator agreed to","src":"7e9fc032"},
+    "embed.brand": {"text":"CheerBook","src":"a9763c2b"},
+    "embed.open": {"text":"Open in CheerBook","src":"50c5bcac"},
+    "embed.download": {"text":"Download file","src":"3926d1bb"},
+    "embed.share": {"text":"Embed","src":"00a0cf27"},
+    "embed.code.title": {"text":"Embed on your site","src":"03b91a66"},
+    "embed.code.hint": {"text":"Paste the code below into your page's HTML to show this call guide on it. The embedded page is view-only: it can't be used to submit or edit, and it doesn't load content from other sites.","src":"c9674424"},
+    "embed.code.label": {"text":"Embed code","src":"06ffe576"},
+    "embed.code.copy": {"text":"Copy code","src":"420c20dd"},
+    "embed.code.copied": {"text":"Copied","src":"8f6f8d97"},
+    "embed.code.frameTitle": {"text":"Calls for {title} ({artist}) · CheerBook","src":"660fc5da"},
+    "embed.cueTitle": {"text":"{label}: {text}","src":"8b84ce6c"}
   }
 }

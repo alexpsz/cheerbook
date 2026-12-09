@@ -1,10 +1,7 @@
 // Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve } = require('./cover-morph-browser.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { launchBrowser } = require('./browser-matrix.cjs');
+const { withSite } = require('./cover-morph-browser.cjs');
 
 const { PREFIX } = require('../lib/drafts');
 const draftKey = page => PREFIX + new URL(page.url()).searchParams.get('draft');
@@ -264,39 +261,28 @@ const cases = {
   },
 };
 
-async function main() {
-  const { work, out } = build();
-  let browser, server;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    for (const [name, run] of Object.entries(cases)) {
-      if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
-      const context = await browser.newContext({ viewport: { width: 1512, height: 827 } });
-      await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-      const page = await context.newPage();
-      page.setDefaultTimeout(6000);
-      const errors = [];
-      page.on('dialog', dialog => { if (dialog.type() === 'confirm') return dialog.accept(); });
-      page.on('pageerror', error => errors.push(error.message));
-      try {
-        await page.goto(origin + '/editor/');
-        await page.waitForFunction(() => document.querySelector('#song-summary .song-title'));
-        await run(page);
-        assert.deepEqual(errors, []);
-        console.log('PASS', name);
-      } catch (error) {
-        console.error('FAIL', name, error, await page.locator('#status').textContent(), errors);
-        process.exitCode = 1;
-      } finally {
-        await context.close();
-      }
+async function main(browser, origin) {
+  for (const [name, run] of Object.entries(cases)) {
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
+    const context = await browser.newContext({ viewport: { width: 1512, height: 827 } });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on('dialog', dialog => { if (dialog.type() === 'confirm') return dialog.accept(); });
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      await page.goto(origin + '/editor/');
+      await page.waitForFunction(() => document.querySelector('#song-summary .song-title'));
+      await run(page);
+      assert.deepEqual(errors, []);
+      console.log('PASS', name);
+    } catch (error) {
+      console.error('FAIL', name, error, await page.locator('#status').textContent(), errors);
+      process.exitCode = 1;
+    } finally {
+      await context.close();
     }
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
   }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+withSite(main);

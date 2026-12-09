@@ -1,588 +1,150 @@
 {
-  "meta": {
-    "locale": "ja",
-    "status": "machine"
-  },
+  "meta": {"locale":"ja","status":"machine"},
   "messages": {
-    "messages.issue.appleMusicID": {
-      "text": "曲のApple Music IDの形式が正しくありません。",
-      "src": "5d4a7e22"
-    },
-    "messages.issue.authorMissing": {
-      "text": "作者名を入力してください。ニックネームでもかまいません。",
-      "src": "f7d2eed2"
-    },
-    "messages.issue.authorName": {
-      "text": "作者名は64文字までです。",
-      "src": "8f93f13a"
-    },
-    "messages.issue.derivedMarkedOriginal": {
-      "text": "このコール表には転載元が記載されています。転載版の場合は許可の状況を入力してください。自分でタイムラインを作成した場合は、参考にした資料を参考リンクに入れてください。",
-      "src": "a94f3003"
-    },
-    "messages.issue.duplicateKey": {
-      "text": "ファイル内に重複した項目があり、どちらを使うか決められないため読み込めません。",
-      "src": "b14d479b"
-    },
-    "messages.issue.duplicateMember": {
-      "text": "2人のメンバーが同じ内部IDを使っています。",
-      "src": "65c7ec3c"
-    },
-    "messages.issue.duplicateVideo": {
-      "text": "同じ動画が2回書かれています。",
-      "src": "4b491f3d"
-    },
-    "messages.issue.echo": {
-      "text": "「一緒に歌う」はコールにしか使えず、文字と同時には書けません。",
-      "src": "96d2396b"
-    },
-    "messages.issue.eventName": {
-      "text": "名称はMIXかコールにしか使えません。32文字までで、改行はできません。",
-      "src": "8bd911d9"
-    },
-    "messages.issue.eventPastSongEnd": {
-      "text": "終了時間が曲の長さを超えています。",
-      "src": "26d20661"
-    },
-    "messages.issue.eventTime": {
-      "text": "時間が正しくありません。開始は0秒より前にできず、長さは0.05秒以上必要です。",
-      "src": "242dafca"
-    },
-    "messages.issue.generator": {
-      "text": "作成ツール名が長すぎます。",
-      "src": "da5e0716"
-    },
-    "messages.issue.isrc": {
-      "text": "曲のISRCの形式が正しくありません。",
-      "src": "901c4573"
-    },
-    "messages.issue.language": {
-      "text": "内容の言語が認識できる言語タグ（ja、ko、zh-Hans、enなど）になっていないため、無視しました。",
-      "src": "45f4e693"
-    },
-    "messages.issue.licenseRequired": {
-      "text": "オープンライセンスを選んだ場合は、ライセンス名を書いてください。",
-      "src": "f965cc3a"
-    },
-    "messages.issue.lyricField": {
-      "text": "ファイルに歌詞が含まれています。コール表ファイルには歌詞を入れられないため、使用できません。",
-      "src": "c717ffcd"
-    },
-    "messages.issue.lyricOverlap.note": {
-      "text": "作者コメントが歌詞と重なっています。共有するファイルには歌詞の原文を入れられないので、削除するか書き換えてください。",
-      "src": "81088a82"
-    },
-    "messages.issue.lyricOverlap.readings": {
-      "text": "読みが歌詞と重なっています。共有するファイルには歌詞の原文を入れられません。歌詞に合わせて叫ぶコールなら、「この項目」で「このフレーズを一緒に歌う」にチェックを入れてください。読みも一緒に削除されます。そうでなければ、別の書き方にしてください。",
-      "src": "d37af4d6"
-    },
-    "messages.issue.lyricOverlap.text": {
-      "text": "文字が歌詞と重なっています。共有するファイルには歌詞の原文を入れられません。歌詞に合わせて叫ぶコールなら、「この項目」で「このフレーズを一緒に歌う」にチェックを入れてください。そうでなければ、別の書き方にしてください。",
-      "src": "29374721"
-    },
-    "messages.issue.lyricsUnchecked": {
-      "text": "歌詞を照合できませんでした。ファイルに歌詞の原文が含まれていないことを確認してから共有してください。",
-      "src": "09ab15b9"
-    },
-    "messages.issue.malformed": {
-      "text": "ファイルの内容が欠けているか形式が正しくないため、読み込めません。",
-      "src": "4f5517ec"
-    },
-    "messages.issue.memberColor": {
-      "text": "メンバーカラーが正しくありません。選び直してください。",
-      "src": "2a8c3655"
-    },
-    "messages.issue.memberID": {
-      "text": "メンバーの内部IDの形式が正しくありません。",
-      "src": "5a05c99e"
-    },
-    "messages.issue.memberName": {
-      "text": "メンバー名を入力してください（32文字まで）。",
-      "src": "846902d7"
-    },
-    "messages.issue.mixRef": {
-      "text": "参照しているMIXが正しくありません。選び直してください。",
-      "src": "3325eabb"
-    },
-    "messages.issue.notJSON": {
-      "text": "有効なコール表ファイルではないため、内容を読み込めません。",
-      "src": "ae3c1ae3"
-    },
-    "messages.issue.note": {
-      "text": "説明が長すぎます。200文字までです。",
-      "src": "be749762"
-    },
-    "messages.issue.offset": {
-      "text": "全体のオフセットは前後10秒までです。",
-      "src": "a9b9d6ba"
-    },
-    "messages.issue.partWithoutMember": {
-      "text": "パートにはメンバーを1人選んでください。",
-      "src": "73b14808"
-    },
-    "messages.issue.readings": {
-      "text": "読みが文字と合わないため、この項目の読みを無視しました。文字から作り直します。",
-      "src": "875a8146"
-    },
-    "messages.issue.retrievedDate": {
-      "text": "日付は2026-10-18のような形式で書いてください。",
-      "src": "e4ce8a4e"
-    },
-    "messages.issue.slot": {
-      "text": "メンバー名の書き方が正しくありません。メンバー名には{{name}}を使ってください。",
-      "src": "2e6e7335"
-    },
-    "messages.issue.slotWithoutMember": {
-      "text": "文字に{{name}}があります。この項目にメンバーを1人選んでください。",
-      "src": "28dac149"
-    },
-    "messages.issue.songArtist": {
-      "text": "アーティストがありません。",
-      "src": "d0c6b98c"
-    },
-    "messages.issue.songDuration": {
-      "text": "曲の長さが正しくありません。",
-      "src": "fa9d11ca"
-    },
-    "messages.issue.songTitle": {
-      "text": "曲名がありません。",
-      "src": "4868573c"
-    },
-    "messages.issue.sourceTitle": {
-      "text": "出典の説明が長すぎます。120文字までです。",
-      "src": "ceb9d9bb"
-    },
-    "messages.issue.steps": {
-      "text": "語ごとのタイミングが文字と合いません。拍を割り当て直してください。",
-      "src": "f162c7a2"
-    },
-    "messages.issue.textForbidden": {
-      "text": "パートには文字を書けません。歌う言葉は再生時に歌詞から表示されます。",
-      "src": "0806a51e"
-    },
-    "messages.issue.textRequired": {
-      "text": "文字を入力してください。",
-      "src": "34015d90"
-    },
-    "messages.issue.textTooLong": {
-      "text": "文字が長すぎます。{detail}文字までです。",
-      "src": "4a114a90"
-    },
-    "messages.issue.tooDeep": {
-      "text": "ファイルの構造が複雑すぎるため、読み込めません。",
-      "src": "baae8dc9"
-    },
-    "messages.issue.tooLarge": {
-      "text": "ファイルが大きすぎます。コール表ファイルは512 KBまでです。",
-      "src": "ce8a1c4f"
-    },
-    "messages.issue.tooManyEvents": {
-      "text": "コールが多すぎます。2000件までです。",
-      "src": "ff04dc1a"
-    },
-    "messages.issue.tooManyMembers": {
-      "text": "メンバーが多すぎます。64人までです。",
-      "src": "3282c6c2"
-    },
-    "messages.issue.tooManyVideos": {
-      "text": "同期用の動画が多すぎます。4本までです。",
-      "src": "5d7e35a9"
-    },
-    "messages.issue.unknownKind": {
-      "text": "このバージョンでは認識できないコールの種類（{detail}）があったため、スキップしました。",
-      "src": "936d61ac"
-    },
-    "messages.issue.unknownMember": {
-      "text": "指定したメンバーがメンバー一覧にもういません。選び直してください。",
-      "src": "e7c70cf0"
-    },
-    "messages.issue.unknownPlatform": {
-      "text": "このバージョンでは認識できない動画サイト（{detail}）があったため、この動画をスキップしました。",
-      "src": "83e75f3f"
-    },
-    "messages.issue.unsupportedVersion": {
-      "text": "新しいLiveglowで作られたファイルです（バージョン{detail}）。アップデートしてから開いてください。",
-      "src": "7e465445"
-    },
-    "messages.issue.unusableVideo": {
-      "text": "この動画の項目は使えません。形式が正しくありません（{detail}）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
-      "src": "ff393193"
-    },
-    "messages.issue.unusableVideo.duplicateVideo": {
-      "text": "この動画の項目は使えません。同じ動画が2回書かれているので、片方を削除してください。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
-      "src": "785e23bb"
-    },
-    "messages.issue.unusableVideo.videoID": {
-      "text": "この動画の項目は使えません。IDが正しくありません。niconicoはsm、so、nmのあとに1〜12桁の数字で、先頭は0以外です（例：sm9）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
-      "src": "912f31a0"
-    },
-    "messages.issue.unusableVideo.videoKind": {
-      "text": "この動画の項目は使えません。動画の種類が正しくありません。選び直してください。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
-      "src": "052f8dd6"
-    },
-    "messages.issue.unusableVideo.videoPage": {
-      "text": "この動画の項目は使えません。パート番号（P）はBilibili専用で、niconicoの動画には書きません。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
-      "src": "1a940692"
-    },
-    "messages.issue.unusableVideo.videoStart": {
-      "text": "この動画の項目は使えません。曲の開始位置が範囲外です（動画の−2時間から24時間の間）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。",
-      "src": "9ab35979"
-    },
-    "messages.issue.url": {
-      "text": "リンクは「http://」か「https://」で始まる有効なURLにしてください。",
-      "src": "fbbdac96"
-    },
-    "messages.issue.videoID": {
-      "text": "動画IDが正しくありません。YouTubeは11文字のID、BilibiliはBVで始まるID、niconicoはsm、so、nmのあとに1〜12桁の数字で、先頭は0以外です（例：sm9）。",
-      "src": "83bf4ad6"
-    },
-    "messages.issue.videoKind": {
-      "text": "動画の種類が正しくありません。選び直してください。",
-      "src": "1ffd040d"
-    },
-    "messages.issue.videoPage": {
-      "text": "パート番号（P）はBilibili専用で、1から1000までの整数にしてください。",
-      "src": "7f1ec753"
-    },
-    "messages.issue.videoStart": {
-      "text": "曲の開始位置が範囲外です（動画の−2時間から24時間の間）。",
-      "src": "19a2a041"
-    },
-    "messages.issue.wrongFormat": {
-      "text": "Liveglowのコール表ファイルではありません。",
-      "src": "a8a0ad80"
-    },
-    "messages.place.authorURL": {
-      "text": "{n}人目の作者のリンク",
-      "src": "b9de73a2"
-    },
-    "messages.place.event": {
-      "text": "{n}件目のコール",
-      "src": "cc133f96"
-    },
-    "messages.place.join": {
-      "text": "{place}：{sentence}",
-      "src": "dfbba5e4"
-    },
-    "messages.place.member": {
-      "text": "{n}人目のメンバー",
-      "src": "098320d8"
-    },
-    "messages.place.reference": {
-      "text": "{n}件目の参考資料",
-      "src": "f38cb485"
-    },
-    "messages.place.source": {
-      "text": "{n}件目の出典",
-      "src": "02235e5a"
-    },
-    "messages.place.video": {
-      "text": "{n}本目の同期用動画",
-      "src": "60e89d17"
-    },
-    "messages.submit.challenge": {
-      "text": "人間確認を完了してください。",
-      "src": "da28dec1"
-    },
-    "messages.submit.challengeFailed": {
-      "text": "人間確認に失敗しました。もう一度確認してください。",
-      "src": "02681044"
-    },
-    "messages.submit.done": {
-      "text": "投稿を作成しました。リンクを保存しておくと、チェックとレビューの進み具合をいつでも確認できます。",
-      "src": "e91957a2"
-    },
-    "messages.submit.entryResult": {
-      "text": "{label}：{reason}",
-      "src": "c0b68272"
-    },
-    "messages.submit.entrySending": {
-      "text": "{label}：投稿中…",
-      "src": "3a37d30f"
-    },
-    "messages.submit.expired": {
-      "text": "確認の有効期限が切れました。もう一度確認してください。",
-      "src": "c2ca776e"
-    },
-    "messages.submit.failed": {
-      "text": "投稿に失敗しました。しばらくしてからもう一度試してください。",
-      "src": "1c2fd367"
-    },
-    "messages.submit.loading": {
-      "text": "人間確認を読み込み中…",
-      "src": "1d5756f3"
-    },
-    "messages.submit.noReceipt": {
-      "text": "確認できる投稿記録のリンクを受け取れませんでした。しばらくしてからもう一度試してください。",
-      "src": "baadaf9c"
-    },
-    "messages.submit.receiptLink": {
-      "text": "投稿 #{number}を見る",
-      "src": "dfcbac57"
-    },
-    "messages.submit.sending": {
-      "text": "投稿記録を作成中…",
-      "src": "ac106a25"
-    },
-    "messages.submit.timedOut": {
-      "text": "確認がタイムアウトしました。もう一度確認してください。",
-      "src": "3e390dfd"
-    },
-    "messages.submit.unavailable": {
-      "text": "「アカウント不要で投稿」は現在利用できません。再試行するか、ファイルをダウンロードするか、GitHubで自分で投稿してください。",
-      "src": "70ced1d6"
-    },
-    "messages.submit.unknown": {
-      "text": "投稿の結果を今は確認できません。下書きは引き続き編集できます。もう一度確認してから再試行してください。",
-      "src": "7554005e"
-    },
-    "messages.submit.verified": {
-      "text": "人間確認が完了しました。",
-      "src": "c0035b70"
-    },
-    "messages.worker.album": {
-      "text": "アルバム名は{limit}文字までです。",
-      "src": "5109e8c1"
-    },
-    "messages.worker.appNotReady": {
-      "text": "GitHub Appのインストールがまだ完了していません。",
-      "src": "2b889f93"
-    },
-    "messages.worker.authors": {
-      "text": "作者は{limit}人までです。",
-      "src": "bfebdd06"
-    },
-    "messages.worker.baseUnknown": {
-      "text": "投稿の基準バージョンを特定できません。",
-      "src": "553d6108"
-    },
-    "messages.worker.bodyMissing": {
-      "text": "内容がありません。",
-      "src": "17eccb2a"
-    },
-    "messages.worker.bodyTooLarge": {
-      "text": "内容が大きすぎるため、読み込めません。",
-      "src": "1a0ba715"
-    },
-    "messages.worker.bom": {
-      "text": "ファイルの先頭にBOMを入れないでください（BOMなしのUTF-8で保存してください）。",
-      "src": "1b67d03a"
-    },
-    "messages.worker.branchBaseMissing": {
-      "text": "既存の投稿ブランチの基準がメインブランチの履歴にありません。",
-      "src": "293b3892"
-    },
-    "messages.worker.branchBaseUnverifiable": {
-      "text": "投稿の基準を照合できません。",
-      "src": "37df4aef"
-    },
-    "messages.worker.branchDiffers": {
-      "text": "既存の投稿ブランチと内容が異なります。管理人に連絡してください。",
-      "src": "974cfe36"
-    },
-    "messages.worker.branchUnreadable": {
-      "text": "既存の投稿ブランチを照合できません。管理人に連絡してください。",
-      "src": "f52a9347"
-    },
-    "messages.worker.branchUnverifiable": {
-      "text": "既存の投稿ブランチを照合できません。",
-      "src": "cf105f78"
-    },
-    "messages.worker.challengeFailed": {
-      "text": "人間確認が通らなかったか、有効期限が切れました。もう一度確認してください。",
-      "src": "045ee348"
-    },
-    "messages.worker.challengeMissing": {
-      "text": "人間確認を完了してから投稿してください。",
-      "src": "19b2fe15"
-    },
-    "messages.worker.challengeUnavailable": {
-      "text": "人間確認サービスが現在利用できません。しばらくしてからもう一度試してください。",
-      "src": "b942be8d"
-    },
-    "messages.worker.chartMissing": {
-      "text": "コール表ファイルがありません。",
-      "src": "3fbc9ca8"
-    },
-    "messages.worker.chartTooLarge": {
-      "text": "コール表ファイルは512 KiBまでです。",
-      "src": "cddf210e"
-    },
-    "messages.worker.clientAddress": {
-      "text": "リクエスト元を確認できません。正式なサイトからもう一度試してください。",
-      "src": "f5d34f0e"
-    },
-    "messages.worker.commitFailed": {
-      "text": "投稿のコミットを準備できませんでした。",
-      "src": "782b66fd"
-    },
-    "messages.worker.contact": {
-      "text": "連絡先には公開のHTTPSページか、Xの@ユーザー名を入力してください。",
-      "src": "a2503637"
-    },
-    "messages.worker.contentType": {
-      "text": "投稿はJSON形式で送ってください。",
-      "src": "f32e561e"
-    },
-    "messages.worker.fileExists": {
-      "text": "同じ名前のファイルがすでにあります。修正したい場合は、ライブラリからそのファイルを開いて「ライブラリの元ファイルを修正」を選んでください。",
-      "src": "819eb976"
-    },
-    "messages.worker.fileName": {
-      "text": "ファイル名は1〜{limit}文字にしてください。/ \\ : * ? \" < > | や制御文字・見えない文字は使えず、末尾をスペースやピリオドにはできません。CON、NULなどWindowsの予約名も使えません。",
-      "src": "842de022"
-    },
-    "messages.worker.folder": {
-      "text": "ファイル内の曲名とアーティストから、{folder}に置く必要があります。",
-      "src": "13510b20"
-    },
-    "messages.worker.githubFailed": {
-      "text": "GitHubが現在投稿を処理できません。しばらくしてからもう一度試してください。",
-      "src": "4e100bdc"
-    },
-    "messages.worker.invalidBody": {
-      "text": "投稿内容に必要な項目が足りません。",
-      "src": "a044652e"
-    },
-    "messages.worker.invalidJSON": {
-      "text": "投稿内容が有効なUTF-8のJSONではありません。",
-      "src": "0a482dbf"
-    },
-    "messages.worker.license": {
-      "text": "ライセンス{license}はライブラリで受け付けている範囲（CC0-1.0、CC-BY-4.0、CC-BY-SA-4.0）に入っていません。licenseを書かない場合、自分で聞き取って作ったファイルはCC-BY-4.0で公開されます。",
-      "src": "2ad71c7a"
-    },
-    "messages.worker.lyricsMatch": {
-      "text": "コールの文字がこの音源の参考歌詞と重なっています。歌詞の原文を取り除いてから投稿してください。",
-      "src": "69f48f70"
-    },
-    "messages.worker.method": {
-      "text": "リクエストの方式が正しくありません。",
-      "src": "13f5f241"
-    },
-    "messages.worker.nickname": {
-      "text": "公開するニックネームを1行で入力してください。64文字までです。",
-      "src": "a9a54453"
-    },
-    "messages.worker.notConfigured": {
-      "text": "「アカウント不要で投稿」はまだ設定が済んでいません。ファイルを保存するか、自分でPRを出してください。",
-      "src": "f3f238f1"
-    },
-    "messages.worker.notFound": {
-      "text": "このエンドポイントは見つかりません。",
-      "src": "5466a060"
-    },
-    "messages.worker.notShareable": {
-      "text": "許可の状況が{permission}のファイルはこの端末内でのみ使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か原作者の同意（consented）が必要です。",
-      "src": "8f5eecd6"
-    },
-    "messages.worker.notShareable.original": {
-      "text": "許可の状況が{permission}ですが、出典に他の人の素材が含まれています。このようなファイルはこの端末内でのみ使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か原作者の同意（consented）が必要です。",
-      "src": "7c2c4945"
-    },
-    "messages.worker.origin": {
-      "text": "CheerBookの作成ページから投稿してください。",
-      "src": "e8cf56e9"
-    },
-    "messages.worker.originalAmbiguous": {
-      "text": "元のファイルに重複した項目があり、元のクレジットを特定できません。管理人に連絡してください。",
-      "src": "561151a2"
-    },
-    "messages.worker.originalChanged": {
-      "text": "元のファイルが更新されています。ライブラリから最新版を開き直してから修正を送ってください。",
-      "src": "e8c62ff3"
-    },
-    "messages.worker.originalCreditUnreadable": {
-      "text": "元のファイルの投稿クレジットを読み込めないため、引き継げません。管理人に連絡してください。",
-      "src": "794ffd23"
-    },
-    "messages.worker.originalUnreadable": {
-      "text": "元のファイルを読み込めません。管理人に連絡してください。",
-      "src": "ebb24590"
-    },
-    "messages.worker.path": {
-      "text": "コール表ファイルはcheers/<アーティスト>/<曲名>/<ファイル名>.cheer.jsonに置いてください。",
-      "src": "64516b58"
-    },
-    "messages.worker.pathNotNFC": {
-      "text": "ファイルパスはUnicodeのNFC形式にしてください（macOSで作ったフォルダ名はまれに分解形式になることがあります。フォルダ名を入力し直してください）。",
-      "src": "e668b942"
-    },
-    "messages.worker.pathUnsafe": {
-      "text": "この曲のcheersのパスにしか投稿できません。",
-      "src": "a48ff381"
-    },
-    "messages.worker.pullFailed": {
-      "text": "GitHubで投稿のレビューページを作成できませんでした。しばらくしてからもう一度試してください。",
-      "src": "f6a16986"
-    },
-    "messages.worker.rateLimited": {
-      "text": "投稿回数が多すぎます。1分後にもう一度試してください。",
-      "src": "96533c2b"
-    },
-    "messages.worker.recordsUnreadable": {
-      "text": "投稿記録の読み込みに失敗しました。しばらくしてからもう一度試してください。",
-      "src": "4bb0e1ad"
-    },
-    "messages.worker.rightsNotConfirmed": {
-      "text": "先に投稿のライセンス・権利、公開クレジット、ファイルに歌詞が含まれていないことを確認してください。",
-      "src": "0238bdf4"
-    },
-    "messages.worker.schema": {
-      "text": "コール表ファイルが公開のJSON Schemaに合っていません。作成ページでチェックしてから再試行してください。",
-      "src": "1a312ebb"
-    },
-    "messages.worker.signedTooLarge": {
-      "text": "公開クレジットを付けたコール表ファイルが512 KiBを超えています。ファイルを小さくしてください。",
-      "src": "769adf17"
-    },
-    "messages.worker.submitterSchema": {
-      "text": "公開クレジットがコール表ファイルの形式に合っていません。",
-      "src": "7f2da505"
-    },
-    "messages.worker.targetInvalid": {
-      "text": "既存のファイルを修正するときは、ライブラリのファイルパスと元のSHA-256が必要です。",
-      "src": "03bd2564"
-    },
-    "messages.worker.unavailable": {
-      "text": "投稿サービスが現在利用できません。下書きは残っているので、しばらくしてからもう一度試してください。",
-      "src": "348c01c2"
-    },
-    "messages.worker.unchanged": {
-      "text": "ファイルが現在のバージョンと同じなので、送り直す必要はありません。",
-      "src": "5401452f"
-    },
-    "messages.worker.unknownFields": {
-      "text": "現在の投稿形式にない項目がファイルに含まれています。エディタから共有用ファイルを書き出してから再試行してください。",
-      "src": "af68f53f"
-    },
-    "messages.worker.videoFields": {
-      "text": "同期用動画（videos）の各項目にはplatform、id、page、start、kindしか書けません。タイトル、説明、URLは付けられません（spec/README.md §3.6）。",
-      "src": "b8258483"
-    },
-    "messages.bridge.title": {
-      "text": "投稿の確認 · CheerBook",
-      "src": "72524a6c"
-    },
-    "messages.bridge.standalone": {
-      "text": "このページは Liveglow の投稿画面で使用します。ブラウザーから投稿するには<editor>エディター</editor>を開いてください。",
-      "src": "c999f2cb"
-    },
-    "messages.submit.checking": {
-      "text": "投稿できるか確認しています…",
-      "src": "96e19632"
-    },
-    "messages.submit.detailsChanged": {
-      "text": "内容が変わりました。もう一度送信してください。",
-      "src": "a07dc7a9"
-    },
-    "messages.submit.editorUnavailable": {
-      "text": "「アカウント不要で投稿」は現在利用できません。共有用ファイルをダウンロードするか、GitHubで自分で提出してください。",
-      "src": "8afb56c3"
-    },
-    "messages.submit.interactive": {
-      "text": "人間確認を完了すると、自動で送信されます。",
-      "src": "7c956f96"
-    }
+    "messages.issue.appleMusicID": {"text":"曲のApple Music IDの形式が正しくありません。","src":"5d4a7e22"},
+    "messages.issue.authorMissing": {"text":"作者名を入力してください。ニックネームでもかまいません。","src":"f7d2eed2"},
+    "messages.issue.authorName": {"text":"作者名は64文字までです。","src":"8f93f13a"},
+    "messages.issue.derivedMarkedOriginal": {"text":"このコール表には転載元が記載されています。転載版の場合は許可の状況を入力してください。自分でタイムラインを作成した場合は、参考にした資料を参考リンクに入れてください。","src":"a94f3003"},
+    "messages.issue.duplicateKey": {"text":"ファイル内に重複した項目があり、どちらを使うか決められないため読み込めません。","src":"b14d479b"},
+    "messages.issue.duplicateMember": {"text":"2人のメンバーが同じ内部IDを使っています。","src":"65c7ec3c"},
+    "messages.issue.duplicateVideo": {"text":"同じ動画が2回書かれています。","src":"4b491f3d"},
+    "messages.issue.echo": {"text":"「一緒に歌う」はコールにしか使えず、文字と同時には書けません。","src":"96d2396b"},
+    "messages.issue.eventName": {"text":"名称はMIXかコールにしか使えません。32文字までで、改行はできません。","src":"8bd911d9"},
+    "messages.issue.eventPastSongEnd": {"text":"終了時間が曲の長さを超えています。","src":"26d20661"},
+    "messages.issue.eventTime": {"text":"時間が正しくありません。開始は0秒より前にできず、長さは0.05秒以上必要です。","src":"242dafca"},
+    "messages.issue.generator": {"text":"作成ツール名が長すぎます。","src":"da5e0716"},
+    "messages.issue.isrc": {"text":"曲のISRCの形式が正しくありません。","src":"901c4573"},
+    "messages.issue.language": {"text":"内容の言語が認識できる言語タグ（ja、ko、zh-Hans、enなど）になっていないため、無視しました。","src":"45f4e693"},
+    "messages.issue.licenseRequired": {"text":"オープンライセンスを選んだ場合は、ライセンス名を書いてください。","src":"f965cc3a"},
+    "messages.issue.lyricField": {"text":"ファイルに歌詞が含まれています。コール表ファイルには歌詞を入れられないため、使用できません。","src":"c717ffcd"},
+    "messages.issue.lyricOverlap.note": {"text":"作者コメントが歌詞と重なっています。共有するファイルには歌詞の原文を入れられないので、削除するか書き換えてください。","src":"81088a82"},
+    "messages.issue.lyricOverlap.readings": {"text":"読みが歌詞と重なっています。共有するファイルには歌詞の原文を入れられません。歌詞に合わせて叫ぶコールなら、「この項目」で「このフレーズを一緒に歌う」にチェックを入れてください。読みも一緒に削除されます。そうでなければ、別の書き方にしてください。","src":"d37af4d6"},
+    "messages.issue.lyricOverlap.text": {"text":"文字が歌詞と重なっています。共有するファイルには歌詞の原文を入れられません。歌詞に合わせて叫ぶコールなら、「この項目」で「このフレーズを一緒に歌う」にチェックを入れてください。そうでなければ、別の書き方にしてください。","src":"29374721"},
+    "messages.issue.lyricsUnchecked": {"text":"歌詞を照合できませんでした。ファイルに歌詞の原文が含まれていないことを確認してから共有してください。","src":"09ab15b9"},
+    "messages.issue.malformed": {"text":"ファイルの内容が欠けているか形式が正しくないため、読み込めません。","src":"4f5517ec"},
+    "messages.issue.memberColor": {"text":"メンバーカラーが正しくありません。選び直してください。","src":"2a8c3655"},
+    "messages.issue.memberID": {"text":"メンバーの内部IDの形式が正しくありません。","src":"5a05c99e"},
+    "messages.issue.memberName": {"text":"メンバー名を入力してください（32文字まで）。","src":"846902d7"},
+    "messages.issue.mixRef": {"text":"参照しているMIXが正しくありません。選び直してください。","src":"3325eabb"},
+    "messages.issue.notJSON": {"text":"有効なコール表ファイルではないため、内容を読み込めません。","src":"ae3c1ae3"},
+    "messages.issue.note": {"text":"説明が長すぎます。200文字までです。","src":"be749762"},
+    "messages.issue.offset": {"text":"全体のオフセットは前後10秒までです。","src":"a9b9d6ba"},
+    "messages.issue.partWithoutMember": {"text":"パートにはメンバーを1人選んでください。","src":"73b14808"},
+    "messages.issue.readings": {"text":"読みが文字と合わないため、この項目の読みを無視しました。文字から作り直します。","src":"875a8146"},
+    "messages.issue.retrievedDate": {"text":"日付は2026-10-18のような形式で書いてください。","src":"e4ce8a4e"},
+    "messages.issue.slot": {"text":"メンバー名の書き方が正しくありません。メンバー名には{{name}}を使ってください。","src":"2e6e7335"},
+    "messages.issue.slotWithoutMember": {"text":"文字に{{name}}があります。この項目にメンバーを1人選んでください。","src":"28dac149"},
+    "messages.issue.songArtist": {"text":"アーティストがありません。","src":"d0c6b98c"},
+    "messages.issue.songDuration": {"text":"曲の長さが正しくありません。","src":"fa9d11ca"},
+    "messages.issue.songTitle": {"text":"曲名がありません。","src":"4868573c"},
+    "messages.issue.sourceTitle": {"text":"出典の説明が長すぎます。120文字までです。","src":"ceb9d9bb"},
+    "messages.issue.steps": {"text":"語ごとのタイミングが文字と合いません。拍を割り当て直してください。","src":"f162c7a2"},
+    "messages.issue.textForbidden": {"text":"パートには文字を書けません。歌う言葉は再生時に歌詞から表示されます。","src":"0806a51e"},
+    "messages.issue.textRequired": {"text":"文字を入力してください。","src":"34015d90"},
+    "messages.issue.textTooLong": {"text":"文字が長すぎます。{detail}文字までです。","src":"4a114a90"},
+    "messages.issue.tooDeep": {"text":"ファイルの構造が複雑すぎるため、読み込めません。","src":"baae8dc9"},
+    "messages.issue.tooLarge": {"text":"ファイルが大きすぎます。コール表ファイルは512 KBまでです。","src":"ce8a1c4f"},
+    "messages.issue.tooManyEvents": {"text":"コールが多すぎます。2000件までです。","src":"ff04dc1a"},
+    "messages.issue.tooManyMembers": {"text":"メンバーが多すぎます。64人までです。","src":"3282c6c2"},
+    "messages.issue.tooManyVideos": {"text":"同期用の動画が多すぎます。4本までです。","src":"5d7e35a9"},
+    "messages.issue.unknownKind": {"text":"このバージョンでは認識できないコールの種類（{detail}）があったため、スキップしました。","src":"936d61ac"},
+    "messages.issue.unknownMember": {"text":"指定したメンバーがメンバー一覧にもういません。選び直してください。","src":"e7c70cf0"},
+    "messages.issue.unknownPlatform": {"text":"このバージョンでは認識できない動画サイト（{detail}）があったため、この動画をスキップしました。","src":"83e75f3f"},
+    "messages.issue.unsupportedVersion": {"text":"新しいLiveglowで作られたファイルです（バージョン{detail}）。アップデートしてから開いてください。","src":"7e465445"},
+    "messages.issue.unusableVideo": {"text":"この動画の項目は使えません。形式が正しくありません（{detail}）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。","src":"ff393193"},
+    "messages.issue.unusableVideo.duplicateVideo": {"text":"この動画の項目は使えません。同じ動画が2回書かれているので、片方を削除してください。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。","src":"785e23bb"},
+    "messages.issue.unusableVideo.videoID": {"text":"この動画の項目は使えません。IDが正しくありません。niconicoはsm、so、nmのあとに1〜12桁の数字で、先頭は0以外です（例：sm9）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。","src":"912f31a0"},
+    "messages.issue.unusableVideo.videoKind": {"text":"この動画の項目は使えません。動画の種類が正しくありません。選び直してください。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。","src":"052f8dd6"},
+    "messages.issue.unusableVideo.videoPage": {"text":"この動画の項目は使えません。パート番号（P）はBilibili専用で、niconicoの動画には書きません。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。","src":"1a940692"},
+    "messages.issue.unusableVideo.videoStart": {"text":"この動画の項目は使えません。曲の開始位置が範囲外です（動画の−2時間から24時間の間）。この動画はスキップし、タイムラインはそのまま開きます。直してから動画を添付し直すか、削除してください。","src":"9ab35979"},
+    "messages.issue.url": {"text":"リンクは「http://」か「https://」で始まる有効なURLにしてください。","src":"fbbdac96"},
+    "messages.issue.videoID": {"text":"動画IDが正しくありません。YouTubeは11文字のID、BilibiliはBVで始まるID、niconicoはsm、so、nmのあとに1〜12桁の数字で、先頭は0以外です（例：sm9）。","src":"83bf4ad6"},
+    "messages.issue.videoKind": {"text":"動画の種類が正しくありません。選び直してください。","src":"1ffd040d"},
+    "messages.issue.videoPage": {"text":"パート番号（P）はBilibili専用で、1から1000までの整数にしてください。","src":"7f1ec753"},
+    "messages.issue.videoStart": {"text":"曲の開始位置が範囲外です（動画の−2時間から24時間の間）。","src":"19a2a041"},
+    "messages.issue.wrongFormat": {"text":"Liveglowのコール表ファイルではありません。","src":"a8a0ad80"},
+    "messages.place.authorURL": {"text":"{n}人目の作者のリンク","src":"b9de73a2"},
+    "messages.place.event": {"text":"{n}件目のコール","src":"cc133f96"},
+    "messages.place.join": {"text":"{place}：{sentence}","src":"dfbba5e4"},
+    "messages.place.member": {"text":"{n}人目のメンバー","src":"098320d8"},
+    "messages.place.reference": {"text":"{n}件目の参考資料","src":"f38cb485"},
+    "messages.place.source": {"text":"{n}件目の出典","src":"02235e5a"},
+    "messages.place.video": {"text":"{n}本目の同期用動画","src":"60e89d17"},
+    "messages.submit.challenge": {"text":"人間確認を完了してください。","src":"da28dec1"},
+    "messages.submit.challengeFailed": {"text":"人間確認に失敗しました。もう一度確認してください。","src":"02681044"},
+    "messages.submit.done": {"text":"投稿を作成しました。リンクを保存しておくと、チェックとレビューの進み具合をいつでも確認できます。","src":"e91957a2"},
+    "messages.submit.entryResult": {"text":"{label}：{reason}","src":"c0b68272"},
+    "messages.submit.entrySending": {"text":"{label}：投稿中…","src":"3a37d30f"},
+    "messages.submit.expired": {"text":"確認の有効期限が切れました。もう一度確認してください。","src":"c2ca776e"},
+    "messages.submit.failed": {"text":"投稿に失敗しました。しばらくしてからもう一度試してください。","src":"1c2fd367"},
+    "messages.submit.loading": {"text":"人間確認を読み込み中…","src":"1d5756f3"},
+    "messages.submit.noReceipt": {"text":"確認できる投稿記録のリンクを受け取れませんでした。しばらくしてからもう一度試してください。","src":"baadaf9c"},
+    "messages.submit.receiptLink": {"text":"投稿 #{number}を見る","src":"dfcbac57"},
+    "messages.submit.sending": {"text":"投稿記録を作成中…","src":"ac106a25"},
+    "messages.submit.timedOut": {"text":"確認がタイムアウトしました。もう一度確認してください。","src":"3e390dfd"},
+    "messages.submit.unavailable": {"text":"「アカウント不要で投稿」は現在利用できません。再試行するか、ファイルをダウンロードするか、GitHubで自分で投稿してください。","src":"70ced1d6"},
+    "messages.submit.unknown": {"text":"投稿の結果を今は確認できません。下書きは引き続き編集できます。もう一度確認してから再試行してください。","src":"7554005e"},
+    "messages.submit.verified": {"text":"人間確認が完了しました。","src":"c0035b70"},
+    "messages.worker.album": {"text":"アルバム名は{limit}文字までです。","src":"5109e8c1"},
+    "messages.worker.appNotReady": {"text":"GitHub Appのインストールがまだ完了していません。","src":"2b889f93"},
+    "messages.worker.authors": {"text":"作者は{limit}人までです。","src":"bfebdd06"},
+    "messages.worker.baseUnknown": {"text":"投稿の基準バージョンを特定できません。","src":"553d6108"},
+    "messages.worker.bodyMissing": {"text":"内容がありません。","src":"17eccb2a"},
+    "messages.worker.bodyTooLarge": {"text":"内容が大きすぎるため、読み込めません。","src":"1a0ba715"},
+    "messages.worker.bom": {"text":"ファイルの先頭にBOMを入れないでください（BOMなしのUTF-8で保存してください）。","src":"1b67d03a"},
+    "messages.worker.branchBaseMissing": {"text":"既存の投稿ブランチの基準がメインブランチの履歴にありません。","src":"293b3892"},
+    "messages.worker.branchBaseUnverifiable": {"text":"投稿の基準を照合できません。","src":"37df4aef"},
+    "messages.worker.branchDiffers": {"text":"既存の投稿ブランチと内容が異なります。管理人に連絡してください。","src":"974cfe36"},
+    "messages.worker.branchUnreadable": {"text":"既存の投稿ブランチを照合できません。管理人に連絡してください。","src":"f52a9347"},
+    "messages.worker.branchUnverifiable": {"text":"既存の投稿ブランチを照合できません。","src":"cf105f78"},
+    "messages.worker.challengeFailed": {"text":"人間確認が通らなかったか、有効期限が切れました。もう一度確認してください。","src":"045ee348"},
+    "messages.worker.challengeMissing": {"text":"人間確認を完了してから投稿してください。","src":"19b2fe15"},
+    "messages.worker.challengeUnavailable": {"text":"人間確認サービスが現在利用できません。しばらくしてからもう一度試してください。","src":"b942be8d"},
+    "messages.worker.chartMissing": {"text":"コール表ファイルがありません。","src":"3fbc9ca8"},
+    "messages.worker.chartTooLarge": {"text":"コール表ファイルは512 KiBまでです。","src":"cddf210e"},
+    "messages.worker.clientAddress": {"text":"リクエスト元を確認できません。正式なサイトからもう一度試してください。","src":"f5d34f0e"},
+    "messages.worker.commitFailed": {"text":"投稿のコミットを準備できませんでした。","src":"782b66fd"},
+    "messages.worker.contact": {"text":"連絡先には公開のHTTPSページか、Xの@ユーザー名を入力してください。","src":"a2503637"},
+    "messages.worker.contentType": {"text":"投稿はJSON形式で送ってください。","src":"f32e561e"},
+    "messages.worker.fileExists": {"text":"同じ名前のファイルがすでにあります。修正したい場合は、ライブラリからそのファイルを開いて「ライブラリの元ファイルを修正」を選んでください。","src":"819eb976"},
+    "messages.worker.fileName": {"text":"ファイル名は1〜{limit}文字にしてください。/ \\ : * ? \" < > | や制御文字・見えない文字は使えず、末尾をスペースやピリオドにはできません。CON、NULなどWindowsの予約名も使えません。","src":"842de022"},
+    "messages.worker.folder": {"text":"ファイル内の曲名とアーティストから、{folder}に置く必要があります。","src":"13510b20"},
+    "messages.worker.githubFailed": {"text":"GitHubが現在投稿を処理できません。しばらくしてからもう一度試してください。","src":"4e100bdc"},
+    "messages.worker.invalidBody": {"text":"投稿内容に必要な項目が足りません。","src":"a044652e"},
+    "messages.worker.invalidJSON": {"text":"投稿内容が有効なUTF-8のJSONではありません。","src":"0a482dbf"},
+    "messages.worker.license": {"text":"ライセンス{license}はライブラリで受け付けている範囲（CC0-1.0、CC-BY-4.0、CC-BY-SA-4.0）に入っていません。licenseを書かない場合、自分で聞き取って作ったファイルはCC-BY-4.0で公開されます。","src":"2ad71c7a"},
+    "messages.worker.lyricsMatch": {"text":"コールの文字がこの音源の参考歌詞と重なっています。歌詞の原文を取り除いてから投稿してください。","src":"69f48f70"},
+    "messages.worker.method": {"text":"リクエストの方式が正しくありません。","src":"13f5f241"},
+    "messages.worker.nickname": {"text":"公開するニックネームを1行で入力してください。64文字までです。","src":"a9a54453"},
+    "messages.worker.notConfigured": {"text":"「アカウント不要で投稿」はまだ設定が済んでいません。ファイルを保存するか、自分でPRを出してください。","src":"f3f238f1"},
+    "messages.worker.notFound": {"text":"このエンドポイントは見つかりません。","src":"5466a060"},
+    "messages.worker.notShareable": {"text":"許可の状況が{permission}のファイルはこの端末内でのみ使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か原作者の同意（consented）が必要です。","src":"8f5eecd6"},
+    "messages.worker.notShareable.original": {"text":"許可の状況が{permission}ですが、出典に他の人の素材が含まれています。このようなファイルはこの端末内でのみ使用でき、ライブラリには掲載できません。自分で記録したものはoriginalにし、参考資料は必要ならcredits.referencesに書いてください。他の人のコール表を丸ごと転載するには、オープンライセンス（open-license）か原作者の同意（consented）が必要です。","src":"7c2c4945"},
+    "messages.worker.origin": {"text":"CheerBookの作成ページから投稿してください。","src":"e8cf56e9"},
+    "messages.worker.originalAmbiguous": {"text":"元のファイルに重複した項目があり、元のクレジットを特定できません。管理人に連絡してください。","src":"561151a2"},
+    "messages.worker.originalChanged": {"text":"元のファイルが更新されています。ライブラリから最新版を開き直してから修正を送ってください。","src":"e8c62ff3"},
+    "messages.worker.originalCreditUnreadable": {"text":"元のファイルの投稿クレジットを読み込めないため、引き継げません。管理人に連絡してください。","src":"794ffd23"},
+    "messages.worker.originalUnreadable": {"text":"元のファイルを読み込めません。管理人に連絡してください。","src":"ebb24590"},
+    "messages.worker.path": {"text":"コール表ファイルはcheers/<アーティスト>/<曲名>/<ファイル名>.cheer.jsonに置いてください。","src":"64516b58"},
+    "messages.worker.pathNotNFC": {"text":"ファイルパスはUnicodeのNFC形式にしてください（macOSで作ったフォルダ名はまれに分解形式になることがあります。フォルダ名を入力し直してください）。","src":"e668b942"},
+    "messages.worker.pathUnsafe": {"text":"この曲のcheersのパスにしか投稿できません。","src":"a48ff381"},
+    "messages.worker.pullFailed": {"text":"GitHubで投稿のレビューページを作成できませんでした。しばらくしてからもう一度試してください。","src":"f6a16986"},
+    "messages.worker.rateLimited": {"text":"投稿回数が多すぎます。1分後にもう一度試してください。","src":"96533c2b"},
+    "messages.worker.recordsUnreadable": {"text":"投稿記録の読み込みに失敗しました。しばらくしてからもう一度試してください。","src":"4bb0e1ad"},
+    "messages.worker.rightsNotConfirmed": {"text":"先に投稿のライセンス・権利、公開クレジット、ファイルに歌詞が含まれていないことを確認してください。","src":"0238bdf4"},
+    "messages.worker.schema": {"text":"コール表ファイルが公開のJSON Schemaに合っていません。作成ページでチェックしてから再試行してください。","src":"1a312ebb"},
+    "messages.worker.signedTooLarge": {"text":"公開クレジットを付けたコール表ファイルが512 KiBを超えています。ファイルを小さくしてください。","src":"769adf17"},
+    "messages.worker.submitterSchema": {"text":"公開クレジットがコール表ファイルの形式に合っていません。","src":"7f2da505"},
+    "messages.worker.targetInvalid": {"text":"既存のファイルを修正するときは、ライブラリのファイルパスと元のSHA-256が必要です。","src":"03bd2564"},
+    "messages.worker.unavailable": {"text":"投稿サービスが現在利用できません。下書きは残っているので、しばらくしてからもう一度試してください。","src":"348c01c2"},
+    "messages.worker.unchanged": {"text":"ファイルが現在のバージョンと同じなので、送り直す必要はありません。","src":"5401452f"},
+    "messages.worker.unknownFields": {"text":"現在の投稿形式にない項目がファイルに含まれています。エディタから共有用ファイルを書き出してから再試行してください。","src":"af68f53f"},
+    "messages.worker.videoFields": {"text":"同期用動画（videos）の各項目にはplatform、id、page、start、kindしか書けません。タイトル、説明、URLは付けられません（spec/README.md §3.6）。","src":"b8258483"},
+    "messages.bridge.title": {"text":"投稿の確認 · CheerBook","src":"72524a6c"},
+    "messages.bridge.standalone": {"text":"このページは Liveglow の投稿画面で使用します。ブラウザーから投稿するには<editor>エディター</editor>を開いてください。","src":"c999f2cb"},
+    "messages.submit.checking": {"text":"投稿できるか確認しています…","src":"96e19632"},
+    "messages.submit.detailsChanged": {"text":"内容が変わりました。もう一度送信してください。","src":"a07dc7a9"},
+    "messages.submit.editorUnavailable": {"text":"「アカウント不要で投稿」は現在利用できません。共有用ファイルをダウンロードするか、GitHubで自分で提出してください。","src":"8afb56c3"},
+    "messages.submit.interactive": {"text":"人間確認を完了すると、自動で送信されます。","src":"7c956f96"}
   }
 }

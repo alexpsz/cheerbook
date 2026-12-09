@@ -8,10 +8,8 @@
 // at the top on every layout. LRCLIB is a local stand-in: nothing leaves the machine. Synthetic lines only.
 'use strict';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const { build, serve, youtube, SONG_A } = require('./cover-morph-browser.cjs');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
-const { desktop, tablet, phone, locales, colorSchemes, reducedMotion, engineOwnErrors, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
+const { withSite, youtube, SONG_A } = require('./cover-morph-browser.cjs');
+const { desktop, tablet, phone, locales, colorSchemes, reducedMotion, engineOwnErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
 const { watchHref } = require('../tools/build-pages');
 const { PREFIX } = require('../lib/drafts');
@@ -392,27 +390,16 @@ const cases = {
   },
 };
 
-async function main() {
-  const { work, out } = build();
-  let browser, server;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, process.env.BROWSER);
-    for (const [name, run] of Object.entries(cases)) {
-      if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
-      try {
-        await run(browser, origin);
-        console.log('PASS', name);
-      } catch (error) {
-        console.error('FAIL', name, error);
-        process.exitCode = 1;
-      }
+async function main(browser, origin) {
+  for (const [name, run] of Object.entries(cases)) {
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
+    try {
+      await run(browser, origin);
+      console.log('PASS', name);
+    } catch (error) {
+      console.error('FAIL', name, error);
+      process.exitCode = 1;
     }
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
   }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+withSite(main);

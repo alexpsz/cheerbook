@@ -37,25 +37,11 @@ const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
 const { licenseName } = require('../lib/paths');
 
-const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// Text contributors wrote: bidirectional controls removed (they could make one name look like
-// another), escaped, and isolated with <bdi> so it cannot reorder the text around it.
-const BIDI_CONTROLS = /[\u{061C}\u{200E}\u{200F}\u{202A}-\u{202E}\u{2066}-\u{2069}]/gu;
-// Text is tagged with the language its script tells (lib/contentlang.js textLang), for the fonts and line breaking
-// of that language whatever the page's; names and chants (`name`) are never machine-translated (translate="no"),
-// notes are left to the browser's translator (data-user-content on their container).
-const contentLang = value => { const lang = CL.textLang(value); return lang ? ` lang="${lang}"` : ''; };
-function userText(value, { name = false } = {}) {
-  const text = String(value).replace(BIDI_CONTROLS, '');
-  return `<bdi${contentLang(text)}${name ? ' translate="no"' : ''}>${escapeHTML(text)}</bdi>`;
-}
+const { escapeHTML, plain: plainUserText, contentLang, userText, clock } = require('./html');
 const nameText = value => userText(value, { name: true });
-const plainUserText = value => String(value).replace(BIDI_CONTROLS, '');
 /** A site path with every segment percent-encoded, for href attributes. */
 const href = file => '/' + file.split('/').map(encodeURIComponent).join('/');
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-/** Seconds as m:ss, the way players show a song's length. */
-const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
 
 // `viewportFit`: the page lays itself out around the notch and home indicator (env(safe-area-inset-*)); only
 // the editor, whose phone watching layout fills the screen.
@@ -463,12 +449,12 @@ function mixFormPage(site, { mixFormMarkup }) {
 }
 
 // Each page has one URL and output file. Its bundle names the dictionary used by its scripts.
-// A missing template can omit a page. Non-indexable pages stay out of the sitemap.
+// Non-indexable pages stay out of the sitemap.
 const PAGES = [
   { pathname: '/', file: 'index.html', bundle: 'site', render: homePage },
   { pathname: '/mix/', file: 'mix/index.html', bundle: 'site', render: mixPage },
   { pathname: '/editor/', file: 'editor/index.html', bundle: 'editor', render: editorPage },
-  { pathname: '/editor/mix/', file: 'editor/mix/index.html', bundle: 'mix-form', when: data => data.mixFormMarkup !== null, render: mixFormPage },
+  { pathname: '/editor/mix/', file: 'editor/mix/index.html', bundle: 'mix-form', render: mixFormPage },
   { pathname: '/privacy/', file: 'privacy/index.html', bundle: null, render: privacyPage },
   { pathname: '/guide/', file: 'guide/index.html', bundle: null, render: guidePage },
   { pathname: '/takedown/', file: 'takedown/index.html', bundle: null, render: takedownPage },
@@ -486,7 +472,7 @@ const stampAssets = (text, version) => text.replace(ASSET, (whole, quote, file) 
 // The browser bundle of the pure modules in lib/ (no file system), so the web editor runs the
 // same reader, rules and analysis as the command-line checks. Each file becomes a function in
 // one ES module; `require('./x')` between them resolves inside the bundle and nowhere else.
-const BROWSER_EXCLUDED = new Set(['library.js']);
+const BROWSER_EXCLUDED = new Set(['library.js', 'contributors.js']);
 function bundleLib(read, files) {
   const names = files.filter(file => file.endsWith('.js') && !BROWSER_EXCLUDED.has(file)).sort().map(file => file.slice(0, -3));
   const parts = names.map(name => {
@@ -760,8 +746,7 @@ function buildSite(root, output, { onVersion = null } = {}) {
   const read = relative => { regularFile(root, relative); return fs.readFileSync(path.join(root, relative)); };
   const library = JSON.parse(read('spec/mix-library.json').toString('utf8'));
   // The words of the pages: Chinese always, and every other language with a catalog, page by page.
-  const catalogs = T.loadCatalogs(root);
-  for (const file of T.catalogFiles(root)) regularFile(root, file);
+  const catalogs = T.loadCatalogs(root, read);
   const catalogLocales = I.LOCALES.filter(locale => Object.hasOwn(catalogs, locale));
   if (catalogLocales[0] !== I.SOURCE_LOCALE) throw new Error('缺少 i18n/zh-Hans，网站没有生成。');
   if (!catalogLocales.includes('en')) throw new Error('缺少 i18n/en，网站没有生成。');
@@ -837,10 +822,9 @@ function buildSite(root, output, { onVersion = null } = {}) {
   }, null, 2) + '\n');
 
   // The pages, in every language they can be written in.
-  const template = file => (fs.existsSync(path.join(root, file)) ? read(file).toString('utf8') : null);
+  const template = file => read(file).toString('utf8');
   const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html') };
-  const pages = PAGES.filter(page => !page.when || page.when(data));
-  const skipped = writePages(pages, catalogs, catalogLocales, data, write);
+  const skipped = writePages(PAGES, catalogs, catalogLocales, data, write);
   const workVariants = new Map();
   for (const locale of catalogLocales) {
     const { t } = pageWords(catalogs, locale);
@@ -864,7 +848,7 @@ function buildSite(root, output, { onVersion = null } = {}) {
   skipped.push(...writePages(shares, catalogs, catalogLocales, data, write));
   for (const [file, bytes] of P.socialImages(read)) write(file, bytes);
   write('_headers', headersFor());
-  write('sitemap.xml', sitemap([...pages.filter(page => page.indexable !== false).map(page => page.pathname), ...P.pagePaths(works)]));
+  write('sitemap.xml', sitemap([...PAGES.filter(page => page.indexable !== false).map(page => page.pathname), ...P.pagePaths(works)]));
   for (const file of ['cheer.schema.json', 'mix-library.json']) write('spec/' + file, read('spec/' + file));
   for (const file of [...sharedAssets, 'favicon.svg']) write(file, read('site/' + file));
   // Pages left out of a language for a missing word, for the command line to name; absent when there are none.

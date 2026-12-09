@@ -14,10 +14,12 @@ const editorModule = require('../lib/editor');
 const library = require('../spec/mix-library.json');
 
 const {
-  CheerEditor, keyFor, newChart, calibrationReaction, CALIBRATION_INTERVAL, wordTaps, wordTapLeadIn, wordTapPrompt,
-  serialize, validateChart, shareOutcome, shareNote, shareOrigin, prepareForSharing, saveShareCredits, sharingOf,
-  eventTitle, legibleColor, contrastOnBlack, bandItems, secondsUntilChange, accessibilityLabel, bandAnnouncements,
+  CheerEditor, newChart, calibrationReaction, wordTaps, wordTapLeadIn, wordTapPrompt,
+  serialize, validateChart, reviewForSharing, shareNote, shareOrigin, prepareForSharing, saveShareCredits,
+  eventTitle, legibleColor, contrastOnBlack, bandItems, accessibilityLabel,
 } = editorModule;
+const { sharingOf } = cheer;
+const shareOutcome = (...args) => reviewForSharing(...args).outcome;
 
 const songQuery = { id: 'local:1', title: 'Synthetic Anthem', artist: 'Fixture Unit', album: 'QA', duration: 200 };
 const close = (actual, expected, tolerance = 1e-9) => assert.ok(Math.abs(actual - expected) < tolerance, `${actual} is not ${expected}`);
@@ -100,19 +102,6 @@ test('place caps the end and rejects invalid spans without an edit', () => {
   }
 });
 
-test('editor keys map digits and kinds only', () => {
-  assert.deepEqual(keyFor('1'), { member: 0 });
-  assert.deepEqual(keyFor('9'), { member: 8 });
-  assert.equal(keyFor('M'), 'mix');
-  assert.equal(keyFor('c'), 'call');
-  assert.equal(keyFor('n'), 'note');
-  for (const character of ['x', ' ', '１', '', '12', '０']) assert.equal(keyFor(character), null, character);
-  // The tenth member has 0, and P records for the current member (Liveglow's CheerEditor.Key reads the same).
-  assert.deepEqual(keyFor('0'), { member: 9 });
-  assert.equal(keyFor('p'), 'current');
-  assert.equal(keyFor('P'), 'current');
-});
-
 test('holding a key records a span with reaction compensation', () => {
   const editor = editorWithMembers();
   assert.deepEqual(editor.chart.members.map(member => member.id), ['m1', 'm2']);
@@ -163,11 +152,11 @@ test('undo, redo and edits', () => {
   const editor = editorWithMembers();
   editor.press({ member: 0 }, 5); editor.release({ member: 0 }, 9);
   editor.press('call', 6); editor.release('call', 7);
-  editor.updateEvent(1, { ...editor.chart.events[1], text: 'Hey!' });
-  editor.nudge(1, { start: -0.05, end: 0.05 });
+  editor.edit(chart => { chart.events[1].text = 'Hey!'; });
+  editor.shift(1, { start: -0.05, end: 0.05 });
   close(editor.chart.events[1].start, 5.8);
   close(editor.chart.events[1].end, 6.9);
-  assert.equal(editor.nudge(1, { start: 2 }), false);   // Would cross the end; refused without an undo step.
+  assert.equal(editor.shift(1, { start: 2 }), false);   // Would cross the end; refused without an undo step.
   close(editor.chart.events[1].start, 5.8);
   editor.undo();
   assert.equal(editor.chart.events[1].text, 'Hey!');
@@ -216,7 +205,7 @@ test('a new chart is the listener’s own work', () => {
 });
 
 test('calibration takes the median lag', () => {
-  const pulses = Array.from({ length: 10 }, (_, i) => i * CALIBRATION_INTERVAL);
+  const pulses = Array.from({ length: 10 }, (_, i) => i * 0.8);
   const taps = [0.18, 0.95, 1.79, 2.6, 3.4, 9.0];   // The last tap matches no pulse.
   close(calibrationReaction(taps, pulses), 0.19);
   assert.equal(calibrationReaction([0.2, 1.0, 1.8], pulses), null);
@@ -227,10 +216,10 @@ test('calibration takes the median lag', () => {
 test('sharing follows the permission and the lyrics', () => {
   const editor = editorWithMembers();
   editor.press('call', 6); editor.release('call', 7);
-  editor.updateEvent(0, { ...editor.chart.events[0], text: '合成的歌词第一行' });
+  editor.edit(chart => { chart.events[0].text = '合成的歌词第一行'; });
   const lyrics = ['合成的歌词第一行'];
   assert.deepEqual(share(editor.chart, lyrics), { kind: 'blocked', issues: [{ code: 'lyricOverlap', path: 'events[0].text' }] });
-  editor.updateEvent(0, { ...editor.chart.events[0], text: 'Hey!' });
+  editor.edit(chart => { chart.events[0].text = 'Hey!'; });
   const file = share(editor.chart, lyrics);
   assert.equal(file.kind, 'file');
   assert.deepEqual(cheer.parse(Buffer.from(file.text)).chart, editor.chart);
@@ -267,13 +256,6 @@ test('typing into one field undoes as one step', () => {
   assert.deepEqual(editor.chart.members.map(member => member.name), ['Alpha', 'Beta']);
 });
 
-test('taps count only while the chart’s song plays', () => {
-  const editor = editorWithMembers();
-  assert.ok(editor.isEditing(songQuery));
-  assert.ok(!editor.isEditing({ ...songQuery, title: 'Elsewhere' }) && !editor.isEditing(null));
-  assert.ok(!editor.isEditing({ ...songQuery, duration: 230 }));
-});
-
 test('the editor knows unsaved work', () => {
   const editor = new CheerEditor(newChart(songQuery, 'Fixture Maker'));
   assert.ok(!editor.hasUnsavedChanges);
@@ -288,7 +270,7 @@ test('the editor knows unsaved work', () => {
 test('unchecked lyrics need confirmation to share', () => {
   const editor = editorWithMembers();
   editor.press('call', 6); editor.release('call', 7);
-  editor.updateEvent(0, { ...editor.chart.events[0], text: 'Hey!' });
+  editor.edit(chart => { chart.events[0].text = 'Hey!'; });
   assert.deepEqual(share(editor.chart, []), { kind: 'unchecked' });
   assert.deepEqual(share(editor.chart, ['', '  ']), { kind: 'unchecked' });
   assert.equal(share(editor.chart, [], true).kind, 'file');
@@ -392,7 +374,7 @@ test('draft repost edits retain source details, other authors and existing licen
   assert.deepEqual(published.chart.credits, chart.credits);
 });
 
-test('the share step takes lyricIssues from lib/lyrics.js unless given one', () => {
+test('the share step can swap the overlap check; whether lyrics can be compared always comes from lib/lyrics.js', () => {
   let calls = 0;
   const counting = (chart, lyrics) => { calls++; return lyricIssues(chart, lyrics); };
   assert.equal(shareOutcome(tappedChart(), ['合成的歌词第一行'], false, { lyricIssues: counting }).kind, 'blocked');   // No author: not compared.
@@ -400,7 +382,7 @@ test('the share step takes lyricIssues from lib/lyrics.js unless given one', () 
   const named = prepareForSharing(tappedChart(), 'A', { kind: 'selfMade' });
   assert.equal(shareOutcome(named, ['合成的歌词第一行'], false, { lyricIssues: counting }).kind, 'file');
   assert.equal(calls, 1);
-  // Only overlaps block; other issues from the comparison are left to `cannotCheckLyrics`.
+  // Only overlaps block; other issues from the comparison are left to lib/lyrics.js's `lyricsUnchecked`.
   assert.equal(shareOutcome(named, ['合成的歌词第一行'], false, { lyricIssues: () => [{ code: 'lyricsUnchecked', path: '' }] }).kind, 'file');
 });
 
@@ -632,22 +614,9 @@ test('practice preview counts down and wakes on time', () => {
   assert.equal(near.countdown, 3);
   assert.ok(near.imminent && near.showsUpcomingText);
   assert.equal(accessibilityLabel(near), '提示：Lights 即将开始');
-  close(secondsUntilChange(timeline, 26, { practice: true, lead: 2 }), 1);
-  close(secondsUntilChange(timeline, 28.3, { practice: true, lead: 2 }), 0.7);
-  close(secondsUntilChange(timeline, 28, { practice: true, lead: 2 }), 1);
-  close(secondsUntilChange(timeline, 26, { practice: false, lead: 2 }), 4);
-  assert.equal(secondsUntilChange(timeline, 31, { practice: true, lead: 2 }), null);
   // Outside practice mode a note is not previewed, and with nothing coming the band is empty.
   const quiet = band(timeline, 28.3);
   assert.ok(quiet.upcoming === null && quiet.isEmpty);
-});
-
-test('announcements read only newly started events', () => {
-  const before = band(timeline, 0.5, { practice: true });
-  const during = band(timeline, 1.5, { practice: true });
-  assert.deepEqual(bandAnnouncements(before, during), ['MIX：Go Alpha!']);
-  assert.deepEqual(bandAnnouncements(during, during), []);
-  assert.deepEqual(bandAnnouncements(null, during), ['MIX：Go Alpha!']);
 });
 
 test('member colours are lifted until legible on the dark backdrop', () => {
@@ -675,9 +644,6 @@ test('a MIX lights word by word', () => {
   assert.equal(at(25.9).activeWord, 2);
   assert.equal(at(42).activeWord, 0);
   assert.equal(at(43.1).activeWord, 1);   // Stored steps win.
-  // The band wakes for each word, and a new word is not a new event for the screen reader.
-  close(secondsUntilChange(mixTimeline, 20.5, { lead: 2 }), 1.5);
-  assert.deepEqual(bandAnnouncements(band(mixTimeline, 20.5), band(mixTimeline, 23.5)), []);
 });
 
 test('a countdown leads into the MIX', () => {
@@ -690,12 +656,10 @@ test('a countdown leads into the MIX', () => {
   assert.equal(at(18.5).countdown, 2);
   assert.equal(at(19.9).countdown, 1);
   assert.equal(accessibilityLabel(at(18.5)), '有明！十六夜！… 即将开始');
-  close(secondsUntilChange(mixTimeline, 2, { lead: 2 }), 13);   // Enters the window at 15 s.
   // The listener can ask for an earlier hint (3–15 s); below 3 the countdown still shows.
   const early = band(mixTimeline, 8, { hint: 12 });
   assert.ok(early.countdown === 12 && !early.imminent);
   assert.equal(band(mixTimeline, 17.5, { hint: 1 }).countdown, 3);
-  close(secondsUntilChange(mixTimeline, 17.2, { lead: 2 }), 0.8);
 });
 
 test('the plate shows only for something to call', () => {
@@ -908,7 +872,9 @@ test('lib/editor.js and lib/suggest.js load in a bundle without Node APIs', () =
   const chart = load('cheer').parse(new TextEncoder().encode(sample)).chart;
   assert.equal(bundled.serialize(chart), sample);
   const editor = new bundled.CheerEditor(chart);
-  assert.equal(editor.insertMix(load('suggest').entryById(JSON.parse(JSON.stringify(library)), 'standard'), 100, null), 7);
+  const inserted = load('suggest').insertMix(editor.chart, load('suggest').entryById(JSON.parse(JSON.stringify(library)), 'standard'), 100, null, editor.currentMember);
+  assert.equal(inserted.index, 7);
+  editor.apply(inserted.chart);
   assert.equal(bundled.eventTitle(editor.chart.events[7], editor.chart, library), 'スタンダードMIX');
 });
 
@@ -1070,8 +1036,8 @@ test('one multi-row drop preserves stable event/member IDs, reassigns 1–0 and 
   assert.equal(editor.moveMemberTo('m1', drop(9 * 48)), true);
   const ids = editor.chart.members.map(member => member.id);
   assert.deepEqual(ids, ['m2','m3','m4','m5','m6','m7','m8','m9','m10','m1','m11','m12']);
-  assert.equal(ids[keyFor('1').member], 'm2');
-  assert.equal(ids[keyFor('0').member], 'm1');
+  assert.equal(ids[0], 'm2');   // Digit 1.
+  assert.equal(ids[9], 'm1');   // Digit 0.
   assert.equal(editorModule.memberHint(ids.indexOf('m1')), '0');
   assert.equal(editor.currentMember, 'm12');
   assert.deepEqual(editor.chart.events, start.events);
@@ -1080,9 +1046,9 @@ test('one multi-row drop preserves stable event/member IDs, reassigns 1–0 and 
   assert.equal(editor.canUndo, false);
   assert.equal(editor.redo(), true);
   for (const invalid of [-1, 12, NaN, 1.5, null, 9]) assert.equal(editor.moveMemberTo('m1', invalid), false);
-  assert.ok(editor.press(keyFor('0'), 10));
+  assert.ok(editor.press({ member: 9 }, 10));
   assert.equal(editor.moveMemberTo('m1', 1), false);
-  assert.equal(editor.release(keyFor('0'), 11), 1);
+  assert.equal(editor.release({ member: 9 }, 11), 1);
   assert.deepEqual(editor.chart.events[1].members, ['m1']);
 });
 
@@ -1091,8 +1057,8 @@ test('members past the ninth record with 0 and with P for the current member', (
   const editor = new CheerEditor(newChart(songQuery, 'Fixture Maker'));
   for (let i = 1; i <= 12; i++) editor.addMember('Member ' + i, '#E4007F');
   assert.deepEqual([0, 8, 9, 10, 11].map(memberHint), ['1', '9', '0', '', '']);
-  assert.ok(editor.press(keyFor('0'), 10));
-  editor.release(keyFor('0'), 12);
+  assert.ok(editor.press({ member: 9 }, 10));
+  editor.release({ member: 9 }, 12);
   assert.deepEqual(editor.chart.events.at(-1).members, ['m10']);
   assert.equal(editor.currentMember, 'm10');
   assert.equal(editor.press('current', 20), true);
@@ -1116,15 +1082,15 @@ test('a member moves in the list, keeping its events, and undo puts it back', ()
   const editor = new CheerEditor(newChart(songQuery, 'Fixture Maker'));
   editor.addMember('Alpha', '#E4007F');
   editor.addMember('Beta', '#00A0E9');
-  editor.press(keyFor('2'), 1);
-  editor.release(keyFor('2'), 3);
-  assert.equal(editor.moveMember('m2', -1), true);
+  editor.press({ member: 1 }, 1);
+  editor.release({ member: 1 }, 3);
+  assert.equal(editor.moveMemberTo('m2', 0), true);
   assert.deepEqual(editor.chart.members.map(member => member.id), ['m2', 'm1']);
   assert.deepEqual(editor.chart.events[0].members, ['m2']);
-  assert.equal(editor.moveMember('m2', -1), false, 'already first');
-  assert.equal(editor.moveMember('nobody', 1), false);
-  editor.press(keyFor('1'), 5);
-  assert.equal(editor.moveMember('m1', -1), false, 'not while a span is held');
+  assert.equal(editor.moveMemberTo('m2', -1), false, 'already first');
+  assert.equal(editor.moveMemberTo('nobody', 0), false);
+  editor.press({ member: 0 }, 5);
+  assert.equal(editor.moveMemberTo('m1', 0), false, 'not while a span is held');
   editor.cancelRecordings();
   editor.undo();
   assert.deepEqual(editor.chart.members.map(member => member.id), ['m1', 'm2']);

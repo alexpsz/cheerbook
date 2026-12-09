@@ -95,7 +95,7 @@ nav.site a[aria-current="page"]::after {
   align-items: center;
   gap: 0 var(--cb-space-3);
 }
-.actions a, footer.site a {
+.actions a, footer.site a, .more a, .empty a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -251,28 +251,7 @@ dialog.dialog {
   color: var(--cb-text);
   box-shadow: var(--cb-shadow-sheet);
 }
-dialog.dialog[open] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cb-space-3);
-}
 dialog.dialog::backdrop { background: var(--cb-scrim); }
-.dialog > :is(h2, h3) {
-  margin: 0;
-  font-size: var(--cb-type-title);
-  font-weight: var(--cb-weight-emphasis);
-  line-height: var(--cb-leading-title);
-}
-.dialog > p { margin: 0; min-block-size: 1lh; overflow-y: auto; color: var(--cb-muted); }
-.dialog .dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--cb-space-2);
-  margin-block-start: var(--cb-space-1);
-}
-/* 极矮窗口仍能滚到所有操作；通常只有说明段滚动，标题和按钮可一直看见。 */
-.dialog > :is(h2, h3, .dialog-actions) { flex: none; }
 
 @media (forced-colors: active) {
   .button { border-color: ButtonText; }
@@ -335,8 +314,46 @@ input.choice:is([type="radio"], [type="checkbox"]) {
   white-space: nowrap;
 }
 
-/* The language menu in the header (drawn only when a page exists in several languages) and the
-   one-time offer /locale.js puts at the top of a page in another language than the browser's. */
+/* 唱片沟槽和偏心构图由 CSS 在封面内绘制，无论是否允许联网都有完整的封套：首页卡片的 .poster，
+   和编辑器视频区里接过来的同一张封面（.video-cover-sleeve，/editor/cover-sync.js）。 */
+.poster, .video-cover-sleeve {
+  --cover-base: var(--cb-cover-rose);
+  --cover-ink: var(--cb-cover-rose-ink);
+  display: flex;
+  align-items: center;
+  padding-inline-start: 12%;
+  color: var(--cover-ink);
+  background-color: var(--cover-base);
+  overflow: hidden;
+}
+.poster[data-palette="blue"], .video-cover[data-palette="blue"] .video-cover-sleeve {
+  --cover-base: var(--cb-cover-blue);
+  --cover-ink: var(--cb-cover-blue-ink);
+}
+.poster::after, .video-cover-sleeve::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -27%;
+  inset-block-start: -22%;
+  inline-size: 83%;
+  aspect-ratio: 1;
+  border-radius: var(--cb-radius-circle);
+  background:
+    radial-gradient(circle closest-side, var(--cover-ink) 1.5%, var(--cover-base) 2.4% 23%, transparent 24%),
+    repeating-radial-gradient(circle closest-side, transparent 0 8%, var(--cover-base) 8.8%, transparent 9.6% 10%),
+    conic-gradient(from -35deg, var(--cover-ink) 18deg, var(--cover-base) 65deg, var(--cover-ink) 104deg 200deg, var(--cover-base) 235deg, var(--cover-ink) 270deg);
+  opacity: .57;
+}
+.poster .initial, .video-cover .initial {
+  font-size: var(--cb-type-display);
+  font-weight: var(--cb-weight-emphasis);
+  line-height: 1;
+  /* 首字是封套图形的一部分，以独立图层放大，保持下方歌曲标题的字号层级。 */
+  transform: scale(2.6);
+  transform-origin: left center;
+}
+
+/* The language menu in the header (drawn only when a page exists in several languages). */
 .locale-menu { position: relative; }
 /* The same globe everywhere (the phone editor's top bar draws its own button with this icon); the word is kept for screen readers. */
 .locale-menu > summary {
@@ -355,8 +372,3 @@ input.choice:is([type="radio"], [type="checkbox"]) {
 .locale-menu button { width: 100%; border: 0; background: transparent; text-align: start; font: inherit; align-items: start; display: flex; flex-direction: column; justify-content: center; min-block-size: var(--cb-hit); padding-inline: var(--cb-space-3); border-radius: var(--cb-radius-control); color: var(--cb-text); text-decoration: none; }
 .locale-menu button[aria-current="true"] { font-weight: var(--cb-weight-emphasis); }
 .locale-menu button:hover { background: var(--cb-hover); }
-.locale-offer {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--cb-space-2) var(--cb-space-3);
-  padding: var(--cb-space-2) var(--cb-space-4); background: var(--cb-paper); border-block-end: var(--cb-border-width) solid var(--cb-line);
-}
-.locale-offer p { margin: 0; font-size: var(--cb-type-body); }

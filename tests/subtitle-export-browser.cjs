@@ -9,17 +9,13 @@
 // 6. 没填歌名的本机草稿：文件名和“保存到本机”同一个叫法；没投稿、没写许可的不说任何许可。
 // 7. 矮的电脑窗口：“关闭”在对话框里够得着。
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/subtitle-export-browser.cjs
-// 想留截图时加 EXPORT_SHOTS=目录。
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
-const { build, serve, youtube, SONG_A } = require('./cover-morph-browser.cjs');
-const { desktop, short, phone, common, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser } = require('./browser-matrix.cjs');
+const { withSite, youtube, SONG_A } = require('./cover-morph-browser.cjs');
+const { desktop, short, phone, common, withoutEngineErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
 const { shareId } = require('../lib/library');
-const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
-const shots = process.env.EXPORT_SHOTS && path.resolve(process.env.EXPORT_SHOTS);
 // Safari 默认只让 Tab 走文本框，Option+Tab 才走遍每个控件（系统设置“键盘导航”打开后 Tab 也可以）。
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 
@@ -311,10 +307,7 @@ async function matrix(browser, origin) {
           .filter(node => node.getClientRects().length && node.getBoundingClientRect().height < 43.5).map(node => node.id || node.textContent.trim()));
         assert.deepEqual(small, [], where + '：有按钮太矮');
       }
-      const shot = `${viewport.width <= 844 ? 'phone' : 'desktop'}-${viewport.width}x${viewport.height}-${colorScheme}.png`;
-      if (shots && locale === 'zh-Hans') await page.screenshot({ path: path.join(shots, 'export-fixture-' + shot) });
       await steadyStatus(page, where);
-      if (shots && locale === 'zh-Hans') await page.screenshot({ path: path.join(shots, 'export-copied-' + shot) });
       await page.keyboard.press('Escape');
       await page.locator('#export-dialog').waitFor({ state: 'hidden' });
       // 已有的问题，与这个对话框无关：WebKit 横屏手机上只要打开“更多”菜单就会报这一条（不开任何对话框也报）。
@@ -387,7 +380,6 @@ async function shortWindows(browser, origin) {
       await openDialog(page);
       await insideWindow(page, where);
       await steadyStatus(page, where);
-      if (shots) await page.screenshot({ path: path.join(shots, `export-short-${viewport.width}x${viewport.height}.png`) });
       clean();
     } finally { await context.close(); }
   }
@@ -402,42 +394,29 @@ async function shortWindows(browser, origin) {
       return [parseFloat(last.borderBottomWidth), parseFloat(foot.borderTopWidth)];
     });
     assert.deepEqual([lines[0], lines[1] > 0], [0, true], '没有署名时列表和底栏之间只有一条线');
-    if (shots) await page.screenshot({ path: path.join(shots, 'export-no-author-desktop.png') });
     clean();
   } finally { await context.close(); }
 }
 
-async function main() {
-  const { work, out } = build();
-  let server, browser;
-  try {
-    server = await serve(out);
-    const origin = 'http://127.0.0.1:' + server.address().port;
-    browser = await launchBrowser(pw, engine);
-    if (shots) fs.mkdirSync(shots, { recursive: true });
-    await desktopKeyboard(browser, origin);
-    console.log('desktop, keyboard only: three files, copy, focus returns: ok');
-    await neverLyrics(browser, origin);
-    console.log('with lyrics loaded, no export carries a lyric line: ok');
-    await clipboardRefused(browser, origin);
-    console.log('a refused clipboard falls back to download or selection: ok');
-    await nothingToExport(browser, origin);
-    console.log('an empty draft has nothing to export and says so: ok');
-    if (engine !== 'webkit') {
-      await realClipboard(browser, origin);
-      console.log('the browser\'s own clipboard takes the copies (Chromium only): ok');
-    }
-    await localDraft(browser, origin);
-    console.log('an untitled local draft: the editor\'s own file name, and no licence claimed: ok');
-    await shortWindows(browser, origin);
-    console.log('short computer windows: the close button is in reach; one line under the list: ok');
-    await matrix(browser, origin);
-    console.log('window sizes, colour schemes, languages: ok');
-  } finally {
-    await browser?.close();
-    server?.close();
-    fs.rmSync(work, { recursive: true, force: true });
+async function main(browser, origin) {
+  await desktopKeyboard(browser, origin);
+  console.log('desktop, keyboard only: three files, copy, focus returns: ok');
+  await neverLyrics(browser, origin);
+  console.log('with lyrics loaded, no export carries a lyric line: ok');
+  await clipboardRefused(browser, origin);
+  console.log('a refused clipboard falls back to download or selection: ok');
+  await nothingToExport(browser, origin);
+  console.log('an empty draft has nothing to export and says so: ok');
+  if (engine !== 'webkit') {
+    await realClipboard(browser, origin);
+    console.log('the browser\'s own clipboard takes the copies (Chromium only): ok');
   }
+  await localDraft(browser, origin);
+  console.log('an untitled local draft: the editor\'s own file name, and no licence claimed: ok');
+  await shortWindows(browser, origin);
+  console.log('short computer windows: the close button is in reach; one line under the list: ok');
+  await matrix(browser, origin);
+  console.log('window sizes, colour schemes, languages: ok');
 }
 
-main().catch(error => { console.error(error); process.exit(1); });
+withSite(main);

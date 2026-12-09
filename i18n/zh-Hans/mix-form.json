@@ -1,8 +1,5 @@
 {
-  "meta": {
-    "locale": "zh-Hans",
-    "status": "reviewed"
-  },
+  "meta": {"locale":"zh-Hans","status":"reviewed"},
   "messages": {
     "mixForm.noscript": "这个页面需要开启 JavaScript。",
     "mixForm.links.label": "相关页面",
@@ -113,19 +110,13 @@
     "mixForm.license.hintNone": "先选上面的一项。",
     "mixForm.sourceLink.hintConsented": "原作的网页。投稿时请在 Pull Request 的说明里写明原作者同意转载（例如附上对方同意的帖子链接）。",
     "mixForm.sourceLink.hint": "能看到原作和它的许可的网页。",
-    "mixForm.sourceLink.extraOriginal": {
-      "other": "文件包含 {count} 个转载来源。请核对发布方式。"
-    },
-    "mixForm.sourceLink.extraKept": {
-      "other": "导入的文件里另有 {count} 个来源，会原样保留。"
-    },
+    "mixForm.sourceLink.extraOriginal": {"other":"文件包含 {count} 个转载来源。请核对发布方式。"},
+    "mixForm.sourceLink.extraKept": {"other":"导入的文件里另有 {count} 个来源，会原样保留。"},
     "mixForm.readings.cellLabel": "第 {n} 个词“{word}”的{column}",
     "mixForm.summary.libraryFailed": "没能读取内置 MIX 库，所以没有检查是否与库里的口号或编号重复。",
     "mixForm.summary.libraryLoading": "正在读取内置 MIX 库…",
     "mixForm.summary.ok": "没有发现问题，可以下载或投稿。",
-    "mixForm.summary.count": {
-      "other": "还有 {count} 个问题"
-    },
+    "mixForm.summary.count": {"other":"还有 {count} 个问题"},
     "mixForm.summary.jumpLabel": "转到“{group}”",
     "mixForm.summary.jump": "转到",
     "mixForm.preview.member": "成员名",
@@ -133,9 +124,7 @@
     "mixForm.preview.label": "应援条预览",
     "mixForm.preview.idle": "填好口号后，这里显示应援条上的样子。",
     "mixForm.preview.length": "长度",
-    "mixForm.preview.bars": {
-      "other": "约 {count} 小节"
-    },
+    "mixForm.preview.bars": {"other":"约 {count} 小节"},
     "mixForm.preview.barsRange": "约 {low}–{high} 小节",
     "mixForm.preview.noPositions": "不参与推荐",
     "mixForm.preview.noArtist": "（还没有艺人）",
@@ -143,9 +132,7 @@
     "mixForm.preview.scopeSongs": "{artist}：{songs}",
     "mixForm.preview.scopeAll": "{artist} 的所有歌",
     "mixForm.submit.edit": "提交修改",
-    "mixForm.submit.noteProblems": {
-      "other": "还有 {count} 个问题，改好后才能投稿。下载的文件可以留着以后再改。"
-    },
+    "mixForm.submit.noteProblems": {"other":"还有 {count} 个问题，改好后才能投稿。下载的文件可以留着以后再改。"},
     "mixForm.submit.noteEditing": "会复制文件内容，并打开 GitHub 上 {path} 的编辑页：全选原内容、粘贴，再提议修改。修改已有文件须经原作者或维护者批准，由维护者合并。",
     "mixForm.submit.noteNewArtist": "会打开 GitHub 的新建文件页，文件名 {path}，内容已填好；登录后提交 Pull Request。新增的艺人专属 MIX 通过检查后自动收录。",
     "mixForm.submit.noteNewProposal": "会打开 GitHub 的新建文件页，文件名 {path}，内容已填好；登录后提交 Pull Request。通用 MIX 提案由维护者人工审核。",
@@ -167,9 +154,7 @@
     "mixForm.open.confirm": "打开网站上的 {path} 会替换这个浏览器里的草稿。继续？",
     "mixForm.open.kept": "没有打开网站上的文件，继续编辑草稿。",
     "mixForm.open.opened": "已打开 {path}。改好后点“提交修改”。{note}",
-    "mixForm.download.problems": {
-      "other": "已下载 {file}；文件还有 {count} 个问题，投稿前要改好。"
-    },
+    "mixForm.download.problems": {"other":"已下载 {file}；文件还有 {count} 个问题，投稿前要改好。"},
     "mixForm.download.done": "已下载 {file}。",
     "mixForm.submit.editCopied": "内容已复制到剪贴板，并打开了 GitHub 上这份文件的编辑页：全选原内容、粘贴，再提议修改（Propose changes）。修改已有文件须经原作者或维护者批准，由维护者合并。",
     "mixForm.submit.editDownloaded": "没能复制到剪贴板，已下载文件，并打开了 GitHub 上这份文件的编辑页（把下载文件的内容粘贴进去）：全选原内容、粘贴，再提议修改（Propose changes）。修改已有文件须经原作者或维护者批准，由维护者合并。",

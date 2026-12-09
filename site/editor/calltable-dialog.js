@@ -263,14 +263,5 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
   apply.addEventListener('click', importNow);
   lyricsButton.addEventListener('click', () => { dialog.close('lyrics'); loadLyrics(); });
   focusOnClose(dialog, returnFocus, () => dialog.returnValue !== 'lyrics');
-  // A press and a release both on the backdrop close it, as the page's other dialogs do.
-  let pressedOutside = false;
-  const outside = event => {
-    if (event.target !== dialog) return false;
-    const box = dialog.getBoundingClientRect();
-    return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-  };
-  dialog.addEventListener('pointerdown', event => { pressedOutside = outside(event); });
-  dialog.addEventListener('click', event => { if (pressedOutside && outside(event)) dialog.close('cancel'); pressedOutside = false; });
   return { open, dialog };
 }

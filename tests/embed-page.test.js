@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const S = require('../tools/build-site');
 const E = require('../tools/embed-page');
@@ -11,28 +10,10 @@ const CL = require('../lib/contentlang');
 const cheer = require('../lib/cheer');
 const editor = require('../lib/editor');
 const vm = require('node:vm');
+const { makeRepo, chart, read } = require('./helpers.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
-function makeRepo(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-embed-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), JSON.stringify(content, null, 2) + '\n');
-  }
-  return root;
-}
-function chart(song, author, extra = {}) {
-  return {
-    format: 'liveglow-cheer', version: 1, song,
-    events: [{ start: 1, end: 2, kind: 'note', text: '举灯' }],
-    credits: { authors: [{ name: author }], permission: 'original' },
-    ...extra,
-  };
-}
-const read = (out, file) => fs.readFileSync(path.join(out, file), 'utf8').replace(/ data-cb="\d+"/g, '');
 /** _headers as [[address, csp]]. */
 const policies = headers => [...('\n' + headers).matchAll(/\n(\/[^\n]*)\n(?: {2}[^\n]*\n)*? {2}Content-Security-Policy: ([^\n]*)\n/g)].map(([, route, csp]) => [route, csp]);
 

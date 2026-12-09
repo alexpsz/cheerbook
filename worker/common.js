@@ -1,3 +1,9 @@
+import { createHash } from 'node:crypto';
+
+export const REPO = '/repos/alexpsz/cheerbook';
+export const hex = /^[a-f\d]{40}$/;
+export const sha256 = value => createHash('sha256').update(value).digest('hex');
+
 // Every refusal carries a stable `code` beside its Chinese `error`: the page shows its own
 // language's words for the code (i18n messages.worker.<code>), and the Chinese sentence when it has none.
 // `extra` adds `params` (values for the words), or `issue` ({ code, path, detail }, a format problem).

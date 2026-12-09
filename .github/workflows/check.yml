@@ -37,31 +37,20 @@ jobs:
         with:
           node-version: 22
       - name: 安装基准版本的投稿校验依赖
-        if: hashFiles('base/worker/package-lock.json') != ''
         run: npm ci --prefix base/worker --ignore-scripts --no-audit --no-fund
       - name: 修改范围
         if: github.event_name == 'pull_request'
         run: git -C target diff -z --no-renames --name-only HEAD^1 HEAD | node base/tools/scope.js --root target
       - name: 检查测试与基线
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: |
-          if [ -f base/tools/check-floor.js ]; then
-            # 与上面的范围检查一样对照合并提交的第一父提交；base.sha 可能不在浅克隆里。
-            node base/tools/check-floor.js --root target --base HEAD^1
-          else
-            echo "基准版本尚未包含守底线检查；合入后从基准版本运行。"
-          fi
+        # 与上面的范围检查一样对照合并提交的第一父提交；base.sha 可能不在浅克隆里。
+        run: node base/tools/check-floor.js --root target --base HEAD^1
       - name: 检查应援文件与 MIX 库
         if: ${{ !cancelled() }}
         run: node base/tools/check.js target
       - name: 生成网站
         if: ${{ !cancelled() }}
-        run: |
-          if [ -f base/tools/build-site.js ]; then
-            node base/tools/build-site.js "$RUNNER_TEMP/site" --root target
-          else
-            echo "基准分支还没有网站生成工具，跳过。"
-          fi
+        run: node base/tools/build-site.js "$RUNNER_TEMP/site" --root target
       - name: 测试
         if: ${{ !cancelled() }}
         working-directory: base

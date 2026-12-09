@@ -12,25 +12,20 @@
 // chromium 给剪贴板权限后读真实剪贴板；webkit 没有这项权限，用替身记录 writeText 收到的文字。
 'use strict';
 const assert = require('node:assert/strict');
-const { withSite, SONG_A, youtube, FAKE_API } = require('./cover-morph-browser.cjs');
-const { withoutEngineErrors } = require('./browser-matrix.cjs');
-const { openMenu } = require('./watch-toolbar-browser.cjs');
+const { withSite, SONG_A, FAKE_API } = require('./cover-morph-browser.cjs');
+const { withoutEngineErrors, phrase } = require('./browser-matrix.cjs');
+const { siteContext, emptyApi } = require('./browser-page.cjs');
+const { openMenu, setMode, renameSong } = require('./watch-toolbar-browser.cjs');
 const { shareId } = require('../lib/library');
 const engine = process.env.BROWSER || 'chromium';
-const message = (ns, key) => require('../i18n/zh-Hans/' + ns + '.json').messages[key];
+const message = (ns, key) => phrase('zh-Hans', ns, key);
 
 const SHARE = `/s/${shareId(SONG_A.path.slice(1))}/`;
 const SONG_PAGE = '/songs/合成组合/合成之歌/';
 
 async function newContext(browser, origin, { phone = false, refuse = false, player } = {}) {
-  const context = await browser.newContext({ locale: 'zh-CN', ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: engine === 'chromium', hasTouch: true } : { viewport: { width: 1280, height: 800 } }) });
-  await context.route('**/*', route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-    return route.continue();
-  });
-  await youtube(context, player);
+  const context = await siteContext(browser, origin, { locale: 'zh-CN', ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: engine === 'chromium', hasTouch: true } : { viewport: { width: 1280, height: 800 } }) }, player ?? true);
+  await emptyApi(context, origin);
   if (refuse) {
     await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('refused')) } }));
   } else if (engine === 'chromium') {
@@ -41,16 +36,17 @@ async function newContext(browser, origin, { phone = false, refuse = false, play
   return context;
 }
 const copied = page => page.evaluate(() => (typeof window.__copied === 'string' ? window.__copied : navigator.clipboard.readText()));
-function watch(page, errors) {
+/** A page of `context`, and the errors it reports as they come. */
+async function watchedPage(context) {
+  const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()); });
+  return { page, errors };
 }
 
 async function songPage(browser, origin, phone) {
   const context = await newContext(browser, origin, { phone });
-  const page = await context.newPage();
-  const errors = [];
-  watch(page, errors);
+  const { page, errors } = await watchedPage(context);
   await page.goto(origin + encodeURI(SONG_PAGE));
   const button = page.locator('button.share-copy').first();
   await button.waitFor();
@@ -93,9 +89,7 @@ async function refused(browser, origin) {
 
 async function homeCard(browser, origin) {
   const context = await newContext(browser, origin);
-  const page = await context.newPage();
-  const errors = [];
-  watch(page, errors);
+  const { page, errors } = await watchedPage(context);
   await page.goto(origin + '/');
   const tile = page.locator('li.tile', { has: page.locator(`button[data-share-link="${SHARE}"]`) });
   await tile.locator('details.more > summary').click();
@@ -114,9 +108,7 @@ async function viewer(browser, origin, phone) {
   let letPlayerLoad;
   const playerHeld = new Promise(done => { letPlayerLoad = done; });
   const context = await newContext(browser, origin, { phone, player: route => playerHeld.then(() => route.fulfill({ contentType: 'text/javascript', body: FAKE_API })) });
-  const page = await context.newPage();
-  const errors = [];
-  watch(page, errors);
+  const { page, errors } = await watchedPage(context);
   // The short link lands in the viewer, with that chart open, watching.
   await page.goto(origin + SHARE);
   await page.waitForURL(url => url.pathname === '/editor/' && url.searchParams.has('cheer'));
@@ -154,14 +146,11 @@ async function viewer(browser, origin, phone) {
   await page.waitForFunction(() => !document.getElementById('copy-link').hidden);
   if (!phone) {
     // An edit: the link would not show what is on screen, so it goes; undoing the edit brings it back.
-    await page.locator('#mode-edit').evaluate(button => button.click());
-    await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    await setMode(page, 'edit');
     await openMenu();
     assert.equal(await item.isVisible(), true, 'offered while editing too');
     await page.keyboard.press('Escape');
-    await page.locator('#song-summary').click();
-    await page.locator('#song-title').fill('合成之歌（改）');
-    await page.keyboard.press('Escape');
+    await renameSong(page, '合成之歌（改）');
     await page.waitForFunction(() => document.getElementById('copy-link').hidden);
     await openMenu();
     assert.equal(await item.isVisible(), false);
@@ -186,12 +175,9 @@ async function viewer(browser, origin, phone) {
     page.on('dialog', dialog => dialog.accept());
     await page.goto(origin + SHARE);
     await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title && !document.getElementById('copy-link').hidden, SONG_A.title);
-    await page.locator('#mode-edit').evaluate(button => button.click());
-    await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    await setMode(page, 'edit');
     for (const title of ['合成之歌（再改）', SONG_A.title]) {
-      await page.locator('#song-summary').click();
-      await page.locator('#song-title').fill(title);
-      await page.keyboard.press('Escape');
+      await renameSong(page, title);
       await page.waitForFunction(([shown, hidden]) => document.querySelector('#song-summary .song-title')?.textContent === shown && document.getElementById('copy-link').hidden === hidden, [title, title !== SONG_A.title]);
     }
     // A chart that is not from the library has none: the link is there until the new chart replaces this one.
@@ -209,16 +195,13 @@ async function viewer(browser, origin, phone) {
  */
 async function savedThenWarned(browser, origin) {
   const context = await newContext(browser, origin);
-  const page = await context.newPage();
-  const errors = [];
-  watch(page, errors);
+  const { page, errors } = await watchedPage(context);
   page.setDefaultTimeout(8000);
   await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(SONG_A.path));
   await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
   // Its start already in place, the loaded video leaves the line empty.
   await page.waitForFunction(() => document.getElementById('status').textContent === '');
-  await page.locator('#mode-edit').evaluate(button => button.click());
-  await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+  await setMode(page, 'edit');
   const save = async () => {
     await page.locator('#more-button').click();
     await Promise.all([page.waitForEvent('download'), page.locator('#save-local').click()]);
@@ -226,9 +209,7 @@ async function savedThenWarned(browser, origin) {
   const status = () => page.locator('#status').textContent();
   await save();
   assert.equal(await status(), message('editor', 'editor.status.file.saved'));
-  await page.locator('#song-summary').click();
-  await page.locator('#song-title').fill('');
-  await page.keyboard.press('Escape');
+  await renameSong(page, '');
   assert.equal(await status(), message('editor', 'editor.status.file.saved'), 'the confirmation still shows (this checks a warning arriving under it)');
   await save();
   const warning = message('editor', 'editor.status.file.savedWithIssues').split('{issues}')[0];

@@ -14,21 +14,13 @@ catch (error) {
   process.exit(1);
 }
 
-const scripts = [];
-const marker = /^\/\/ check:browser 手动运行：(.+)$/m;
-for (const entry of fs.readdirSync(tests, { recursive: true, withFileTypes: true })) {
-  if (!entry.isFile() || !entry.name.endsWith('.cjs')) continue;
-  const file = path.join(entry.parentPath, entry.name);
-  const relative = path.relative(root, file);
-  const excluded = fs.readFileSync(file, 'utf8').match(marker);
-  if (excluded) console.log(`手动运行 ${relative}（${excluded[1]}）`);
-  else if (entry.name.endsWith('-browser.cjs')) scripts.push(relative);
-}
+const scripts = fs.readdirSync(tests, { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile() && entry.name.endsWith('-browser.cjs'))
+  .map(entry => path.relative(root, path.join(entry.parentPath, entry.name))).sort();
 if (!scripts.length) {
-  console.error('tests/ 下没有可运行的 *-browser.cjs，请核对脚本与排除标记。');
+  console.error('tests/ 下没有可运行的 *-browser.cjs，请核对脚本。');
   process.exit(1);
 }
-scripts.sort();
 const results = [];
 for (const engine of engines) {
   for (const script of scripts) {

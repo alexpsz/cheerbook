@@ -5,15 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const VD = require('../lib/video.js');
 const L = require('../lib/lyrics.js');
-const { createTransport } = loadTransport();
-
-function loadTransport() {
-  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-  const source = fs.readFileSync(path.join(__dirname, '../site/editor/timesource.js'), 'utf8');
-  const context = {};
-  vm.runInNewContext(source.replace('export function createTransport', 'function createTransport') + '\nthis.api = { createTransport };', context);
-  return context.api;
-}
+const createTransport = require('./helpers.cjs').loadTransport();
 
 const lrc = lines => L.parseLRC(lines.join('\n'));
 

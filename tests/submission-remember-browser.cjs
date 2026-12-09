@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { withSite } = require('./cover-morph-browser.cjs');
 const { challengeHost, stubTurnstile } = require('./fixtures/submission-turnstile.cjs');
 const { common, watchPageErrors } = require('./browser-matrix.cjs');
+const { seedDraft } = require('./browser-page.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 const key = 'cheerbook.editor.submission.v1';
@@ -19,7 +20,6 @@ async function review(browser, origin) {
     const posts = [], traffic = [];
     await context.route(url => url.origin !== origin, route => route.abort());
     await stubTurnstile(context);
-    await context.route(origin + '/api/submissions/config', route => route.fulfill({ json: { siteKey: 'fixture' } }));
     await context.route(origin + '/api/submissions', route => {
       posts.push(route.request().postDataJSON());
       return posts.length === 1
@@ -30,10 +30,7 @@ async function review(browser, origin) {
     chart.credits.authors[0].name = author;
     chart.credits.sources = [{ kind: 'self' }];
     chart.credits.license = 'CC-BY-4.0';
-    await context.addInitScript(chart => {
-      localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-      sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
-    }, chart);
+    await seedDraft(context, { chart }, { mode: 'edit' });
 
     const page = await context.newPage();
     const assertNoPageErrors = watchPageErrors(page);

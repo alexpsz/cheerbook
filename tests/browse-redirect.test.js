@@ -1,7 +1,5 @@
 'use strict';
-// The home page's card script (site/browse.js) while /locale.js is moving the visitor to another language:
-// it must do nothing at all, so the page the visitor lands on finds the video choice where it was left and no
-// cover image of another site is asked for on the way out.
+// The home page's card script (site/browse.js) on a page without cards: what it listens to, and that it looks for cards.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -11,16 +9,15 @@ const vm = require('node:vm');
 const SOURCE = fs.readFileSync(path.join(__dirname, '../site/browse.js'), 'utf8');
 const IMPORT = "import lib from '/browse-lib.js';";
 
-function run({ redirecting, cards = true }) {
+function run() {
   assert.ok(SOURCE.includes(IMPORT));
   const listeners = [];
   const touched = [];
   const target = name => ({ addEventListener: (type) => listeners.push(`${name}:${type}`) });
   const session = new Map([['cheerbook.home.play.v1', '{"intent":1}']]);
-  const tileElement = new Proxy({}, { get: (_, key) => { touched.push(String(key)); return () => null; } });
   const document = {
     ...target('document'),
-    querySelectorAll: selector => { touched.push(selector); return cards ? [tileElement] : []; },
+    querySelectorAll: selector => { touched.push(selector); return []; },
     getElementById: id => { touched.push('#' + id); return { hidden: true, setAttribute() {}, getAttribute() {}, addEventListener: type => listeners.push(`#${id}:${type}`) }; },
   };
   const lib = { i18n: require('../lib/i18n'), browse: {
@@ -34,14 +31,13 @@ function run({ redirecting, cards = true }) {
     __lib: lib, Element: class {},
   });
   context.globalThis = context;
-  if (redirecting) context.__cbRedirecting = true;
   vm.runInContext(SOURCE.replace('await globalThis.CBLocale?.ready;', '').replace(IMPORT, 'const lib = globalThis.__lib;'), context);
-  return { listeners, touched, session };
+  return { listeners, touched };
 }
 
 test('the page wires card and locale listeners once', () => {
   // No cards here: wiring a real card needs the whole of lib/browse.js, which tests/browse.test.js covers.
-  const page = run({ redirecting: false, cards: false });
+  const page = run();
   for (const listener of ['document:click', 'document:auxclick', 'window:pageshow', 'window:storage', 'document:cb-locale-change']) assert.ok(page.listeners.includes(listener), listener);
   assert.ok(page.touched.includes('.tile[data-videos]'));
 });

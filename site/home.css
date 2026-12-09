@@ -1,7 +1,7 @@
 /* 小目录和工具沿公共版心左缘排布。搜索结果数变化时保持初始卡宽。 */
 .catalog:has(.tiles > :only-child) { max-inline-size: 39rem; }
 .catalog:has(.tiles > :nth-child(2):last-child) { max-inline-size: 60rem; }
-main { padding-block: var(--cb-space-8); }
+main { padding-block: var(--cb-space-8) var(--cb-space-4); }
 .catalog { display: grid; gap: var(--cb-space-3); }
 .browse-bar {
   display: flex;
@@ -154,11 +154,9 @@ main { padding-block: var(--cb-space-8); }
   padding-block: var(--cb-space-2);
   text-align: center;
   text-wrap: pretty;
-  overflow-wrap: anywhere;
 }
 .home-help .help-notes p + p { margin-block-start: var(--cb-space-2); }
 .home-help .help-notes a { display: inline; font-size: inherit; }
-.home-page main { padding-block-end: var(--cb-space-4); }
 @media (hover: hover) {
   :where(.more summary):hover,
   .cover:hover::after { background-color: var(--cb-hover); }

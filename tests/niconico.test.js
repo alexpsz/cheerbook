@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const V = require('../lib/video');
+const { fakeClock } = require('./helpers.cjs');
 
 const settled = () => new Promise(resolve => setImmediate(resolve));
 
@@ -70,9 +71,7 @@ test('niconico is followed like YouTube: its start is the offset the editor runs
 // ---------------------------------------------------------------------------------------------
 
 function setup() {
-  const clock = { now: 0 };
-  const timers = new Map();
-  let nextTimer = 1;
+  const time = fakeClock(), clock = time.state;
   const listeners = new Set();
   const posted = [];
   const plain = value => JSON.parse(JSON.stringify(value));
@@ -91,28 +90,19 @@ function setup() {
   };
   const context = {
     performance: { now: () => clock.now * 1000 },
-    setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, { fn, at: clock.now + ms / 1000 }); return id; },
-    clearTimeout: id => timers.delete(id),
+    setTimeout: time.timers.setTimeout, clearTimeout: time.timers.clearTimeout,
   };
   const source = fs.readFileSync(path.join(__dirname, '../site/editor/niconico.js'), 'utf8').replace(/^export /gm, '');
   vm.runInNewContext(source + '\nthis.api = { niconicoErrorKind, createNiconicoPlayer };', context);
-  const advance = seconds => {
-    const until = clock.now + seconds;
-    for (const [id, timer] of [...timers].sort((a, b) => a[1].at - b[1].at)) {
-      if (timer.at > until) continue;
-      timers.delete(id);
-      clock.now = timer.at;
-      timer.fn();
-    }
-    clock.now = until;
-  };
   // A message as the embed player sends it; `from` lets a test send one from another frame or origin.
   const send = (eventName, data, { playerId = 'p-1', origin = 'https://embed.nicovideo.jp', from = contentWindow } = {}) => {
     for (const fn of [...listeners]) fn({ origin, source: from, data: { eventName, data, playerId, sourceConnectorType: 0 } });
   };
   const open = (options = {}) => context.api.createNiconicoPlayer(container, 'https://embed.nicovideo.jp/watch/sm9?jsapi=1&playerId=p-1', 'p-1',
     { win, doc, now: () => clock.now, timeout: 5000, ...options });
-  return { api: context.api, open, send, posted, container, listeners, advance, clock, pendingTimers: () => timers.size };
+  // The player opened and its video loaded, `length` seconds long: the source once it is ready.
+  const ready = (options, length = 60) => { const pending = open(options); send('loadComplete', { videoInfo: { lengthInSeconds: length } }); return pending; };
+  return { api: context.api, open, ready, send, posted, container, listeners, advance: time.advance, clock, pendingTimers: time.pending };
 }
 
 test('the error codes become what the visitor is told', () => {
@@ -182,10 +172,8 @@ test('messages from another frame, another origin or another player id are ignor
 });
 
 test('a seek before the video ever played is sent again when it first plays', async () => {
-  const { open, send, posted } = setup();
-  const pending = open();
-  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
-  const source = await pending;
+  const { ready, send, posted } = setup();
+  const source = await ready();
   source.seek(5);
   // The player's reports of where it still is meanwhile do not take the position back.
   send('playerMetadataChange', { currentTime: 0, duration: 60000 });
@@ -217,11 +205,9 @@ test('another video the player moves on to is not followed', async () => {
 });
 
 test('a play the browser refused is told, whichever way the player says it', async () => {
-  const { open, send } = setup();
+  const { ready, send } = setup();
   let blocked = 0;
-  const pending = open({ onBlocked: () => blocked++ });
-  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
-  const source = await pending;
+  const source = await ready({ onBlocked: () => blocked++ });
   source.play();
   send('statusChange', { playerStatus: 3 });
   assert.equal(blocked, 1);
@@ -276,11 +262,9 @@ test('a player that never answers times out, and one nobody wants any more is ca
 });
 
 test('reports of the wrong type or out of range change nothing (duration true, currentTime null)', async () => {
-  const { open, send, advance } = setup();
+  const { ready, send, advance } = setup();
   const told = [];
-  const pending = open({ start: 10, notify: name => told.push(name) });
-  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
-  const source = await pending;
+  const source = await ready({ start: 10, notify: name => told.push(name) });
   for (const data of [
     { duration: true, currentTime: null }, { duration: '60000', currentTime: '0' }, { duration: null, currentTime: true },
     { duration: -1, currentTime: -5 }, { duration: 0, currentTime: NaN }, { duration: Infinity, currentTime: 1e12 }, {},
@@ -295,10 +279,8 @@ test('reports of the wrong type or out of range change nothing (duration true, c
 });
 
 test('while the same position keeps coming, the clock stops a second past it, and goes on when the video does', async () => {
-  const { open, send, advance } = setup();
-  const pending = open();
-  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
-  const source = await pending;
+  const { ready, send, advance } = setup();
+  const source = await ready();
   send('statusChange', { playerStatus: 2 });
   send('playerMetadataChange', { currentTime: 10000, duration: 60000 });
   // Six seconds of reports, every 0.25 s, all still at 10 s.
@@ -312,11 +294,9 @@ test('while the same position keeps coming, the clock stops a second past it, an
 });
 
 test('after a seek, reports still on their way from before it do not take the position back', async () => {
-  const { open, send, advance, posted } = setup();
+  const { ready, send, advance, posted } = setup();
   const told = [];
-  const pending = open({ notify: name => told.push(name) });
-  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
-  const source = await pending;
+  const source = await ready({ notify: name => told.push(name) });
   // Before the first play: sent again when it plays, and a report of 0 s queued behind that is let pass.
   source.seek(25);
   send('statusChange', { playerStatus: 2 });
@@ -403,11 +383,9 @@ test('a load that names no video neither confirms ours nor counts as moving on',
 });
 
 test('"playing" said again does not move the clock on: it stops a second past the last new position', async () => {
-  const { open, send, advance } = setup();
+  const { ready, send, advance } = setup();
   const told = [];
-  const pending = open({ start: 10, notify: name => told.push(name) });
-  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
-  const source = await pending;
+  const source = await ready({ start: 10, notify: name => told.push(name) });
   send('statusChange', { playerStatus: 2 });
   send('playerMetadataChange', { currentTime: 10000, duration: 60000 });
   for (let i = 0; i < 12; i++) { advance(0.5); send(i % 2 ? 'statusChange' : 'playerStatusChange', { playerStatus: 2 }); }
@@ -416,10 +394,8 @@ test('"playing" said again does not move the clock on: it stops a second past th
 });
 
 test('a small seek before the first play is kept through a report of where the player still stands, and sent when it plays', async () => {
-  const { open, send, posted } = setup();
-  const pending = open();
-  send('loadComplete', { videoInfo: { lengthInSeconds: 60 } });
-  const source = await pending;
+  const { ready, send, posted } = setup();
+  const source = await ready();
   source.seek(0.8);
   send('playerMetadataChange', { currentTime: 0, duration: 60000 });
   assert.equal(source.position(), 0.8);
@@ -431,10 +407,8 @@ test('a small seek before the first play is kept through a report of where the p
 });
 
 test('a video longer than a day keeps its length: only a song’s start is limited to a day', async () => {
-  const { open, send } = setup();
-  const pending = open();
-  send('loadComplete', { videoInfo: { lengthInSeconds: 90000 } });
-  const source = await pending;
+  const { ready, send } = setup();
+  const source = await ready({}, 90000);
   assert.equal(source.duration(), 90000);
   send('playerMetadataChange', { currentTime: 86460000, duration: 86460000 });
   assert.equal(source.duration(), 86460);

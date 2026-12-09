@@ -34,7 +34,6 @@ function challengeAPI() {
   return scriptReady;
 }
 
-const PAGE_LOCALES = ['zh-Hans', 'ja', 'en', 'ko'];
 // When the page's words are missing (their script failed to load, or a language lacks one), the panel
 // still speaks: these are i18n/zh-Hans/messages.json's messages.submit.*, word for word
 // (tests/submission-form.test.js keeps them so). CJK on purpose: the last resort, not the source.
@@ -95,10 +94,6 @@ export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () 
     const path = requestedPath();
     if (source?.sha256 && path === source.path) return source;
     return revisions.get(path) ?? null;
-  }
-
-  function isSource(revision) {
-    return !!revision && revision.path === session.source?.path && revision.sha256 === session.source.sha256;
   }
 
   function say(key, text = key ? t(key) : '') {
@@ -249,9 +244,9 @@ export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () 
     try { payload = prepare(revision); }
     catch (error) { say(null, error.message); return; }
     const lang = document.documentElement.lang;
-    const locale = PAGE_LOCALES.includes(lang) ? { locale: lang } : {};
+    const locale = lib.i18n.LOCALES.includes(lang) ? { locale: lang } : {};
     const fields = { ...payload, nickname: nickname(), contact: contact.value.trim(), rightsConfirmed: true, ...locale };
-    const attempt = pending = { fields, path: requestedPath(), fromSource: isSource(revision) };
+    const attempt = pending = { fields, path: requestedPath(), fromSource: !!revision && revision.path === session.source?.path && revision.sha256 === session.source.sha256 };
     say('messages.submit.loading');
     update();
     function fail(key) {

@@ -2,11 +2,13 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { withSite } = require('./cover-morph-browser.cjs');
+const { siteContext } = require('./browser-page.cjs');
+const { importFromMenu } = require('./drafts-browser.cjs');
+const { renameSong } = require('./watch-toolbar-browser.cjs');
 
 const { PREFIX } = require('../lib/drafts');
 const draftKey = page => PREFIX + new URL(page.url()).searchParams.get('draft');
 const CACHE = 'cheerbook.editor.lyrics.v1';
-const ARTIST = 'Synthetic Group';
 const A = 'Synthetic Song A';
 const B = 'Synthetic Song B';
 const A_LYRICS = '[00:02.00]Synthetic A first line\n[00:24.00]Synthetic A second line\n';
@@ -15,17 +17,7 @@ const A_KEY = 'syntheticgroup\nsyntheticsonga';
 const B_KEY = 'syntheticgroup\nsyntheticsongb';
 
 async function openChart(page, title, name = 'Version One') {
-  const file = {
-    format: 'liveglow-cheer', version: 1,
-    song: { title, artist: ARTIST, duration: 90 },
-    events: [{ start: 1, end: 2, kind: 'note', text: name }],
-    credits: { authors: [{ name }], permission: 'original' },
-  };
-  await page.locator('#more-button').click();
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#open-import').click()]);
-  await chooser.setFiles({
-    name: name + '.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)),
-  });
+  await importFromMenu(page, title, { text: name, author: name, name });
   await page.waitForFunction(([title, name]) =>
     document.querySelector('#song-summary .song-title')?.textContent === title &&
     document.querySelector('#status')?.textContent.includes(name + '.cheer.json'), [title, name]);
@@ -167,9 +159,7 @@ const cases = {
     await openChart(page, A);
     await applyFile(page, A_LYRICS);
     const corrected = A + ' (Corrected)';
-    await page.locator('#song-summary').click();
-    await page.locator('#song-title').fill(corrected);
-    await page.locator('#song-done').click();
+    await renameSong(page, corrected, '#song-done');
     await expectLyrics(page, A_LYRICS, 'editing metadata preserves the current draft’s lyrics');
     await openChart(page, B);
     await expectLyrics(page, '', 'the separately opened B chart never inherits A’s lyrics');
@@ -264,8 +254,7 @@ const cases = {
 async function main(browser, origin) {
   for (const [name, run] of Object.entries(cases)) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
-    const context = await browser.newContext({ viewport: { width: 1512, height: 827 } });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const context = await siteContext(browser, origin, { viewport: { width: 1512, height: 827 } });
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const errors = [];

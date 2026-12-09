@@ -2,6 +2,8 @@
 // lib/subtitles.js: the ASS, SRT and timestamp exports of a cheer chart. Synthetic data only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const S = require('../lib/subtitles');
 const { convertASS } = require('../lib/karaoke');
 const { parseLRC } = require('../lib/lyrics');
@@ -308,7 +310,6 @@ test('署名：按授权与许可给出该怎么署名；没投稿、也没写�
 test('许可的缺省只有 paths.licenseOf 一处：社区库里的应援，导出说的许可和它一致', () => {
   const { licenseOf } = require('../lib/paths');
   // 社区库、MIX 库、导出都读这一处：别的文件里不再出现“自己记录的版本缺省按哪个许可”这条判断。
-  const fs = require('node:fs'), path = require('node:path');
   const lib = path.join(__dirname, '..', 'lib');
   const rule = /permission\s*===\s*'original'\s*\?\s*(?:\w+\.)?DEFAULT_LICENSE/;
   assert.deepEqual(fs.readdirSync(lib).filter(name => name.endsWith('.js') && rule.test(fs.readFileSync(path.join(lib, name), 'utf8'))), ['paths.js']);
@@ -353,8 +354,6 @@ function cheerClock(text) {
 }
 
 test('对话框拿不到歌词：app.js 只交出谱面、视频起点、链接与文件名，对话框模块里也不读歌词', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
   const root = path.join(__dirname, '..');
   const app = fs.readFileSync(path.join(root, 'site/editor/app.js'), 'utf8').split('\n');
   assert.deepEqual(app.filter(line => /^import\b.*subtitle-export/.test(line)), ["import { setupSubtitleExport } from '/editor/subtitle-export.js';"]);

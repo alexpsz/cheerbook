@@ -189,11 +189,6 @@ export let draftError = null;
 
 // Draft and editor lifecycle.
 
-function newChart(song = {}) {
-  const base = { title: song.title || '', artist: song.artist || '', duration: song.duration || 0 };
-  return E.newChart(base, '');
-}
-
 function useChart(next, { compensation, quiet } = {}) {
   // A pending lift belongs to the chart where the finger went down, even across a resize.
   if (root.dataset.phone || [...state.held.values()].some(held => held.pointerId !== undefined)) dropHeld(null);
@@ -355,7 +350,7 @@ export function initializeEditor(draft, prepared, song = {}) {
   setLoadedLyrics('', true, false);
   state.heard = draft ? draft.heard !== false : hasAudio();
   state.watched = draft?.watched === true;
-  useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : newChart(song),
+  useChart(draft ? { ...draft.chart, members: draft.chart.members || [] } : E.newChart({ title: song.title || '', artist: song.artist || '', duration: song.duration || 0 }, ''),
     { compensation: drafts.compensation(), quiet: true });
   state.member = chart().members.some(m => m?.id === draft?.member) ? draft.member : null;
   if (state.member) state.ed.selectMember(state.member);

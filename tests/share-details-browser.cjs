@@ -6,6 +6,7 @@ const path = require('node:path');
 const { challengeHost, stubTurnstile } = require('./fixtures/submission-turnstile.cjs');
 const { common, desktop, phone, locales, watchPageErrors } = require('./browser-matrix.cjs');
 const { withSite, youtube } = require('./cover-morph-browser.cjs');
+const { seedDraft } = require('./browser-page.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 // Pressing the dialog's button is the agreement, and the same sentence stands under 投稿, 更新已有文件… and the
@@ -83,7 +84,6 @@ async function review(browser, origin, scenario, width = 390) {
     // A video loaded on this device and not yet written into the file: the dialog then offers to attach it.
     const video = scenario === 'typed' ? { link: { ok: true, platform: 'youtube', id: 'Synth0Video', start: null }, custom: true, offset: 4.5, start: 4, songStart: 4.5, marked: true } : null;
     const lyricsText = ['checked', 'overlap'].includes(scenario) ? '[00:01.00]' + syntheticLine : '';
-    await context.route(origin + '/api/submissions/config', route => route.fulfill({ json: { siteKey: 'fixture' } }));
     await context.route(origin + '/api/submissions', route => route.fulfill({ json: { url: 'https://github.com/alexpsz/cheerbook/pull/42' } }));
     const targetPath = 'cheers/合成组合/无声之歌/合成作者.cheer.json';
     const base = fs.readFileSync(path.join(__dirname, 'fixtures/snapshot', targetPath));
@@ -92,12 +92,8 @@ async function review(browser, origin, scenario, width = 390) {
       // As a copy saved from a second tab keeps it: the authors came with the file, but the import receipt stays
       // with the first draft.
       : scenario === 'imported' ? { authorsFromFile: true } : {};
-    await context.addInitScript(({ draft, video }) => {
-      if (window !== window.top) return;
-      localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ ...draft, version: 2, id: 'fixture', updatedAt: 1 }));
-      if (video) localStorage.setItem('cheerbook.editor.videos.v1', JSON.stringify({ [[draft.chart.song.artist, draft.chart.song.title].join('\n')]: video }));
-      sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
-    }, { draft: { chart, lyricsText, lyricsOwned: true, ...original }, video });
+    await seedDraft(context, { chart, lyricsText, lyricsOwned: true, ...original }, { mode: 'edit',
+      local: video ? { 'cheerbook.editor.videos.v1': { [[chart.song.artist, chart.song.title].join('\n')]: video } } : {} });
     const page = await context.newPage();
     const posts = [], traffic = [];
     const assertNoPageErrors = watchPageErrors(page);
@@ -267,12 +263,7 @@ async function agreementInEveryLanguage(browser, origin) {
     const context = await browser.newContext({ ...common[0], locale });
     try {
       await context.route(url => url.origin !== origin, route => route.abort());
-      await context.route(origin + '/api/submissions/config', route => route.fulfill({ json: { siteKey: 'fixture' } }));
-      await context.addInitScript(chart => {
-        if (window !== window.top) return;
-        localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-        sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
-      }, fixture);
+      await seedDraft(context, { chart: fixture }, { mode: 'edit' });
       const page = await context.newPage();
       const assertNoPageErrors = watchPageErrors(page);
       await page.goto(origin + '/editor/');

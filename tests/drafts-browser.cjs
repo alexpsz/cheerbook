@@ -13,9 +13,20 @@ const untilTitle = (page, value) => page.waitForFunction(v => document.querySele
 const records = page => page.evaluate(p => Object.keys(localStorage).filter(k => k.startsWith(p)).map(k => JSON.parse(localStorage[k])), prefix);
 const chart = name => ({ format: 'liveglow-cheer', version: 1, song: { title: name, artist: 'Synthetic Group', duration: 90 },
   events: [{ kind: 'note', start: 1, end: 2, text: 'Synthetic cue' }], credits: { authors: [{ name: 'Synthetic Author' }], permission: 'original' } });
-async function importFile(page, name) {
-  await page.locator('#cheer-file').setInputFiles({ name: 'sample.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(chart(name))) });
-  await untilTitle(page, name);
+/** Gives the editor a cheer file and waits for its title: `song` is a title, for chart(title), or a whole chart. */
+async function importFile(page, song) {
+  const data = typeof song === 'string' ? chart(song) : song;
+  await page.locator('#cheer-file').setInputFiles({ name: 'sample.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await untilTitle(page, data.song.title);
+}
+/** Through “更多 → 导入”: a cheer of `title` with one note `text` by `author`, from a file named `name`; waits for its title. */
+async function importFromMenu(page, title, { text, author, name = title }) {
+  const file = { format: 'liveglow-cheer', version: 1, song: { title, artist: 'Synthetic Group', duration: 90 },
+    events: [{ start: 1, end: 2, kind: 'note', text }], credits: { authors: [{ name: author }], permission: 'original' } };
+  await page.locator('#more-button').click();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#open-import').click()]);
+  await chooser.setFiles({ name: name + '.cheer.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await untilTitle(page, title);
 }
 async function edit(page, name, event = 'beforeunload') {
   await page.evaluate(([name, event]) => {
@@ -268,7 +279,7 @@ async function migration(browser, origin) {
 
 async function run(browser, origin) {
   const ctx = await browser.newContext(common[0]);
-  await ctx.route('**/*', r => new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
+  await localOnly(ctx, origin);
   const a = await ctx.newPage();
   await a.goto(origin + '/editor/');
   await a.locator('#song-summary .song-title').waitFor({ state: 'attached' });
@@ -291,5 +302,5 @@ async function run(browser, origin) {
   await createAndDelete(browser, origin);
   for (const options of [...common, { ...common[0], viewport: short[0] }]) await review(browser, origin, options);
 }
-module.exports = { importFile, edit, list, storageFailure, title, untilTitle, records, chart, localOnly };
+module.exports = { importFile, importFromMenu, edit, list, storageFailure, title, untilTitle, records, chart, localOnly };
 if (require.main === module) withSite(run);

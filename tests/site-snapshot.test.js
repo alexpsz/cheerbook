@@ -3,7 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const { snapshot, compare, RECORD } = require('../tools/site-snapshot');
+const { ROOT, makeRepo } = require('./helpers.cjs');
 
 test('the Chinese site built from the fixture library matches the recorded snapshot', () => {
   const differences = compare(JSON.parse(fs.readFileSync(RECORD, 'utf8')), snapshot());
@@ -39,26 +41,17 @@ test('only the version this build stamped is taken out, only from the files it s
   for (const file of ['i18n/editor.zh-Hans.js', 'index.json', 'spec/mix-library.json', 'editor/lib.js', 'sitemap.xml']) assert.ok(!stamped(file), file);
 });
 
-test('a page that names another build’s version of a script shows in the snapshot', () => {
-  const os = require('node:os');
-  const path = require('node:path');
-  const root = path.join(__dirname, '..');
-  const copies = [];
-  try {
-    // Two editor templates that differ only in this: one names /locale.js plainly (the build stamps its own version),
-    // the other with a fixed old version (the build leaves a reference that has one alone).
-    const built = tail => {
-      const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-snapshot-stamp-'));
-      copies.push(copy);
-      for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(root, dir), path.join(copy, dir), { recursive: true });
-      const template = path.join(copy, 'site', 'editor', 'page.html');
-      fs.writeFileSync(template, fs.readFileSync(template, 'utf8') + tail);
-      return snapshot(copy);
-    };
-    assert.deepEqual(compare(built('\n<script src="/locale.js"></script>\n'), built('\n<script src="/locale.js?v=0000000000"></script>\n')), ['内容变了：editor/index.html']);
-  } finally {
-    for (const copy of copies) fs.rmSync(copy, { recursive: true, force: true });
-  }
+test('a page that names another build’s version of a script shows in the snapshot', t => {
+  // Two editor templates that differ only in this: one names /locale.js plainly (the build stamps its own version),
+  // the other with a fixed old version (the build leaves a reference that has one alone).
+  const built = tail => {
+    const copy = makeRepo({});
+    t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
+    const template = path.join(copy, 'site', 'editor', 'page.html');
+    fs.writeFileSync(template, fs.readFileSync(template, 'utf8') + tail);
+    return snapshot(copy);
+  };
+  assert.deepEqual(compare(built('\n<script src="/locale.js"></script>\n'), built('\n<script src="/locale.js?v=0000000000"></script>\n')), ['内容变了：editor/index.html']);
 });
 
 test('the runtime language packs are recorded by content, other scripts only as present', () => {
@@ -69,23 +62,16 @@ test('the runtime language packs are recorded by content, other scripts only as 
   for (const file of ['i18n/editor.zh-Hans.js', 'i18n/site.zh-Hans.js', 'i18n/mix-form.zh-Hans.js']) assert.match(String(recorded[file]), /^[0-9a-f]{64}$/, file);
 });
 
-test('a changed Chinese word for a script shows in the snapshot', () => {
-  const os = require('node:os');
-  const path = require('node:path');
-  const root = path.join(__dirname, '..');
-  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-snapshot-words-'));
-  try {
-    for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(root, dir), path.join(copy, dir), { recursive: true });
-    const file = path.join(copy, 'i18n', 'zh-Hans', 'editor.json');
-    const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.equal(typeof catalog.messages['editor.content.defaultNote'], 'string');
-    catalog.messages['editor.content.defaultNote'] = '合成提示';
-    fs.writeFileSync(file, JSON.stringify(catalog, null, 2) + '\n');
-    const changes = compare(snapshot(root), snapshot(copy));
-    assert.ok(changes.includes('内容变了：i18n/editor.zh-Hans.js'));
-    assert.ok(changes.includes('内容变了：editor/index.html'));
-    assert.ok(changes.some(line => /新增文件：i18n\/page-.*zh-Hans\.js/.test(line)));
-  } finally {
-    fs.rmSync(copy, { recursive: true, force: true });
-  }
+test('a changed Chinese word for a script shows in the snapshot', t => {
+  const copy = makeRepo({});
+  t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
+  const file = path.join(copy, 'i18n', 'zh-Hans', 'editor.json');
+  const catalog = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(typeof catalog.messages['editor.content.defaultNote'], 'string');
+  catalog.messages['editor.content.defaultNote'] = '合成提示';
+  fs.writeFileSync(file, JSON.stringify(catalog, null, 2) + '\n');
+  const changes = compare(snapshot(ROOT), snapshot(copy));
+  assert.ok(changes.includes('内容变了：i18n/editor.zh-Hans.js'));
+  assert.ok(changes.includes('内容变了：editor/index.html'));
+  assert.ok(changes.some(line => /新增文件：i18n\/page-.*zh-Hans\.js/.test(line)));
 });

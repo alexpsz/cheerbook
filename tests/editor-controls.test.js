@@ -133,6 +133,15 @@ function editor({ width = 1280, height = 720, rem = 16, hash = '', search = '', 
   return { get, run, video, key, root, document, transport, work, dock, storage, top };
 }
 
+/** The editor in a window of `options` with a video loaded, switched to watching, its video area measured once. */
+function watching(options) {
+  const page = editor(options);
+  page.video('youtube');
+  page.get('mode-watch').click();
+  page.run('sizeVideo()');
+  return page;
+}
+
 test('a captured member drag previews, auto-scrolls, cancels or commits once; grip arrows reuse the order', () => {
   const { run, get } = editor();
   const list = get('members'), view = run('window');
@@ -814,10 +823,7 @@ const viewports = [[600, 900], [1280, 720], [1512, 827], [1920, 970], [2560, 133
 test('watching in a window taller than wide, the player takes the whole width when that makes it larger', () => {
   // A tablet held upright has height to spare: beside the list the player gets only what the list leaves.
   for (const [width, height] of [[820, 1180], [834, 1194], [810, 1010]]) {
-    const { get, run, video, root } = editor({ width, height });
-    video('youtube');
-    get('mode-watch').click();
-    run('sizeVideo()');
+    const { get, run, root } = watching({ width, height });
     assert.equal(root.dataset.layout, 'page', `${width}x${height} watching`);
     assert.equal(parseFloat(get('video-panel').style.get('--video-w')), root.clientWidth, `${width}x${height}: the whole width`);
     assert.ok(parseFloat(root.style.get('--watch-lyrics-h')) >= 14 * 16, `${width}x${height}: the list keeps its room`);
@@ -830,18 +836,12 @@ test('watching in a window taller than wide, the player takes the whole width wh
   }
   // Held sideways the height is what is short: the columns stay, and the list keeps its 24rem.
   for (const [width, height] of [[1180, 820], [1024, 768], [984, 857]]) {
-    const { get, run, video, root, work } = editor({ width, height });
-    video('youtube');
-    get('mode-watch').click();
-    run('sizeVideo()');
+    const { root, work } = watching({ width, height });
     assert.equal(root.dataset.layout, 'bench', `${width}x${height} watching`);
     assert.ok(root.clientWidth - parseFloat(work.style.get('--left-w')) - 16 >= 384, `${width}x${height}: the list's width`);
   }
   // Turned from upright to sideways and back, each arrangement follows the window.
-  const { get, run, video, root } = editor({ width: 820, height: 1180 });
-  video('youtube');
-  get('mode-watch').click();
-  run('sizeVideo()');
+  const { run, root } = watching({ width: 820, height: 1180 });
   assert.equal(root.dataset.layout, 'page');
   root.clientWidth = 1180 - 32;
   run('window.innerHeight = 820; sizeVideo()');
@@ -857,10 +857,7 @@ test('watching in a window taller than wide, the player takes the whole width wh
 
 test('the player over the list is a choice of the watching page alone, and a steady one', () => {
   // Opening the timing controls takes height from the list; it never turns the page into columns and back.
-  const upright = editor({ width: 810, height: 1010 });
-  upright.video('youtube');
-  upright.get('mode-watch').click();
-  upright.run('sizeVideo()');
+  const upright = watching({ width: 810, height: 1010 });
   for (let click = 0; click < 4; click++) {
     assert.equal(upright.root.dataset.layout, 'page', 'after ' + click + ' clicks on the timing toggle');
     upright.get('timing-toggle').click();
@@ -873,10 +870,7 @@ test('the player over the list is a choice of the watching page alone, and a ste
   assert.deepEqual([upright.root.dataset.layout, upright.root.dataset.stacked], ['page', 'false']);
   // A window wider than it is tall gains little from the whole width and would leave the list a strip.
   for (const [width, height] of [[1440, 1200], [1512, 1250], [1300, 1400]]) {
-    const { get, run, video, root } = editor({ width, height });
-    video('youtube');
-    get('mode-watch').click();
-    run('sizeVideo()');
+    const { root } = watching({ width, height });
     assert.equal(root.dataset.layout, 'bench', `${width}x${height} watching`);
   }
   // That watching chose the page says nothing about whether the columns fit: editing has them either way.
@@ -884,10 +878,7 @@ test('the player over the list is a choice of the watching page alone, and a ste
     const fresh = editor({ width, height });
     fresh.video('youtube');
     fresh.run('sizeVideo()');
-    const { get, run, video, root } = editor({ width, height });
-    video('youtube');
-    get('mode-watch').click();
-    run('sizeVideo()');
+    const { get, run, root } = watching({ width, height });
     assert.equal(root.dataset.layout, 'page', `${width}x${height} watching`);
     get('mode-edit').click();
     run('sizeVideo()');
@@ -945,10 +936,7 @@ test('watching on a big monitor, the list keeps its width and the player takes t
   // were: the list is not squeezed to its minimum for a taller player.
   for (const [width, height, usual] of [[1920, 1080, true], [1728, 1000, true], [2560, 1272], [3840, 2050], [3440, 1440]]) {
     const where = `${width}x${height}`;
-    const { get, run, video, root, work, document } = editor({ width, height });
-    video('youtube');
-    get('mode-watch').click();
-    run('sizeVideo()');
+    const { get, run, root, work, document } = watching({ width, height });
     assert.equal(root.dataset.layout, 'bench', where);
     const room = run('workRoom()'), w = parseFloat(get('video-panel').style.get('--video-w'));
     const list = root.clientWidth - parseFloat(work.style.get('--left-w')) - 16;
@@ -1020,10 +1008,7 @@ test('sharing distinguishes a local video, a changed start, a full list and an a
 
 test('narrow player exception, larger text, short windows and bench hysteresis', () => {
   for (const available of [200, 284, 355, 356, 400]) {
-    const { get, run, video, root } = editor({ width: available + 16, height: 650, rem: 32 });
-    video('youtube');
-    get('mode-watch').click();
-    run('sizeVideo()');
+    const { get, root } = watching({ width: available + 16, height: 650, rem: 32 });
     assert.equal(root.dataset.layout, 'page');
     const w = parseFloat(get('video-panel').style.get('--video-w'));
     if (available < 356) assert.equal(w, available);

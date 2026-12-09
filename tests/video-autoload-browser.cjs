@@ -5,6 +5,8 @@ const test = require('node:test');
 const { encode } = require('../lib/handoff');
 const path = require('node:path');
 const { openSite, SONG_A, SONG_B, youtube, silentWave } = require('./cover-morph-browser.cjs');
+const { siteContext } = require('./browser-page.cjs');
+const { setMode } = require('./watch-toolbar-browser.cjs');
 const { shareId } = require('../lib/library');
 const { desktop, short, phone, locales, colorSchemes, reducedMotion, withoutEngineErrors } = require('./browser-matrix.cjs');
 const engine = process.env.BROWSER || 'chromium';
@@ -42,13 +44,11 @@ async function expandVideoTiming(page) {
 
 async function review(browser, origin, viewport, chart) {
   const mobile = viewport === phone.portrait;
-  const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile,
-    locale: locales[0], colorScheme: colorSchemes[0], reducedMotion: reducedMotion[1] });
+  const context = await siteContext(browser, origin, { viewport, hasTouch: mobile, isMobile: mobile,
+    locale: locales[0], colorScheme: colorSchemes[0], reducedMotion: reducedMotion[1] }, true);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await youtube(context);
   await context.route('https://player.bilibili.com/**', route => route.fulfill({ contentType: 'text/html', body: '<body>Bilibili</body>' }));
   try {
     await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(encodeURI(SONG_A.path)));
@@ -186,10 +186,8 @@ test.after(() => close?.());
 
 async function editorPage(t, viewport = desktop[0]) {
   const mobile = Object.values(phone).includes(viewport);
-  const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: locales[0], reducedMotion: reducedMotion[1] });
+  const context = await siteContext(browser, origin, { viewport, isMobile: mobile, hasTouch: mobile, locale: locales[0], reducedMotion: reducedMotion[1] }, true);
   t.after(() => context.close());
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await youtube(context);
   await context.route('https://player.bilibili.com/**', route => route.fulfill({ contentType: 'text/html', body: '<body>Bilibili</body>' }));
   await context.route('https://embed.nicovideo.jp/watch/**', route => route.fulfill({ contentType: 'text/html', body: '<body>niconico</body>' }));
   const page = await context.newPage();
@@ -283,8 +281,7 @@ test('视频菜单只放操作：没有来源声明、跟随说明和随文件�
     // YouTube's player answers before its start and the attached video's row are known.
     if (entry.platform === 'youtube') await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
     // While making, where the attached video's row (取消附带) shows.
-    await page.locator('#mode-edit').evaluate(button => button.click());
-    await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    await setMode(page, 'edit');
     await expandVideoTiming(page);
     await page.locator('#video-more-button').click();
     await page.locator('#video-more:popover-open').waitFor();
@@ -482,7 +479,9 @@ async function switchSource(t, viewport) {
   assert.equal(reopened.lyricsText, lyrics);
 }
 
-for (const sync of [false, true]) test('title typing never overwrites a different song video; sync=' + sync, async t => {
+// The draft "Group / Other" playing the file's video, its fields open to rename it, while the videos remembered
+// hold another video (`original`, under `key`) for "Group / Star".
+async function renaming(t) {
   const page = await editorPage(t);
   const original = {link:{platform:'youtube',id:'SynthCover1'},start:7,offset:7,marked:true,custom:true,at:1};
   const key = 'cheerbook.editor.videos.v1';
@@ -492,6 +491,11 @@ for (const sync of [false, true]) test('title typing never overwrites a differen
   await player(page, 'Synth0Video');
   await page.locator('#mode-edit').evaluate(el => el.click());
   await page.locator('#song-summary').click();
+  return { page, original, key };
+}
+
+for (const sync of [false, true]) test('title typing never overwrites a different song video; sync=' + sync, async t => {
+  const { page, original, key } = await renaming(t);
   await page.locator('#song-title').fill('');
   await page.locator('#song-title').pressSequentially('Star 2');
   if (sync) await page.evaluate(() => dispatchEvent(new Event('beforeunload')));
@@ -507,15 +511,7 @@ for (const sync of [false, true]) test('title typing never overwrites a differen
 });
 
 test('改歌名停顿时没打完的名字不写进视频记忆，离开歌名和艺人框才按最终名字写', async t => {
-  const page = await editorPage(t);
-  const original = {link:{platform:'youtube',id:'SynthCover1'},start:7,offset:7,marked:true,custom:true,at:1};
-  const key = 'cheerbook.editor.videos.v1';
-  await seed(page, {...chart, song:{...chart.song,title:'Other',artist:'Group'}});
-  await page.evaluate(([key,original]) => localStorage.setItem(key,JSON.stringify({'Group\nStar':original})), [key,original]);
-  await page.goto(origin + '/editor/?draft=fixture');
-  await player(page, 'Synth0Video');
-  await page.locator('#mode-edit').evaluate(el => el.click());
-  await page.locator('#song-summary').click();
+  const { page, original, key } = await renaming(t);
   const history = () => page.evaluate(key => JSON.parse(localStorage[key]), key);
   // A pause in typing: the delayed save has run once the draft itself carries the half-typed name.
   const paused = (field, text) => page.waitForFunction(([key,field,text]) => JSON.parse(localStorage[key]).chart.song[field] === text, [draftKey,field,text]);
@@ -641,7 +637,6 @@ for (const viewport of [...desktop.slice(0, 3), short[1]]) {
 
 test('同一平台有没标明类型的视频时，分享对话框在列表下提示一句；标明后消失，不拦分享', async t => {
   const page = await editorPage(t);
-  await page.route(origin + '/api/submissions/config', route => route.fulfill({ json: { siteKey: 'fixture' } }));
   const two = [{ platform: 'youtube', id: 'Synth0Video' }, { platform: 'youtube', id: 'SynthCover1', start: 1 }];
   const hint = page.locator('#share-videos-kind'), kinds = page.locator('#share-videos-list select');
   const open = async videos => {

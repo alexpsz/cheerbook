@@ -7,6 +7,7 @@
 const assert = require('node:assert/strict');
 const { withSite } = require('./cover-morph-browser.cjs');
 const { desktop, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { siteContext } = require('./browser-page.cjs');
 
 const chart = {
   format: 'liveglow-cheer', version: 1, song: { title: 'Synthetic Watch Song', artist: 'Synthetic Group', duration: 120 },
@@ -22,8 +23,7 @@ async function main(browser, origin) {
   const webkit = process.env.BROWSER === 'webkit';
   for (const viewport of [desktop[0], desktop[2], phone.portrait, phone.landscape]) {
     const mobile = viewport === phone.portrait || viewport === phone.landscape;
-    const context = await browser.newContext({ viewport, hasTouch: mobile, isMobile: mobile && !webkit });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const context = await siteContext(browser, origin, { viewport, hasTouch: mobile, isMobile: mobile && !webkit });
     const page = await context.newPage();
     // WebKit reports this for its own layout pass on the phone layouts; it is not a page fault.
     const errors = [];

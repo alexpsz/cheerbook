@@ -10,8 +10,6 @@ import { memberColor } from '/editor/app-members.js';
 import { renderVideo, manual } from '/editor/app-video.js';
 import { changed, sourceUnchanged } from '/editor/app-drafts.js';
 
-const BAND_LEAD = 5;
-
 // The lyric list, as Liveglow's 歌词 view (lib/lyricsview.js): it moves to the next row 0.3 s
 // early, the focus row sits at 30% of the list, rows below follow as a wave on a no-bounce spring,
 // every lyric is a dim ink and the sung part fills to full ink — word by word with word timing,
@@ -132,7 +130,7 @@ const increasedContrast = () => matchMedia('(prefers-contrast: more)').matches;
 export function renderBand(pos) {
   const band = $('band');
   if (!state.ed) return;
-  const view = E.bandItems(chart(), cheerTime(pos), { lead: BAND_LEAD, library: state.library, lyrics: state.lyrics, increasedContrast: increasedContrast() });
+  const view = E.bandItems(chart(), cheerTime(pos), { library: state.library, lyrics: state.lyrics, increasedContrast: increasedContrast() });
   // What comes next and its countdown still show before the song starts.
   if (!songBegun(pos)) { view.current = []; view.singers = []; }
   // Rebuilt only when what it shows changes, not on every frame.

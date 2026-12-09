@@ -199,6 +199,8 @@ const state = {
   // 逐词跟拍 in progress: `{ index, words, presses, grid, spans, expectedStart }` (playback times), or null.
   wordTap: null,
 };
+/** A cheer to look at now: it is the selected one, and the timeline's next rebuild marks its tag as new. */
+function selectFresh(index) { state.selected = index; state.fresh = index; }
 const DISPLAY_KEY = 'cheerbook.editor.display.v1';
 state.display = (() => {
   const saved = storage.get(DISPLAY_KEY) || {};
@@ -213,6 +215,19 @@ function applyCues() {
   root.dataset.cues = state.cues.below ? 'below' : 'off';
 }
 applyCues();
+/** Switches of which one at least stays on (`state[field]`, kept under `storageKey`): the last one ticks itself again and says `required`. */
+function wireSwitches(field, storageKey, boxes, required, refresh) {
+  for (const [id, key] of boxes) {
+    $(id).checked = state[field][key];
+    $(id).addEventListener('change', e => {
+      const next = { ...state[field], [key]: e.target.checked };
+      if (!Object.values(next).some(Boolean)) { e.target.checked = true; status(statusWord(required), true); return; }
+      state[field] = next;
+      storage.set(storageKey, next);
+      refresh();
+    });
+  }
+}
 
 
 syncPhone();
@@ -256,7 +271,6 @@ function navigate(target, confirmed = false) {
 const LYRICS_KEY = 'cheerbook.editor.lyrics.v1';
 // Playback controls and the frame loop.
 
-/** The source has its own label. Keep the manual clock's start/resume distinction. */
 // 上一句 / 下一句 / 重复这一段 (a phone watching): along the rows the list shows, a little early
 // (lib/lyricsview.js). Repeating needs a player the page moves: not with manual timing.
 function stepLine(direction) {
@@ -317,6 +331,7 @@ function seekFill() {
   node.style.setProperty('--seek-fill', fill);
 }
 
+/** The source has its own label. Keep the manual clock's start/resume distinction. */
 function syncPlayLabel() {
   const hand = manual();
   const label = t(!transport.paused ? 'editor.transport.pause' : hand ? (hand.phase === 'standby' ? 'editor.transport.start' : 'editor.transport.resume') : 'editor.transport.play');
@@ -578,7 +593,6 @@ function currentStick() {
   return state.member ? stickKeys().find(stick => stick.id === 'member:' + state.member) || null : null;
 }
 
-/** Makes the next or previous member current and says who, with the key that records for them. */
 function undo() { if (state.ed.canUndo) { cancelWordTap(null); state.ed.undo(); state.selected = null; status(statusWord('editor.status.history.undone'), true, { brief: true }); changed(); } }
 function redo() { if (state.ed.canRedo) { cancelWordTap(null); state.ed.redo(); state.selected = null; status(statusWord('editor.status.history.redone'), true, { brief: true }); changed(); } }
 
@@ -844,30 +858,14 @@ function wire() {
     changed();
   });
   $('calibrate').addEventListener('click', () => { if (!state.calibrating) calibrate(); });
-  for (const [id, key] of [['show-band', 'band'], ['show-below', 'below']]) {
-    $(id).checked = state.cues[key];
-    $(id).addEventListener('change', e => {
-      const next = { ...state.cues, [key]: e.target.checked };
-      if (!next.band && !next.below) { e.target.checked = true; status(statusWord('editor.status.display.cheerRequired'), true); return; }
-      state.cues = next;
-      storage.set(CUES_KEY, next);
-      applyCues();
-      resetBandKey();
-      renderTimeline();
-      syncPhoneRows(); // The band's room under the player comes and goes with it.
-      requestAnimationFrame(() => { sizeVideo(); frame(true); });
-    });
-  }
-  for (const [id, key] of [['show-original', 'original'], ['show-kana', 'kana'], ['show-romaji', 'romaji']]) {
-    $(id).checked = state.display[key];
-    $(id).addEventListener('change', e => {
-      const next = { ...state.display, [key]: e.target.checked };
-      if (!next.original && !next.kana && !next.romaji) { e.target.checked = true; status(statusWord('editor.status.display.mixRequired'), true); return; }
-      state.display = next;
-      storage.set(DISPLAY_KEY, next);
-      frame(true);
-    });
-  }
+  wireSwitches('cues', CUES_KEY, [['show-band', 'band'], ['show-below', 'below']], 'editor.status.display.cheerRequired', () => {
+    applyCues();
+    resetBandKey();
+    renderTimeline();
+    syncPhoneRows(); // The band's room under the player comes and goes with it.
+    requestAnimationFrame(() => { sizeVideo(); frame(true); });
+  });
+  wireSwitches('display', DISPLAY_KEY, [['show-original', 'original'], ['show-kana', 'kana'], ['show-romaji', 'romaji']], 'editor.status.display.mixRequired', () => frame(true));
   // A manual scroll of the lyric list (wheel, touch, keys, the scroll bar) holds it for a while.
   const box = lyricsBox();
   box.addEventListener('wheel', noteManualScroll, { passive: true });
@@ -1130,4 +1128,4 @@ let startup = start().finally(() => {
   cover.settle(state.video);
 });
 
-export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft, V, W, chart, playbackTime, cueFill, seek, frame, cheer, N, spans, M, L, VD, SPRING, cheerTime, songBegun, cheerLang, songLang, drafts, LYRICS_KEY, updateSong, HO, fileWord, P, lyricTexts, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, NEW_SONG, syncSongFields, identify };
+export { $, root, t, state, transport, S, duration, lyricLines, hasAudio, position, E, documentDraft, V, W, chart, playbackTime, cueFill, seek, frame, cheer, N, spans, M, L, VD, SPRING, cheerTime, songBegun, cheerLang, songLang, drafts, LYRICS_KEY, updateSong, HO, fileWord, P, lyricTexts, G, MX, audio, renderAll, videoMemory, showRate, syncLineButtons, syncPlayLabel, setLoop, pageActive, navigating, sessionValue, OPENED_FILE, navigate, draftURL, NEW_SONG, syncSongFields, identify, selectFresh };

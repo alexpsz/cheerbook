@@ -5,13 +5,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const B = require('../lib/bilisync');
-const { buildSite, HEADERS, USER_SCRIPT, EDITOR_CSP } = require('../tools/build-site');
+const { HEADERS, USER_SCRIPT, EDITOR_CSP } = require('../tools/build-site');
+const { ROOT, builtSite, fakeClock } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'site', USER_SCRIPT), 'utf8');
 const BRIDGE = fs.readFileSync(path.join(ROOT, 'site/editor/bilibili-bridge.js'), 'utf8');
 const HOST = B.HOST_ORIGINS[0];
@@ -37,37 +36,11 @@ function channel(queue) {
   return { port1, port2 };
 }
 
-function clock() {
-  const state = { now: 0, timers: new Map(), next: 1, queue: [] };
-  const timers = {
-    setTimeout: (fn, ms = 0) => { const id = state.next++; state.timers.set(id, { fn, at: state.now + ms / 1000, every: 0 }); return id; },
-    setInterval: (fn, ms) => { const id = state.next++; state.timers.set(id, { fn, at: state.now + ms / 1000, every: ms / 1000 }); return id; },
-    clearTimeout: id => state.timers.delete(id), clearInterval: id => state.timers.delete(id),
-  };
-  const flush = () => { while (state.queue.length) state.queue.shift()(); };
-  const advance = seconds => {
-    flush();
-    const until = state.now + seconds;
-    for (;;) {
-      const due = [...state.timers].filter(([, timer]) => timer.at <= until + 1e-9).sort((a, b) => a[1].at - b[1].at)[0];
-      if (!due) break;
-      const [id, timer] = due;
-      state.now = timer.at;
-      if (timer.every) timer.at += timer.every; else state.timers.delete(id);
-      timer.fn();
-      flush();
-    }
-    state.now = until;
-    flush();
-  };
-  return { state, timers, flush, advance };
-}
-
 // ---------------------------------------------------------------------------------------------
 // The script, inside a made-up embed player.
 
 function player({ ancestors = [HOST], referrer = undefined, top = false, nested = false, search = `?bvid=${BVID}&p=1&autoplay=0&danmaku=0`, video = true } = {}) {
-  const time = clock();
+  const time = fakeClock();
   const parentPosts = [];
   const listeners = { message: [] };
   const media = video ? makeVideo() : null;
@@ -89,7 +62,7 @@ function player({ ancestors = [HOST], referrer = undefined, top = false, nested 
   vm.runInNewContext(SCRIPT, context);
   const send = (data, { origin = HOST, source = parent, ports } = {}) => { for (const fn of listeners.message) fn({ data, origin, source, ports }); time.flush(); };
   const connect = (options = {}) => {
-    const { port1, port2 } = channel(time.state.queue);
+    const { port1, port2 } = channel(time.queue);
     const received = [];
     port1.onmessage = event => received.push(event.data);
     send(msg('connect'), { ports: [port2], ...options });
@@ -191,9 +164,9 @@ test('the script takes a port only from its parent at the site\'s origin', () =>
   const frame = player();
   const wrongOrigin = frame.connect({ origin: 'https://elsewhere.example' });
   const wrongSource = frame.connect({ source: {} });
-  const twoPorts = channel(frame.time.state.queue);
-  frame.send(msg('connect'), { ports: [twoPorts.port2, channel(frame.time.state.queue).port2] });
-  const extraField = channel(frame.time.state.queue);
+  const twoPorts = channel(frame.time.queue);
+  frame.send(msg('connect'), { ports: [twoPorts.port2, channel(frame.time.queue).port2] });
+  const extraField = channel(frame.time.queue);
   frame.send(msg('connect', { evil: 1 }), { ports: [extraField.port2] });
   frame.time.advance(2);
   assert.equal(wrongOrigin.received.length, 0);
@@ -309,14 +282,14 @@ test('the script follows a <video> that comes late, is replaced, or goes away', 
 // The page's side.
 
 function page({ link = LINK } = {}) {
-  const time = clock();
+  const time = fakeClock();
   const listeners = [];
   const contentWindow = { posts: [], postMessage(data, target, transfer) { this.posts.push({ data, target, transfer }); } };
   const frame = { contentWindow };
   const win = { addEventListener: (name, fn) => listeners.push(fn), removeEventListener: (name, fn) => { const at = listeners.indexOf(fn); if (at >= 0) listeners.splice(at, 1); } };
   const doc = { hidden: false };
   const context = {
-    lib: { bilisync: B }, MessageChannel: class { constructor() { return channel(time.state.queue); } },
+    lib: { bilisync: B }, MessageChannel: class { constructor() { return channel(time.queue); } },
     performance: { now: () => time.state.now * 1000 }, ...time.timers,
   };
   const source = BRIDGE.replace(/^import lib from .*$/m, '').replace(/^export /gm, '');
@@ -339,6 +312,13 @@ function page({ link = LINK } = {}) {
   };
   const state = (port, extra = {}) => { port.postMessage(msg('state', { media: true, time: 0, duration: 313, paused: true, rate: 1, ended: false, ...extra })); time.flush(); };
   return { time, frame, contentWindow, listeners, doc, calls, synced, bridge, deliver, hello, scriptPort, state };
+}
+
+/** A page the script has said hello to, and the script's end of the port the page handed over. */
+function linked() {
+  const p = page();
+  p.hello();
+  return [p, p.scriptPort()];
 }
 
 test('the page answers only its own frame, from the player\'s origin, for the video it loaded', () => {
@@ -367,9 +347,7 @@ test('the page answers only its own frame, from the player\'s origin, for the vi
 });
 
 test('once the player has a length the page follows it, carrying the position between reports', () => {
-  const p = page();
-  p.hello();
-  const port = p.scriptPort();
+  const [p, port] = linked();
   p.state(port, { media: false, duration: 0 });
   assert.equal(p.synced.length, 0, 'no <video> yet: still hand timing');
   p.state(port, { time: 10, paused: false });
@@ -403,9 +381,7 @@ test('once the player has a length the page follows it, carrying the position be
 });
 
 test('silence, a lost <video> or another video sends the page back to hand timing, once', () => {
-  const silent = page();
-  silent.hello();
-  const port = silent.scriptPort();
+  const [silent, port] = linked();
   silent.state(port, { time: 5 });
   silent.time.advance(2.9);
   assert.deepEqual(silent.calls, []);
@@ -415,9 +391,7 @@ test('silence, a lost <video> or another video sends the page back to hand timin
   assert.deepEqual(silent.calls, ['lost:silent']);
   assert.equal(silent.listeners.length, 0);
 
-  const hidden = page();
-  hidden.hello();
-  const quiet = hidden.scriptPort();
+  const [hidden, quiet] = linked();
   hidden.state(quiet, { time: 5 });
   hidden.doc.hidden = true;
   hidden.time.advance(30);
@@ -426,9 +400,7 @@ test('silence, a lost <video> or another video sends the page back to hand timin
   hidden.time.advance(3.1);
   assert.deepEqual(hidden.calls, ['lost:silent']);
 
-  const gone = page();
-  gone.hello();
-  const media = gone.scriptPort();
+  const [gone, media] = linked();
   gone.state(media, { time: 5 });
   gone.state(media, { media: false, duration: 0, time: 0 });
   gone.time.advance(1);
@@ -439,9 +411,7 @@ test('silence, a lost <video> or another video sends the page back to hand timin
   for (let i = 0; i < 3; i++) { gone.time.advance(0.9); gone.state(media, { media: false, duration: 0, time: 0 }); }
   assert.deepEqual(gone.calls, ['stall', 'stall', 'lost:noMedia']);
 
-  const moved = page();
-  moved.hello();
-  const before = moved.scriptPort();
+  const [moved, before] = linked();
   moved.state(before, { time: 5 });
   moved.hello({ bvid: OTHER });
   assert.deepEqual(moved.calls, ['lost:otherVideo']);
@@ -449,9 +419,7 @@ test('silence, a lost <video> or another video sends the page back to hand timin
 });
 
 test('after it is let go, nothing from an old port or frame reaches the page', () => {
-  const p = page();
-  p.hello();
-  const oldPort = p.scriptPort();
+  const [p, oldPort] = linked();
   p.state(oldPort, { time: 5 });
   // The frame loaded again: a new port; the old one says nothing any more.
   p.hello();
@@ -469,18 +437,14 @@ test('after it is let go, nothing from an old port or frame reaches the page', (
   assert.equal(p.contentWindow.posts.length, 2);
   assert.equal(p.listeners.length, 0);
   // A second watch (another video loaded) hears none of the first one's messages.
-  const next = page();
-  next.hello();
-  const nextPort = next.scriptPort();
+  const [next, nextPort] = linked();
   p.state(newPort, { time: 400 });
   next.state(nextPort, { time: 1 });
   assert.equal(next.synced[0].position(), 1);
 });
 
 test('states and acks that are not exactly the protocol are ignored', () => {
-  const p = page();
-  p.hello();
-  const port = p.scriptPort();
+  const [p, port] = linked();
   for (const bad of [
     { time: -1 }, { time: Number.NaN }, { time: 1e9 }, { duration: Infinity }, { rate: 0 }, { rate: 100 },
     { paused: 'no' }, { media: 1 }, { event: 'navigate' }, { extra: 'x' },
@@ -495,13 +459,7 @@ test('states and acks that are not exactly the protocol are ignored', () => {
 });
 
 test('the site publishes the script at its fixed address and keeps its policies', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-bilisync-'));
-  for (const dir of ['spec', 'site', 'lib']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
-  // The Chinese site only: HEADERS is its policy table; other languages add their own rules (tests/i18n-site.test.js).
-  fs.cpSync(path.join(ROOT, 'i18n'), path.join(root, 'i18n'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   assert.equal(fs.readFileSync(path.join(out, USER_SCRIPT), 'utf8'), SCRIPT, 'byte for byte, with no version stamped in');
   const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
   assert.equal(headers, HEADERS);
@@ -539,17 +497,13 @@ test('the script stops when the page lets it go, and when the player moves to an
 });
 
 test('the page gives up on a player that keeps no length or plays another length, and follows one already playing', () => {
-  const p = page();
-  p.hello();
-  const port = p.scriptPort();
+  const [p, port] = linked();
   p.state(port, { time: 12, paused: false });
   assert.deepEqual(p.calls, ['play'], 'already playing when it answered');
   for (let i = 0; i < 4; i++) { p.time.advance(0.9); p.state(port, { time: 0, duration: 0, paused: false }); }
   assert.deepEqual(p.calls, ['play', 'pause', 'stall', 'lost:noMedia']);
 
-  const q = page();
-  q.hello();
-  const other = q.scriptPort();
+  const [q, other] = linked();
   q.state(other, { time: 1 });
   q.state(other, { time: 1, duration: 312.2 });
   assert.deepEqual(q.calls, ['durationchange'], 'a length that moves a little is the same video');
@@ -560,9 +514,7 @@ test('the page gives up on a player that keeps no length or plays another length
 });
 
 test('while the player has no usable video the position stands still, and a repeated hello does not stop the script', () => {
-  const p = page();
-  p.hello();
-  const port = p.scriptPort();
+  const [p, port] = linked();
   p.state(port, { time: 40 });
   p.state(port, { time: 40, paused: false, event: 'play' });
   p.calls.length = 0;
@@ -578,17 +530,13 @@ test('while the player has no usable video the position stands still, and a repe
 
   // The script said hello twice before the answer reached it: the second port replaces the first,
   // and the first is closed without telling the script to stop.
-  const q = page();
-  q.hello();
-  const first = q.scriptPort();
+  const [q, first] = linked();
   q.hello();
   assert.ok(first.other.closed);
   assert.deepEqual(first.received, []);
 
   // A player that never comes up with a length is left alone after a while, for good.
-  const r = page();
-  r.hello();
-  const never = r.scriptPort();
+  const [r, never] = linked();
   for (let i = 0; i < 25; i++) { r.time.advance(1); r.state(never, { time: 0, duration: 0 }); }
   assert.equal(r.listeners.length, 0);
   r.state(never, { time: 5 });

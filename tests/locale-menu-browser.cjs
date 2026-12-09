@@ -4,8 +4,9 @@
 // dialog, the editor's phone sheet that borrows the menu) that layer still gets it.
 'use strict';
 const assert = require('node:assert/strict');
-const { withSite, youtube } = require('./cover-morph-browser.cjs');
-const { desktop, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { withSite } = require('./cover-morph-browser.cjs');
+const { desktop, phone } = require('./browser-matrix.cjs');
+const { siteContext, seedDraft, pageAt } = require('./browser-page.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 const focused = page => page.evaluate(() => {
@@ -15,24 +16,16 @@ const focused = page => page.evaluate(() => {
 
 async function open(browser, origin, path, viewport) {
   const small = viewport === phone.portrait;
-  const context = await browser.newContext({ viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) });
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await youtube(context);
-  await context.addInitScript(chart => {
-    localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-    sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
-  }, fixture);
-  const page = await context.newPage();
-  const assertNoErrors = watchPageErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(origin + path);
+  const context = await siteContext(browser, origin, { viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) }, true);
+  await seedDraft(context, { chart: fixture }, { mode: 'edit' });
+  const opened = await pageAt(context, origin + path), { page } = opened;
   if (path === '/editor/') await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
   const menu = page.locator('[data-locale-menu]');
-  return { context, page, menu, globe: menu.locator('summary'), isOpen: () => menu.evaluate(el => el.open), assertNoErrors };
+  return { ...opened, menu, globe: menu.locator('summary'), isOpen: () => menu.evaluate(el => el.open) };
 }
 
 async function home(browser, origin) {
-  const { context, page, menu, globe, isOpen, assertNoErrors } = await open(browser, origin, '/', desktop[0]);
+  const { page, menu, globe, isOpen, close } = await open(browser, origin, '/', desktop[0]);
   await globe.waitFor();
   // Opened with the mouse: the focus was not moved, and is not moved now.
   const before = await focused(page);
@@ -65,13 +58,12 @@ async function home(browser, origin) {
   await page.keyboard.press('Escape');
   assert.equal(await isOpen(), false, 'Escape closes the menu while a field has the focus');
   assert.deepEqual([await focused(page), await field.inputValue()], ['filter', 'abc']);
-  await context.close();
-  assertNoErrors();
+  await close();
 }
 
 async function editor(browser, origin) {
   // One Escape, one layer: the menu first, the editor's selection on the next press.
-  let { context, page, globe, isOpen, assertNoErrors } = await open(browser, origin, '/editor/', desktop[0]);
+  let { page, globe, isOpen, close } = await open(browser, origin, '/editor/', desktop[0]);
   const selected = () => page.locator('.tag[aria-pressed="true"]').count();
   await page.locator('.tag').first().click();
   const chosen = await selected();
@@ -102,11 +94,10 @@ async function editor(browser, origin) {
   assert.equal(await isOpen(), true, 'the dialog took that Escape');
   await page.keyboard.press('Escape');
   assert.equal(await isOpen(), false);
-  await context.close();
-  assertNoErrors();
+  await close();
 
   // On a phone the editor lends the menu to its own sheet, and closing that sheet is the editor's.
-  ({ context, page, assertNoErrors } = await open(browser, origin, '/editor/', phone.portrait));
+  ({ page, close } = await open(browser, origin, '/editor/', phone.portrait));
   const sheet = page.locator('#phone-language-menu');
   await page.locator('#phone-language').click();
   await sheet.locator('[data-locale-choice]').first().waitFor();
@@ -114,8 +105,7 @@ async function editor(browser, origin) {
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => !!document.querySelector('[data-locale-menu]').closest('[popover]')), false, 'the menu went back to the header');
-  await context.close();
-  assertNoErrors();
+  await close();
 }
 
 async function main(browser, origin) {

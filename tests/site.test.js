@@ -7,9 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pageLinks } = require('./site-links.cjs');
 const { buildSite, escapeHTML, href, clock } = require('../tools/build-site');
-const { makeRepo, chart, read } = require('./helpers.cjs');
+const { ROOT, makeRepo, builtSite, chart, read, headerPolicies, directives } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
 const builtEditorAppFiles = out => ['app.js', ...fs.readdirSync(path.join(out, 'editor')).filter(n => /^app-[a-z0-9-]+\.js$/.test(n)).sort()];
 const builtEditorApp = out => builtEditorAppFiles(out).map(n => fs.readFileSync(path.join(out, 'editor', n), 'utf8')).join('\n');
 
@@ -70,12 +69,10 @@ test('the home page escapes the production note on its own cheer entry', () => {
   const song = { title: '合成曲目', artist: '合成组合', duration: 180 };
   const withNote = chart(song, '甲');
   withNote.credits.note = '合成<甲> & 乙';
-  const root = makeRepo({
+  const { out } = builtSite({
     'cheers/合成组合/合成曲目/a.cheer.json': withNote,
     'cheers/合成组合/合成曲目/b.cheer.json': chart({ ...song, duration: 181 }, '乙'),
   });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
   const home = read(out, 'index.html');
   const entries = entryRows(home);
   assert.equal(entries.length, 2);
@@ -90,9 +87,7 @@ test('a card with videos names their sites and plays one, with no address or req
   const song = { title: '合成曲目', artist: '合成组合', duration: 180 };
   const withVideos = chart(song, '甲');
   withVideos.videos = [{ platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1 }, { platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }];
-  const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': withVideos, 'cheers/合成组合/合成曲目/b.cheer.json': chart({ ...song, duration: 181 }, '乙') });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite({ 'cheers/合成组合/合成曲目/a.cheer.json': withVideos, 'cheers/合成组合/合成曲目/b.cheer.json': chart({ ...song, duration: 181 }, '乙') });
   const home = read(out, 'index.html');
   const tiles = entryRows(home);
   assert.equal(tiles.length, 2);
@@ -137,21 +132,16 @@ test('a card with videos names their sites and plays one, with no address or req
 });
 
 test('without a video in the library there is no covers switch, and no link plays a video', () => {
-  const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
   const home = read(out, 'index.html');
   assert.doesNotMatch(home, /id="covers"|covers-dialog|data-video/);
 });
 
 test('the home page policy lets in cover images from YouTube’s image host and nothing else of another site', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
   const browse = require('../lib/browse');
-  const policies = [...('\n' + headers).matchAll(/\n(\/[^\n]*)\n(?: {2}[^\n]*\n)*? {2}Content-Security-Policy: ([^\n]*)\n/g)]
-    .map(([, route, value]) => [route, Object.fromEntries(value.split(';').map(part => part.trim().split(' ')).map(([name, ...values]) => [name, values]))]);
+  const policies = headerPolicies(headers).map(([route, value]) => [route, directives(value)]);
   const byRoute = Object.fromEntries(policies);
   for (const route of ['/', '/index.html']) {
     const csp = byRoute[route];
@@ -177,9 +167,7 @@ test('the home page policy lets in cover images from YouTube’s image host and 
 });
 
 test('pages load only this site’s own script and style, with no inline code', () => {
-  const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
   for (const page of ['index.html', 'mix/index.html', '404.html']) {
     const html = fs.readFileSync(path.join(out, page), 'utf8');
     // /locale.js first, blocking; then the page's words, then its own scripts.
@@ -202,9 +190,7 @@ test('pages load only this site’s own script and style, with no inline code', 
 });
 
 test('the MIX page lists every built-in entry with its sources', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const library = JSON.parse(fs.readFileSync(path.join(ROOT, 'spec', 'mix-library.json'), 'utf8'));
   const page = read(out, 'mix/index.html');
   for (const entry of library.entries) assert.match(page, new RegExp(`id="mix-${entry.id}"`));
@@ -236,12 +222,10 @@ test('song lengths read as m:ss', () => {
 });
 
 test('each chart remains searchable and editions in one song folder link to the same song', () => {
-  const root = makeRepo({
+  const { out } = builtSite({
     'cheers/BiSH/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: 'BiSH', duration: 180 }, '甲'),
     'cheers/BiSH/合成曲目/b.cheer.json': chart({ title: '合成曲目 ', artist: 'BISH', duration: 181 }, '乙'),
   });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
   const home = read(out, 'index.html');
   assert.equal(entryRows(home).length, 2);
   const songs = [...home.matchAll(/<h3><a href="(\/songs\/[^"]+)"/g)].map(link => link[1]);
@@ -250,9 +234,7 @@ test('each chart remains searchable and editions in one song folder link to the 
 });
 
 test('the home footer keeps help, publication and data links available without the old manual', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   const footer = home.split('<footer class="site">')[1];
   assert.match(home, /<h1[^>]* id="browse">/);
@@ -271,18 +253,14 @@ test('the home footer keeps help, publication and data links available without t
 
 test('bidirectional controls are removed from contributors’ text and each piece is isolated', () => {
   const override = String.fromCodePoint(0x202E);
-  const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, 'abc' + override + 'def') });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, 'abc' + override + 'def') });
   const home = read(out, 'index.html');
   assert.ok(!home.includes(override));
   assert.match(home, /<bdi translate="no">abcdef<\/bdi>/);
 });
 
 test('the search box is hidden until the script shows it, and the 404 page marks no link as current', () => {
-  const root = makeRepo({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite({ 'cheers/合成组合/合成曲目/a.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲') });
   const home = read(out, 'index.html');
   assert.match(home, /<div\b[^>]*\shidden\b[^>]*>\s*<label\b[^>]*for="filter"/);
   assert.doesNotMatch(read(out, '404.html'), /aria-current/);
@@ -308,9 +286,7 @@ test('a library with problems lists them in the build error', () => {
 });
 
 test('the editor page loads only its own module script and stylesheet, under its own CSP', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const page = fs.readFileSync(path.join(out, 'editor', 'index.html'), 'utf8');
   // /locale.js first, blocking; then the page's words, then its own module.
   // Then the home page's cover, drawn before the first frame (site/editor/cover-sync.js), also blocking.
@@ -329,9 +305,7 @@ test('the editor page loads only its own module script and stylesheet, under its
 });
 
 test('the browser bundle holds every pure lib module and none that touch the file system', async () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const bundle = fs.readFileSync(path.join(out, 'editor', 'lib.js'), 'utf8');
   assert.doesNotMatch(bundle, /require\(['"]node:|require\(['"]fs['"]\)/);
   const names = fs.readdirSync(path.join(ROOT, 'lib')).filter(file => file.endsWith('.js') && !['library.js', 'contributors.js'].includes(file)).map(file => file.slice(0, -3));
@@ -357,14 +331,12 @@ test('a lib module that requires a file in a subfolder stops the build (catalogs
 });
 
 test('only the chart editor may load a video player, from exactly the hosts the link reader names', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
   const policy = route => {
     const found = new RegExp(`\\n${route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n(?: {2}[^\\n]*\\n)*? {2}Content-Security-Policy: ([^\\n]*)\\n`).exec('\n' + headers);
     assert.ok(found, route);
-    return Object.fromEntries(found[1].split(';').map(part => part.trim().split(' ')).map(([name, ...values]) => [name, values]));
+    return directives(found[1]);
   };
   const video = require('../lib/video.js');
   for (const route of ['/editor/', '/editor/index.html']) {
@@ -386,9 +358,7 @@ test('only the chart editor may load a video player, from exactly the hosts the 
 });
 
 test('the editor HTML defers platform requests until the chart and video have been selected', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const page = fs.readFileSync(path.join(out, 'editor', 'index.html'), 'utf8');
   assert.doesNotMatch(page, /<iframe|<script[^>]+src="https?:|rel="preconnect"|rel="dns-prefetch"|rel="preload"/i);
   assert.doesNotMatch(page, /youtube\.com\/(?:embed|iframe_api)|player\.bilibili\.com/);
@@ -401,9 +371,7 @@ test('the editor HTML defers platform requests until the chart and video have be
 });
 
 test('a click on a card reaches the editor only through this tab’s session storage, read once, never through the address', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const browse = fs.readFileSync(path.join(out, 'browse.js'), 'utf8');
   const app = builtEditorApp(out);
   // The home page writes the intent to session storage only, and builds no address of its own.
@@ -420,9 +388,7 @@ test('a click on a card reaches the editor only through this tab’s session sto
 });
 
 test('the privacy page says which services are reached and links the terms YouTube asks for', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const page = fs.readFileSync(path.join(out, 'privacy', 'index.html'), 'utf8');
   assert.match(page, /YouTube API Services/);
   assert.match(page, /href="https:\/\/www\.youtube\.com\/t\/terms"/);
@@ -453,8 +419,7 @@ test('隐私说明写明本地音频例外及其他服务的连接时机', () =>
 });
 
 test('隐私页合并托管与验证，公开内容链接到现有投稿说明', () => {
-  const root = makeRepo({}), out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite();
   const page = fs.readFileSync(path.join(out, 'privacy/index.html'), 'utf8');
   const services = page.split('<section aria-labelledby="privacy-third">')[1].split('</section>')[0];
   assert.equal((services.match(/Cloudflare/g) || []).length, 1);
@@ -484,9 +449,7 @@ test('README 说明打开带视频的应援会直接连接视频网站', () => {
 });
 
 test('every page and script asks for the scripts and styles of its own build, by one version', () => {
-  const root = makeRepo({});
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { root, out } = builtSite();
   const texts = ['index.html', 'mix/index.html', '404.html', 'privacy/index.html', 'editor/index.html', 'editor/mix/index.html', 'submit/index.html',
     ...fs.readdirSync(path.join(out, 'editor')).filter(file => file.endsWith('.js')).map(file => 'editor/' + file), 'submit/embed.js', 'browse.js']
     .map(file => [file, fs.readFileSync(path.join(out, file), 'utf8')]);

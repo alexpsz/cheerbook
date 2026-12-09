@@ -3,8 +3,9 @@
 // Run with PLAYWRIGHT_PATH pointing to the installed playwright-core. Synthetic data only.
 'use strict';
 const assert = require('node:assert/strict');
-const { withSite, youtube, silentWave } = require('./cover-morph-browser.cjs');
-const { common, desktop, phone, colorSchemes, locales, reducedMotion, contrast: contrasts, watchPageErrors } = require('./browser-matrix.cjs');
+const { withSite, silentWave, fakeApi } = require('./cover-morph-browser.cjs');
+const { common, desktop, phone, colorSchemes, locales, reducedMotion, contrast: contrasts } = require('./browser-matrix.cjs');
+const { siteContext, pageAt, withPage } = require('./browser-page.cjs');
 
 const DRAFT = 'cheerbook.editor.draft.v2.fixture';
 const MIX = 'あか！しろ！きい！みど！';
@@ -71,7 +72,6 @@ function unmoved(before, after, message) {
 }
 /** The lyric's own dim ink here (a line not being sung), which the cheers must not go under. */
 const lyricDim = page => page.evaluate(() => Number(getComputedStyle(document.querySelector('#timeline .row.line:not(.focus) .text .ink')).opacity));
-const onPhone = page => page.evaluate(() => !!document.querySelector('#editor').dataset.phone);
 /**
  * How legible the first cheer's words are against what is behind them (WCAG contrast): `ratio` as drawn,
  * and `at` what the same text would give at other inks, to compare with how it was drawn before it filled.
@@ -111,13 +111,8 @@ async function rested(page, index, dim, holder = '.cue') {
 }
 
 async function open(browser, origin, options, { lyrics = LYRICS, file = chart, video = false } = {}) {
-  const context = await browser.newContext(options);
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  if (video) await youtube(context, route => route.fulfill({ contentType: 'text/javascript', body: PLAYER }));
-  const page = await context.newPage();
-  page.setDefaultTimeout(8000);
-  const noErrors = watchPageErrors(page);
-  await page.goto(origin + '/guide/');
+  const context = await siteContext(browser, origin, options, video && (route => route.fulfill({ contentType: 'text/javascript', body: PLAYER })));
+  const opened = await pageAt(context, origin + '/guide/'), { page } = opened;
   await page.evaluate(([key, chart, lyricsText]) => {
     localStorage.setItem(key, JSON.stringify({ chart, lyricsText, lyricsOwned: true, version: 2, id: 'fixture', updatedAt: 1 }));
     localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify({ band: true, below: true }));
@@ -127,14 +122,19 @@ async function open(browser, origin, options, { lyrics = LYRICS, file = chart, v
   if (video) await page.locator('#video-frame iframe[data-video="SynthFill01"]').waitFor();
   else await page.locator('#audio-file').setInputFiles({ name: 'synthetic.wav', mimeType: 'audio/wav', buffer: silentWave(30) });
   await page.waitForFunction(() => !document.querySelector('#seek').disabled && Number(document.querySelector('#seek').max) >= 29);
-  return { context, page, noErrors };
+  return opened;
+}
+/** Changes the page's language to `locale` and waits until the page is drawn in it. */
+async function chooseLanguage(page, locale) {
+  await page.evaluate(locale => CBLocale.choose(locale), locale);
+  await page.waitForFunction(locale => document.documentElement.lang === locale, locale);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 const watching = page => page.evaluate(() => document.querySelector('#editor').dataset.mode === 'watch');
 
 async function scenario(browser, origin, options, label) {
-  const { context, page, noErrors } = await open(browser, origin, options);
   const still = options.reducedMotion === reducedMotion[1];
-  try {
+  const read = await withPage(open(browser, origin, options), async page => {
     // Making: no cheers are written under the lines, so nothing is filled.
     if (!await watching(page)) {
       await seek(page, 4);
@@ -205,9 +205,7 @@ async function scenario(browser, origin, options, label) {
     const texts = () => page.evaluate(() => [...document.querySelectorAll('#timeline .say, #timeline .row.line .text')].map(node => node.textContent));
     const written = await texts();
     const next = options.locale === 'en' ? 'ja' : 'en';
-    await page.evaluate(next => CBLocale.choose(next), next);
-    await page.waitForFunction(next => document.documentElement.lang === next, next);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await chooseLanguage(page, next);
     assert.deepEqual(await texts(), written, '切换语言后列表里的文字不变');
     drawn = await cues(page);
     assert.deepEqual([drawn[0].pieces.length, drawn[0].pieces[0].ink, drawn[0].pieces[11].ink], [12, 1, still ? 1 : dim], '切换语言后这条继续填');
@@ -242,9 +240,7 @@ async function scenario(browser, origin, options, label) {
     await rested(page, 2, dim);
     // The language changes back after two lyric lines were sung (each was split into characters to fill):
     // every line and every cheer still reads as it did.
-    await page.evaluate(locale => CBLocale.choose(locale), options.locale);
-    await page.waitForFunction(locale => document.documentElement.lang === locale, options.locale);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await chooseLanguage(page, options.locale);
     assert.deepEqual(await texts(), written, '唱过的歌词行在切换语言后文字不变');
     const latinRest = await places(page);
     await seek(page, 22);
@@ -274,17 +270,14 @@ async function scenario(browser, origin, options, label) {
       });
       await page.locator('#play').click();
     }
-    noErrors();
-    console.log('PASS', label, `未填 ${read.ink}（对比度 ${read.ratio.toFixed(2)}，0.5 时 ${read.at[0.5].toFixed(2)}）`);
-  } finally {
-    await context.close();
-  }
+    return read;
+  });
+  console.log('PASS', label, `未填 ${read.ink}（对比度 ${read.ratio.toFixed(2)}，0.5 时 ${read.at[0.5].toFixed(2)}）`);
 }
 
 // Increase Contrast: the dim ink is the lyric's stronger one, never weaker than the line above.
 async function contrast(browser, origin, colorScheme) {
-  const { context, page, noErrors } = await open(browser, origin, { viewport: desktop[0], contrast: contrasts[1], colorScheme, locale: locales[0] });
-  try {
+  await withPage(open(browser, origin, { viewport: desktop[0], contrast: contrasts[1], colorScheme, locale: locales[0] }), async page => {
     await page.locator('#mode-watch').click();
     await page.waitForFunction(() => document.querySelectorAll('#timeline .cue').length === 5);
     const dim = await lyricDim(page);
@@ -295,19 +288,15 @@ async function contrast(browser, origin, colorScheme) {
     assert.ok(dim >= 0.75, '增强对比度下的暗墨：' + dim);
     assert.deepEqual([drawn[0].pieces[0].ink, drawn[0].pieces[11].ink], [1, dim]);
     assert.ok(whole(drawn[1], dim));
-    noErrors();
-    console.log('PASS increased contrast', colorScheme);
-  } finally {
-    await context.close();
-  }
+  });
+  console.log('PASS increased contrast', colorScheme);
 }
 
 // A chart without lyrics: every cheer has a row of its own, which says its words and fills them the same way.
 async function bare(browser, origin, options, label) {
-  const { context, page, noErrors } = await open(browser, origin, options, { lyrics: '' });
   const still = options.reducedMotion === reducedMotion[1];
   const TAG = '.tag';
-  try {
+  const read = await withPage(open(browser, origin, options, { lyrics: '' }), async page => {
     if (!await watching(page)) await page.locator('#mode-watch').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelector('#editor').dataset.lyrics === 'none' && document.querySelectorAll('#timeline .tag').length === 6);
     assert.equal(await page.locator('#timeline .cues').count(), 0);
@@ -360,9 +349,7 @@ async function bare(browser, origin, options, label) {
 
     // The page's language changes in the middle of a cheer: the words stay, and go on filling.
     const next = options.locale === 'en' ? 'ja' : 'en';
-    await page.evaluate(next => CBLocale.choose(next), next);
-    await page.waitForFunction(next => document.documentElement.lang === next, next);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await chooseLanguage(page, next);
     drawn = await cues(page, TAG);
     assert.deepEqual([drawn[0].text, drawn[0].pieces.length, drawn[0].pieces[0].ink], [MIX, 12, 1]);
 
@@ -384,46 +371,24 @@ async function bare(browser, origin, options, label) {
     assert.deepEqual((await cues(page, TAG))[4].pieces.map(piece => piece.ink), Array(11).fill(1), '结束前每个字都到满墨');
     await seek(page, 23.5);
     await rested(page, 4, dim, TAG);
-
-    noErrors();
-    console.log('PASS no lyrics', label, `未填 ${read.ink}（对比度 ${read.ratio.toFixed(2)}，0.78 时 ${read.at[0.78].toFixed(2)}）`);
-  } finally {
-    await context.close();
-  }
+    return read;
+  });
+  console.log('PASS no lyrics', label, `未填 ${read.ink}（对比度 ${read.ratio.toFixed(2)}，0.78 时 ${read.at[0.78].toFixed(2)}）`);
 }
 
 // A stand-in for YouTube's player whose time the test sets: `testPlayer.time` is the video's.
-const PLAYER = `(() => {
-  const PlayerState = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 };
-  class Player {
-    constructor(mount, options) {
-      const frame = document.createElement('iframe');
-      frame.title = 'stand-in player';
-      frame.dataset.video = options.videoId;
-      frame.src = 'https://www.youtube.com/embed/' + options.videoId;
-      mount.replaceWith(frame);
-      this.time = (options.playerVars && options.playerVars.start) || 0;
-      window.testPlayer = this;
-      setTimeout(() => options.events.onReady({ target: this }), 100);
-    }
-    getCurrentTime() { return this.time; } getPlayerState() { return PlayerState.PAUSED; } getPlaybackRate() { return 1; }
-    getDuration() { return 60; } playVideo() {} pauseVideo() {} seekTo(time) { this.time = time; } setPlaybackRate() {} destroy() {}
-  }
-  window.YT = { Player, PlayerState };
-  if (typeof window.onYouTubeIframeAPIReady === 'function') window.onYouTubeIframeAPIReady();
-})();`;
+const PLAYER = fakeApi({ ready: 100, duration: 60, expose: true });
 
 // A video runs three seconds before the song starts. The file's first cheer is at its 0.2 s, which the
 // offset alone would put before the song (audio −0.3 s): nothing is under way there, on the band or in the list.
 async function beforeSong(browser, origin) {
   const file = { ...chart, events: [{ start: 0.2, end: 1.7, kind: 'call', text: 'いくよ！' }, ...chart.events], videos: [{ platform: 'youtube', id: 'SynthFill01', start: 3 }] };
-  const { context, page, noErrors } = await open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[1], locale: locales[0] }, { file, video: true });
-  const videoAt = async (time, clock) => {
-    await page.evaluate(time => { window.testPlayer.time = time; }, time);
-    await page.waitForFunction(clock => document.querySelector('#clock').textContent.startsWith(clock), clock);
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  };
-  try {
+  await withPage(open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[1], locale: locales[0] }, { file, video: true }), async page => {
+    const videoAt = async (time, clock) => {
+      await page.evaluate(time => { window.testPlayer.time = time; }, time);
+      await page.waitForFunction(clock => document.querySelector('#clock').textContent.startsWith(clock), clock);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    };
     if (!await watching(page)) await page.locator('#mode-watch').click();
     await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .cue').length === 6);
     const dim = restInk(colorSchemes[1]);
@@ -440,11 +405,8 @@ async function beforeSong(browser, origin) {
     await videoAt(3.4, '0:00.4');
     drawn = await cues(page);
     assert.deepEqual([drawn[0].pieces.length, drawn[0].pieces[0].ink], [4, 1], '歌曲开始之后照常填色');
-    noErrors();
-    console.log('PASS before the song starts in a video');
-  } finally {
-    await context.close();
-  }
+  });
+  console.log('PASS before the song starts in a video');
 }
 
 // The words a file holds are tagged with their language, for its fonts and line breaking whatever the page's
@@ -469,8 +431,7 @@ async function languages(browser, origin) {
   for (const [declared, cheers] of [[undefined, [null, 'ja', 'ko']], ['zh-Hans', ['zh-Hans', 'zh-Hans', 'zh-Hans']]]) {
     const where = declared ? `the file says ${declared}` : 'the file names no language';
     const named = declared ? { ...file, language: declared } : file;
-    const { context, page, noErrors } = await open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[0], locale: locales[0] }, { file: named, lyrics });
-    try {
+    await withPage(open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[0], locale: locales[0] }, { file: named, lyrics }), async page => {
       if (!await watching(page)) await page.locator('#mode-watch').click();
       await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .cue').length === 3);
       assert.deepEqual(await look(page), { title: ['ja'], artist: ['ko'], lyrics: ['ja', null], words: cheers }, where + ': the title, artist, lyrics and cheers');
@@ -481,21 +442,14 @@ async function languages(browser, origin) {
       assert.deepEqual([...new Set(await langs(page, '#band .item .orig'))], [cheers[1]], where + ': the band, a Japanese cheer');
       await seek(page, 4.6);
       assert.deepEqual(await langs(page, '#band .next [lang]'), [cheers[1]], where + ': the name of the cheer coming next');
-      noErrors();
-    } finally {
-      await context.close();
-    }
+    });
     // Without lyrics every cheer is a row of its own, with its name over its words.
-    const bareRows = await open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[0], locale: locales[0] }, { file: named, lyrics: '' });
-    try {
-      if (!await watching(bareRows.page)) await bareRows.page.locator('#mode-watch').click();
-      await bareRows.page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .tag').length === 3);
-      assert.deepEqual({ words: await langs(bareRows.page, '#timeline .tag .say'), names: await langs(bareRows.page, '#timeline .tag .name') },
+    await withPage(open(browser, origin, { viewport: desktop[0], colorScheme: colorSchemes[0], locale: locales[0] }, { file: named, lyrics: '' }), async page => {
+      if (!await watching(page)) await page.locator('#mode-watch').click();
+      await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'watch' && document.querySelectorAll('#timeline .tag').length === 3);
+      assert.deepEqual({ words: await langs(page, '#timeline .tag .say'), names: await langs(page, '#timeline .tag .name') },
         { words: cheers, names: [cheers[1]] }, where + ': a list of cheers alone');
-      bareRows.noErrors();
-    } finally {
-      await bareRows.context.close();
-    }
+    });
   }
   console.log('PASS the words of a file tagged with their language');
 }

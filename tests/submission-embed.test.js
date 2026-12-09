@@ -10,8 +10,8 @@ const vm = require('node:vm');
 const path = require('node:path');
 const { pageLinks } = require('./site-links.cjs');
 const { buildSite, EMBED_CSP } = require('../tools/build-site');
+const { ROOT } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
 const settled = () => new Promise(resolve => setImmediate(resolve));
 const success = { ok: true, json: async () => ({ url: 'https://github.com/alexpsz/cheerbook/pull/17' }) };
 const confirmed = { chart: '{"events":[]}', nickname: ' 合成昵称 ', contact: '', rightsConfirmed: true };
@@ -53,6 +53,16 @@ function page({ host = true, configured = true, replies = [], broken = '', modul
   vm.runInNewContext(source.replace("import('/editor/lib.js')", "importLib('/editor/lib.js')"), context);
   const states = () => messages.filter(message => message.type === 'state').map(message => message.state);
   return { messages, requests, widgets, removed, standalone, states, confirm: value => answer(value), close: () => refuse(new Error('closed')) };
+}
+
+/** A page whose challenge was solved and whose host then confirmed `payload`, a beat later. */
+async function answered(options, payload = confirmed) {
+  const p = page(options);
+  await settled();
+  p.widgets[0].callback('fixture-token');
+  p.confirm(payload);
+  await settled();
+  return p;
 }
 
 test('opened in a browser, the embedded page does nothing but point to the editor', async () => {
@@ -112,11 +122,7 @@ test('the host, challenge and submission service receive the selected language',
 test('nothing is posted without rights confirmed, a nickname, a chart, or a live token', async () => {
   for (const payload of [{ ...confirmed, rightsConfirmed: false }, { ...confirmed, rightsConfirmed: 'true' }, { ...confirmed, nickname: '  ' },
     { ...confirmed, chart: '' }, { ...confirmed, chart: {} }, { ...confirmed, contact: 3 }, null, 'text']) {
-    const p = page({ replies: [success] });
-    await settled();
-    p.widgets[0].callback('fixture-token');
-    p.confirm(payload);
-    await settled();
+    const p = await answered({ replies: [success] }, payload);
     assert.equal(p.requests.length, 1, JSON.stringify(payload));
     assert.equal(p.messages.at(-1).type, 'failure');
   }
@@ -152,11 +158,7 @@ test('a refusal shows the service\'s reason; an unknown outcome and a foreign li
     [{ ok: true, json: async () => { throw new SyntaxError('not json'); } }, /暂时无法确认/],
   ];
   for (const [reply, expected] of cases) {
-    const p = page({ replies: [reply] });
-    await settled();
-    p.widgets[0].callback('fixture-token');
-    p.confirm(confirmed);
-    await settled();
+    const p = await answered({ replies: [reply] });
     const last = p.messages.at(-1);
     assert.equal(last.type, 'failure');
     assert.match(last.message, expected);
@@ -171,11 +173,7 @@ test('every way out is reported: a check that cannot be shown, and one that cann
   assert.equal(hidden.messages.some(message => message.type === 'payload'), false, 'no chart is asked for without a check');
   assert.equal(hidden.requests.length, 1);
   // The spent check staying on the page must not stop the request or its report.
-  const kept = page({ broken: 'remove', replies: [success] });
-  await settled();
-  kept.widgets[0].callback('fixture-token');
-  kept.confirm(confirmed);
-  await settled();
+  const kept = await answered({ broken: 'remove', replies: [success] });
   assert.equal(kept.requests.length, 2);
   assert.deepEqual(kept.messages.at(-1), { type: 'result', url: 'https://github.com/alexpsz/cheerbook/pull/17' });
 });
@@ -238,17 +236,11 @@ test('a format issue is said as the editor says it; other refusals keep the serv
   assert.deepEqual(await failure(p), { type: 'failure', message: '第 3 条应援：文字太长了，最多 60 个字。' });
   assert.deepEqual(imported, ['/editor/lib.js']);
   // Another code does not need the bundle: the service's sentence, as before.
-  p = page({ replies: [{ ok: false, json: async () => ({ error: '投稿次数过多，请一分钟后再试。', code: 'rateLimited' }) }], modules });
-  await settled();
-  p.widgets[0].callback('fixture-token');
-  p.confirm(confirmed);
+  p = await answered({ replies: [{ ok: false, json: async () => ({ error: '投稿次数过多，请一分钟后再试。', code: 'rateLimited' }) }], modules });
   assert.deepEqual(await failure(p), { type: 'failure', message: '投稿次数过多，请一分钟后再试。' });
   assert.equal(imported.length, 1);
   // When the bundle cannot be loaded, an issue is still said, in the service's words.
-  p = page({ replies: [{ ok: false, json: async () => issue }] });
-  await settled();
-  p.widgets[0].callback('fixture-token');
-  p.confirm(confirmed);
+  p = await answered({ replies: [{ ok: false, json: async () => issue }] });
   assert.deepEqual(await failure(p), { type: 'failure', message: issue.error });
 });
 
@@ -265,10 +257,7 @@ test('/submit/ has no catalog (Chinese only): the service’s sentence, a format
     // An issue that cannot be said (its detail is missing) falls back like any other.
     [{ code: 'issue', issue: { code: 'textTooLong', path: 'events[0].text' } }, '投稿失败，请稍后重试。'],
   ]) {
-    const p = page({ replies: [{ ok: false, json: async () => reply }], modules });
-    await settled();
-    p.widgets[0].callback('fixture-token');
-    p.confirm(confirmed);
+    const p = await answered({ replies: [{ ok: false, json: async () => reply }], modules });
     assert.deepEqual(await failure(p), { type: 'failure', message: expected }, JSON.stringify(reply));
   }
 });

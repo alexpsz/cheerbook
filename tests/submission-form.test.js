@@ -129,6 +129,14 @@ const complete = async (f, token = 'fixture-token') => {
   await settled();
 };
 const interactive = f => f.widgets.at(-1)['before-interactive-callback']();
+// A song's folder and the library listing someone else's file in it; then one file, its listing at a revision, two
+// revisions, and the service's refusal when the revision a change was made from is no longer the latest.
+const folder = 'cheers/组合/合成曲/';
+const listed = { ok: true, json: async () => ({ cheers: [{ path: folder + '另一个昵称.cheer.json', sha256: 'b'.repeat(64) }] }) };
+const FILE = folder + '昵称.cheer.json';
+const index = sha256 => ({ ok: true, json: async () => ({ cheers: [{ path: FILE, sha256 }] }) });
+const first = '1'.repeat(64), latest = '2'.repeat(64);
+const changed = { ok: false, json: async () => ({ code: 'originalChanged', error: '原版本已经变化' }) };
 
 // Who made it and who sends it are one person unless the box says otherwise, like a billing address.
 test('the author is the submitter until 不用作者名，换个昵称投稿 is ticked; the remembered nickname waits in its field', async () => {
@@ -153,8 +161,6 @@ test('the author is the submitter until 不用作者名，换个昵称投稿 is 
 });
 
 test('the file a new submission would take is named by whoever submits it, following the box', async () => {
-  const folder = 'cheers/组合/合成曲/';
-  const listed = { ok: true, json: async () => ({ cheers: [{ path: folder + '另一个昵称.cheer.json', sha256: 'b'.repeat(64) }] }) };
   const f = form({ indexes: [listed] });
   await f.open('作者名', name => name ? folder + name + '.cheer.json' : null);
   const label = () => f.$('share-submit').textContent;
@@ -170,8 +176,6 @@ test('the file a new submission would take is named by whoever submits it, follo
 });
 
 test('the edit key shows only when the submission changes a file already in the library', async () => {
-  const folder = 'cheers/组合/合成曲/';
-  const listed = { ok: true, json: async () => ({ cheers: [{ path: folder + '另一个昵称.cheer.json', sha256: 'b'.repeat(64) }] }) };
   const f = form({ indexes: [listed] });
   await f.open('作者名', name => name ? folder + name + '.cheer.json' : null);
   const key = () => !f.$('edit-key').hidden;
@@ -528,12 +532,8 @@ test('without the page’s words the panel still speaks Chinese, and its fallbac
 });
 
 test('a matched file is confirmed again at its new revision when it changes before sending', async () => {
-  const path = 'cheers/组合/合成曲/昵称.cheer.json';
-  const index = sha256 => ({ ok: true, json: async () => ({ cheers: [{ path, sha256 }] }) });
-  const first = '1'.repeat(64), latest = '2'.repeat(64);
-  const f = form({ indexes: [index(first), index(latest)], replies: [
-    { ok: false, json: async () => ({ code: 'originalChanged', error: '原版本已经变化' }) }, success,
-  ] });
+  const path = FILE;
+  const f = form({ indexes: [index(first), index(latest)], replies: [changed, success] });
   delete f.prepared.target;
   f.prepared.chart = JSON.stringify({ song: { artist: '组合', title: '合成曲' }, events: [{ start: 1.375 }] });
   await f.open('昵称', () => path);
@@ -558,10 +558,7 @@ test('a matched file is confirmed again at its new revision when it changes befo
 // A draft opened from a community file is that revision edited. Sent over a newer revision, the whole file would
 // replace it and drop what changed in it, so the service's own sentence stands: open the latest version.
 test('a draft opened from a community file is never sent over a newer revision of that file', async () => {
-  const path = 'cheers/组合/合成曲/昵称.cheer.json';
-  const index = sha256 => ({ ok: true, json: async () => ({ cheers: [{ path, sha256 }] }) });
-  const first = '1'.repeat(64), latest = '2'.repeat(64);
-  const changed = { ok: false, json: async () => ({ code: 'originalChanged', error: '原版本已经变化' }) };
+  const path = FILE;
   const f = form({ indexes: [index(latest), index(latest), index(latest)], replies: [changed, changed] });
   delete f.prepared.target;
   await f.open('昵称', () => path, { path, sha256: first });
@@ -576,10 +573,7 @@ test('a draft opened from a community file is never sent over a newer revision o
 });
 
 test('a new file at the path the draft was opened from is that file edited, never sent over a newer revision', async () => {
-  const path = 'cheers/组合/合成曲/昵称.cheer.json';
-  const index = sha256 => ({ ok: true, json: async () => ({ cheers: [{ path, sha256 }] }) });
-  const first = '1'.repeat(64), latest = '2'.repeat(64);
-  const changed = { ok: false, json: async () => ({ code: 'originalChanged', error: '原版本已经变化' }) };
+  const path = FILE;
   const f = form({ indexes: [index(latest)], replies: [changed] });
   delete f.prepared.target;
   // "另投一份新文件" chosen on a draft of that file, under the nickname that names the same path.
@@ -593,8 +587,7 @@ test('a new file at the path the draft was opened from is that file edited, neve
 });
 
 test('a refusal is read for the file that was sent, whatever is chosen while it is on its way', async () => {
-  const path = 'cheers/组合/合成曲/昵称.cheer.json';
-  const index = sha256 => ({ ok: true, json: async () => ({ cheers: [{ path, sha256 }] }) });
+  const path = FILE;
   let refuse;
   const refused = new Promise(resolve => { refuse = resolve; });
   const f = form({ indexes: [index('1'.repeat(64)), index('2'.repeat(64))], replies: [refused] });

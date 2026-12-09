@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { generateKeyPairSync } = require('node:crypto');
+const { origin, env, post, chart: emptyChart } = require('./fixtures/worker.cjs');
 
 const WORKER = path.join(__dirname, '../worker');
 const sources = () => fs.readdirSync(WORKER).filter(file => file.endsWith('.js')).map(file => [file, fs.readFileSync(path.join(WORKER, file), 'utf8')]);
@@ -31,20 +31,7 @@ test('each reject call names a code: a literal camelCase word, or the code of a 
   assert.ok(!codes.has('unavailable'));
 });
 
-const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const env = () => ({
-  TURNSTILE_SITE_KEY: 'synthetic-site', TURNSTILE_SECRET: 'synthetic-secret', GITHUB_APP_ID: '12', GITHUB_INSTALLATION_ID: '34',
-  GITHUB_PRIVATE_KEY: privateKey.export({ type: 'pkcs1', format: 'pem' }),
-  SUBMISSION_RATE_LIMITER: { limit: async () => ({ success: true }) },
-});
-const origin = 'https://cheerbook.kozueginko.com';
-const chart = (overrides = {}) => ({
-  format: 'liveglow-cheer', version: 1, song: { title: '合成星', artist: '合成团', duration: 66 },
-  events: [{ kind: 'note', start: 9, end: 10, text: '合成' }],
-  credits: { authors: [{ name: '时间轴作者' }], permission: 'original', sources: [{ kind: 'self' }] }, ...overrides,
-});
-const post = (payload, headers = {}) => new Request(origin + '/api/submissions', { method: 'POST',
-  headers: { 'Content-Type': 'application/json', Origin: origin, 'CF-Connecting-IP': '192.0.2.1', ...headers }, body: JSON.stringify(payload) });
+const chart = (overrides = {}) => emptyChart({ events: [{ kind: 'note', start: 9, end: 10, text: '合成' }], ...overrides });
 const challenge = async () => Response.json({ success: true, hostname: 'cheerbook.kozueginko.com', action: 'submit_chart' });
 const body = (overrides = {}) => ({ chart: JSON.stringify(chart()), token: 'synthetic', nickname: '投稿昵称', rightsConfirmed: true, ...overrides });
 

@@ -10,29 +10,22 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { buildSite } = require('../tools/build-site');
 const { withSite } = require('./cover-morph-browser.cjs');
 const matrix = require('./browser-matrix.cjs');
+const { makeRepo, chart } = require('./helpers.cjs');
 const M = require('../tools/mypick');
 const engine = process.env.BROWSER || 'chromium';
 
-const ROOT = path.join(__dirname, '..');
 const TITLE = '合成 曲目';
-const word = (locale, namespace, key) => {
-  const value = require(`../i18n/${locale}/${namespace}.json`).messages[key];
-  return typeof value === 'string' ? value : value.text;
-};
+const word = matrix.phrase;
 
 function build() {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-mypick-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(work, dir), { recursive: true });
-  const chart = song => ({ format: 'liveglow-cheer', version: 1, song, events: [{ start: 1, end: 2, kind: 'note', text: '举灯' }], credits: { authors: [{ name: '合成作者' }], permission: 'original' } });
-  for (const [folder, song] of [[`nearly-equal-joy/${TITLE}`, { title: TITLE, artist: 'nearly-equal-joy', duration: 120 }], ['合成组合/别的歌', { title: '别的歌', artist: '合成组合', duration: 90 }]]) {
-    fs.mkdirSync(path.join(work, 'cheers', folder), { recursive: true });
-    fs.writeFileSync(path.join(work, 'cheers', folder, '合成作者.cheer.json'), JSON.stringify(chart(song), null, 2));
-  }
+  const work = makeRepo({
+    [`cheers/nearly-equal-joy/${TITLE}/合成作者.cheer.json`]: chart({ title: TITLE, artist: 'nearly-equal-joy', duration: 120 }, '合成作者'),
+    'cheers/合成组合/别的歌/合成作者.cheer.json': chart({ title: '别的歌', artist: '合成组合', duration: 90 }, '合成作者'),
+  });
   const out = path.join(work, '_site');
   buildSite(work, out);
   const index = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8'));

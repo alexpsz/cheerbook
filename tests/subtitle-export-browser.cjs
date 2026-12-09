@@ -12,15 +12,15 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { withSite, youtube, SONG_A } = require('./cover-morph-browser.cjs');
+const { withSite, SONG_A } = require('./cover-morph-browser.cjs');
 const { desktop, short, phone, common, withoutEngineErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { siteContext, seedDraft, withPage } = require('./browser-page.cjs');
 const { shareId } = require('../lib/library');
 const engine = process.env.BROWSER || 'chromium';
 // Safari 默认只让 Tab 走文本框，Option+Tab 才走遍每个控件（系统设置“键盘导航”打开后 Tab 也可以）。
 const TAB = engine === 'webkit' ? 'Alt+Tab' : 'Tab';
 
 const LYRIC = '合成参考歌词这段只在本地校对';
-const draftKey = 'cheerbook.editor.draft.v2.fixture';
 const draftChart = () => ({
   format: 'liveglow-cheer', version: 1, song: { title: '歌词之歌', artist: '合成组合', duration: 90 },
   members: [{ id: 'm1', name: 'アルファ', color: '#E4007F' }, { id: 'm2', name: 'ベータ', color: '#00A0E9' }],
@@ -35,9 +35,7 @@ const draftChart = () => ({
 });
 
 async function newPage(browser, origin, options = {}, { clipboard = 'ok' } = {}) {
-  const context = await browser.newContext({ viewport: desktop[0], locale: 'zh-CN', ...options });
-  await context.route('**/*', route => (new URL(route.request().url()).origin === origin ? route.continue() : route.abort()));
-  await youtube(context);
+  const context = await siteContext(browser, origin, { viewport: desktop[0], locale: 'zh-CN', ...options }, true);
   // The clipboard is the page's own stand-in, so both engines answer alike: it keeps what was written, or refuses.
   // 'real' leaves the browser's own clipboard in place.
   await context.addInitScript(mode => {
@@ -50,16 +48,16 @@ async function newPage(browser, origin, options = {}, { clipboard = 'ok' } = {})
   const page = await context.newPage();
   const thrown = [];
   page.on('pageerror', error => thrown.push(error.message));
-  return { context, page, clean: watchPageErrors(page), thrown };
+  return { context, page, assertNoErrors: watchPageErrors(page), thrown };
 }
 
 /** Puts a local draft in the browser before the editor starts, opened for editing. */
-async function withDraft(context, chart, lyricsText = '') {
-  await context.addInitScript(({ key, record }) => {
-    if (window !== window.top) return;
-    localStorage.setItem(key, JSON.stringify(record));
-    sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
-  }, { key: draftKey, record: { chart, lyricsText, lyricsOwned: true, version: 2, id: 'fixture', updatedAt: 1 } });
+const withDraft = (context, chart, lyricsText = '') => seedDraft(context, { chart, lyricsText, lyricsOwned: true }, { mode: 'edit' });
+/** The export dialog over `chart` as this browser's draft. */
+async function draftDialog({ context, page }, origin, chart) {
+  await withDraft(context, chart);
+  await page.goto(origin + '/editor/');
+  await openDialog(page);
 }
 
 /** The library cheer's video (the song's 0 s at 2 s of it) is loaded and its start is known to the page. */
@@ -132,8 +130,7 @@ async function steadyStatus(page, where) {
 
 // 1. 桌面，全键盘：社区库里的应援，带一个已加载的视频（歌曲 0 秒在视频 2 秒处）。
 async function desktopKeyboard(browser, origin) {
-  const { context, page, clean } = await newPage(browser, origin);
-  try {
+  await withPage(newPage(browser, origin), async page => {
     await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(encodeURI(SONG_A.path)));
     await videoReady(page);
     await page.waitForFunction(() => !document.querySelector('#copy-link').hidden);
@@ -204,15 +201,13 @@ async function desktopKeyboard(browser, origin) {
     assert.equal(await status(page), '', '上一次的提示不会留到下一次');
     await page.getByRole('button', { name: '关闭' }).click();
     await page.waitForFunction(() => document.activeElement?.id === 'more-button');
-    clean();
-  } finally { await context.close(); }
+  });
 }
 
 // 2. 加载了本地歌词：任何输出里都没有歌词。
 async function neverLyrics(browser, origin) {
-  const { context, page, clean } = await newPage(browser, origin);
-  try {
-    await withDraft(context, draftChart(), `[00:01.00]${LYRIC}\n[00:05.00]第二句${LYRIC}`);
+  await withPage(newPage(browser, origin), async (page, opened) => {
+    await withDraft(opened.context, draftChart(), `[00:01.00]${LYRIC}\n[00:05.00]第二句${LYRIC}`);
     await page.goto(origin + '/editor/');
     // 歌词确实已经加载到编辑器里。
     await page.waitForFunction(text => document.querySelector('#editor').textContent.includes(text), LYRIC);
@@ -244,19 +239,15 @@ async function neverLyrics(browser, origin) {
     // 本机草稿没有短链接；CC0 可以不署名。
     assert.equal(copied[1], '应援时间轴：合成作者 · CC0 · CheerBook');
     assert.equal(await page.locator('#export-credit-note').innerText(), '这份应援按 CC0 发布：可以不署名。');
-    clean();
-  } finally { await context.close(); }
+  });
 }
 
 // 3. 浏览器不让写剪贴板。
 async function clipboardRefused(browser, origin) {
-  const { context, page, clean } = await newPage(browser, origin, {}, { clipboard: 'refused' });
-  try {
+  await withPage(newPage(browser, origin, {}, { clipboard: 'refused' }), async (page, opened) => {
     const chart = draftChart();
     chart.credits = { authors: [{ name: '合成作者' }], permission: 'public-only', sources: [{ kind: 'video', url: 'https://example.com/original' }] };
-    await withDraft(context, chart);
-    await page.goto(origin + '/editor/');
-    await openDialog(page);
+    await draftDialog(opened, origin, chart);
     await page.getByRole('button', { name: '复制 时间点列表' }).click();
     await page.waitForFunction(() => document.querySelector('#export-status').textContent !== '');
     assert.equal(await status(page), '没能复制，请改用下载。');
@@ -266,24 +257,19 @@ async function clipboardRefused(browser, origin) {
     assert.equal(await page.evaluate(() => getSelection().toString()), '应援时间轴：合成作者 · CheerBook');
     // 只能在本机使用的应援：提醒先征得原作者同意。
     assert.equal(await page.locator('#export-credit-note').innerText(), '这份应援没有标明可以转载：公开使用前请先征得原作者同意。');
-    clean();
-  } finally { await context.close(); }
+  });
 }
 
 // 4. 空白草稿：没有东西可导出。
 async function nothingToExport(browser, origin) {
-  const { context, page, clean } = await newPage(browser, origin);
-  try {
+  await withPage(newPage(browser, origin), async (page, opened) => {
     const chart = { ...draftChart(), events: [], credits: { authors: [], permission: 'original', sources: [{ kind: 'self' }] } };
-    await withDraft(context, chart);
-    await page.goto(origin + '/editor/');
-    await openDialog(page);
+    await draftDialog(opened, origin, chart);
     for (const id of ['#export-ass', '#export-srt', '#export-stamps', '#export-stamps-copy']) assert.ok(await page.locator(id).isDisabled(), id + ' 应不可用');
     assert.match(await page.locator('#export-clock-note').innerText(), /还没有可以导出的应援。$/);
     assert.ok(await page.locator('#export-credit').isHidden(), '没有作者时不出现署名');
     await assertAccessibleNames(page);
-    clean();
-  } finally { await context.close(); }
+  });
 }
 
 // 5. 窗口、配色、语言与减少动态。
@@ -293,7 +279,7 @@ async function matrix(browser, origin) {
   const cases = [...common, zh(desktop[0], 'dark', false), zh(phone.portrait, 'light', true), zh(phone.portrait, 'dark', true), zh(phone.landscape, 'light', true)];
   for (const { viewport, colorScheme, locale, reducedMotion, isMobile = false, hasTouch = false } of cases) {
     const where = `${viewport.width}×${viewport.height} ${colorScheme} ${locale}`;
-    const { context, page, clean, thrown } = await newPage(browser, origin, { viewport, colorScheme, locale, reducedMotion, isMobile, hasTouch });
+    const { context, page, assertNoErrors: clean, thrown } = await newPage(browser, origin, { viewport, colorScheme, locale, reducedMotion, isMobile, hasTouch });
     try {
       await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(encodeURI(SONG_A.path)));
       await videoReady(page);
@@ -320,27 +306,22 @@ async function matrix(browser, origin) {
 
 // 5. 浏览器自己的剪贴板（只在 Chromium：Playwright 的 WebKit 不能授予剪贴板权限）。
 async function realClipboard(browser, origin) {
-  const { context, page, clean } = await newPage(browser, origin, { permissions: ['clipboard-read', 'clipboard-write'] }, { clipboard: 'real' });
-  try {
-    await withDraft(context, draftChart());
-    await page.goto(origin + '/editor/');
-    await openDialog(page);
+  await withPage(newPage(browser, origin, { permissions: ['clipboard-read', 'clipboard-write'] }, { clipboard: 'real' }), async (page, opened) => {
+    await draftDialog(opened, origin, draftChart());
     await page.getByRole('button', { name: '复制 时间点列表' }).click();
     await page.waitForFunction(() => document.querySelector('#export-status').textContent !== '');
     assert.equal(await status(page), '已复制。');
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '0:01 跟唱\n0:05 タイガー！ファイヤー！\n0:08 アルファ！\n0:10 举灯\n');
     await page.getByRole('button', { name: '复制 署名' }).click();
     await page.waitForFunction(shown => navigator.clipboard.readText().then(text => text === shown), await page.locator('#export-credit-text').innerText());
-    clean();
-  } finally { await context.close(); }
+  });
 }
 
 // 6. 没填歌名、从没投稿的本机草稿。
 async function localDraft(browser, origin) {
-  const { context, page, clean } = await newPage(browser, origin);
-  try {
+  await withPage(newPage(browser, origin), async (page, opened) => {
     const chart = { ...draftChart(), song: { title: '', artist: '', duration: 90 }, credits: { authors: [{ name: '合成作者' }], permission: 'original', sources: [{ kind: 'self' }] } };
-    await withDraft(context, chart);
+    await withDraft(opened.context, chart);
     await page.goto(origin + '/editor/');
     // “保存到本机”给这份草稿起的名字。
     await page.locator('#more-button').click();
@@ -364,38 +345,31 @@ async function localDraft(browser, origin) {
     check('ASS 文件头', () => assert.equal(ass.text.split('\r\n')[1], '; 应援时间轴：合成作者 · CheerBook'));
     check('ASS 里没有许可', () => assert.ok(!/CC BY|CC0/.test(ass.text)));
     assert.deepEqual(failures, [], failures.join('\n'));
-    clean();
-  } finally { await context.close(); }
+  });
 }
 
 // 7. 矮的电脑窗口：标题和底栏不动，中间滚动，“关闭”够得着；没有作者时列表下面只有底栏那一条线。
 async function shortWindows(browser, origin) {
   for (const viewport of short) {
     const where = `${viewport.width}×${viewport.height}`;
-    const { context, page, clean } = await newPage(browser, origin, { viewport });
-    try {
+    await withPage(newPage(browser, origin, { viewport }), async page => {
       await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(encodeURI(SONG_A.path)));
       await videoReady(page);
       await page.waitForFunction(() => !document.querySelector('#copy-link').hidden);
       await openDialog(page);
       await insideWindow(page, where);
       await steadyStatus(page, where);
-      clean();
-    } finally { await context.close(); }
+    });
   }
-  const { context, page, clean } = await newPage(browser, origin);
-  try {
-    await withDraft(context, { ...draftChart(), credits: { authors: [], permission: 'original', sources: [{ kind: 'self' }] } });
-    await page.goto(origin + '/editor/');
-    await openDialog(page);
+  await withPage(newPage(browser, origin), async (page, opened) => {
+    await draftDialog(opened, origin, { ...draftChart(), credits: { authors: [], permission: 'original', sources: [{ kind: 'self' }] } });
     assert.ok(await page.locator('#export-credit').isHidden());
     const lines = await page.evaluate(() => {
       const last = getComputedStyle(document.querySelector('#export-list li:last-child')), foot = getComputedStyle(document.querySelector('#export-dialog .dialog-row.end'));
       return [parseFloat(last.borderBottomWidth), parseFloat(foot.borderTopWidth)];
     });
     assert.deepEqual([lines[0], lines[1] > 0], [0, true], '没有署名时列表和底栏之间只有一条线');
-    clean();
-  } finally { await context.close(); }
+  });
 }
 
 async function main(browser, origin) {

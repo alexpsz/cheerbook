@@ -5,28 +5,18 @@
 // solid.
 'use strict';
 const assert = require('node:assert/strict');
-const { withSite, youtube } = require('./cover-morph-browser.cjs');
+const { withSite } = require('./cover-morph-browser.cjs');
 const { watchHref } = require('../tools/build-pages');
 const { MAX_FILE_VIDEOS } = require('../lib/video');
 
-const { desktop, short, phone, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { desktop, short, phone, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { siteContext, pageAt } = require('./browser-page.cjs');
+const { importFromMenu, list } = require('./drafts-browser.cjs');
+const { setMode, renameSong } = require('./watch-toolbar-browser.cjs');
 const MENUS = [['#more-button', '#more-menu'], ['#video-more-button', '#video-more'], ['#beat-button', '#beat-menu'],
   ['#rate', '#rate-menu'], ['[data-locale-menu] summary', '[data-locale-menu] ul']];
 
-const chartFile = (title, text) => ({
-  name: title + '.cheer.json', mimeType: 'application/json',
-  buffer: Buffer.from(JSON.stringify({
-    format: 'liveglow-cheer', version: 1, song: { title, artist: 'Synthetic Group', duration: 90 },
-    events: [{ start: 1, end: 2, kind: 'note', text }], credits: { authors: [{ name: 'Synthetic Maker' }], permission: 'original' },
-  })),
-});
-
-async function importChart(page, title, text) {
-  await page.locator('#more-button').click();
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#open-import').click()]);
-  await chooser.setFiles(chartFile(title, text));
-  await page.waitForFunction(title => document.querySelector('#song-summary .song-title')?.textContent === title, title);
-}
+const importChart = (page, title, text) => importFromMenu(page, title, { text, author: 'Synthetic Maker' });
 
 async function menusStayByTheirButtons(page, where) {
   for (const [button, menu] of MENUS) {
@@ -98,9 +88,7 @@ async function assertRowsAlike(page, selector, look, where) {
 async function phoneVideoMenu(browser, origin) {
   for (const colorScheme of ['light', 'dark']) {
     const where = `phone ${colorScheme}`;
-    const context = await browser.newContext({ viewport: phone.portrait, colorScheme, locale: 'zh-CN', isMobile: !process.env.BROWSER || process.env.BROWSER === 'chromium', hasTouch: true });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await youtube(context);
+    const context = await siteContext(browser, origin, { viewport: phone.portrait, colorScheme, locale: 'zh-CN', isMobile: !process.env.BROWSER || process.env.BROWSER === 'chromium', hasTouch: true }, true);
     // The most videos a cheer may carry: the video's menu then holds more rows than a phone has room for, and
     // the cut below is checked (with fewer it fits, now that the menu holds no explanations).
     await context.route(url => decodeURIComponent(url.pathname).endsWith('/合成之歌/合成作者.cheer.json'), async route => {
@@ -110,10 +98,7 @@ async function phoneVideoMenu(browser, origin) {
       await route.fulfill({ response, json: chart });
     });
     await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } }));
-    const page = await context.newPage();
-    const assertNoErrors = watchPageErrors(page);
-    page.setDefaultTimeout(8000);
-    await page.goto(origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
+    const { page, close } = await pageAt(context, origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
     await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
     await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
     await page.locator('#more-button').click();
@@ -146,8 +131,7 @@ async function phoneVideoMenu(browser, origin) {
     await page.locator('#copy-link').click();
     await page.locator('#phone-toast:not([hidden])').waitFor();
     await assertSolid(page, '#phone-toast', where);
-    await context.close();
-    assertNoErrors();
+    await close();
   }
 }
 
@@ -156,20 +140,14 @@ async function phoneVideoMenu(browser, origin) {
 async function shortVideoMenu(browser, origin) {
   for (const viewport of short) {
     const where = `${viewport.width}x${viewport.height} with videos`;
-    const context = await browser.newContext({ viewport, locale: 'zh-CN' });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await youtube(context);
-    const page = await context.newPage();
-    const assertNoErrors = watchPageErrors(page);
-    page.setDefaultTimeout(8000);
-    await page.goto(origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
+    const context = await siteContext(browser, origin, { viewport, locale: 'zh-CN' }, true);
+    const { page, close } = await pageAt(context, origin + watchHref('cheers/合成组合/合成之歌/合成作者.cheer.json', 'zh-Hans'));
     await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
     await page.locator('#video-frame iframe[data-video]').waitFor({ state: 'attached' });
     // The player has answered (the timing button names the song's start in the video): the rows under the
     // player have their final contents, so the button stays where the menu is placed against it.
     await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
-    await page.locator('#mode-edit').evaluate(button => button.click());
-    await page.waitForFunction(() => document.getElementById('editor').dataset.mode === 'edit');
+    await setMode(page, 'edit');
     // The player follows the new layout a frame later (app.js commits sizeVideo in the frame after its ResizeObserver).
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     await page.locator('#video-more-button').click();
@@ -189,26 +167,18 @@ async function shortVideoMenu(browser, origin) {
     assert.ok(at.inside, `${where}: #video-more runs off the window`);
     assert.ok(!at.overPlayer, `${where}: #video-more lies over the player`);
     assert.ok(await assertCutBetweenRows(page, '#video-more', where), `${where}: the video's menu has more than fits (this checks the cut)`);
-    await context.close();
-    assertNoErrors();
+    await close();
   }
 }
 
 async function drafts(page) {
-  await page.locator('#more-button').click();
-  await page.locator('#my-drafts').click();
-  await page.locator('#drafts-dialog[open]').waitFor();
-  await page.locator('#more-menu').waitFor({ state: 'hidden' });
+  await list(page);
   await assertAccessibleNames(page);
 }
 
 async function main(browser, origin) {
   for (const { width, height } of [...desktop, ...short]) {
-    const context = await browser.newContext({ viewport: { width, height } });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    const page = await context.newPage();
-    const assertNoErrors = watchPageErrors(page);
-    page.setDefaultTimeout(8000);
+    const { page, close } = await pageAt(await siteContext(browser, origin, { viewport: { width, height } }));
     const asked = [];
     page.on('dialog', dialog => { asked.push(dialog.message()); return dialog.accept(); });
     await page.goto(origin + '/editor/');
@@ -218,12 +188,10 @@ async function main(browser, origin) {
       await page.waitForTimeout(400);
       await menusStayByTheirButtons(page, `${width}x${height} ${mode}`);
     }
-    if (width !== desktop[0].width || height !== desktop[0].height) { await context.close(); assertNoErrors(); continue; }
+    if (width !== desktop[0].width || height !== desktop[0].height) { await close(); continue; }
 
     await page.locator('#mode-edit').evaluate(button => button.click());
-    await page.locator('#song-summary').click();
-    await page.locator('#song-title').fill('Synthetic Song A edited');
-    await page.keyboard.press('Escape');
+    await renameSong(page, 'Synthetic Song A edited');
     await importChart(page, 'Synthetic Song B', 'second draft');
     assert.equal(asked.length, 0);
     await drafts(page);
@@ -247,8 +215,7 @@ async function main(browser, origin) {
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#more-button').evaluate(el => el === document.activeElement), true);
     assert.equal(asked.length, 0);
-    await context.close();
-    assertNoErrors();
+    await close();
   }
   await phoneVideoMenu(browser, origin);
   await shortVideoMenu(browser, origin);

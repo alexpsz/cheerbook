@@ -5,12 +5,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const library = require('../lib/library');
+const { ROOT, makeRepo } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
 const BOM = String.fromCodePoint(0xFEFF);
 const NBSP = String.fromCodePoint(0xA0);
 const ACUTE = String.fromCodePoint(0x301);
@@ -26,17 +25,7 @@ function chart(overrides = {}) {
   };
 }
 
-/** A library in a temporary directory: `files` maps paths to objects (written as JSON) or strings. */
-function makeLibrary(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-test-'));
-  fs.cpSync(path.join(ROOT, 'spec'), path.join(root, 'spec'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
-  }
-  return root;
-}
+const makeLibrary = files => makeRepo(files, ['spec']);
 
 const codes = result => result.problems.map(found => found.code).sort();
 const HOME = 'cheers/合成组合/合成曲目/';

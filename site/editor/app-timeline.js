@@ -1,5 +1,5 @@
 // The timeline, the editor for one cheer, suggestions and the issues panel.
-import { lyricLines, chart, playbackTime, duration, root, S, state, $, t, cueFill, E, transport, V, seek, frame, W, cheer, N, spans, M, L, cheerLang, songLang } from '/editor/app.js';
+import { lyricLines, chart, playbackTime, duration, root, S, state, $, t, cueFill, E, transport, V, seek, frame, W, cheer, N, spans, M, L, cheerLang, songLang, selectFresh } from '/editor/app.js';
 import { h, clear, formatTime } from '/editor/dom.js';
 import { motionOptions, positions, moveFrom } from '/editor/app-motion.js';
 import { inkText } from '/editor/app-ink.js';
@@ -42,14 +42,9 @@ function buildRows() {
     }
     return gapRows.get(before);
   };
-  for (const item of events) {
-    const where = place(item.at);
-    (where.line !== undefined ? lineRows[where.line] : gapRow(where.gapBefore)).events.push(item);
-  }
-  for (const ghost of ghosts) {
-    const where = place(ghost.at);
-    (where.line !== undefined ? lineRows[where.line] : gapRow(where.gapBefore)).ghosts.push(ghost);
-  }
+  const rowFor = at => { const where = place(at); return where.line !== undefined ? lineRows[where.line] : gapRow(where.gapBefore); };
+  for (const item of events) rowFor(item.at).events.push(item);
+  for (const ghost of ghosts) rowFor(ghost.at).ghosts.push(ghost);
   // While editing, a stretch nobody sings has a row even when it is empty, so a cheer can be put there.
   if (root.dataset.mode !== 'watch') {
     for (const gap of S.gaps(state.lyrics, duration(), state.grid)) {
@@ -279,6 +274,9 @@ export function renderHeldTags(pos) {
 
 // Selection and the side panel's editor for one cheer.
 
+function pressSelectedTag() {
+  for (const tag of $('timeline').querySelectorAll('.tag[data-event]')) tag.setAttribute('aria-pressed', String(Number(tag.dataset.event) === state.selected));
+}
 function select(index) {
   // Watching changes nothing: a cheer's tag only jumps to it.
   if (root.dataset.mode === 'watch') { const event = chart().events[index]; if (event) seek(playbackTime(event.start)); return; }
@@ -287,9 +285,7 @@ function select(index) {
     if (!event) return;
     state.selected = index;
     // Selection alone does not change the rows. Keep the clicked or keyboard-focused tag alive.
-    for (const tag of $('timeline').querySelectorAll('.tag[data-event]')) {
-      tag.setAttribute('aria-pressed', String(Number(tag.dataset.event) === index));
-    }
+    pressSelectedTag();
     renderSelected();
     if (transport.paused && !state.held.size) {
       seek(Math.max(0, playbackTime(event.start) - 1));
@@ -300,9 +296,7 @@ function select(index) {
   state.selected = index === state.selected ? null : index;
   if (root.dataset.phone && root.dataset.phSeg) {
     // Keep the live list and its scroll position under the finger throughout a recording.
-    for (const tag of $('timeline').querySelectorAll('.tag[data-event]')) {
-      tag.setAttribute('aria-pressed', String(Number(tag.dataset.event) === state.selected));
-    }
+    pressSelectedTag();
     renderSelected();
     if (!transport.paused || state.held.size || state.selected === null) return;
     phoneSeg('selected');
@@ -578,8 +572,7 @@ function lyricHit(text, options, near) {
 // Opening an issue (its whole row is the button) also closes the issues list, which covers "这一条",
 // and scrolls the timeline to the cheer: changing the selection alone looked like nothing happened.
 function openIssue(index) {
-  state.selected = index;
-  state.fresh = index;
+  selectFresh(index);
   $('issues-bar').open = false;
   renderTimeline();
   renderSelected();

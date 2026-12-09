@@ -18,5 +18,29 @@ function userText(value, { name = false } = {}) {
 const nameHTML = value => { const text = plain(value); return `<bdi translate="no"${contentLang(text)}>${escapeHTML(text)}</bdi>`; };
 /** Seconds as m:ss, the way players show a song's length. */
 const clock = seconds => { const total = Math.round(seconds); return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`; };
+/**
+ * The document of a page without the site's header and footer (the embed page, the share link, the page Liveglow
+ * submits through): never indexed, the two shared sheets, then its own `styles` and deferred `scripts`. `first` is
+ * what the head starts with (/locale.js, unless the page loads it later with attributes of its own) and `head` the
+ * page's own tags, the title among them, both ending in a line break; `ready` is the attributes of /locale-ready.js.
+ */
+function barePage({ locale, first = '<script src="/locale.js"></script>\n', head, styles = [], ready = '', scripts = [], bodyClass = '', body }) {
+  return `<!doctype html>
+<html lang="${escapeHTML(locale)}">
+<head>
+<meta charset="utf-8">
+${first}<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+${head}<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/components.css">
+${styles.map(href => `<link rel="stylesheet" href="${href}">\n`).join('')}<script defer src="/locale-ready.js"${ready}></script>
+${scripts.map(src => `<script src="${src}" defer></script>\n`).join('')}</head>
+<body${bodyClass && ` class="${bodyClass}"`}>
+${body}
+</body>
+</html>
+`;
+}
 
-module.exports = { escapeHTML, plain, contentLang, userText, nameHTML, clock };
+module.exports = { escapeHTML, plain, contentLang, userText, nameHTML, clock, barePage };

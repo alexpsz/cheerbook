@@ -6,13 +6,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { fakeClock } = require('./helpers.cjs');
 
 const settled = () => new Promise(resolve => setImmediate(resolve));
 
 function setup({ apiReady = true } = {}) {
-  const clock = { now: 0 };
-  const timers = new Map();
-  let nextTimer = 1;
+  const time = fakeClock(), clock = time.state;
   const node = tag => ({
     tag, children: [], parent: null, listeners: {}, className: '',
     get classList() { return { contains: name => this.className.split(' ').includes(name) }; },
@@ -44,25 +43,11 @@ function setup({ apiReady = true } = {}) {
   const context = {
     window, document: { createElement: node, head }, location: { origin: 'https://cheerbook.example' },
     performance: { now: () => clock.now * 1000 },
-    setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, { fn, at: clock.now + ms / 1000, every: 0 }); return id; },
-    setInterval: (fn, ms) => { const id = nextTimer++; timers.set(id, { fn, at: clock.now + ms / 1000, every: ms / 1000 }); return id; },
-    clearTimeout: id => timers.delete(id), clearInterval: id => timers.delete(id),
+    ...time.timers,
   };
   const source = fs.readFileSync(path.join(__dirname, '../site/editor/youtube.js'), 'utf8').replace(/^export /gm, '');
   vm.runInNewContext(source + '\nthis.api = { loadYouTubeAPI, youtubeErrorKind, createYouTubePlayer, youtubeAPILoading };', context);
-  const advance = seconds => {
-    const until = clock.now + seconds;
-    for (;;) {
-      const due = [...timers].filter(([, timer]) => timer.at <= until + 1e-9).sort((a, b) => a[1].at - b[1].at)[0];
-      if (!due) break;
-      const [id, timer] = due;
-      clock.now = timer.at;
-      if (timer.every) timer.at += timer.every; else timers.delete(id);
-      timer.fn();
-    }
-    clock.now = until;
-  };
-  return { api: context.api, window, head, players, node, advance, clock, YT, pendingTimers: () => timers.size };
+  return { api: context.api, window, head, players, node, advance: time.advance, clock, YT, pendingTimers: time.pending };
 }
 
 test('the error codes become what the visitor is told', () => {

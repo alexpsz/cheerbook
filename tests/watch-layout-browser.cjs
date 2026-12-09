@@ -13,8 +13,9 @@
 // stays under the player.
 'use strict';
 const assert = require('node:assert/strict');
-const { withSite, youtube, SONG_B } = require('./cover-morph-browser.cjs');
+const { withSite, SONG_B } = require('./cover-morph-browser.cjs');
 const { desktop, tablet, phone, safari, safariInsets, watchPageErrors, engineOwnErrors } = require('./browser-matrix.cjs');
+const { siteContext, seedDraft, pageAt } = require('./browser-page.cjs');
 const engine = process.env.BROWSER === 'webkit' ? 'webkit' : 'chromium';
 // WebKit reports a ResizeObserver loop while the editor lays out a video on a phone held sideways (it did
 // before this layout too, tests/browser-matrix.cjs); nothing else may be reported.
@@ -43,24 +44,23 @@ const withInsets = (context, { side = 0, bottom = 0 }) => context.route(url => u
 
 // The editor on a phone of `viewport` with safe-area `insets`, opening `chart` as its draft (and `cues` as its cue settings).
 async function phonePage(browser, origin, viewport, insets, chart, cues) {
-  const context = await browser.newContext({ viewport, locale: 'zh-CN', isMobile: true, hasTouch: true });
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  const context = await siteContext(browser, origin, { viewport, locale: 'zh-CN', isMobile: true, hasTouch: true }, true);
   if (insets) await withInsets(context, insets);
-  await youtube(context);
-  await context.addInitScript(([chart, cues]) => {
-    localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-    if (cues) localStorage.setItem('cheerbook.editor.cues.v1', JSON.stringify(cues));
-  }, [chart, cues]);
-  const page = await context.newPage();
-  const assertNoErrors = phoneErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(origin + '/editor/');
-  return { context, page, assertNoErrors };
+  await seedDraft(context, { chart }, { local: cues ? { 'cheerbook.editor.cues.v1': cues } : {} });
+  return pageAt(context, origin + '/editor/', { watch: phoneErrors });
 }
 const WITH_VIDEO = { ...CHART, videos: [{ platform: 'youtube', id: 'Synth0Video', start: 2 }] };
 
+// The library's song with a video, opened to watch in a window of `options`, once its player is in place.
+async function songPage(browser, origin, options) {
+  const opened = await pageAt(await siteContext(browser, origin, { locale: 'zh-CN', ...options }, true), origin + '/editor/?cheer=' + encodeURIComponent(SONG_B.path));
+  await opened.page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'watch');
+  await opened.page.locator('#video-frame iframe').waitFor();
+  return opened;
+}
+
 async function phoneSideways(browser, origin, viewport, insets, where) {
-  const { context, page, assertNoErrors } = await phonePage(browser, origin, viewport, insets, WITH_VIDEO);
+  const { page, close } = await phonePage(browser, origin, viewport, insets, WITH_VIDEO);
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').matches('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
   await page.locator('#video-frame iframe').waitFor();
   await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
@@ -108,14 +108,13 @@ async function phoneSideways(browser, origin, viewport, insets, where) {
   const whole = tall.row.top >= tall.top - 0.5 && tall.row.bottom <= at.bar.top + 0.5;
   assert.ok(tall.row.height <= at.bar.top - tall.top ? whole : Math.abs(tall.row.top - tall.top) <= 0.5,
     `${where}: the long row under way shows whole above the bar, or from its first line when taller than that room (${tall.row.top}–${tall.row.bottom} / ${tall.top}–${at.bar.top})`);
-  await context.close();
-  assertNoErrors();
+  await close();
   console.log(`watching on a phone held sideways, ${where}: the bar along the whole foot: ok`);
 }
 
 // The cheers only under the lyrics: no room is kept for the band, and switching it back on finds it room again.
 async function phoneSidewaysBandOff(browser, origin) {
-  const { context, page, assertNoErrors } = await phonePage(browser, origin, safari.tabs, safariInsets, WITH_VIDEO, { band: false, below: true });
+  const { page, close } = await phonePage(browser, origin, safari.tabs, safariInsets, WITH_VIDEO, { band: false, below: true });
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').matches('[data-phone="wide"][data-mode="watch"][data-video="frame"]'));
   await page.locator('#video-frame iframe').waitFor();
   await page.waitForFunction(() => /\d:\d\d\.\d/.test(document.querySelector('#timing-toggle').getAttribute('aria-label')));
@@ -137,15 +136,14 @@ async function phoneSidewaysBandOff(browser, origin) {
   const on = await look();
   assert.ok(on.band && on.bandRight && !on.barRight, 'band on again: what is shouted now heads the lyrics, the bar keeps the foot: ' + JSON.stringify(on));
   assert.ok(on.band.bottom <= on.bar.top + 0.5 && on.bar.left <= 0.5 && on.bar.right >= on.width - 0.5, 'band on again: the band clear above the bar, the bar along the whole foot: ' + JSON.stringify(on));
-  await context.close();
-  assertNoErrors();
+  await close();
   console.log('watching on a phone held sideways in Safari, the band switched off and on: ok');
 }
 
 async function phoneNotched(browser, origin) {
   const INSET = 47;
   for (const video of [true, false]) {
-    const { context, page, assertNoErrors } = await phonePage(browser, origin, phone.landscape, { side: INSET }, video ? WITH_VIDEO : CHART);
+    const { page, close } = await phonePage(browser, origin, phone.landscape, { side: INSET }, video ? WITH_VIDEO : CHART);
     await page.waitForFunction(video => {
       const root = document.querySelector('#editor');
       return root?.inert === false && root.matches('[data-phone="wide"][data-mode="watch"]') && (root.dataset.video === 'frame') === video;
@@ -161,8 +159,7 @@ async function phoneNotched(browser, origin) {
     assert.ok(at.bar.left <= 0.5 && at.bar.right >= at.width - 0.5, `notched, ${where}: the bar's material reaches both screen edges (${at.bar.left}–${at.bar.right} of ${at.width})`);
     assert.ok(at.loop.left >= INSET - 0.5 && at.loop.left <= INSET + 12, `notched, ${where}: the first key sits just clear of the left safe area (${at.loop.left})`);
     assert.ok(at.rate.right <= at.width - INSET + 0.5 && at.rate.right >= at.width - INSET - 12, `notched, ${where}: the last key sits just clear of the right safe area (${at.rate.right} of ${at.width})`);
-    await context.close();
-    assertNoErrors();
+    await close();
   }
   console.log('a phone with a notch held sideways: the bar edge to edge, its keys clear: ok');
 }
@@ -173,15 +170,7 @@ async function phoneNotched(browser, origin) {
 // row; on the maintainer's 2560 × 1272 window that leaves no band of blank under the player.
 async function playerLevelWithList(browser, origin, viewport) {
   const where = `${viewport.width}×${viewport.height}`;
-  const context = await browser.newContext({ viewport, locale: 'zh-CN', hasTouch: viewport === tablet.landscape });
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await youtube(context);
-  const page = await context.newPage();
-  const assertNoErrors = watchPageErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(SONG_B.path));
-  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'watch');
-  await page.locator('#video-frame iframe').waitFor();
+  const { page, close } = await songPage(browser, origin, { viewport, hasTouch: viewport === tablet.landscape });
   await laidOut(page, 'bench');
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   const at = await page.evaluate(() => {
@@ -202,8 +191,7 @@ async function playerLevelWithList(browser, origin, viewport) {
       `${where}: the player takes the rest of the row (${at.video.right} / ${at.list.left}) or its full height (${at.video.bottom} / ${at.list.bottom})`);
     if (viewport.width === 2560) assert.ok(at.list.bottom - at.video.bottom <= 16, `${where}: no band of blank under the player (${at.video.bottom} / ${at.list.bottom})`);
   }
-  await context.close();
-  assertNoErrors();
+  await close();
   return Math.abs(at.video.top - at.list.top) <= 1 ? null : `${where}: the player starts at ${at.video.top}, the list at ${at.list.top}`;
 }
 
@@ -217,15 +205,7 @@ async function main(browser, origin) {
   for (const viewport of [...desktop, tablet.landscape]) apart.push(await playerLevelWithList(browser, origin, viewport));
   assert.deepEqual(apart.filter(Boolean), [], 'the player starts level with the list');
   console.log('watching beside the list on computers and a tablet held sideways: the player level with the list: ok');
-  const context = await browser.newContext({ viewport: tablet.portrait, locale: 'zh-CN', hasTouch: true });
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await youtube(context);
-  const page = await context.newPage();
-  const assertNoErrors = watchPageErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(origin + '/editor/?cheer=' + encodeURIComponent(SONG_B.path));
-  await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'watch');
-  await page.locator('#video-frame iframe').waitFor();
+  const { page, close } = await songPage(browser, origin, { viewport: tablet.portrait, hasTouch: true });
   await laidOut(page, 'page');
   const upright = await measure(page);
   assert.ok(upright.below && !upright.sideways, 'upright: the list is under the player');
@@ -245,8 +225,7 @@ async function main(browser, origin) {
   await openMenu(page);
   await page.locator('#mode-edit').click();
   await laidOut(page, 'bench');
-  await context.close();
-  assertNoErrors();
+  await close();
   console.log('watching on a tablet, upright and sideways: ok');
 }
 

@@ -12,7 +12,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkLibrary, buildIndex, regularFile } = require('../lib/library');
-const { POSITION_TITLES: POSITIONS, PROPOSALS_DIR } = require('../lib/mixes');
+const { PROPOSALS_DIR, POSITION_KEYS } = require('../lib/mixes');
 const B = require('../lib/browse');
 const { GROUPS, artistName } = require('../lib/groups');
 const T = require('./i18n');
@@ -37,7 +37,7 @@ const LIVEGLOW = 'https://github.com/alexpsz/liveglow';
 const MARKER = '.cheerbook-site';
 const { licenseName } = require('../lib/paths');
 
-const { escapeHTML, plain: plainUserText, contentLang, userText, clock } = require('./html');
+const { escapeHTML, plain: plainUserText, contentLang, userText, clock, barePage } = require('./html');
 const nameText = value => userText(value, { name: true });
 /** A site path with every segment percent-encoded, for href attributes. */
 const href = file => '/' + file.split('/').map(encodeURIComponent).join('/');
@@ -55,12 +55,12 @@ function localeMenu({ t, locales }) {
   return `<details class="locale-menu" data-locale-menu hidden><summary><svg class="locale-globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span class="visually-hidden">${escapeHTML(t('common.locale.label'))}</span></summary><ul>${auto}${items.join('')}</ul></details>`;
 }
 
-function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = null, pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footer = null, head = '', blocking = [] }) {
+function layout({ t, locale = I.SOURCE_LOCALE, locales = [locale], to: link = null, pathname = null, indexable = true, bundle = null, title, description, current, body, scripts = [{ src: '/app.js' }], styles = [], wide = false, viewportFit = false, page = '', footer = null, blocking = [] }) {
   const to = link || (target => I.localePath(locale, target));
   const listed = indexable && pathname !== null;
   blocking = [{ src: '/locale.js' }, ...blocking];
-  head = (listed ? alternateLinks(pathname) + P.socialTags({ t, locale, title, description, pathname, origin: SITE_ORIGIN, escapeHTML }) :
-    indexable ? '' : '<meta name="robots" content="noindex">\n') + head;
+  const head = listed ? alternateLinks(pathname) + P.socialTags({ t, locale, title, description, pathname, origin: SITE_ORIGIN, escapeHTML }) :
+    indexable ? '' : '<meta name="robots" content="noindex">\n';
   if (scripts.some(script => script.src === '/app.js')) scripts = [{ src: '/i18n-lib.js' }, ...scripts];
   const nav = [[to('/'), t('common.nav.browse'), 'home'], [to('/editor/'), t('common.nav.make'), 'editor'], [to('/mix/'), t('common.nav.mix'), 'mix'], [to('/guide/'), t('common.nav.contribute'), 'guide'], [REPO, t('common.nav.github'), '']];
   const sheets = ['/components.css', ...(current === 'home' ? ['/home.css'] : styles)];
@@ -114,7 +114,6 @@ function firstGlyph(text) {
 // Keys named one by one, so the catalog check (tools/i18n.js usedKeys) sees each of them.
 const PERMISSION_KEYS = { original: 'site.permission.original', 'open-license': 'site.permission.openLicense', consented: 'site.permission.consented' };
 const VIDEO_KIND_KEYS = { mv: 'site.video.kind.mv', audio: 'site.video.kind.audio', performance: 'site.video.kind.performance', live: 'site.video.kind.live', other: 'site.video.kind.other' };
-const POSITION_KEYS = { intro: 'site.mix.position.intro', afterMix: 'site.mix.position.afterMix', interlude: 'site.mix.position.interlude', chorusLead: 'site.mix.position.chorusLead', outro: 'site.mix.position.outro', verse: 'site.mix.position.verse' };
 const permissionLabel = ({ t }, permission) => (PERMISSION_KEYS[permission] ? t(PERMISSION_KEYS[permission]) : permission);
 /** The names of the video kinds in the page's language, for lib/browse.js videoLabels. */
 const videoKinds = ({ t }) => Object.fromEntries(Object.entries(VIDEO_KIND_KEYS).map(([kind, key]) => [kind, t(key)]));
@@ -207,7 +206,7 @@ ${cover}
 <details class="more"><summary aria-label="${escapeHTML(t('site.tile.more', { title }))}" title="${escapeHTML(more)}"><span class="visually-hidden">${escapeHTML(more)}</span></summary>
 ${others}
 ${entry.note ? `<p class="meta" data-user-content>${escapeHTML(t('site.tile.noteLabel'))}${userText(entry.note)}</p>` : ''}${referenceLinks(site, entry.references)}
-<p class="actions"><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a>${P.shareButton(site, escapeHTML, entry.path)}<a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${escapeHTML(embed)}">${escapeHTML(t('embed.share'))}</a><a href="${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}">GitHub</a></p>
+<p class="actions"><a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a>${P.shareButton(site, escapeHTML, entry.path)}<a href="${href(entry.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${escapeHTML(embed)}">${escapeHTML(t('embed.share'))}</a><a href="${REPO}/blob/main${href(entry.path)}">GitHub</a></p>
 </details>
 </div>
 </li>`;
@@ -241,7 +240,7 @@ ${listed.map(entry => tileHTML(site, entry)).join('\n')}
 ${browse}
 </section>`;
   const helpLinks = [[to('/privacy/'), t('common.footer.privacy')], [to('/takedown/'), t('common.footer.takedown')],
-    [to('/editor/mix/?type=proposal'), t('site.mix.propose')], [to('/editor/mix/?type=artist'), t('site.mix.submitArtist')],
+    [to('/editor/mix/?type=proposal'), t('mixForm.type.proposal')], [to('/editor/mix/?type=artist'), t('mixForm.type.artist')],
     [LIVEGLOW, t('common.footer.liveglow')], [REPO, t('common.footer.source')]];
   // The maintainer's MyPick fan sites, on the home page only (never in every page's footer) and named as
   // what they are, unofficial fan sites: CheerBook is not affiliated with any group. Plain links, new tab.
@@ -278,12 +277,11 @@ function artistMixSection(site, mixRecords) {
 ${[...artists.values()].map(artist => `<div class="artist" data-artist><h3>${nameText(artistName(artist.name))}</h3><ul class="mix-grid">
 ${artist.items.map(record => {
     const search = plainUserText([artistSearchText(record.artist), record.name, record.text, ...(record.songs || []), ...record.authors].join(' '));
-    const file = record.path.split('/').map(encodeURIComponent).join('/');
     return `<li class="group mix-card" data-search="${escapeHTML(search)}"><header class="mix-head"><h4>${nameText(record.name)}</h4><span class="badge">${record.kind === 'call' ? 'CALL' : 'MIX'}</span></header>
 <p class="chant">${nameText(record.text)}</p>
 <p class="meta">${record.songs ? `${escapeHTML(t('site.mix.onlyFor'))}${joinList(site, record.songs.map(nameText))}` : escapeHTML(t('site.mix.allSongs'))} · ${authorsHTML(site, record.credits, record.authors)} · ${escapeHTML(permissionLabel(site, record.permission))} · ${escapeHTML(licenseLabel(site, record))}</p>
 ${referenceLinks(site, record.references, true)}
-<p class="actions"><a href="${escapeHTML(to(`/editor/mix/?mix=${encodeURIComponent(href(record.path))}`))}">${escapeHTML(t('site.mix.editInWeb'))}</a><a href="${href(record.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${REPO}/blob/main/${file}">GitHub</a></p></li>`;
+<p class="actions"><a href="${escapeHTML(to(`/editor/mix/?mix=${encodeURIComponent(href(record.path))}`))}">${escapeHTML(t('site.mix.editInWeb'))}</a><a href="${href(record.path)}" download>${escapeHTML(t('site.tile.download'))}</a><a href="${REPO}/blob/main${href(record.path)}">GitHub</a></p></li>`;
   }).join('\n')}
 </ul></div>`).join('\n')}`;
 }
@@ -313,7 +311,7 @@ function mixPage(site, { library, listedMixes: mixRecords }) {
 <p class="chant" lang="ja" translate="no">${escapeHTML(entry.text)}</p>
 <p class="romaji" lang="ja-Latn" translate="no">${escapeHTML(entry.romaji)}</p>
 <dl class="facts">
-${entry.positions.length ? `<dt>${escapeHTML(t('site.mix.positions'))}</dt><dd>${joinList(site, entry.positions.map(position => escapeHTML(POSITION_KEYS[position] ? t(POSITION_KEYS[position]) : position)))}</dd>` : ''}
+${entry.positions.length ? `<dt>${escapeHTML(t('mixForm.group.positions'))}</dt><dd>${joinList(site, entry.positions.map(position => escapeHTML(POSITION_KEYS[position] ? t(POSITION_KEYS[position]) : position)))}</dd>` : ''}
 ${entry.note ? `<dt>${escapeHTML(t('site.mix.note'))}</dt><dd>${Localized.raw(libraryNote(site, entry, 'note'))}</dd>` : ''}
 ${entry.readingNote ? `<dt>${escapeHTML(t('site.mix.readingNote'))}</dt><dd>${Localized.raw(libraryNote(site, entry, 'readingNote'))}</dd>` : ''}
 </dl>
@@ -329,14 +327,14 @@ ${mixRecords.length ? `<nav class="jump" aria-label="${escapeHTML(t('site.mix.ju
 </div>
 <section aria-labelledby="builtin"><div class="section-head"><div><h2 id="builtin">${escapeHTML(t('site.mix.builtin'))} <span class="count">${library.entries.length}</span></h2>
 <p class="meta">${rich('site.mix.builtinText', { json: anchor('/spec/mix-library.json'), credit: inner => (site.locale === I.SOURCE_LOCALE ? inner : `<span lang="${I.SOURCE_LOCALE}" translate="no">${inner}</span>`) }, { credit: library.credit })}</p></div>
-<a class="button" href="${escapeHTML(to('/editor/mix/?type=proposal'))}">${escapeHTML(t('site.mix.propose'))}</a></div>
+<a class="button" href="${escapeHTML(to('/editor/mix/?type=proposal'))}">${escapeHTML(t('mixForm.type.proposal'))}</a></div>
 <div class="mix-grid">
 ${items}
 </div>
 </section>
 <section aria-labelledby="artists"><div class="section-head"><div><h2 id="artists">${escapeHTML(t('site.mix.artists'))}${mixRecords.length ? ` <span class="count">${mixRecords.length}</span>` : ''}</h2>
 <p class="meta">${rich('site.mix.artistsText', { json: anchor('/mix/artists.json') })}</p></div>
-<a class="button" href="${escapeHTML(to('/editor/mix/?type=artist'))}">${escapeHTML(t('site.mix.submitArtist'))}</a></div>
+<a class="button" href="${escapeHTML(to('/editor/mix/?type=artist'))}">${escapeHTML(t('mixForm.type.artist'))}</a></div>
 ${artistMixSection(site, mixRecords)}
 </section>`;
   return layout({ ...site, title: t('site.mix.title'), description: t('site.mix.description'), current: 'mix', body, page: 'p-mix', styles: ['/mix-library.css'] });
@@ -508,27 +506,12 @@ export default lib;
 // The page Liveglow embeds to submit without leaving the app: only the challenge and this site's
 // own script, no site chrome. Never indexed; opened in a browser it only points to the editor.
 function submitPage({t, rich, locale}) {
-  return `<!doctype html>
-<html lang="${locale}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex">
-<title>${escapeHTML(t('messages.bridge.title'))}</title>
-<script src="/locale.js" data-submission></script>
-<link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/components.css">
-<link rel="stylesheet" href="/submit/embed.css">
-<script defer src="/locale-ready.js" data-fallback="/i18n/submission.en.js"></script>
-<script src="/submit/embed.js" defer></script>
-</head>
-<body>
-<div id="challenge"></div>
-<p id="standalone" class="group">${rich('messages.bridge.standalone', {editor: anchor('/editor/')})}</p>
-</body>
-</html>
-`;
+  return barePage({
+    locale, first: '', styles: ['/submit/embed.css'], ready: ' data-fallback="/i18n/submission.en.js"', scripts: ['/submit/embed.js'],
+    head: `<title>${escapeHTML(t('messages.bridge.title'))}</title>\n<script src="/locale.js" data-submission></script>\n`,
+    body: `<div id="challenge"></div>
+<p id="standalone" class="group">${rich('messages.bridge.standalone', {editor: anchor('/editor/')})}</p>`,
+  });
 }
 
 // Cloudflare Pages reads this file for response headers. Pages may only use this site's own
@@ -804,7 +787,7 @@ function buildSite(root, output, { onVersion = null } = {}) {
   // Song and author pages (tools/build-pages.js), from the files the site publishes, in every language that has all
   // their words; one missing keeps them out of that language (as writePages does for the fixed pages).
   const works = P.catalog(entries, new Map(entries.map(entry => [entry.path, JSON.parse(read(entry.path).toString('utf8'))])));
-  const shell = { escapeHTML, href, layout, REPO, SITE_ORIGIN };
+  const shell = { escapeHTML, href, layout, REPO };
   const listedEntries = entries.map(entry => {
     const file = publishFile(entry);
     const pages = P.entryPages(works, entry);
@@ -823,7 +806,7 @@ function buildSite(root, output, { onVersion = null } = {}) {
 
   // The pages, in every language they can be written in.
   const template = file => read(file).toString('utf8');
-  const data = { entries: listedEntries, library, mixRecords, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html') };
+  const data = { entries: listedEntries, library, listedMixes, editorMarkup: template('site/editor/page.html'), mixFormMarkup: template('site/editor/mix.html') };
   const skipped = writePages(PAGES, catalogs, catalogLocales, data, write);
   const workVariants = new Map();
   for (const locale of catalogLocales) {

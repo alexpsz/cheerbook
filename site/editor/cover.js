@@ -73,7 +73,7 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     if (toCover) {
       element.removeAttribute('aria-hidden');
       element.setAttribute('role', 'status');
-      element.setAttribute('aria-label', words('editor.cover.loading'));
+      element.setAttribute('aria-label', words('editor.video.connectingYoutube'));
       element.tabIndex = -1;
       element.focus({ preventScroll: true });
       return;
@@ -129,7 +129,6 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
 
   /** The cover's message: 'connecting' (the player script is still on its way) or 'failed' (with "重试"). */
   function showBox(kind) {
-    if (!element) return;
     const old = element.querySelector('.video-cover-problem');
     if (old && old.dataset.kind === kind) return;
     const doc = element.ownerDocument;
@@ -139,7 +138,7 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     box.dataset.kind = kind;
     box.setAttribute('role', kind === 'failed' ? 'alert' : 'status');
     const text = doc.createElement('p');
-    text.textContent = words(kind === 'failed' ? 'editor.cover.failed' : 'editor.cover.loading');
+    text.textContent = words(kind === 'failed' ? 'editor.cover.failed' : 'editor.video.connectingYoutube');
     const open = doc.createElement('a');
     open.href = 'https://www.youtube.com/watch?v=' + note.id;
     open.target = '_blank';
@@ -165,7 +164,7 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
     const again = doc.createElement('button');
     again.type = 'button';
     again.className = 'button primary';
-    again.textContent = words('editor.cover.retry');
+    again.textContent = words('editor.video.retry');
     again.addEventListener('click', () => {
       // Back to waiting, under the cover, while the editor loads the video again (one still loading is let go and
       // loaded afresh). Its closing the old one on the way is not a close.
@@ -179,7 +178,6 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
   }
 
   function clearProblem({ reloading: again = false } = {}) {
-    if (!element) return;
     const box = element.querySelector('.video-cover-problem');
     const had = !!box && focused();
     box?.remove();
@@ -196,11 +194,11 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
       if (!element) return;
       const box = element.querySelector('.video-cover-problem');
       if (box) {
-        box.querySelector('p').textContent = words(box.dataset.kind === 'failed' ? 'editor.cover.failed' : 'editor.cover.loading');
+        box.querySelector('p').textContent = words(box.dataset.kind === 'failed' ? 'editor.cover.failed' : 'editor.video.connectingYoutube');
         box.querySelector('a').textContent = words('editor.cover.open');
         const again = box.querySelector('button');
-        if (again) again.textContent = words('editor.cover.retry');
-      } else if (element.hasAttribute('aria-label')) element.setAttribute('aria-label', words('editor.cover.loading'));
+        if (again) again.textContent = words('editor.video.retry');
+      } else if (element.hasAttribute('aria-label')) element.setAttribute('aria-label', words('editor.video.connectingYoutube'));
     },
     /** Whether the cover still holds the video area open. */
     holding,
@@ -236,7 +234,6 @@ export function createCover(note, { setTimeout: later = globalThis.setTimeout, c
       seen = true;
       if (video.mode === 'failed') fail(video.failure || 'failed');
       else if (video.player) ready(video.player);
-      else if (phase === 'ready' || phase === 'leaving') { /* loading again after it was ready: let it go on */ }
       return holding();
     },
     /** The editor's own "重试" for the cover's video: the cover stays over the new load. */
@@ -260,9 +257,7 @@ function fadeDuration(element) {
   const style = view.getComputedStyle(element);
   const parse = value => {
     const text = String(value || '').trim().split(',')[0].trim();
-    if (text.endsWith('ms')) return parseFloat(text) || 0;
-    if (text.endsWith('s')) return (parseFloat(text) || 0) * 1000;
-    return 0;
+    return text.endsWith('ms') ? parseFloat(text) || 0 : text.endsWith('s') ? (parseFloat(text) || 0) * 1000 : 0;
   };
   return parse(style.transitionDuration) + parse(style.transitionDelay);
 }

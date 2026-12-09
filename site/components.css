@@ -11,11 +11,9 @@ body {
 }
 /* 字体只设在标了语言的元素上，子元素继承，code 等自己的字体仍然有效。 */
 [lang|="zh"] { font-family: var(--cb-font); }
-[lang|="ja"] { font-family: var(--cb-font-ja); }
-[lang|="ko"] { font-family: var(--cb-font-ko); }
 /* 页面本身是日文或韩文时，body 的字体简写不能把它换回默认字体栈。 */
-:root[lang|="ja"] body { font-family: var(--cb-font-ja); }
-:root[lang|="ko"] body { font-family: var(--cb-font-ko); }
+[lang|="ja"], :root[lang|="ja"] body { font-family: var(--cb-font-ja); }
+[lang|="ko"], :root[lang|="ko"] body { font-family: var(--cb-font-ko); }
 /* 韩文按词断行（不在词中间折行）；中文和日文不让小假名、收尾标点落到行首。 */
 :lang(ko) { word-break: keep-all; }
 :lang(zh-Hans), :lang(ja) { line-break: strict; }
@@ -236,7 +234,6 @@ textarea.field, select.field {
   font-size: var(--cb-type-caption);
   font-weight: var(--cb-weight-control);
   line-height: var(--cb-leading-title);
-  overflow-wrap: anywhere;
 }
 
 dialog.dialog {
@@ -259,12 +256,6 @@ dialog.dialog::backdrop { background: var(--cb-scrim); }
   :focus-visible { outline-color: Highlight; }
 }
 
-/* 所有站点链接共享颜色反馈；封面在自己的图像层处理。 */
-@media (hover: hover) {
-  :where(a:not(.button, .cover, .skip)):hover { background-color: var(--cb-hover); }
-}
-:where(a:not(.button, .cover, .skip)):active { background-color: var(--cb-press); }
-
 /* “复制链接”排在一行链接里，是按钮但看起来和旁边的链接一样，不另加描边或颜色；
    浏览器不让写剪贴板时，链接出现在下面的只读框里，供手动复制。 */
 .share-copy {
@@ -284,10 +275,11 @@ dialog.dialog::backdrop { background: var(--cb-scrim); }
   text-underline-offset: .18em;
   cursor: pointer;
 }
+/* 所有站点链接共享颜色反馈，“复制链接”也一样（写在它自己的底色之后）；封面在自己的图像层处理。 */
 @media (hover: hover) {
-  .share-copy:hover { background-color: var(--cb-hover); }
+  :where(a:not(.button, .cover, .skip), .share-copy):hover { background-color: var(--cb-hover); }
 }
-.share-copy:active { background-color: var(--cb-press); }
+:where(a:not(.button, .cover, .skip), .share-copy):active { background-color: var(--cb-press); }
 /* “复制链接”和“已复制”叠在同一格里，按钮始终按较宽的那个占位：换字时宽度不变，旁边的链接不会左右跳。 */
 .share-copy > span { grid-area: 1 / 1; }
 .share-copy > span[hidden] { display: block !important; visibility: hidden; }

@@ -89,9 +89,15 @@ function setup({ lyrics = null, events = [], members = [], maxEvents = 2000, son
   return { api, dialog, opener, field, lyricsButton, cancel, apply, summary, details, back, problems: lists[0], preview: lists[1], imported, type, lyricsOpened: () => lyricsOpened };
 }
 
-test('the dialog opens inside the editor and says whether timed lyrics will help', () => {
-  const ui = setup();
+/** The dialog, opened from its button. */
+function opened(options) {
+  const ui = setup(options);
   ui.opener.dispatch('click');
+  return ui;
+}
+
+test('the dialog opens inside the editor and says whether timed lyrics will help', () => {
+  const ui = opened();
   assert.equal(ui.dialog.open, true);
   assert.equal(ui.dialog.attributes['aria-labelledby'], 'calltable-title');
   assert.match(ui.dialog.textContent, /还没有带时间的歌词/);
@@ -102,21 +108,18 @@ test('the dialog opens inside the editor and says whether timed lyrics will help
   ui.type('あ（ハイ）');
   ui.lyricsButton.dispatch('click');
   assert.deepEqual([ui.dialog.open, ui.lyricsOpened(), ui.back.focused, ui.field.value], [false, 1, 0, 'あ（ハイ）']);
-  const withLyrics = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
-  withLyrics.opener.dispatch('click');
+  const withLyrics = opened({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
   assert.match(withLyrics.dialog.textContent, /已加载带时间的歌词/);
   assert.equal(withLyrics.lyricsButton.hidden, true);
 });
 
 test('on a phone the sheet takes the focus, not the text field', () => {
-  const ui = setup({ phone: true });
-  ui.opener.dispatch('click');
+  const ui = opened({ phone: true });
   assert.deepEqual([ui.dialog.focused, ui.field.focused, ui.dialog.tabIndex], [1, 0, -1]);
 });
 
 test('typing a table previews what it reads and enables the import with its count', () => {
-  const ui = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }, { start: 14, text: 'あおいうみ' }] } });
-  ui.opener.dispatch('click');
+  const ui = opened({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }, { start: 14, text: 'あおいうみ' }] } });
   ui.type('（MIX）\nあかいそら（ハイ！）\nないしょ（オイ！）\nあおい（ハイ！そら\n（ガチ恋口上）\nあおいうみ（一緒に）');
   assert.equal(ui.summary.textContent, '识别到 5 条：3 条已估出时间，1 条按顺序暂排，1 条不导入。');
   assert.equal(ui.apply.disabled, false);
@@ -137,8 +140,7 @@ test('typing a table previews what it reads and enables the import with its coun
 });
 
 test('lines only missing from the lyrics leave the list folded; times are not shown when nothing has one', () => {
-  const ui = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
-  ui.opener.dispatch('click');
+  const ui = opened({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
   ui.type('ないしょ（オイ！）');
   assert.equal(ui.details.hidden, false);
   assert.equal(ui.details.open, false);
@@ -147,8 +149,7 @@ test('lines only missing from the lyrics leave the list folded; times are not sh
 });
 
 test('importing hands over the events and a message, then closes, clears and gives the focus back', () => {
-  const ui = setup({ events: [{}, {}] });
-  ui.opener.dispatch('click');
+  const ui = opened({ events: [{}, {}] });
   ui.type('（MIX）\nあかい（ハイ！）');
   assert.equal(ui.dialog.textContent.includes('会加在现有的 2 条之后'), true);
   ui.apply.dispatch('click');
@@ -161,8 +162,7 @@ test('importing hands over the events and a message, then closes, clears and giv
 });
 
 test('imported times carry the chart offset; lines past the song end are not imported', () => {
-  const ui = setup({ offset: 2, lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
-  ui.opener.dispatch('click');
+  const ui = opened({ offset: 2, lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
   ui.type('（せーの）あかいそら\n[05:00.00] （ハイ）');
   const rows = ui.preview.children.map(item => item.textContent);
   assert.match(rows[0], /^9\.0Call/);              // the preview shows playback time
@@ -172,8 +172,7 @@ test('imported times carry the chart offset; lines past the song end are not imp
 });
 
 test('an offset that would put an event before 0 shows where it ends up, marked as moved', () => {
-  const ui = setup({ offset: -10 });
-  ui.opener.dispatch('click');
+  const ui = opened({ offset: -10 });
   ui.type('[00:03.00]（ハイ）\n[00:20.00]（オイ）');
   const rows = ui.preview.children.map(item => item.textContent);
   assert.match(rows[0], /^10\.0Call · ハイ第 1 行 · 偏移会让它早于 0 秒，已挪到开头$/);
@@ -188,8 +187,7 @@ test('the draft plus the new events over the 512 KiB file limit cannot be import
   const bytes = list => Buffer.byteLength(lib.editor.serialize({ members: [], song: { duration: 60 }, offset: 0, events: list }));
   const events = [];
   for (let i = 0; bytes(events) < lib.cheer.MAX_BYTES - 600; i += 1) events.push(note(i));
-  const ui = setup({ events, maxEvents: 100000 });
-  ui.opener.dispatch('click');
+  const ui = opened({ events, maxEvents: 100000 });
   ui.type('（ハイ）');
   assert.equal(ui.apply.disabled, false); // one more still fits
   ui.type(new Array(20).fill('（ハイ）').join('\n'));
@@ -200,8 +198,7 @@ test('the draft plus the new events over the 512 KiB file limit cannot be import
 });
 
 test('problems are listed once per line and kind, and a long list is cut short with a count', () => {
-  const ui = setup();
-  ui.opener.dispatch('click');
+  const ui = opened();
   ui.type(new Array(80).fill('あ（ハイ（オイ').join('\n'));
   const items = ui.problems.children.map(item => item.textContent);
   assert.equal(items.length, 51);
@@ -227,8 +224,7 @@ test('far over the event limit, the count is still right and the file is not wri
 });
 
 test('a repeated MIX is imported once per repeat', () => {
-  const ui = setup();
-  ui.opener.dispatch('click');
+  const ui = opened();
   ui.type('（MIX）×2');
   assert.equal(ui.apply.textContent, '导入 2 条');
   ui.apply.dispatch('click');
@@ -236,16 +232,14 @@ test('a repeated MIX is imported once per repeat', () => {
 });
 
 test('Esc after "加载歌词…" still gives the focus back, and the problem list keeps the reader\'s choice', () => {
-  const ui = setup();
-  ui.opener.dispatch('click');
+  const ui = opened();
   ui.lyricsButton.dispatch('click');
   ui.opener.dispatch('click');
   // Esc: the browser closes without a new return value.
   ui.dialog.open = false;
   ui.dialog.dispatch('close');
   assert.equal(ui.back.focused, 1);
-  const folded = setup({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
-  folded.opener.dispatch('click');
+  const folded = opened({ lyrics: { lines: [{ start: 10, text: 'あかいそら' }] } });
   folded.type('ないしょ（オイ！）');
   assert.equal(folded.details.open, false);
   folded.details.open = true;
@@ -254,8 +248,7 @@ test('Esc after "加载歌词…" still gives the focus back, and the problem li
 });
 
 test('nothing to import, too many events, or cancel never call onImport', () => {
-  const ui = setup({ events: new Array(1999).fill({}) });
-  ui.opener.dispatch('click');
+  const ui = opened({ events: new Array(1999).fill({}) });
   ui.type('ただのうた');
   assert.match(ui.summary.textContent, /没有识别到应援内容/);
   assert.equal(ui.apply.disabled, true);
@@ -266,8 +259,7 @@ test('nothing to import, too many events, or cancel never call onImport', () => 
   ui.cancel.dispatch('click');
   assert.equal(ui.dialog.open, false);
   assert.equal(ui.imported.length, 0);
-  const full = setup({ events: new Array(2000).fill({}) });
-  full.opener.dispatch('click');
+  const full = opened({ events: new Array(2000).fill({}) });
   full.type('あ（ハイ）');
   assert.equal(full.summary.textContent, '这份应援已经有 2000 条，不能再加了。请先删掉一些已有条目。');
 });

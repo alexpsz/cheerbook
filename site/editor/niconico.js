@@ -189,7 +189,6 @@ export function createNiconicoPlayer(container, src, playerId, {
           if (!ready) fail(kind); else onError(kind);
           return;
         }
-        default:
       }
     };
 

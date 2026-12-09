@@ -7,7 +7,7 @@ import { analyseBeat, syncTapButton, setGrid, handNote, typedForThisAudio, click
 import { formatSignedStart, typedStart, parseSignedStart, startActions } from '/editor/videostart.js';
 import lib from '/editor/lib.js';
 import { px } from '/editor/app-motion.js';
-import { focusField, videoChoices, sizeVideo, syncTiming, watchToolbar, syncPhoneMaking } from '/editor/app-phone.js';
+import { focusField, videoChoices, sizeVideo, syncTiming, watchToolbar, syncPhoneMaking, chooseOne } from '/editor/app-phone.js';
 import { bilibiliUnlocked, markBilibiliUnlocked } from '/editor/bilibili-egg.js';
 import { watchBilibili } from '/editor/bilibili-bridge.js';
 import { createYouTubePlayer } from '/editor/youtube.js';
@@ -34,10 +34,9 @@ export async function loadAudio(file) {
   status(statusWord('editor.status.audio.loading', { file: file.name }));
   const url = state.audioURL;
   const meta = await new Promise(resolve => {
-    const done = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(true); };
-    const fail = () => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', fail); resolve(false); };
+    const done = event => { audio.removeEventListener('loadedmetadata', done); audio.removeEventListener('error', done); resolve(event.type === 'loadedmetadata'); };
     audio.addEventListener('loadedmetadata', done);
-    audio.addEventListener('error', fail);
+    audio.addEventListener('error', done);
   });
   if (url !== state.audioURL) return;
   if (!meta) {
@@ -173,28 +172,23 @@ export function openChartVideo(explicitEntry) {
   else state.deferredVideo = choice;
 }
 
-export function openVideoDialog() {
-  state.changingStart = false;
-  $('video-link').value = '';
-  $('video-start').value = '';
+/** The video dialog: empty for a link to paste, or on `video` (the loaded one) with its start filled in and selected. */
+function showVideoDialog(video = null) {
+  state.changingStart = !!video;
+  $('video-link').value = video ? VD.videoWatchURL(video.link) || '' : '';
+  $('video-start').value = video && video.start ? formatClock(video.start) : '';
   renderVideoDialog();
   $('video-dialog').showModal();
-  focusField($('video-link'));
+  focusField($(video ? 'video-start' : 'video-link'), { select: !!video });
 }
+export function openVideoDialog() { showVideoDialog(); }
 
 /**
  * Bilibili's player cannot be moved from this page, and its own controls may offer no seeking: the
  * dialog opens again on the loaded video with its start filled in, to load it from another point.
  */
 export function changeBilibiliStart() {
-  const video = state.video;
-  if (!video || video.mode !== 'bilibili') return;
-  state.changingStart = true;
-  $('video-link').value = VD.videoWatchURL(video.link) || '';
-  $('video-start').value = video.start ? formatClock(video.start) : '';
-  renderVideoDialog();
-  $('video-dialog').showModal();
-  focusField($('video-start'), { select: true });
+  if (state.video && state.video.mode === 'bilibili') showVideoDialog(state.video);
 }
 
 /** Reads the pasted link and says what it is; returns it when it is one this page can load. */
@@ -344,16 +338,13 @@ export async function loadVideo(link, { start = null, offset = null, marked = fa
     if (video.marked) { status('', false, { kind: 'done' }); return; }
     const collapsed = root.dataset.timing === 'collapsed';
     const longer = chart().song.duration > 0 && extra >= 2;
-    let key;
-    if (longer) {
-      key = firstLine()
-        ? (collapsed ? 'editor.status.video.youtubeLongFirstLineCollapsed' : 'editor.status.video.youtubeLongFirstLine')
-        : (collapsed ? 'editor.status.video.youtubeLongSongStartCollapsed' : 'editor.status.video.youtubeLongSongStart');
-    } else {
-      key = firstLine()
-        ? (collapsed ? 'editor.status.video.youtubeFirstLineCollapsed' : 'editor.status.video.youtubeFirstLine')
-        : (collapsed ? 'editor.status.video.youtubeSongStartCollapsed' : 'editor.status.video.youtubeSongStart');
-    }
+    // A sentence for each case: the video as long as the song or longer, the song's start or a first line to align to; then the timing bar open or folded.
+    const key = [
+      ['editor.status.video.youtubeSongStart', 'editor.status.video.youtubeSongStartCollapsed'],
+      ['editor.status.video.youtubeFirstLine', 'editor.status.video.youtubeFirstLineCollapsed'],
+      ['editor.status.video.youtubeLongSongStart', 'editor.status.video.youtubeLongSongStartCollapsed'],
+      ['editor.status.video.youtubeLongFirstLine', 'editor.status.video.youtubeLongFirstLineCollapsed'],
+    ][(longer ? 2 : 0) + (firstLine() ? 1 : 0)][collapsed ? 1 : 0];
     status(() => t(key, { platform: platformName(link), count: Math.round(extra), mark: markName() }), true, { kind: 'done' });
   } catch (error) {
     if (state.video === video) videoFailed(video, error && error.message);
@@ -751,13 +742,12 @@ export function renderVideo() {
     $('manual-first-line').hidden = running || !firstLine();
     $('manual-nudge').textContent = hand.nudge > 0.049 ? t('editor.timing.manual.advanced', { count: hand.nudge.toFixed(1) })
       : hand.nudge < -0.049 ? t('editor.timing.manual.delayed', { count: (-hand.nudge).toFixed(1) }) : '';
-    // The page cannot slow a video it does not control, so the clock keeps to 1×.
-    if ($('rate').value !== '1') { showRate('1'); transport.setRate(1); }
   }
-  // niconico's player has one speed (site/editor/niconico.js): the clock keeps to 1× with it too.
-  const oneSpeed = video.mode === 'niconico' && !failed;
+  // The page cannot slow a video it does not control, so the clock keeps to 1×; niconico's player
+  // has one speed (site/editor/niconico.js): the clock keeps to 1× with it too.
+  const oneSpeed = !!hand || (video.mode === 'niconico' && !failed);
   if (oneSpeed && $('rate').value !== '1') { showRate('1'); transport.setRate(1); }
-  fixRate(!!hand || oneSpeed);
+  fixRate(oneSpeed);
   syncLineButtons();
   syncTiming();
   syncPlayLabel();
@@ -982,12 +972,7 @@ export function setMode(watching) {
   if (root.dataset.phone) syncPhoneMaking();
   // Only with a player does the bar fold; without one (manual timing, a failure) it is all there is.
   syncTiming();
-  for (const mode of ['edit', 'watch']) {
-    const selected = mode === root.dataset.mode;
-    const button = $('mode-' + mode);
-    button.setAttribute('aria-checked', String(selected));
-    button.tabIndex = selected ? 0 : -1;
-  }
+  chooseOne([$('mode-edit'), $('mode-watch')], $('mode-' + root.dataset.mode), 'aria-checked');
   state.adding = null;
   if (watching && state.selected !== null) { state.selected = null; renderSelected(); }
   // Its switch is not shown while watching, so it does not keep ticking there.

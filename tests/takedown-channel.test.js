@@ -2,18 +2,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { buildSite } = require('../tools/build-site');
+const { ROOT: root, makeRepo } = require('./helpers.cjs');
 
-const root = path.join(__dirname, '..');
 const origin = 'https://cheerbook.kozueginko.com';
 const template = 'https://github.com/alexpsz/cheerbook/issues/new?template=takedown.yml';
 
 test('the rules lead to a manual GitHub issue and the site publishes no reporting form', t => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-manual-channel-'));
+  const work = makeRepo({});
   t.after(() => fs.rmSync(work, { recursive: true, force: true }));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(root, dir), path.join(work, dir), { recursive: true });
   fs.cpSync(path.join(root, 'tests', 'fixtures', 'snapshot'), work, { recursive: true });
   const site = path.join(work, '_site');
   buildSite(work, site);

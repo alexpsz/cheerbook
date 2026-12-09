@@ -1,6 +1,6 @@
 // Recording, member editing, name calls, the MIX library and the recording keys.
 import { storage, formatTime, h, setText, clear } from '/editor/dom.js';
-import { chart, E, t, root, state, transport, position, playbackTime, $, fileWord, N, G, cheer, spans, duration, seek, MX, S, V } from '/editor/app.js';
+import { chart, E, t, root, state, transport, position, playbackTime, $, fileWord, N, G, cheer, spans, duration, seek, MX, S, V, selectFresh } from '/editor/app.js';
 import { status, statusWord } from '/editor/app-status.js';
 import { renderHeldTags, renderTimeline } from '/editor/app-timeline.js';
 import { revealSelectedTab, focusField } from '/editor/app-phone.js';
@@ -26,6 +26,7 @@ export function stickKeys() {
   return keys;
 }
 
+const stickButton = stick => document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
 // Two gestures can select the same member. Only the one that still owns the selection can undo it.
 let memberSelectionId = null;
 export function press(stick, via = {}) {
@@ -52,8 +53,7 @@ export function press(stick, via = {}) {
   if (transport.paused || via.placementPosition !== undefined) { placeAt(stick.key === 'mix' || stick.key === 'call' || stick.key === 'note' ? stick.key : 'part', pos, NaN, { member: stick.key.member }); return; }
   state.ed.press(stick.key, pos);
   state.held.set(stick.id, held);
-  const button = document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
-  if (button) button.classList.add('down');
+  stickButton(stick)?.classList.add('down');
   status(statusWord('editor.status.recording.started', { label: stick.label }), true, { brief: !!root.dataset.phone });
   renderHeldTags(pos);
 }
@@ -62,12 +62,10 @@ export function release(stick) {
   const held = state.held.get(stick.id);
   if (!held) return;
   state.held.delete(stick.id);
-  const button = document.querySelector(`[data-stick="${CSS.escape(stick.id)}"]`);
-  if (button) button.classList.remove('down');
+  stickButton(stick)?.classList.remove('down');
   const index = state.ed.release(stick.key, position());
   if (index === null || index === undefined) { status(statusWord('editor.status.recording.tooShort'), true); changed({ save: false }); return; }
-  state.selected = index;
-  state.fresh = index;
+  selectFresh(index);
   const event = chart().events[index];
   status(statusWord('editor.status.recording.saved', { event: describe(event), start: formatTime(playbackTime(event.start)), end: formatTime(playbackTime(event.end)) }), true, { brief: true });
   changed();
@@ -82,8 +80,7 @@ function placeAt(kind, start, end, { member = null, echo = false, focusText = fa
   else member = null;
   const index = state.ed.place(kind, start, end, { member, echo });
   if (index === null || index === undefined) { status(statusWord('editor.status.event.outsideSong'), true); return; }
-  state.selected = index;
-  state.fresh = index;
+  selectFresh(index);
   state.adding = null;
   const event = chart().events[index];
   const key = event.kind === 'part' || event.echo ? 'editor.status.event.added' : 'editor.status.event.addedFillText';
@@ -152,8 +149,7 @@ function insertNameCall(pattern, row, member, sung, shout) {
     return;
   }
   state.ed.apply(result.chart);
-  state.selected = result.index;
-  state.fresh = result.index;
+  selectFresh(result.index);
   state.adding = null;
   const event = chart().events[result.index];
   const name = chart().members.find(item => item.id === member).name;
@@ -705,7 +701,7 @@ export function renderLibrary(list = $('mix-library')) {
       h('span', { class: 'mix-meta' }, t(descriptions[scope][variant], { kind: t(entry.kind === 'call' ? 'editor.kind.call' : 'editor.kind.mix'), min, count }))));
   };
   if (artist.length) {
-    list.append(h('li', { class: 'mix-group' }, t('editor.mix.artistGroup', { artists: [...new Set(artist.map(entry => entry.artist))].join(t('editor.mix.artistSeparator')) })));
+    list.append(h('li', { class: 'mix-group' }, t('editor.mix.artistGroup', { artists: [...new Set(artist.map(entry => entry.artist))].join(t('common.list.separator')) })));
     for (const entry of artist) list.append(item(entry));
     list.append(h('li', { class: 'mix-group' }, t('editor.mix.general')));
   }
@@ -718,8 +714,7 @@ function insertMix(entry) {
   const result = S.insertMix(chart(), entry, position(), state.grid, member, { spans: spans() });
   if (!result || result.index === null || result.index === undefined) { status(statusWord('editor.status.mix.noRoomAtPosition'), true); return; }
   state.ed.apply(result.chart);
-  state.selected = result.index;
-  state.fresh = result.index;
+  selectFresh(result.index);
   const event = chart().events[result.index];
   status(statusWord(state.grid ? 'editor.status.mix.insertedOnBeat' : 'editor.status.mix.inserted', {
     name: entry.name, start: formatTime(playbackTime(event.start)),
@@ -842,6 +837,7 @@ function cancelHeld(held, button) {
   status(statusWord('editor.status.recording.tapCancelled'), true, { brief: true });
 }
 
+/** Makes the next or previous member current and says who, with the key that records for them. */
 export function cycleMember(step) {
   if (!chart().members.length) { status(statusWord('editor.status.member.addFirst'), true); return; }
   memberSelectionId = null;

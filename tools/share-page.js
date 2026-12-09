@@ -13,7 +13,7 @@ const { originalSearch } = require('../lib/browse');
 const { artistName } = require('../lib/groups');
 
 // A submitter's words: never translated by the browser, tagged with their script's language (lib/contentlang.js).
-const { escapeHTML, plain, nameHTML: userText } = require('./html');
+const { escapeHTML, plain, nameHTML: userText, barePage } = require('./html');
 
 const PREFIX = '/s/';
 
@@ -51,32 +51,19 @@ function sharePage(site, entry, { origin, songPath = null }) {
   const title = `${plain(entry.song.title)} · ${plain(artistName(entry.song.artist))}`;
   const description = t('pages.share.description');
   const canonical = origin + I.localePath(locale, songPath || pathname);
-  return `<!doctype html>
-<html lang="${escapeHTML(locale)}">
-<head>
-<meta charset="utf-8">
-<script src="/locale.js"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=${escapeHTML(target)}">
+  return barePage({
+    locale,
+    head: `<meta http-equiv="refresh" content="0; url=${escapeHTML(target)}">
 <title>${escapeHTML(title)}</title>
 <meta name="description" content="${escapeHTML(description)}">
 <link rel="canonical" href="${escapeHTML(canonical)}">
-${P.socialTags({ t, locale, origin, pathname, title, description, escapeHTML })}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/components.css">
-<script defer src="/locale-ready.js"></script>
-</head>
-<body>
-<main id="main"><div class="wrap">
+${P.socialTags({ t, locale, origin, pathname, title, description, escapeHTML })}<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n`,
+    body: `<main id="main"><div class="wrap">
 <h1>${userText(entry.song.title)}</h1>
 <p class="byline">${userText(artistName(entry.song.artist))}</p>
 <p class="actions"><a class="button primary" href="${escapeHTML(target)}">${escapeHTML(t('pages.share.open'))}</a></p>
-</div></main>
-</body>
-</html>
-`;
+</div></main>`,
+  });
 }
 
 module.exports = { PREFIX, sharePath, shareFile, shareIds, sharePage };

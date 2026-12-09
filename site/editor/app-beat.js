@@ -11,6 +11,20 @@ export function syncMixHint() {
   $('mix-hint').textContent = root.dataset.phone ? t(state.grid ? 'editor.mix.insertOnBeatPhone' : 'editor.mix.insertHere') : t(desktopMixHint);
 }
 
+/** A short tone handed to the audio clock: at `when` it rises to `volume`, has died away `fade` seconds on, and stops `length` seconds on. */
+function tone(context, high, when, volume, fade, length) {
+  const osc = context.createOscillator();
+  const gain = context.createGain();
+  osc.frequency.value = high ? 1320 : 880;
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(volume, when + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + fade);
+  osc.connect(gain).connect(context.destination);
+  osc.start(when);
+  osc.stop(when + length);
+  return osc;
+}
+
 // 节拍提示音: a tick on each beat of the grid while the clock runs, so a tempo typed or tapped
 // without audio can be checked by ear. It is synthesised here; nothing is loaded.
 export const click = {
@@ -39,16 +53,7 @@ export const click = {
       const at = grid.anchor + index * grid.beat;
       if (at < pos - 0.02) continue;
       const when = context.currentTime + Math.max(0, (at - pos) / rate);
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-      osc.frequency.value = ((index % 4) + 4) % 4 === 0 ? 1320 : 880;
-      gain.gain.setValueAtTime(0.0001, when);
-      gain.gain.exponentialRampToValueAtTime(0.25, when + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
-      osc.connect(gain).connect(context.destination);
-      osc.start(when);
-      osc.stop(when + 0.08);
-      this.pending.push({ osc, when });
+      this.pending.push({ osc: tone(context, ((index % 4) + 4) % 4 === 0, when, 0.25, 0.06, 0.08), when });
     }
     if (this.pending.length > 16) this.pending = this.pending.filter(tick => tick.when > context.currentTime - 0.1);
     this.next = index;
@@ -310,15 +315,7 @@ export async function calibrate() {
   for (let i = 0; i < count; i++) {
     const at = startAt + i * beat;
     pulses.push(at);
-    const osc = context.createOscillator();
-    const gain = context.createGain();
-    osc.frequency.value = i % 4 === 0 ? 1320 : 880;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.4, at + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
-    osc.connect(gain).connect(context.destination);
-    osc.start(at);
-    osc.stop(at + 0.1);
+    tone(context, i % 4 === 0, at, 0.4, 0.08, 0.1);
   }
   const taps = [];
   const button = $('calibrate');

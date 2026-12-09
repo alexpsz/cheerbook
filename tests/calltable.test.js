@@ -170,6 +170,12 @@ const TABLE = [
   'ないしょのうた（ハイ！）',             // not in the lyrics
 ].join('\n');
 
+/** A file of the synthetic song holding `events`, as the reader is given it. */
+const chartOf = events => ({
+  song: { title: '合成の曲', artist: '合成ユニット', duration: 60 }, offset: 0, members: MEMBERS, events,
+  credits: { authors: [], sources: [], permission: 'original' },
+});
+
 function placedAt(result) {
   return result.items.map(item => [item.row, item.cue, item.event.kind, item.event.start, item.event.end]);
 }
@@ -248,10 +254,7 @@ test('placed draft events are valid cheer events', () => {
   const events = items.filter(item => item.placed).map(item => item.event);
   assert.ok(events.length >= 8);
   assert.deepEqual(items.filter(item => item.reason).map(item => [item.reason, item.event.start]), [['needsMember', null]]);
-  const chart = {
-    song: { title: '合成の曲', artist: '合成ユニット', duration: 60 }, offset: 0, members: MEMBERS, events,
-    credits: { authors: [], sources: [], permission: 'original' },
-  };
+  const chart = chartOf(events);
   assert.deepEqual(validateChart(chart).errors, []);
 });
 
@@ -374,10 +377,7 @@ test('arrange gives unplaced events provisional times in table order', () => {
 test('imported events from a whole table pass the reader', () => {
   const table = parse(TABLE + '\n（ソラー！）\nうみ（一緒に）');
   const events = calltable.events(calltable.finalize(calltable.arrange(calltable.draft(table, { lyrics }).items, { duration: 60 }), { songDuration: 60 }));
-  const chart = {
-    song: { title: '合成の曲', artist: '合成ユニット', duration: 60 }, offset: 0, members: MEMBERS, events,
-    credits: { authors: [], sources: [], permission: 'original' },
-  };
+  const chart = chartOf(events);
   assert.deepEqual(validateChart(chart).errors, []);
 });
 

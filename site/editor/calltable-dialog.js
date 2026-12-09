@@ -30,11 +30,11 @@ const NOTE_KEYS = {
   noRoom: 'editor.calltable.note.noRoom',
 };
 const KIND_KEYS = {
-  mix: 'editor.calltable.kind.mix',
-  call: 'editor.calltable.kind.call',
-  note: 'editor.calltable.kind.note',
-  part: 'editor.calltable.kind.part',
-  echo: 'editor.calltable.kind.echo',
+  mix: 'editor.kind.mix',
+  call: 'editor.kind.call',
+  note: 'editor.kind.note',
+  part: 'editor.kind.part',
+  echo: 'editor.kind.echo',
 };
 
 /**
@@ -48,7 +48,7 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
   const CT = lib.calltable;
   const ids = { title: 'calltable-title', intro: 'calltable-intro', lyrics: 'calltable-lyrics', text: 'calltable-text', summary: 'calltable-summary' };
   const lyricsText = h('span', { id: ids.lyrics });
-  const lyricsButton = h('button', { type: 'button', hidden: true }, t('editor.calltable.loadLyrics'));
+  const lyricsButton = h('button', { type: 'button', hidden: true }, t('editor.menu.loadLyrics'));
   const lyricsNote = h('p', { class: 'meta' }, lyricsText, ' ', lyricsButton);
   const field = h('textarea', {
     id: ids.text, rows: 8, spellcheck: 'false', autocomplete: 'off', class: 'field',
@@ -62,7 +62,7 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
   const list = h('ul', { class: 'issues', 'aria-label': t('editor.calltable.previewLabel') });
   const more = h('p', { class: 'meta', hidden: true });
   const preview = h('div', { class: 'callnames', hidden: true }, list, more);
-  const cancel = h('button', { type: 'button' }, t('editor.calltable.cancel'));
+  const cancel = h('button', { type: 'button' }, t('editor.dialog.cancel'));
   const apply = h('button', { type: 'button', class: 'button primary', disabled: true }, t('editor.calltable.import'));
   const dialog = h('dialog', { class: 'dialog', id: 'calltable-dialog', 'aria-labelledby': ids.title, 'aria-describedby': ids.intro },
     h('div', { class: 'dialog-body' },
@@ -169,7 +169,7 @@ export function setupCalltableDialog({ t, lib, host, opener, returnFocus, contex
     // Lines missing from the lyrics only fall back to the table's order: one plain item, not a red dot each.
     const missing = drafted.issues.filter(issue => issue.code === 'lyricNotFound').map(issue => issue.line);
     if (missing.length) {
-      const shown = missing.slice(0, LINES_LISTED).join(t('editor.calltable.lineSeparator'));
+      const shown = missing.slice(0, LINES_LISTED).join(t('common.list.separator'));
       const lines = missing.length > LINES_LISTED ? t('editor.calltable.linesMore', { lines: shown }) : shown;
       problemList.append(h('li', {}, t('editor.calltable.issue.lyricNotFound', { count: missing.length, lines })));
       count += missing.length;

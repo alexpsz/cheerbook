@@ -9,10 +9,9 @@ const M = require('../tools/mypick');
 const G = require('../lib/groups');
 const { buildIndex } = require('../lib/library');
 const H = require('./helpers.cjs');
-const { makeRepo, read } = H;
-const { buildSite, SITE_CSP, HOME_CSP, SUBMISSION_CSP, EDITOR_CSP, EMBED_CSP, VIEWER_CSP } = require('../tools/build-site');
+const { ROOT, builtSite, read } = H;
+const { SITE_CSP, HOME_CSP, SUBMISSION_CSP, EDITOR_CSP, EMBED_CSP, VIEWER_CSP } = require('../tools/build-site');
 
-const ROOT = path.join(__dirname, '..');
 const JOY = 'https://mypick-nearly-equal-joy.kozueginko.com';
 
 const chart = song => H.chart(song, '合成作者');
@@ -69,12 +68,10 @@ test('a song links to its group’s MyPick catalogue searched for the title, and
 });
 
 test('a built site links to MyPick from the home page’s help and from a group’s song page, and from nowhere else', () => {
-  const root = makeRepo({
+  const { out } = builtSite({
     'cheers/nearly-equal-joy/合成 曲目/甲.cheer.json': chart({ title: '合成 曲目', artist: 'nearly-equal-joy', duration: 120 }),
     'cheers/合成组合/别的歌/甲.cheer.json': chart({ title: '别的歌', artist: '合成组合', duration: 90 }),
   });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
 
   // Home page: in "About and help" only, one link per site, each to the site's front page, in a new tab that
   // gets neither this page nor its address; named MyPick + the group, and said to be unofficial.
@@ -110,9 +107,7 @@ test('a built site links to MyPick from the home page’s help and from a group�
 
 test('the title searched for on MyPick is the title the page shows, without direction controls', () => {
   // A title may carry a direction control; the heading drops it, and so must the search, or MyPick finds nothing.
-  const root = makeRepo({ 'cheers/equal-love/合成曲目/甲.cheer.json': chart({ title: '合成‮曲目', artist: 'equal-love', duration: 120 }) });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite({ 'cheers/equal-love/合成曲目/甲.cheer.json': chart({ title: '合成‮曲目', artist: 'equal-love', duration: 120 }) });
   const song = read(out, path.join('songs/equal-love', fs.readdirSync(path.join(out, 'songs/equal-love'))[0], 'index.html'));
   assert.match(song, /<h1><bdi[^>]*>合成曲目<\/bdi><\/h1>/);
   assert.deepEqual(mypickLinks(song).map(link => new URL(link[1]).searchParams.get('q')), ['合成曲目']);
@@ -150,9 +145,7 @@ test('index.json gives each cheer the address of its song page, hashed ending an
     'cheers/合成组合/合成 之歌/甲.cheer.json': chart({ title: '合成 之歌', artist: '合成组合', duration: 90 }),
     'cheers/Synthetic Unit/Lantern/甲.cheer.json': chart({ title: 'Lantern', artist: 'Synthetic Unit', duration: 60 }),
   };
-  const root = makeRepo(files);
-  const out = path.join(root, '_site');
-  buildSite(root, out);
+  const { out } = builtSite(files);
   const built = JSON.parse(read(out, 'index.json'));
   assert.equal(built.format, 'cheerbook-index');
   assert.equal(built.version, 1);

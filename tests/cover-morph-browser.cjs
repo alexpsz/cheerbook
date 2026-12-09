@@ -14,10 +14,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
 const { buildSite } = require('../tools/build-site');
 const { withoutEngineErrors, launchBrowser } = require('./browser-matrix.cjs');
+const { makeRepo } = require('./helpers.cjs');
 const pw = require(process.env.PLAYWRIGHT_PATH || 'playwright-core');
 const engine = process.env.BROWSER || 'chromium';
 
@@ -27,8 +27,7 @@ const SONG_B = { path: '/cheers/合成组合/封面之歌/合成作者.cheer.jso
 
 /** The synthetic site: the snapshot library plus a second song whose default video is YouTube. */
 function build() {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-cover-'));
-  for (const dir of ['spec', 'site', 'lib', 'i18n']) fs.cpSync(path.join(ROOT, dir), path.join(work, dir), { recursive: true });
+  const work = makeRepo({});
   fs.cpSync(path.join(ROOT, 'tests', 'fixtures', 'snapshot'), work, { recursive: true });
   const second = path.join(work, 'cheers', '合成组合', '封面之歌');
   fs.mkdirSync(second, { recursive: true });
@@ -93,8 +92,9 @@ function withSite(check, options) {
     .catch(error => { console.error(error); process.exitCode = 1; });
 }
 
-// A stand-in for YouTube's IFrame Player API: an empty frame, ready shortly after, paused.
-const FAKE_API = `(() => {
+// A stand-in for YouTube's IFrame Player API: an empty frame, ready `ready` ms after, paused, `duration` s long.
+// With `expose` the player is the page's `testPlayer`, so a test sets the video's time (`testPlayer.time`).
+const fakeApi = ({ ready = 300, duration = 150, expose = false } = {}) => `(() => {
   const PlayerState = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 };
   class Player {
     constructor(mount, options) {
@@ -105,15 +105,16 @@ const FAKE_API = `(() => {
       frame.dataset.start = options.playerVars.start || 0;
       frame.src = 'https://www.youtube.com/embed/' + options.videoId;
       mount.replaceWith(frame);
-      this.time = (options.playerVars && options.playerVars.start) || 0;
-      setTimeout(() => options.events.onReady({ target: this }), 300);
+      this.time = (options.playerVars && options.playerVars.start) || 0;${expose ? '\n      window.testPlayer = this;' : ''}
+      setTimeout(() => options.events.onReady({ target: this }), ${ready});
     }
     getCurrentTime() { return this.time; } getPlayerState() { return PlayerState.PAUSED; } getPlaybackRate() { return 1; }
-    getDuration() { return 150; } playVideo() {} pauseVideo() {} seekTo(time) { this.time = time; } setPlaybackRate() {} destroy() {}
+    getDuration() { return ${duration}; } playVideo() {} pauseVideo() {} seekTo(time) { this.time = time; } setPlaybackRate() {} destroy() {}
   }
   window.YT = { Player, PlayerState };
   if (typeof window.onYouTubeIframeAPIReady === 'function') window.onYouTubeIframeAPIReady();
 })();`;
+const FAKE_API = fakeApi();
 
 // `seconds` of silent mono PCM, taken by the editor's ordinary audio file input.
 function silentWave(seconds) {
@@ -341,5 +342,5 @@ async function main(browser, site) {
   console.log(`封面变形真实浏览器验收通过（${engine}）。`);
 }
 
-module.exports = { build, serve, openSite, withSite, youtube, silentWave, openByEnter, SONG_A, SONG_B, FAKE_API };
+module.exports = { build, serve, openSite, withSite, youtube, silentWave, openByEnter, SONG_A, SONG_B, FAKE_API, fakeApi };
 if (require.main === module) withSite(main, { chromiumOptions: { ignoreDefaultArgs: ['--disable-back-forward-cache'] } });

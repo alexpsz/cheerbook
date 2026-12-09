@@ -12,14 +12,14 @@
 // 用法：PLAYWRIGHT_PATH=/path/to/playwright-core [BROWSER=chromium|webkit] node tests/watch-toolbar-browser.cjs
 'use strict';
 const assert = require('node:assert/strict');
-const { withSite, youtube, SONG_B } = require('./cover-morph-browser.cjs');
-const { desktop, short, narrow, phone, tablet, locales, colorSchemes, common, reducedMotion, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
-const { chart, localOnly, untilTitle } = require('./drafts-browser.cjs');
+const { withSite, SONG_B } = require('./cover-morph-browser.cjs');
+const { desktop, short, narrow, phone, tablet, locales, colorSchemes, common, reducedMotion, phrase, engineOwnErrors, watchPageErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
+const { chart, untilTitle } = require('./drafts-browser.cjs');
+const { siteContext, pageAt, withPage } = require('./browser-page.cjs');
 const { PREFIX } = require('../lib/drafts');
 const engine = process.env.BROWSER || 'chromium';
 
-// Chinese is the source (a string); a translation is kept with the source it was made from ({ src, text }).
-const message = (locale, key) => { const entry = require('../i18n/' + locale + '/editor.json').messages[key]; return entry.text ?? entry; };
+const message = (locale, key) => phrase(locale, 'editor', key);
 const songUrl = (origin, song) => origin + '/editor/?cheer=' + encodeURIComponent(song.path);
 // The song's line while making, as it was before watching folded it (quick entries only on a wide toolbar).
 const MAKING = ['history-actions', 'suggest', 'mode-switch', 'more-button', 'open-share'];
@@ -61,17 +61,20 @@ async function menuClosed(page) {
   await page.locator('#more-button[aria-expanded="false"]').waitFor();
   await revealSettled(page);
 }
-
-async function open(browser, origin, options, url) {
-  const context = await browser.newContext(options);
-  await localOnly(context, origin);
-  await youtube(context);
-  const page = await context.newPage();
-  const assertNoErrors = watchErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(url);
-  return { context, page, assertNoErrors };
+/** From watching: opens “更多” and presses 编辑 beside it (a real click), until the editor is making. */
+async function editFromMenu(page) {
+  await openMenu(page);
+  await page.locator('#mode-edit').click();
+  await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
 }
+/** Opens the song's fields, writes `title` as its name and leaves them: by Escape, or by the button `close` names. */
+async function renameSong(page, title, close = 'Escape') {
+  await page.locator('#song-summary').click();
+  await page.locator('#song-title').fill(title);
+  await (close === 'Escape' ? page.keyboard.press(close) : page.locator(close).click());
+}
+
+const open = async (browser, origin, options, url) => pageAt(await siteContext(browser, origin, options, true), url, { watch: watchErrors });
 
 async function watching(page) {
   await page.locator('#video-frame iframe').waitFor();
@@ -82,8 +85,7 @@ async function watching(page) {
 
 async function folded(browser, origin, options) {
   const where = `${engine} ${options.viewport.width}x${options.viewport.height} ${options.locale}`;
-  const { context, page, assertNoErrors } = await open(browser, origin, options, songUrl(origin, SONG_B));
-  try {
+  await withPage(open(browser, origin, options, songUrl(origin, SONG_B)), async page => {
     await watching(page);
     // 1. The line: the song and one button.
     assert.equal(await page.locator('#editor').getAttribute('data-folded'), '', where + ': 电脑上观看时根上标着已折叠');
@@ -292,9 +294,7 @@ async function folded(browser, origin, options) {
     await menuClosed(page);
 
     // Back to making by the pointer.
-    await openMenu(page);
-    await page.locator('#mode-edit').click();
-    await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
+    await editFromMenu(page);
     await menuClosed(page);
     assert.equal(await active(page), 'mode-edit', where + ': 鼠标点左侧“编辑”，进入编辑并保留焦点');
     assert.deepEqual(await actions(page), wide ? ['quick-actions', ...MAKING] : MAKING);
@@ -311,21 +311,15 @@ async function folded(browser, origin, options) {
       await page.keyboard.press('Escape');
       await page.locator('#video-dialog').waitFor({ state: 'hidden' });
     }
-    assertNoErrors();
-  } finally { await context.close(); }
+  });
 }
 
 // 4. "看原版": a song with a local draft of it says so on the button and in the revealed row.
 async function version(browser, origin) {
   const source = '/cheers/synthetic/example/source.cheer.json';
-  const context = await browser.newContext(common[0]);
-  try {
-    await localOnly(context, origin);
-    await context.route('**/source.cheer.json', route => route.fulfill({ json: chart('Synthetic Original') }));
-    const page = await context.newPage();
-    const assertNoErrors = watchErrors(page);
-    page.setDefaultTimeout(8000);
-    await page.goto(origin + '/editor/');
+  const context = await siteContext(browser, origin, common[0]);
+  await context.route('**/source.cheer.json', route => route.fulfill({ json: chart('Synthetic Original') }));
+  await withPage(pageAt(context, origin + '/editor/', { watch: watchErrors }), async page => {
     await page.locator('#song-summary .song-title').waitFor({ state: 'attached' });
     await page.evaluate(([key, record]) => localStorage.setItem(key, JSON.stringify(record)), [PREFIX + 'mine',
       { chart: chart('Synthetic Mine'), version: 2, id: 'mine', updatedAt: Date.now(), sourcePath: source.slice(1), sourceSha256: '1'.repeat(64) }]);
@@ -365,8 +359,7 @@ async function version(browser, origin) {
     await openMenu(page);
     assert.equal(await page.locator('#watch-controls #draft-toggle').textContent(), '回我的草稿');
     await page.keyboard.press('Escape');
-    assertNoErrors();
-  } finally { await context.close(); }
+  });
 }
 
 // 5. A phone keeps its own arrangement, and a computer's window made as narrow as a phone takes it over and gives it back.
@@ -378,25 +371,20 @@ async function names(browser, origin) {
   for (const viewport of [desktop[0], tablet.landscape, tablet.portrait, phone.portrait]) {
     const small = viewport === phone.portrait;
     const where = `${engine} ${viewport.width}x${viewport.height}`;
-    const { context, page, assertNoErrors } = await open(browser, origin, { ...common[small ? 2 : 0], viewport, locale: locales[0] }, songUrl(origin, SONG_B));
-    try {
+    await withPage(open(browser, origin, { ...common[small ? 2 : 0], viewport, locale: locales[0] }, songUrl(origin, SONG_B)), async page => {
       await watching(page);
       assert.deepEqual(await whole(page), [], where + ': 观看时歌名与艺人显示完整');
       await page.locator(small ? '#phone-edit' : '#mode-edit').evaluate(button => button.click());
       await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
       assert.deepEqual(await whole(page), [], where + ': 制作时歌名与艺人显示完整');
-      assertNoErrors();
-    } finally {
-      await context.close();
-    }
+    });
   }
 }
 
 async function phones(browser, origin) {
   for (const options of [common[2], common[3]]) {
     const where = `${engine} 手机 ${options.viewport.width}x${options.viewport.height}`;
-    const { context, page, assertNoErrors } = await open(browser, origin, options, songUrl(origin, SONG_B));
-    try {
+    await withPage(open(browser, origin, options, songUrl(origin, SONG_B)), async page => {
       await watching(page);
       assert.ok(await page.locator('#editor').getAttribute('data-phone'), where);
       assert.equal(await page.locator('#editor').getAttribute('data-folded'), null, where + ': 手机不折叠');
@@ -412,11 +400,9 @@ async function phones(browser, origin) {
       await page.locator('#more-menu:popover-open').waitFor();
       assert.equal(await page.locator('#more-menu').getAttribute('data-sheet'), 'on', where + ': 菜单仍是底部抽屉');
       assert.ok((await menuItems(page)).includes('phone-timing'));
-      assertNoErrors();
-    } finally { await context.close(); }
+    });
   }
-  const { context, page, assertNoErrors } = await open(browser, origin, common[0], songUrl(origin, SONG_B));
-  try {
+  await withPage(open(browser, origin, common[0], songUrl(origin, SONG_B)), async page => {
     await watching(page);
     assert.equal(await page.locator('#watch-controls > #mode-switch').count(), 1);
     // The menu open, the focus on the revealed switch: narrowed to a phone, the switch goes back to a line that
@@ -464,14 +450,12 @@ async function phones(browser, origin) {
     });
     assert.deepEqual(expanded, { height: line.height, right: line.right, ellipsis: true, fits: true }, '窄桌面展开时歌名截短、按钮不重叠且行高不变');
     assert.ok(await fitsViewport(), '展开的控件与长歌名不撑宽页面');
-    assertNoErrors();
-  } finally { await context.close(); }
+  });
 }
 
 // Forced colours (Windows high contrast): the mark is drawn in the button's text colour.
 async function forcedColors(browser, origin) {
-  const { context, page, assertNoErrors } = await open(browser, origin, { ...common[0], forcedColors: 'active' }, songUrl(origin, SONG_B));
-  try {
+  await withPage(open(browser, origin, { ...common[0], forcedColors: 'active' }, songUrl(origin, SONG_B)), async page => {
     await watching(page);
     const seen = await page.locator('#more-button').evaluate(button => {
       const probe = Object.assign(document.createElement('span'), { style: 'color: ButtonText; background: ButtonFace' });
@@ -483,8 +467,7 @@ async function forcedColors(browser, origin) {
     assert.ok(seen.forced, '强制颜色模式已生效');
     assert.equal(seen.fill, seen.wanted, '强制颜色模式下图标用按钮文字色');
     assert.notEqual(seen.fill, seen.face);
-    assertNoErrors();
-  } finally { await context.close(); }
+  });
 }
 
 async function main(browser, origin) {
@@ -498,5 +481,5 @@ async function main(browser, origin) {
   if (engine === 'chromium') await forcedColors(browser, origin);
   console.log('watch toolbar (' + engine + '): ok');
 }
-module.exports = { openMenu };
+module.exports = { openMenu, setMode, editFromMenu, renameSong };
 if (require.main === module) withSite(main);

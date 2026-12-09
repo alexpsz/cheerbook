@@ -194,21 +194,21 @@ function main(argv) {
     return { user, via: '直接推送' };
   };
 
-  const report = (actions, via, why) => {
-    for (const found of actions) {
+  // Takes one step's result as the records from here on, and says what the step did.
+  const apply = (step, via, why) => {
+    for (const found of step.actions) {
       if (found.action === 'add') console.log(`记录 ${quote(found.path)}：${quote(found.login)}（账号编号 ${found.id}，${via}）`);
       else if (found.action === 'move') console.log(`改名 ${quote(found.from)} → ${quote(found.path)}，记录随之移动（${quote(found.login)}）`);
       else console.log(`删除 ${quote(found.path)} 的记录（${why}）`);
     }
+    model = step.model;
   };
   const recordsBefore = JSON.stringify(model.files);
 
   // A record for a file that did not exist where the walk starts can only be left over from an
   // earlier mistake; it must not credit a new file at that path to the wrong account.
   const atStart = new Set(start ? git(['ls-tree', '-r', '-z', '--name-only', start, '--', 'cheers', 'mix/artists']).split('\0').filter(Boolean) : []);
-  let step = contributors.dropMissing(model, file => atStart.has(file));
-  report(step.actions, '', start ? `${short(start)} 中没有这个文件` : '起点之前没有这个文件');
-  model = step.model;
+  apply(contributors.dropMissing(model, file => atStart.has(file)), '', start ? `${short(start)} 中没有这个文件` : '起点之前没有这个文件');
 
   let touched = false;
   if (commits) {
@@ -229,9 +229,7 @@ function main(argv) {
         }
         changes = changes.filter(change => change.status !== 'added');
       }
-      step = contributors.recordChanges(model, changes, who && who.user);
-      report(step.actions, who ? `${short(sha)}，${who.via}` : short(sha), `${short(sha)} 删除了这个文件`);
-      model = step.model;
+      apply(contributors.recordChanges(model, changes, who && who.user), who ? `${short(sha)}，${who.via}` : short(sha), `${short(sha)} 删除了这个文件`);
     }
   } else {
     warn(`从 ${short(start)} 到 ${short(after)} 不是一条首父提交链（例如 main 被快进到一个合并过 main 的分支），无法逐个提交确认投稿者：删除与改名照常处理，新增的文件不记录投稿者。`);
@@ -240,16 +238,12 @@ function main(argv) {
     for (const change of changes) {
       if (change.status === 'added' && isContributionPath(change.path)) warn(`没有记录 ${quote(change.path)} 的投稿者；需要时，等这次记录合并到 main 之后，再在 ${FILE} 中手动补记。`);
     }
-    step = contributors.recordChanges(model, changes.filter(change => change.status !== 'added'), null);
-    report(step.actions, '', `${short(after)} 中已没有这个文件`);
-    model = step.model;
+    apply(contributors.recordChanges(model, changes.filter(change => change.status !== 'added'), null), '', `${short(after)} 中已没有这个文件`);
     // A file deleted and added again in between looks unchanged from end to end, but it may be
     // someone else's file now: drop the record of every file deleted anywhere in the range.
     const deleted = new Set(git(['log', '--format=', '--name-only', '-z', '-m', '--diff-filter=D', '--no-renames', `${start}..${after}`, '--', 'cheers', 'mix/artists'])
       .split('\0').map(file => file.replace(/^\n+/, '')).filter(Boolean));
-    step = contributors.dropMissing(model, file => !deleted.has(file));
-    report(step.actions, '', '这个文件在这段历史中被删除过');
-    model = step.model;
+    apply(contributors.dropMissing(model, file => !deleted.has(file)), '', '这个文件在这段历史中被删除过');
   }
 
   // Every part of the path must be a real folder or file: a symbolic link is not a contribution.
@@ -260,9 +254,7 @@ function main(argv) {
       return found && (i === parts.length - 1 ? found.isFile() : found.isDirectory());
     });
   };
-  step = contributors.dropMissing(model, present);
-  report(step.actions, '', '文件已不在仓库中');
-  model = step.model;
+  apply(contributors.dropMissing(model, present), '', '文件已不在仓库中');
 
   // Move the cursor on whenever the records could have changed, so the automatic merge knows they
   // are current; leave the file as it is otherwise, so a quiet run makes no commit.

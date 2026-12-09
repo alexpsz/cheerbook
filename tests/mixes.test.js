@@ -15,7 +15,7 @@ const { serialize, eventTitle, validateChart } = require('../lib/editor');
 const { buildSite } = require('../tools/build-site');
 const H = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
+const { ROOT } = H;
 const LIBRARY_TEXT = fs.readFileSync(path.join(ROOT, 'spec', 'mix-library.json'), 'utf8');
 const library = JSON.parse(LIBRARY_TEXT);
 const BOM = String.fromCodePoint(0xFEFF);
@@ -290,25 +290,28 @@ test('an artist MIX applies to its artist, and to named songs only when it names
   assert.deepEqual(mixes.artistEntries(null, {}), []);
 });
 
+// The song the two suggestion tests work on: its beat, its lyric lines, and an empty file of it by `artist`.
+const grid = suggest.makeGrid(0.5, 0, 'beatMap');
+const line = (start, text) => ({ start, text, words: [{ start, end: start + 3.5, text }] });
+const lyrics = { lines: [line(16, 'a'), line(20, 'b'), line(24, 'c'), line(64, 'd'), line(68, 'e')] };
+const baseBy = artist => ({
+  format: 'liveglow-cheer', version: 1, song: { title: '曲', artist, duration: 104 }, offset: 0,
+  members: [{ id: 'm1', name: 'Alpha', color: '#E4007F' }], events: [], credits: { authors: [{ name: '甲' }], sources: [], permission: 'original' },
+});
+
 test('an inserted artist MIX carries its own name, and suggestions offer it for its gap', () => {
   const [entry] = mixes.artistEntries([{ path: 'mix/artists/合成组合/fixture-mix.mix.json', ...artistMix({ id: 'fixture-mix', kind: 'mix', bars: [4, 4], positions: ['interlude'], readings: { romaji: ['Gōsei', 'Saikō'] } }) }], { title: '曲', artist: '合成组合' });
   const event = suggest.mixEvent(entry, 10, 18, 'm1');
   assert.equal(event.name, '合成口号');
   assert.equal(event.mixRef, undefined);
   assert.deepEqual(event.readings, { romaji: ['Gōsei', 'Saikō'] });
-  const base = {
-    format: 'liveglow-cheer', version: 1, song: { title: '曲', artist: '合成组合', duration: 104 }, offset: 0,
-    members: [{ id: 'm1', name: 'Alpha', color: '#E4007F' }], events: [], credits: { authors: [{ name: '甲' }], sources: [], permission: 'original' },
-  };
-  const grid = suggest.makeGrid(0.5, 0, 'beatMap');
+  const base = baseBy('合成组合');
   const inserted = suggest.insertMix(base, entry, 50, grid, 'm1');
   const placed = inserted.chart.events[inserted.index];
   assert.equal(placed.name, '合成口号');
   assert.equal(eventTitle(placed, inserted.chart, library), '合成口号');
   assert.deepEqual(validateChart(inserted.chart).errors, []);
   assert.match(serialize(inserted.chart), /"name" : "合成口号"/);
-  const line = (start, text) => ({ start, text, words: [{ start, end: start + 3.5, text }] });
-  const lyrics = { lines: [line(16, 'a'), line(20, 'b'), line(24, 'c'), line(64, 'd'), line(68, 'e')] };
   const offered = suggest.suggestions(lyrics, 104, grid, base, library, { extra: [entry] });
   const interlude = offered.find(item => item.gap.kind === 'interlude');
   assert.ok(interlude.candidates.some(run => run.length === 1 && run[0].scope === 'artist'));
@@ -321,13 +324,7 @@ test('an inserted artist MIX carries its own name, and suggestions offer it for 
 });
 
 test('an accepted proposal is suggested where its places say, and the built-in suggestions stay as they were', () => {
-  const grid = suggest.makeGrid(0.5, 0, 'beatMap');
-  const line = (start, text) => ({ start, text, words: [{ start, end: start + 3.5, text }] });
-  const lyrics = { lines: [line(16, 'a'), line(20, 'b'), line(24, 'c'), line(64, 'd'), line(68, 'e')] };
-  const base = {
-    format: 'liveglow-cheer', version: 1, song: { title: '曲', artist: '组', duration: 104 }, offset: 0,
-    members: [{ id: 'm1', name: 'Alpha', color: '#E4007F' }], events: [], credits: { authors: [{ name: '甲' }], sources: [], permission: 'original' },
-  };
+  const base = baseBy('组');
   // It competes like any other run: here it fits the 18-bar interlude as well as the longest ones.
   const grown = mixes.acceptProposals(library, [proposal({ positions: ['interlude'], bars: [8, 18] })]);
   const runsOf = lib => suggest.suggestions(lyrics, 104, grid, base, lib).map(item => [item.gap.kind, item.candidates.map(run => run.map(mix => mix.id).join('+'))]);

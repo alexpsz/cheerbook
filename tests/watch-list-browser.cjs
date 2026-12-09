@@ -11,8 +11,9 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { withSite } = require('./cover-morph-browser.cjs');
-const { desktop, tablet, phone, watchPageErrors } = require('./browser-matrix.cjs');
-const { openMenu } = require('./watch-toolbar-browser.cjs');
+const { desktop, tablet, phone } = require('./browser-matrix.cjs');
+const { siteContext, seedDraft, pageAt } = require('./browser-page.cjs');
+const { editFromMenu } = require('./watch-toolbar-browser.cjs');
 
 const HINT = '合成提示：副歌前把应援棒换成红色，听到鼓点再一起举高';
 // The longest words a cheer may have (120 characters, lib/cheer.js TEXT_LIMIT), and with no "！" one word:
@@ -71,20 +72,13 @@ const tags = page => page.locator('#timeline .tag:not([data-kind="part"])').eval
 
 async function open(browser, origin, viewport, lyricsText = '') {
   const small = viewport === phone.portrait || viewport === phone.landscape;
-  const context = await browser.newContext({ viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) });
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await context.addInitScript(({ chart, lyricsText }) => {
-    localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1, ...(lyricsText ? { lyricsText, lyricsOwned: true } : {}) }));
-  }, { chart: CHART, lyricsText });
-  return { context, small };
+  const context = await siteContext(browser, origin, { viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) });
+  await seedDraft(context, { chart: CHART, ...(lyricsText ? { lyricsText, lyricsOwned: true } : {}) });
+  return { ...await pageAt(context, origin + '/editor/'), small };
 }
 
 async function review(browser, origin, viewport) {
-  const { context, small } = await open(browser, origin, viewport);
-  const page = await context.newPage();
-  const assertNoErrors = watchPageErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(origin + '/editor/');
+  const { page, close, small } = await open(browser, origin, viewport);
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
   // A phone opens a draft with cheers in it for watching; a wider window opens it for editing.
   if (!small) await page.locator('#mode-watch').click();
@@ -117,9 +111,7 @@ async function review(browser, origin, viewport) {
   }
   if (!small) {
     // The editor's capsules keep their short titles.
-    await openMenu(page);
-    await page.locator('#mode-edit').click();
-    await page.waitForFunction(() => document.querySelector('#editor').dataset.mode === 'edit');
+    await editFromMenu(page);
     const capsules = (await tags(page)).filter(tag => !/跟唱/.test(tag.label));
     assert.deepEqual(capsules.map(tag => tag.text), ROWS.map(row => row[3]), `${where}: editing shows the short titles`);
     assert.deepEqual(capsules.filter(tag => tag.whenShown).map(tag => tag.text), [], `${where}: without lyrics a capsule shows no time of its own`);
@@ -130,22 +122,16 @@ async function review(browser, origin, viewport) {
     assert.ok(long.lineLefts.every(left => Math.abs(left - long.lineLefts[0]) <= 0.5), `${where}: a wrapped capsule's lines start on the left (${long.lineLefts})`);
     assert.ok(long.kindTop >= long.firstLine.top - 1 && long.kindTop < long.firstLine.bottom, `${where}: the kind sits on the first line (${long.kindTop} / ${JSON.stringify(long.firstLine)})`);
   }
-  await context.close();
-  assertNoErrors();
+  await close();
 }
 
 // With lyrics a capsule sits under its line, whose time is not its own: it keeps its time.
 async function withLyrics(browser, origin) {
-  const { context } = await open(browser, origin, desktop[0], '[00:00.00]合成第一行\n[00:30.00]合成第二行\n');
-  const page = await context.newPage();
-  const assertNoErrors = watchPageErrors(page);
-  page.setDefaultTimeout(8000);
-  await page.goto(origin + '/editor/');
+  const { page, close } = await open(browser, origin, desktop[0], '[00:00.00]合成第一行\n[00:30.00]合成第二行\n');
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false && document.querySelector('#editor').dataset.mode === 'edit' && document.querySelector('#editor').dataset.lyrics !== 'none');
   const capsules = (await tags(page)).filter(tag => !/跟唱/.test(tag.label));
   assert.ok(capsules.length && capsules.every(tag => tag.whenShown), 'with lyrics every capsule shows its time: ' + JSON.stringify(capsules.map(tag => [tag.text, tag.whenShown])));
-  await context.close();
-  assertNoErrors();
+  await close();
 }
 
 async function main(browser, origin) {

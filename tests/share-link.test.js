@@ -10,9 +10,7 @@ const S = require('../tools/build-site');
 const SP = require('../tools/share-page');
 const P = require('../tools/build-pages');
 const { shareId, buildIndex, expectedFolder } = require('../lib/library');
-const { makeRepo, chart, read } = require('./helpers.cjs');
-
-const ROOT = path.join(__dirname, '..');
+const { ROOT, makeRepo, builtSite, chart, read } = require('./helpers.cjs');
 
 const decode = text => text.replace(/&(amp|lt|gt|quot|#39);/g, (_, entity) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[entity]);
 const FILE = 'cheers/合成组合/合成之歌/合成作者.cheer.json';
@@ -30,8 +28,7 @@ test('a share id is 8 hex digits of the SHA-256 of the path, and of nothing else
 test('the id of a file stays when its content changes', () => {
   const song = { title: '合成之歌', artist: '合成组合', duration: 120 };
   const ids = [chart(song, '合成作者'), chart(song, '合成作者', { events: [{ start: 3, end: 4, kind: 'note', text: '换了' }] })].map(content => {
-    const out = path.join(makeRepo({ [FILE]: content }), '_site');
-    S.buildSite(path.dirname(out), out);
+    const { out } = builtSite({ [FILE]: content });
     const [entry] = JSON.parse(read(out, 'index.json')).cheers;
     return [entry.share, entry.sha256];
   });
@@ -56,11 +53,10 @@ test('index.json gives every cheer its share id', () => {
   const index = buildIndex([{ path: FILE, sha256: 'a'.repeat(64) }]);
   assert.deepEqual(index.cheers, [{ path: FILE, sha256: 'a'.repeat(64), share: shareId(FILE) }]);
   const second = 'cheers/合成组合/乙之歌/乙.cheer.json';
-  const out = path.join(makeRepo({
+  const { out } = builtSite({
     [FILE]: chart({ title: '合成之歌', artist: '合成组合', duration: 120 }, '合成作者'),
     [second]: chart({ title: '乙之歌', artist: '合成组合', duration: 90 }, '乙'),
-  }), '_site');
-  S.buildSite(path.dirname(out), out);
+  });
   const built = JSON.parse(read(out, 'index.json'));
   assert.equal(built.version, 1);
   assert.deepEqual(Object.fromEntries(built.cheers.map(entry => [entry.path, entry.share])), { [FILE]: shareId(FILE), [second]: shareId(second) });

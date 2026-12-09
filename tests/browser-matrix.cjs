@@ -44,6 +44,10 @@ const engineOwnErrors = (engine, when = true) => (engine === 'webkit' && when ? 
 /** The collected page errors without the ones the engine is known to report by itself. */
 const withoutEngineErrors = (errors, engine, when = true) => errors.filter(text => !engineOwnErrors(engine, when).includes(text));
 
+// A catalogue's words in `locale`: Chinese is the source (a string); a translation is kept with the source it
+// was made from ({ src, text }).
+const phrase = (locale, namespace, key) => { const entry = require(`../i18n/${locale}/${namespace}.json`).messages[key]; return entry.text ?? entry; };
+
 // Attach before navigation. Call the returned assertion after the last interaction.
 // `ignore` lists exact page error messages to pass over: engineOwnErrors(engine), nothing a page of ours throws.
 function watchPageErrors(page, { ignore = [] } = {}) {
@@ -100,4 +104,4 @@ function resolvePlaywright(engines, command) {
   return playwright;
 }
 
-module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser, browserInstallHint, resolvePlaywright };
+module.exports = { desktop, short, narrow, phone, safari, safariInsets, tablet, colorSchemes, locales, reducedMotion, contrast, common, phrase, engineOwnErrors, withoutEngineErrors, watchPageErrors, assertAccessibleNames, launchBrowser, browserInstallHint, resolvePlaywright };

@@ -3,35 +3,28 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createHash, generateKeyPairSync, verify } = require('node:crypto');
+const { createHash, verify } = require('node:crypto');
+const W = require('./fixtures/worker.cjs');
 
 const worker = import('../worker/index.js');
-const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const key = privateKey.export({ type: 'pkcs1', format: 'pem' });
-const env = () => ({
-  TURNSTILE_SITE_KEY: 'synthetic-site', TURNSTILE_SECRET: 'synthetic-secret', GITHUB_APP_ID: '12',
-  GITHUB_INSTALLATION_ID: '34', GITHUB_PRIVATE_KEY: key, SUBMISSION_RATE_LIMITER: {
-    limit: async input => ({ success: input.key === '192.0.2.1' }),
-  },
-});
-const origin = 'https://cheerbook.kozueginko.com';
-const recording = { title: '合成星', artist: '合成团', duration: 66 };
-function chart(text) {
-  return {
-    format: 'liveglow-cheer', version: 1, song: recording,
-    events: text ? [{ kind: 'call', start: 9, end: 10, text }] : [],
-    credits: { authors: [{ name: '时间轴作者' }], permission: 'original', sources: [{ kind: 'self' }] },
-  };
-}
+const handle = async (...args) => (await worker).handle(...args);
+const { publicKey, origin, post: request } = W;
+// Only the address the requests come from is within the rate limit.
+const env = () => W.env({ SUBMISSION_RATE_LIMITER: { limit: async input => ({ success: input.key === '192.0.2.1' }) } });
+const chart = text => W.chart({ events: text ? [{ kind: 'call', start: 9, end: 10, text }] : [] });
+const recording = chart().song;
 function input(text) {
   return { chart: JSON.stringify(chart(text)), token: 'synthetic', nickname: '投稿昵称',
     contact: 'https://example.com/profile', rightsConfirmed: true };
 }
-function request(payload, headers = {}) {
-  return new Request(origin + '/api/submissions', { method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: origin, 'CF-Connecting-IP': '192.0.2.1', ...headers },
-    body: typeof payload === 'string' ? payload : JSON.stringify(payload) });
-}
+// The file most changes are made to, credited to its first submitter, and how a change names the file it changes.
+const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
+const changeOf = original => ({ path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') });
+const target = changeOf(original);
+// The change most tests send, and what an earlier Worker made of it: signed with its sender, on a branch named from that.
+const sent = chart('合成口号');
+const legacy = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
+const legacyBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, legacy])).digest('hex');
 
 const resp = (data = {}, status = 200) => Response.json(data, { status });
 const sha = n => String(n).repeat(40);
@@ -108,7 +101,6 @@ function upstream(options = {}) {
 }
 
 test('public config exposes only site key, missing setup fails closed, origin and rate are enforced', async () => {
-  const { handle } = await worker;
   const config = new Request(origin + '/api/submissions/config');
   assert.deepEqual(await (await handle(config, env())).json(), { siteKey: 'synthetic-site' });
   assert.equal((await handle(config, {})).status, 503);
@@ -119,7 +111,6 @@ test('public config exposes only site key, missing setup fails closed, origin an
 });
 
 test('valid accountless submission uses scoped, signed App token and receives an idempotent PR', async () => {
-  const { handle } = await worker;
   const u = upstream();
   const data = input();
   const withReference = chart();
@@ -141,7 +132,6 @@ test('valid accountless submission uses scoped, signed App token and receives an
 });
 
 test('human verification checks token presence, successful result, hostname and action before GitHub', async () => {
-  const { handle } = await worker;
   for (const challenge of [
     { success: false }, { success: true, action: 'submit_chart', hostname: 'example.com' },
     { success: true, action: 'other', hostname: 'cheerbook.kozueginko.com' },
@@ -154,7 +144,6 @@ test('human verification checks token presence, successful result, hostname and 
 });
 
 test('invalid file, hidden lyric field, unrecognized fields, oversize, unsafe path and metadata stop before GitHub', async () => {
-  const { handle } = await worker;
   const c = chart(), valid = input();
   const cases = [
     [{ chart: JSON.stringify({ ...c, version: '1' }) }, 422],
@@ -176,7 +165,6 @@ test('invalid file, hidden lyric field, unrecognized fields, oversize, unsafe pa
 });
 
 test('a known lyric match blocks; unmatched recording is draft; verified nonmatch is ready', async () => {
-  const { handle } = await worker;
   const rec = { trackName: recording.title, artistName: recording.artist, duration: 66, plainLyrics: '合成原文四个字' };
   for (const [lyrics, text, status, draft] of [
     [rec, '原文四个字', 422, null],
@@ -194,7 +182,6 @@ test('a known lyric match blocks; unmatched recording is draft; verified nonmatc
 });
 
 test('explicit revisions require original digest and keep prior authors, no accidental overwrite or recreation', async () => {
-  const { handle } = await worker;
   const original = JSON.stringify({ ...chart(), submittedBy: { name: '第一次投稿者' } });
   const sha256 = createHash('sha256').update(original).digest('hex');
   const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256 };
@@ -221,7 +208,6 @@ test('explicit revisions require original digest and keep prior authors, no acci
 });
 
 test('a change keeps the original file’s credit exactly, and never takes one from the chart it was sent with', async () => {
-  const { handle } = await worker;
   const run = async (original, sent) => {
     const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
     const u = upstream({ original });
@@ -249,9 +235,6 @@ test('a change keeps the original file’s credit exactly, and never takes one f
 });
 
 test('two people sending the same change each get their own branch and pull request', async () => {
-  const { handle } = await worker;
-  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
-  const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
   const branches = [];
   for (const nickname of ['甲投稿者', '乙投稿者', '甲投稿者']) {
     const u = upstream({ original });
@@ -266,9 +249,6 @@ test('two people sending the same change each get their own branch and pull requ
 });
 
 test('a retried change finds the same branch, so it is not sent twice', async () => {
-  const { handle } = await worker;
-  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
-  const target = { path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') };
   const u = upstream({ original, interrupt: true });
   const data = { ...input('合成口号'), chart: JSON.stringify(chart('合成口号')), target };
   assert.equal((await handle(request(data), env(), u.fetcher)).status, 502);
@@ -280,7 +260,6 @@ test('a retried change finds the same branch, so it is not sent twice', async ()
 });
 
 test('ref survives interrupted PR creation and advances on main without duplicate PR', async () => {
-  const { handle } = await worker;
   const u = upstream({ interrupt: true });
   const data = input();
   assert.equal((await handle(request(data), env(), u.fetcher)).status, 502);
@@ -303,7 +282,6 @@ test('actual Worker schema engine agrees with all published fixture expectations
 });
 
 test('a new submission with videos goes through like any other; their content is checked and published as written', async () => {
-  const { handle } = await worker;
   const videos = [{ platform: 'youtube', id: 'Synth0Video', start: 2, kind: 'mv' }, { platform: 'bilibili', id: 'BV1Fa4y1z7Qx', page: 2, start: -1.5 }];
   const u = upstream();
   const r = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), videos }) }), env(), u.fetcher);
@@ -326,7 +304,6 @@ test('a new submission with videos goes through like any other; their content is
 });
 
 test('the page language the submitter used is one line in the pull request, and only a known one', async () => {
-  const { handle } = await worker;
   for (const [locale, line] of [['ja', '投稿者语言：ja'], ['fr', null], [undefined, null]]) {
     const u = upstream();
     const r = await handle(request({ ...input(), ...(locale === undefined ? {} : { locale }) }), env(), u.fetcher);
@@ -339,7 +316,6 @@ test('the page language the submitter used is one line in the pull request, and 
 });
 
 test('a submission may name its content language; it is published as written, and a bad tag stops before GitHub', async () => {
-  const { handle } = await worker;
   const u = upstream();
   const r = await handle(request({ ...input(), chart: JSON.stringify({ ...chart(), language: 'zh-Hans' }) }), env(), u.fetcher);
   assert.equal(r.status, 201, JSON.stringify(await r.clone().json()));
@@ -352,10 +328,7 @@ test('a submission may name its content language; it is published as written, an
   }
 });
 
-const changeOf = original => ({ path: 'cheers/合成团/合成星/原文件.cheer.json', sha256: createHash('sha256').update(original).digest('hex') });
-
 test('an original credit that is there but cannot be read stops the change; a missing or null one stays missing', async () => {
-  const { handle } = await worker;
   for (const [credit, status, code] of [
     [{ url: 'https://example.com/only-link' }, 409, 'originalCreditUnreadable'],
     [{ name: '', url: 'https://example.com/x' }, 409, 'originalCreditUnreadable'],
@@ -390,8 +363,6 @@ test('an original credit that is there but cannot be read stops the change; a mi
 });
 
 test('a change to the authors the community pages show is listed in the pull request, before and after', async () => {
-  const { handle } = await worker;
-  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
   const changed = chart('合成口号');
   changed.credits.authors = [{ name: '乙作者', url: 'https://example.com/b' }, { name: '丙作者' }];
   const u = upstream({ original });
@@ -408,13 +379,6 @@ test('a change to the authors the community pages show is listed in the pull req
 });
 
 test('a change an earlier Worker already opened is found under its old branch name, not opened twice', async () => {
-  const { handle } = await worker;
-  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
-  const target = changeOf(original);
-  const sent = chart('合成口号');
-  // The earlier Worker signed the sent chart with its sender and named the branch from that.
-  const legacy = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
-  const legacyBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, legacy])).digest('hex');
   const u = upstream({ original });
   u.state.pr = { head: { ref: legacyBranch, repo: { full_name: 'alexpsz/cheerbook' } }, base: { ref: 'main' }, number: 7 };
   const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), u.fetcher);
@@ -477,13 +441,6 @@ function strandedBranch(options, branch) {
 }
 
 test('a change whose branch an earlier Worker made under its old name, with no pull request yet, is taken over (only that one)', async () => {
-  const { handle } = await worker;
-  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
-  const target = changeOf(original);
-  const sent = chart('合成口号');
-  // What the earlier Worker wrote on the branch: the change signed by its sender, on the same main.
-  const legacy = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
-  const legacyBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, legacy])).digest('hex');
   const u = strandedBranch({ original }, { content: legacy, parent: sha(1) });
   const r = await handle(request({ ...input('合成口号'), chart: JSON.stringify(sent), target }), env(), u.fetcher);
   assert.deepEqual(u.state.errors, []);
@@ -535,11 +492,7 @@ test('a change whose branch an earlier Worker made under its old name, with no p
 });
 
 test('a legacy submission branch moved after verification returns a conflict without opening a PR', async () => {
-  const { handle } = await worker;
-  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
-  const sent = chart('合成口号');
   const data = { ...input('合成口号'), chart: JSON.stringify(sent), target: changeOf(original) };
-  const legacy = JSON.stringify({ ...sent, submittedBy: { name: data.nickname, url: data.contact } }, null, 2) + '\n';
   const u = strandedBranch({ original, movedAfterCheck: true }, { content: legacy, parent: sha(1) });
   const result = await handle(request(data), env(), u.fetcher);
   assert.equal(u.state.moved.length, 1);
@@ -549,7 +502,6 @@ test('a legacy submission branch moved after verification returns a conflict wit
 });
 
 test('an original that names a key twice cannot say which credit it has, so the change stops', async () => {
-  const { handle } = await worker;
   const body = JSON.stringify(chart()).slice(1, -1);
   for (const original of [
     `{${body},"submittedBy":{"name":"甲"},"submittedBy":null}`,
@@ -566,7 +518,6 @@ test('an original that names a key twice cannot say which credit it has, so the 
 });
 
 test('a very long link never makes the pull request body too long for GitHub', async () => {
-  const { handle } = await worker;
   const long = 'https://example.com/' + 'a'.repeat(70000);
   const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者', url: long } });
   const changed = chart('合成口号');
@@ -597,12 +548,7 @@ test('a very long link never makes the pull request body too long for GitHub', a
 });
 
 test('a change sent to an older and a newer Worker at once meets on one branch, so one pull request', async () => {
-  const { handle } = await worker;
-  const original = JSON.stringify({ ...chart(), submittedBy: { name: '原投稿者' } });
-  const target = changeOf(original);
-  const sent = chart('合成口号');
-  const named = JSON.stringify({ ...sent, submittedBy: { name: '投稿昵称', url: 'https://example.com/profile' } }, null, 2) + '\n';
-  const olderBranch = 'submission/' + createHash('sha256').update(JSON.stringify([target.path, target.sha256, named])).digest('hex');
+  const olderBranch = legacyBranch;
   // The older Worker creates the branch and its pull request #7 while this request is between its lookup and its ref.
   const u = upstream({ original });
   u.state.ref = true;

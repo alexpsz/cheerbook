@@ -5,13 +5,11 @@
 // Synthetic songs and keys only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createHash, generateKeyPairSync } = require('node:crypto');
+const { createHash } = require('node:crypto');
+const W = require('./fixtures/worker.cjs');
 
 const worker = import('../worker/index.js');
 const editkey = import('../worker/editkey.js');
-const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
-const pem = privateKey.export({ type: 'pkcs1', format: 'pem' });
-const origin = 'https://cheerbook.kozueginko.com';
 const KEY = 'cbk1_' + 'A'.repeat(43), OTHER = 'cbk1_' + 'B'.repeat(43);
 const PATH = 'cheers/合成团/合成星/投稿昵称.cheer.json';
 
@@ -20,18 +18,8 @@ function memoryKV() {
   return { map, get: async (name, type) => (map.has(name) ? (type === 'json' ? JSON.parse(map.get(name)) : map.get(name)) : null),
     put: async (name, value) => { map.set(name, value); } };
 }
-const env = kv => ({
-  TURNSTILE_SITE_KEY: 'synthetic-site', TURNSTILE_SECRET: 'synthetic-secret', GITHUB_APP_ID: '12',
-  GITHUB_INSTALLATION_ID: '34', GITHUB_PRIVATE_KEY: pem, SUBMISSION_RATE_LIMITER: { limit: async () => ({ success: true }) },
-  ...(kv ? { SUBMISSION_KV: kv } : {}),
-});
-const song = { title: '合成星', artist: '合成团', duration: 66 };
-const chart = (note = '') => ({
-  format: 'liveglow-cheer', version: 1, song, events: [],
-  credits: { authors: [{ name: '时间轴作者' }], permission: 'original', sources: [{ kind: 'self' }], ...(note ? { note } : {}) },
-});
-const request = payload => new Request(origin + '/api/submissions', { method: 'POST',
-  headers: { 'Content-Type': 'application/json', Origin: origin, 'CF-Connecting-IP': '192.0.2.1' }, body: JSON.stringify(payload) });
+const env = kv => W.env(kv ? { SUBMISSION_KV: kv } : {});
+const chart = (note = '') => W.chart(note ? { credits: { ...W.chart().credits, note } } : {});
 const base = { token: 'synthetic', nickname: '投稿昵称', rightsConfirmed: true };
 const resp = (data = {}, status = 200) => Response.json(data, { status });
 const sha = n => String(n).repeat(40).slice(0, 40);
@@ -104,7 +92,7 @@ function github({ original = null, history = [], first = 42, fail = false, moved
 
 async function send(g, kv, payload) {
   const { handle } = await worker;
-  const response = await handle(request({ ...base, ...payload }), env(kv), g.fetcher);
+  const response = await handle(W.post({ ...base, ...payload }), env(kv), g.fetcher);
   return { status: response.status, json: await response.json() };
 }
 const newFile = key => ({ chart: JSON.stringify(chart()), ...(key ? { editKey: key } : {}) });
@@ -113,6 +101,9 @@ const change = (key, note = '改了时间') => ({ chart: JSON.stringify(chart(no
   target: { path: PATH, sha256: createHash('sha256').update(original).digest('hex') } });
 // main's history when PR `pr` added the file, after any newer commits in `newer`.
 const addedBy = (pr, newer = []) => [...newer, { sha: sha('a'), status: 'added', pulls: [{ number: pr, merged_at: '2026-12-01T00:00:00Z' }] }];
+// `kv` after pull request #42, a new file, has registered KEY in it; and a store that is down.
+const registered = async kv => { await send(github(), kv, newFile(KEY)); return kv; };
+const down = { get: async () => { throw new Error('KV down'); }, put: async () => { throw new Error('KV down'); } };
 
 test('each keyed new file is recorded once, under its own pull request, as a hash only', async () => {
   const { keyHash, recordName } = await editkey;
@@ -149,8 +140,7 @@ test('many concurrent candidates for one path all keep their records, and an ear
 });
 
 test('a change with the key of the PR that added the file on main is marked, and stays a change', async () => {
-  const kv = memoryKV();
-  await send(github(), kv, newFile(KEY));
+  const kv = await registered(memoryKV());
   const g = github({ original, history: addedBy(42, [{ sha: sha('b'), status: 'modified' }]), first: 77 });
   const { status, json } = await send(g, kv, change(KEY));
   assert.equal(status, 201);
@@ -161,8 +151,7 @@ test('a change with the key of the PR that added the file on main is marked, and
 });
 
 test('after a takedown, a file added again at the same path without a key is nobody\'s old key', async () => {
-  const kv = memoryKV();
-  await send(github(), kv, newFile(KEY));
+  const kv = await registered(memoryKV());
   // #42 added it, a takedown removed it, then #60 (no key, e.g. a GitHub PR) added it again.
   const history = [{ sha: sha('c'), status: 'added', pulls: [{ number: 60, merged_at: '2026-12-02T00:00:00Z' }] },
     { sha: sha('b'), status: 'removed' }, ...addedBy(42)];
@@ -172,8 +161,7 @@ test('after a takedown, a file added again at the same path without a key is nob
 });
 
 test('no mark when the origin cannot be told: by hand, renamed in, unmerged, two PRs, history too long', async () => {
-  const kv = memoryKV();
-  await send(github(), kv, newFile(KEY));
+  const kv = await registered(memoryKV());
   for (const history of [
     [{ sha: sha('a'), status: 'added', pulls: [] }],
     [{ sha: sha('a'), status: 'renamed', pulls: [{ number: 42, merged_at: '2026-12-01T00:00:00Z' }] }],
@@ -186,8 +174,7 @@ test('no mark when the origin cannot be told: by hand, renamed in, unmerged, two
 });
 
 test('a different key, no store, no key, or GitHub failing: the change still goes through unmarked', async () => {
-  const kv = memoryKV();
-  await send(github(), kv, newFile(KEY));
+  const kv = await registered(memoryKV());
   const wrong = github({ original, history: addedBy(42), first: 77 });
   assert.equal((await send(wrong, kv, change(OTHER))).json.editKey, 'unverified');
   assert.match(wrong.last().body, /未能核对/);
@@ -205,11 +192,9 @@ test('a different key, no store, no key, or GitHub failing: the change still goe
 });
 
 test('a retry answers what the open PR was told when it was opened, even if the store changed since', async () => {
-  const kv = memoryKV();
-  await send(github(), kv, newFile(KEY));
+  const kv = await registered(memoryKV());
   const g = github({ original, history: addedBy(42), first: 77 });
   // First attempt: the store is down, so the PR is opened without a mark.
-  const down = { get: async () => { throw new Error('KV down'); }, put: async () => { throw new Error('KV down'); } };
   assert.equal((await send(g, down, change(KEY))).json.editKey, 'unavailable');
   // The retry finds that PR; with the store back it must not claim a mark the PR does not carry, and says
   // only that the outcome cannot be read back. It finds the PR before reading any history.
@@ -237,14 +222,12 @@ test('a malformed key is refused before GitHub with its own code', async () => {
 
 test('without the store a new file still stands; a failing store says unavailable', async () => {
   assert.deepEqual((await send(github(), null, newFile(KEY))).json, { url: 'https://github.com/alexpsz/cheerbook/pull/42', editKey: 'unavailable' });
-  const down = { get: async () => { throw new Error('KV down'); }, put: async () => { throw new Error('KV down'); } };
   assert.equal((await send(github(), down, newFile(KEY))).json.editKey, 'unavailable');
   assert.deepEqual((await send(github(), memoryKV(), newFile())).json, { url: 'https://github.com/alexpsz/cheerbook/pull/42' });
 });
 
 test('the author check reads main at the very commit the change is built on', async () => {
-  const kv = memoryKV();
-  await send(github(), kv, newFile(KEY));
+  const kv = await registered(memoryKV());
   // Read by the moving name, main still shows #42 adding the file; but by the time the branch is built, main
   // (sha(5)) has had it taken down and added again, byte for byte, by #60 without a key.
   const moved = [{ sha: sha('d'), status: 'added', pulls: [{ number: 60, merged_at: '2026-12-02T00:00:00Z' }] },
@@ -291,8 +274,7 @@ for (const [scenario, key, readded, verdict] of [
 }
 
 test('a verdict that could not be stored is not misreported on retry', async () => {
-  const kv = memoryKV();
-  await send(github(), kv, newFile(KEY));
+  const kv = await registered(memoryKV());
   const g = github({ original, history: addedBy(42), first: 77 });
   // The check succeeds, but writing down what the PR was told fails.
   const flaky = { get: kv.get, put: async name => { if (name.startsWith('edit-verdict:')) throw new Error('KV down'); } };

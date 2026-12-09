@@ -4,7 +4,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { withSite } = require('./cover-morph-browser.cjs');
-const { desktop, phone, watchPageErrors } = require('./browser-matrix.cjs');
+const { desktop, phone } = require('./browser-matrix.cjs');
+const { siteContext, seedDraft, pageAt } = require('./browser-page.cjs');
 const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
 
 const focused = page => page.evaluate(() => document.activeElement?.id || document.activeElement?.nodeName);
@@ -37,16 +38,9 @@ async function returns(page, where, button, item, dialog, keyboard) {
 async function main(browser, origin) {
   for (const viewport of [desktop[0], phone.portrait]) {
     const small = viewport === phone.portrait;
-    const context = await browser.newContext({ viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) });
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await context.addInitScript(chart => {
-      localStorage.setItem('cheerbook.editor.draft.v2.fixture', JSON.stringify({ chart, version: 2, id: 'fixture', updatedAt: 1 }));
-      sessionStorage.setItem('cheerbook.editor.mode.v1', 'edit');
-    }, fixture);
-    const page = await context.newPage();
-    const assertNoErrors = watchPageErrors(page);
-    page.setDefaultTimeout(8000);
-    await page.goto(origin + '/editor/');
+    const context = await siteContext(browser, origin, { viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) });
+    await seedDraft(context, { chart: fixture }, { mode: 'edit' });
+    const { page, close } = await pageAt(context, origin + '/editor/');
     await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
     const where = `${viewport.width}x${viewport.height}`;
     const more = [['#open-video', 'video-dialog'], ['#open-lyrics', 'lyrics-dialog'], ['#open-more', 'more-dialog'], ['#my-drafts', 'drafts-dialog']];
@@ -101,8 +95,7 @@ async function main(browser, origin) {
       if (process.env.BROWSER === 'webkit') assert.ok(await page.evaluate(() => window.pressedWhileClosing), `${where}: the press came while Safari played the closing`);
       await page.keyboard.press('Escape');
     }
-    await context.close();
-    assertNoErrors();
+    await close();
   }
   console.log('menu choices return the focus to their button: ok');
 }

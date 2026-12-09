@@ -2,8 +2,9 @@
 // The read-only embed page: one page per cheer file at /embed/<artist>/<song>/<file>/, which other
 // sites may show in an iframe.
 // It shows the song, the cheer timeline and a silent clock that plays it, and nothing else: no
-// submission, no editing, no video, no request to another site, no storage. Its words come from the
-// `embed` catalog (i18n/<locale>/embed.json); everything a contributor wrote is escaped.
+// submission, no editing, no video, no request to another site, no storage. Its own words are the
+// `embed` catalog (i18n/<locale>/embed.json), the ones it shares with other pages are theirs (a kind's
+// name is the editor's, a permission's the home page's); everything a contributor wrote is escaped.
 //
 // Only these pages may be framed by other sites: _headers gives /embed/* its own
 // policy, VIEWER_CSP, whose `frame-ancestors *` is the one place the site lets anyone frame it. Every
@@ -24,12 +25,12 @@ const VIEWER_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 // do nothing else in the embedding page (no top navigation, no forms, no storage of its own origin).
 const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
 // Literal keys, so the catalog check (tools/i18n.js usedKeys) sees every word this page uses.
-const KIND_KEYS = { mix: 'embed.kind.mix', call: 'embed.kind.call', part: 'embed.kind.part', note: 'embed.kind.note' };
-const PERMISSION_KEYS = { original: 'embed.permission.original', 'open-license': 'embed.permission.open-license', consented: 'embed.permission.consented' };
+const KIND_KEYS = { mix: 'editor.kind.mix', call: 'editor.kind.call', part: 'editor.kind.part', note: 'editor.kind.note' };
+const PERMISSION_KEYS = { original: 'site.permission.original', 'open-license': 'site.permission.openLicense', consented: 'embed.permission.consented' };
 const { licenseName } = require('../lib/paths');
 // The song's title and artist and the authors' names, which the file's `language` does not speak for: tagged with
 // their script's language (`scriptText`).
-const { escapeHTML, plain, userText: scriptText } = require('./html');
+const { escapeHTML, plain, userText: scriptText, barePage } = require('./html');
 
 const userText = value => `<bdi>${escapeHTML(plain(value))}</bdi>`;
 const encodePath = pathname => pathname.split('/').map(encodeURIComponent).join('/');
@@ -62,11 +63,11 @@ function snippet({ t }, entry, src) {
 
 /**
  * What the countdown calls an event (spec/README.md §4.3, the rule of lib/editor.js eventTitle) in the page's
- * language: the sing-along word and the kind labels ("Call：", "提示：") come from the `embed` catalog, never
+ * language: the sing-along word and the kind labels ("Call：", "提示：") come from the catalogs through `t`, never
  * the editor's Chinese; names and texts are the file's own.
  */
 function cueTitle(t, event, chart, library) {
-  if (event.echo === true) return t('embed.kind.echo');
+  if (event.echo === true) return t('editor.kind.echo');
   const named = editor.eventName(event, library);
   if (named) return named;
   const label = Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
@@ -92,7 +93,7 @@ function eventRow({ t }, event, chart, library) {
   const reachable = start < chart.song.duration;
   // What the countdown calls it (spec/README.md §4.3); the row shows the full text.
   const title = cueTitle(t, event, chart, library);
-  const label = event.echo === true ? t('embed.kind.echo') : Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
+  const label = event.echo === true ? t('editor.kind.echo') : Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
   const roster = new Map(chart.members.map(member => [member.id, member]));
   const who = (event.members || []).filter(id => roster.has(id)).map(id => {
     const member = roster.get(id);
@@ -121,7 +122,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
   if (!result.valid) throw new Error(`${entry.path} cannot be read for its embed page`);
   const { chart } = result;
   const song = chart.song;
-  const separator = t('embed.listSeparator');
+  const separator = t('common.list.separator');
   const authors = entry.authors.map(scriptText).join(separator);
   const permission = Object.hasOwn(PERMISSION_KEYS, entry.permission) ? t(PERMISSION_KEYS[entry.permission]) : entry.permission;
   const license = entry.license ? licenseName(entry.license) : t('embed.license.consented');
@@ -130,31 +131,17 @@ function embedPage(site, entry, bytes, origin, library = null) {
   const src = embedHref(entry.path, locale, origin);
   const rows = chart.events.map(event => eventRow(site, event, chart, library)).join('\n');
   const duration = round(song.duration);
-  return `<!doctype html>
-<html lang="${escapeHTML(locale)}">
-<head>
-<meta charset="utf-8">
-<script src="/locale.js"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex">
-<title>${escapeHTML(t('embed.title', { title: plain(song.title), artist: shownArtist(song) }))}</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/tokens.css">
-<link rel="stylesheet" href="/components.css">
-<link rel="stylesheet" href="/viewer.css">
-<script defer src="/locale-ready.js"></script>
-<script src="/viewer.js" defer></script>
-</head>
-<body class="viewer">
-<main class="viewer-main" data-duration="${duration}">
+  return barePage({
+    locale, styles: ['/viewer.css'], scripts: ['/viewer.js'], bodyClass: 'viewer',
+    head: `<title>${escapeHTML(t('embed.title', { title: plain(song.title), artist: shownArtist(song) }))}</title>\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n`,
+    body: `<main class="viewer-main" data-duration="${duration}">
 <header class="viewer-head">
 <h1 translate="no">${scriptText(song.title)}</h1>
 <p class="viewer-byline"><span translate="no">${scriptText(shownArtist(song))}</span> · ${escapeHTML(t('embed.by'))}<span translate="no">${authors}</span></p>
 </header>
 <div class="viewer-player" data-player hidden>
-<button type="button" class="button primary viewer-play" data-play data-play-label="${escapeHTML(t('embed.play'))}" data-pause-label="${escapeHTML(t('embed.pause'))}">${escapeHTML(t('embed.play'))}</button>
-<input type="range" class="viewer-seek" data-seek min="0" max="${duration}" step="0.1" value="0" aria-label="${escapeHTML(t('embed.seek'))}">
+<button type="button" class="button primary viewer-play" data-play data-play-label="${escapeHTML(t('editor.transport.play'))}" data-pause-label="${escapeHTML(t('editor.transport.pause'))}">${escapeHTML(t('editor.transport.play'))}</button>
+<input type="range" class="viewer-seek" data-seek min="0" max="${duration}" step="0.1" value="0" aria-label="${escapeHTML(t('editor.transport.seek'))}">
 <span class="viewer-clock"><span data-clock>0:00</span> / ${clock(duration)}</span>
 </div>
 <p class="viewer-cue" data-cue aria-hidden="true" hidden><span class="viewer-cue-label" data-cue-label data-now-label="${escapeHTML(t('embed.now'))}" data-next-label="${escapeHTML(t('embed.next'))}"></span><span class="viewer-cue-text" data-cue-text translate="no"></span></p>
@@ -164,7 +151,7 @@ function embedPage(site, entry, bytes, origin, library = null) {
 ${rows ? `<ol class="viewer-events" data-events>\n${rows}\n</ol>` : `<p class="viewer-empty">${escapeHTML(t('embed.empty'))}</p>`}
 </section>
 <footer class="viewer-foot">
-<p class="viewer-facts"><span>${escapeHTML(permission)}</span> · <span>${escapeHTML(license)}</span> · <span>${escapeHTML(t('embed.brand'))}</span></p>
+<p class="viewer-facts"><span>${escapeHTML(permission)}</span> · <span>${escapeHTML(license)}</span> · <span>${escapeHTML(t('common.brand'))}</span></p>
 <p class="viewer-actions"><a href="${escapeHTML(open)}" target="_blank" rel="noopener">${escapeHTML(t('embed.open'))}</a><a href="${escapeHTML(download)}" download data-download>${escapeHTML(t('embed.download'))}</a></p>
 <details class="viewer-share" data-share>
 <summary>${escapeHTML(t('embed.code.title'))}</summary>
@@ -174,10 +161,8 @@ ${rows ? `<ol class="viewer-events" data-events>\n${rows}\n</ol>` : `<p class="v
 <p class="viewer-copy"><button type="button" class="button" data-copy data-copied-label="${escapeHTML(t('embed.code.copied'))}" hidden>${escapeHTML(t('embed.code.copy'))}</button><span data-copy-status role="status"></span></p>
 </details>
 </footer>
-</main>
-</body>
-</html>
-`;
+</main>`,
+  });
 }
 
 module.exports = { cueTitle, PREFIX, VIEWER_CSP, SANDBOX, embedPath, embedFile, embedHref, embedPage, snippet };

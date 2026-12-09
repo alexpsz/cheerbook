@@ -191,7 +191,7 @@ function shareButton({ t }, escapeHTML, file) {
     '<span class="visually-hidden" role="status" aria-live="polite" data-share-status></span>';
 }
 
-const PERMISSION_KEYS = { original: 'pages.permission.original', 'open-license': 'pages.permission.openLicense', consented: 'pages.permission.consented' };
+const PERMISSION_KEYS = { original: 'site.permission.original', 'open-license': 'site.permission.openLicense', consented: 'pages.permission.consented' };
 
 /**
  * Every song and author page of `site` (its words, language and languages) as [[file, html]].
@@ -201,7 +201,7 @@ const PERMISSION_KEYS = { original: 'pages.permission.original', 'open-license':
 function pages(site, library, shell = require('./build-site')) {
   const { files } = library;
   const { t, locale } = site;
-  const { escapeHTML, href, layout, REPO, SITE_ORIGIN } = shell;
+  const { escapeHTML, href, layout, REPO } = shell;
   // A submitter's words: isolated, never translated by the browser, tagged with their script's language.
   const { plain, nameHTML: name, clock } = H;
   const to = target => I.localePath(locale, target);
@@ -210,7 +210,7 @@ function pages(site, library, shell = require('./build-site')) {
   const authorsOf = entry => [...new Set((files.get(entry.path)?.credits?.authors || []).map(author => authorPage.get(authorKey(author.name))).filter(Boolean))];
   const authorLinks = (entry, except = null) => authorsOf(entry).filter(author => author !== except)
     .map(author => `<a href="${escapeHTML(to(author.pathname))}">${name(author.name)}</a>`);
-  const list = items => items.join(`<span class="sep">${escapeHTML(t('pages.listSeparator'))}</span>`);
+  const list = items => items.join(`<span class="sep">${escapeHTML(t('common.list.separator'))}</span>`);
   const linkHTML = url => `<a href="${escapeHTML(url)}" rel="noreferrer ugc" translate="no">${escapeHTML(url.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</a>`;
   const watch = entry => watchHref(entry.path, locale);
 
@@ -218,25 +218,23 @@ function pages(site, library, shell = require('./build-site')) {
   const facts = entry => {
     const file = files.get(entry.path) || {};
     const videos = Array.isArray(file.videos) ? file.videos.length : 0;
-    const license = entry.license ? licenseName(entry.license) : t('pages.license.byConsent');
+    const license = entry.license ? licenseName(entry.license) : t('site.license.consented');
     return [
       PERMISSION_KEYS[entry.permission] ? t(PERMISSION_KEYS[entry.permission]) : entry.permission,
       clock(entry.song.duration),
-      t('pages.fact.events', { count: entry.events }),
+      t('site.tile.marks', { count: entry.events }),
       ...(videos ? [t('pages.fact.videos', { count: videos })] : []),
       license,
     ].map(fact => `<span class="fact">${escapeHTML(fact)}</span>`).join(' · ');
   };
-  const actions = (entry, lead = true) => {
-    const github = `${REPO}/blob/main/${entry.path.split('/').map(encodeURIComponent).join('/')}`;
-    return `<p class="actions"><a class="button${lead ? ' primary' : ''}" href="${escapeHTML(watch(entry))}">${escapeHTML(t('pages.action.watch'))}</a>` +
-      `<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('pages.action.liveglow'))}</a>` +
+  const actions = (entry, lead = true) =>
+    `<p class="actions"><a class="button${lead ? ' primary' : ''}" href="${escapeHTML(watch(entry))}">${escapeHTML(t('pages.action.watch'))}</a>` +
+      `<a href="liveglow://cheer/import?path=${encodeURIComponent(entry.path).replace(/'/g, '%27')}">${escapeHTML(t('site.tile.openInLiveglow'))}</a>` +
       shareButton(site, escapeHTML, entry.path) +
-      `<a href="${escapeHTML(href(entry.path))}" download>${escapeHTML(t('pages.action.download'))}</a>` +
-      `<a href="${escapeHTML(github)}">${escapeHTML(t('pages.action.github'))}</a></p>`;
-  };
+      `<a href="${escapeHTML(href(entry.path))}" download>${escapeHTML(t('site.tile.download'))}</a>` +
+      `<a href="${escapeHTML(REPO + '/blob/main' + href(entry.path))}">${escapeHTML(t('common.nav.github'))}</a></p>`;
   const crumbs = trail => `<nav class="crumbs" aria-label="${escapeHTML(t('pages.crumbs.label'))}"><ol>` +
-    `<li><a href="${escapeHTML(to('/'))}">${escapeHTML(t('pages.crumbs.home'))}</a></li>` +
+    `<li><a href="${escapeHTML(to('/'))}">${escapeHTML(t('common.nav.browse'))}</a></li>` +
     trail.map(item => `<li>${item}</li>`).join('') + '</ol></nav>';
   const page = ({ pathname, title, description, body }) => layout({
     ...site, pathname, title, description, current: '', body, page: 'p-work', styles: ['/works.css'], scripts: [{ src: '/share.js' }],
@@ -303,4 +301,4 @@ ${works}
   return out;
 }
 
-module.exports = { ASSETS, watchHref, shareButton, catalog, entryPages, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, authorKey, ogImage, OG_LOCALES, OG_SIZE, SLUG_BYTES };
+module.exports = { ASSETS, watchHref, shareButton, catalog, entryPages, pagePaths, pages, socialTags, socialImages, slugPart, segment, fold, ogImage, OG_SIZE, SLUG_BYTES };

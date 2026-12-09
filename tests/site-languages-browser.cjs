@@ -2,20 +2,12 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { withSite, youtube, openByEnter, SONG_A, SONG_B } = require('./cover-morph-browser.cjs');
-const { desktop, phone, withoutEngineErrors } = require('./browser-matrix.cjs');
+const { desktop, phone, withoutEngineErrors, phrase: message } = require('./browser-matrix.cjs');
+const { siteContext, emptyApi } = require('./browser-page.cjs');
 const { openMenu } = require('./watch-toolbar-browser.cjs');
-const message = (locale, ns, key) => {
-  const value = require('../i18n/' + locale + '/' + ns + '.json').messages[key];
-  return value.text || value;
-};
 async function newLocalContext(browser, origin, options) {
-  const context = await browser.newContext(options);
-  await context.route('**/*', route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    if (url.pathname.startsWith('/api/')) return route.fulfill({status:200,contentType:'application/json',body:'{}'});
-    return route.continue();
-  });
+  const context = await siteContext(browser, origin, options);
+  await emptyApi(context, origin);
   return context;
 }
 async function videoLinkFeedback(browser, origin) {
@@ -224,8 +216,7 @@ async function run(browser, origin) {
     // Allow several paint opportunities while the selected pack is still in flight.
     await page.route(/\/i18n\/page-/,async route => { await new Promise(resolve=>setTimeout(resolve,160)); await route.continue(); });
     await page.goto(origin + '/');
-    const phrase = require('../i18n/' + wanted + '/site.json').messages['site.home.browseHeading'];
-    const expected = phrase.text || phrase;
+    const expected = message(wanted, 'site', 'site.home.browseHeading');
     await page.waitForFunction(() => window.framesSeen.length >= 1);
     assert.deepEqual(await page.evaluate(() => [...new Set(window.framesSeen)]), [expected], locale + ' first visible heading');
     assert.equal(await page.locator('html').getAttribute('lang'), wanted);

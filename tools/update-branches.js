@@ -275,7 +275,17 @@ async function run({
   // Actions masks secrets only; a token made at run time must be registered before anything else.
   const mask = value => { if (env.GITHUB_ACTIONS === 'true' && value) write(`::add-mask::${value}`); };
   const summary = [];
-  const appFailed = () => summary.push('取不到投稿 App 的身份或令牌：私钥可能已撤销、App ID 不对，或 App 不再装在本仓库。见 docs/submission-service.md §5。');
+  // Asks GitHub as the App, with a JWT made for this call. A failure is explained in the summary, then thrown.
+  const asApp = async ask => {
+    try {
+      const jwt = appJwt(appId, privateKey, Math.floor(now() / 1000));
+      mask(jwt);
+      return await ask(jwt);
+    } catch (error) {
+      summary.push('取不到投稿 App 的身份或令牌：私钥可能已撤销、App ID 不对，或 App 不再装在本仓库。见 docs/submission-service.md §5。');
+      throw error;
+    }
+  };
   try {
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo || '') || !token) throw Error('缺少仓库或令牌');
     const { data: repository } = await request(token, 'GET', `/repos/${repo}`);
@@ -294,19 +304,11 @@ async function run({
     }
 
     // Only pull requests the App itself opened are updated, so its account name is needed first.
-    let jwt = null, botLogin = null;
-    if (configured) {
-      try {
-        jwt = appJwt(appId, privateKey, Math.floor(now() / 1000));
-        mask(jwt);
-        const { data: app } = await request(jwt, 'GET', '/app');
-        if (!isObject(app) || typeof app.slug !== 'string' || !SLUG.test(app.slug)) throw Error('GitHub App 信息格式不对');
-        botLogin = `${app.slug}[bot]`;
-      } catch (error) {
-        appFailed();
-        throw error;
-      }
-    }
+    const botLogin = !configured ? null : await asApp(async jwt => {
+      const { data: app } = await request(jwt, 'GET', '/app');
+      if (!isObject(app) || typeof app.slug !== 'string' || !SLUG.test(app.slug)) throw Error('GitHub App 信息格式不对');
+      return `${app.slug}[bot]`;
+    });
 
     const ownerId = repository.owner.id, repoId = repository.id;
     const context = { branch, ownerId, repoId, botLogin };
@@ -391,11 +393,8 @@ async function run({
     // Tries the contributions in order and stops at the first update GitHub takes. Returns the
     // error the run must fail with, or null.
     async function updateOne() {
-      let appAuth;
-      try {
-        // A JWT of its own: reading a long queue may have outlasted the first one's nine minutes.
-        const fresh = appJwt(appId, privateKey, Math.floor(now() / 1000));
-        mask(fresh);
+      // A JWT of its own: reading a long queue may have outlasted the first one's nine minutes.
+      const appAuth = await asApp(async fresh => {
         const { data: installation } = await request(fresh, 'GET', `/repos/${repo}/installation`);
         if (!isObject(installation) || !Number.isSafeInteger(installation.id) || installation.id <= 0) throw Error('GitHub App 安装信息格式不对');
         const { data: issued } = await request(fresh, 'POST', `/app/installations/${installation.id}/access_tokens`, {
@@ -403,12 +402,9 @@ async function run({
           permissions: { contents: 'write', pull_requests: 'write' },
         }, [201]);
         if (!isObject(issued) || typeof issued.token !== 'string' || !issued.token) throw Error('GitHub App 令牌格式不对');
-        appAuth = issued.token;
-        mask(appAuth);
-      } catch (error) {
-        appFailed();
-        throw error;
-      }
+        mask(issued.token);
+        return issued.token;
+      });
       let refused = null;
       for (const number of decided.update) {
         const head = byNumber.get(number).head.sha;

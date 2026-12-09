@@ -3,11 +3,15 @@
 // audio file, driven here by a made-up clock and timer so no browser is needed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { loadTransport } = require('./helpers.cjs');
 
 const settled = () => new Promise(resolve => setImmediate(resolve));
+/** A video player as the transport is given one, `length` seconds long: it only does as it is told. */
+const fakeVideo = length => ({
+  time: 0, paused: true, length, rate: 1,
+  position() { return this.time; }, duration() { return this.length; },
+  play() { this.paused = false; }, pause() { this.paused = true; }, seek(to) { this.time = to; }, setRate(rate) { this.rate = rate; },
+});
 
 function setup() {
   const clock = { now: 0, timers: new Map(), nextId: 1 };
@@ -19,10 +23,7 @@ function setup() {
     play() { this.paused = false; queueMicrotask(() => this.fire('play')); return Promise.resolve(); },
     pause() { if (!this.paused) { this.paused = true; queueMicrotask(() => this.fire('pause')); } },
   };
-  const source = fs.readFileSync(path.join(__dirname, '../site/editor/timesource.js'), 'utf8');
-  const context = {};
-  vm.runInNewContext(source.replace('export function createTransport', 'function createTransport') + '\nthis.createTransport = createTransport;', context);
-  const transport = context.createTransport(audio, {
+  const transport = loadTransport()(audio, {
     now: () => clock.now,
     schedule: (fn, ms) => { const id = clock.nextId++; clock.timers.set(id, { fn, at: clock.now + ms / 1000 }); return id; },
     cancel: id => { clock.timers.delete(id); },
@@ -146,15 +147,7 @@ test('audio takes over from the silent clock and hands back its position', async
 
 test('a video player is the time, shifted by where the song starts in it', async () => {
   const { transport, events, advance } = setup();
-  const video = {
-    time: 0, paused: true, length: 300, rate: 1, calls: [],
-    position() { return this.time; },
-    duration() { return this.length; },
-    play() { this.paused = false; this.calls.push('play'); },
-    pause() { this.paused = true; this.calls.push('pause'); },
-    seek(to) { this.time = to; this.calls.push('seek:' + to); },
-    setRate(rate) { this.rate = rate; },
-  };
+  const video = fakeVideo(300);
   transport.useSilent(100);
   await transport.play();
   advance(2);
@@ -201,11 +194,7 @@ test('a video player is the time, shifted by where the song starts in it', async
 
 test('before the song starts in a video its time is negative, and a negative start means the video begins mid-song', () => {
   const { transport } = setup();
-  const video = {
-    time: 0, paused: true, length: 200, rate: 1,
-    position() { return this.time; }, duration() { return this.length; },
-    play() { this.paused = false; }, pause() { this.paused = true; }, seek(to) { this.time = to; }, setRate(rate) { this.rate = rate; },
-  };
+  const video = fakeVideo(200);
   // An MV whose song starts 2 s in: during the intro the song has not begun.
   transport.useVideo(video, 2);
   video.time = 0.5;
@@ -243,11 +232,7 @@ test('before the song starts in a video its time is negative, and a negative sta
 test('while a video plays the time drawn never runs back a little; what is recorded is the player\'s own; a jump, a seek or a pause lets it go', () => {
   const { transport } = setup();
   const near = (a, b) => Math.abs(a - b) < 1e-9;
-  const video = {
-    time: 0, paused: true, length: 300, rate: 1,
-    position() { return this.time; }, duration() { return this.length; },
-    play() { this.paused = false; }, pause() { this.paused = true; }, seek(to) { this.time = to; }, setRate(rate) { this.rate = rate; },
-  };
+  const video = fakeVideo(300);
   transport.useVideo(video, 2);
   video.paused = false;
   // A line starts at 11.5 s: the player's estimate passes it, then its next report lands behind it.

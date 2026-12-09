@@ -30,15 +30,8 @@ test('Korean particles in the count work as everywhere else', () => {
 });
 
 test('the generated /i18n-lib.js gives a classic script lib/i18n.js', () => {
-  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), vm = require('node:vm');
-  const S = require('../tools/build-site');
-  const ROOT = path.join(__dirname, '..');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-i18nlib-'));
-  for (const dir of ['spec', 'site', 'lib']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
-  fs.cpSync(path.join(ROOT, 'i18n'), path.join(root, 'i18n'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  const out = path.join(root, '_site');
-  S.buildSite(root, out);
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const { out } = require('./helpers.cjs').builtSite();
   const context = vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(out, 'i18n-lib.js'), 'utf8'), context);
   assert.equal(vm.runInContext("CB_I18N.format({ a: '{n|이} 있음' }, 'a', { n: 3 }, { locale: 'ko' })", context), '3이 있음');

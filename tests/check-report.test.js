@@ -9,8 +9,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const report = require('../tools/check-report');
+const { ROOT, makeRepo } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
 const HOME = 'cheers/合成组合/合成曲目/';
 
 function chart(overrides = {}) {
@@ -24,16 +24,7 @@ function chart(overrides = {}) {
   };
 }
 
-function makeLibrary(files) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-report-'));
-  fs.cpSync(path.join(ROOT, 'spec'), path.join(root, 'spec'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'cheers'));
-  for (const [file, content] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
-  }
-  return root;
-}
+const makeLibrary = files => makeRepo(files, ['spec']);
 
 function runCheck(root, env) {
   const summaryFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-summary-')), 'summary.md');

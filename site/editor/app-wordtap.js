@@ -1,5 +1,5 @@
 // Tapping the words of one cheer and fitting MIX to the beat.
-import { state, chart, root, E, transport, t, playbackTime, spans, cheer, seek, $, position, S, V } from '/editor/app.js';
+import { state, chart, root, E, transport, t, playbackTime, spans, cheer, seek, $, position, S, V, selectFresh } from '/editor/app.js';
 import { status, statusWord } from '/editor/app-status.js';
 import { syncTapButton, setGrid, handNote } from '/editor/app-beat.js';
 import { phoneSeg } from '/editor/app-phone.js';
@@ -98,8 +98,7 @@ export function finishWordTap() {
     const guessed = S.makeGrid(result.grid.beat, result.grid.anchor, 'words');
     setGrid(guessed, () => handNote(guessed));
   }
-  state.selected = tap.index;
-  state.fresh = tap.index;
+  selectFresh(tap.index);
   // Words left off the beat or filled in are worth a look: that summary stays.
   status(statusWord('editor.status.words.saved', { summary: result.summary }), true, { brief: !(result.unsnapped > 0 || result.filled > 0), kind: 'done' });
   changed();

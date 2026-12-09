@@ -74,8 +74,7 @@ export function setupSubtitleExport({ $, t, lib, chart, songStart, describeStart
   }
 
   function open() {
-    status.textContent = '';
-    render();
+    changed();
     dialog.showModal();
   }
   /** A choice changed: what the dialog says follows it, and the last "saved" or "copied" no longer describes it. */

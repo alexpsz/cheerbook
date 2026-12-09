@@ -10,12 +10,9 @@ const CL = require('../lib/contentlang');
 const cheer = require('../lib/cheer');
 const editor = require('../lib/editor');
 const vm = require('node:vm');
-const { makeRepo, chart, read } = require('./helpers.cjs');
+const { ROOT, builtSite, chart, read, headerPolicies, directives } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
-
-/** _headers as [[address, csp]]. */
-const policies = headers => [...('\n' + headers).matchAll(/\n(\/[^\n]*)\n(?: {2}[^\n]*\n)*? {2}Content-Security-Policy: ([^\n]*)\n/g)].map(([, route, csp]) => [route, csp]);
+const words = { t: require('./../tools/i18n').buildTranslator(require('./../tools/i18n').loadCatalogs(ROOT), 'zh-Hans'), locale: 'zh-Hans' };
 
 test('an embed page address follows the cheer file path, and nothing else is one', () => {
   assert.equal(E.embedPath('cheers/合成组合/合成曲目/甲.cheer.json'), '/embed/合成组合/合成曲目/甲/');
@@ -27,13 +24,13 @@ test('an embed page address follows the cheer file path, and nothing else is one
 
 test('only /embed/* may be framed by other sites; every other page keeps frame-ancestors \'none\'', () => {
   for (const locales of [['zh-Hans'], ['zh-Hans', 'ja', 'en', 'ko']]) {
-    const found = policies(S.headersFor(locales));
+    const found = headerPolicies(S.headersFor(locales));
     const framed = found.filter(([, csp]) => !/frame-ancestors 'none'(;|$)/.test(csp)).map(([route]) => route);
     assert.deepEqual(framed, ['/embed/*'], locales.join());
     for (const [route, csp] of found) if (framed.includes(route)) assert.equal(csp, E.VIEWER_CSP, route);
   }
   // The embed policy is the site's own, with frame-ancestors opened and nothing else of another site.
-  const csp = Object.fromEntries(E.VIEWER_CSP.split(';').map(part => part.trim().split(' ')).map(([name, ...values]) => [name, values]));
+  const csp = directives(E.VIEWER_CSP);
   assert.deepEqual(csp['frame-ancestors'], ['*']);
   for (const [name, values] of Object.entries(csp)) if (name !== 'frame-ancestors') assert.ok(values.every(value => value === "'self'" || value === "'none'"), name);
   assert.equal(csp['connect-src'], undefined);
@@ -41,7 +38,7 @@ test('only /embed/* may be framed by other sites; every other page keeps frame-a
 });
 
 test('a built site has a read-only embed page per cheer file: escaped, offset applied, no site chrome, never listed', () => {
-  const root = makeRepo({
+  const { out } = builtSite({
     'cheers/合成组合/合成曲目/甲.cheer.json': chart({ title: '合成曲目', artist: '合成组合', duration: 180 }, '甲', {
       offset: 0.5,
       members: [{ id: 'a', name: '成员甲', color: '#E05A47' }],
@@ -54,8 +51,6 @@ test('a built site has a read-only embed page per cheer file: escaped, offset ap
     }),
     'cheers/X&lt;/Y/甲.cheer.json': chart({ title: 'Y', artist: 'X&lt;', duration: 60 }, '<img src=x onerror=alert(1)>'),
   });
-  const out = path.join(root, '_site');
-  S.buildSite(root, out);
   const page = read(out, 'embed/合成组合/合成曲目/甲/index.html');
   // Its own scripts and styles only, versioned (/locale.js shows the visitor's language in place); no inline code.
   assert.deepEqual([...page.matchAll(/<script[^>]* src="([^"?]+)/g)].map(match => match[1]), ['/locale.js','/locale-ready.js','/viewer.js']);
@@ -118,8 +113,7 @@ test('a file’s language goes through the real reader: index, home filter, embe
     'cheers/合成组合/乙之歌/乙.cheer.json': chart({ title: '乙之歌', artist: '合成组合', duration: 100 }, '乙', { language: 'zh-Hant' }),
     'cheers/合成组合/丙之歌/丙.cheer.json': chart({ title: '丙之歌', artist: '合成组合', duration: 100 }, '丙'),
   };
-  const out = path.join(makeRepo(files), '_site');
-  S.buildSite(path.dirname(out), out);
+  const { out } = builtSite(files);
   const home = read(out, 'index.html');
   assert.match(home, /<div class="language-filter" hidden><label for="language-filter">Content language<\/label><select class="field" id="language-filter"><option value="\*">All languages \(3\)<\/option><option value="ja">Japanese \(1\)<\/option><option value="zh">Chinese \(1\)<\/option><option value="">Not labeled \(1\)<\/option><\/select><\/div>/);
   assert.match(home, /<script src="\/langfilter\.js\?v=[0-9a-f]{10}" defer>/);
@@ -144,13 +138,11 @@ test('a file’s language goes through the real reader: index, home filter, embe
   assert.equal(JSON.parse(saved.text).language, 'zh-Hant');
 
   // No file names a language: no filter, no script, the page as before.
-  const plain = path.join(makeRepo({ 'cheers/合成组合/丙之歌/丙.cheer.json': files['cheers/合成组合/丙之歌/丙.cheer.json'] }), '_site');
-  S.buildSite(path.dirname(plain), plain);
+  const { out: plain } = builtSite({ 'cheers/合成组合/丙之歌/丙.cheer.json': files['cheers/合成组合/丙之歌/丙.cheer.json'] });
   assert.doesNotMatch(read(plain, 'index.html'), /language-filter|langfilter|data-lang=/);
 });
 
 test('the cheer side in the file’s language, else each line in its script’s (lib/contentlang.js textLang); the title and artist always by their script', () => {
-  const words = { t: require('./../tools/i18n').buildTranslator(require('./../tools/i18n').loadCatalogs(ROOT), 'zh-Hans'), locale: 'zh-Hans' };
   const page = file => E.embedPage(words, { path: 'cheers/A/S/f.cheer.json', song: file.song, authors: ['合成さくら'], permission: 'original', license: 'CC-BY-4.0' }, Buffer.from(JSON.stringify(file)), 'https://example.com');
   const song = { title: 'S', artist: 'A', duration: 30 };
   const events = [{ start: 1, end: 2, kind: 'note', text: '举灯' }, { start: 3, end: 4, kind: 'mix', text: 'タイガー！ファイヤー！', name: '合成ミックス' }];
@@ -176,7 +168,6 @@ test('the cheer side in the file’s language, else each line in its script’s 
 });
 
 test('times are whole seconds rounded down, and rows a negative offset puts past the end cannot be jumped to', () => {
-  const words = { t: require('./../tools/i18n').buildTranslator(require('./../tools/i18n').loadCatalogs(ROOT), 'zh-Hans'), locale: 'zh-Hans' };
   const file = chart({ title: 'S', artist: 'A', duration: 201.5 }, '甲', {
     offset: -5,
     events: [{ start: 5.6, end: 6, kind: 'note', text: '举灯' }, { start: 196.9, end: 198, kind: 'note', text: '最后' }],
@@ -191,7 +182,6 @@ test('times are whole seconds rounded down, and rows a negative offset puts past
 });
 
 test('the embed page shows a built-in group by its name, as the home and song pages do, never by its folder id', () => {
-  const words = { t: require('./../tools/i18n').buildTranslator(require('./../tools/i18n').loadCatalogs(ROOT), 'zh-Hans'), locale: 'zh-Hans' };
   const page = artist => {
     const file = chart({ title: '合成曲目', artist, duration: 60 }, '甲');
     return E.embedPage(words, { path: 'cheers/x/y/f.cheer.json', song: file.song, authors: ['甲'], permission: 'original', license: 'CC-BY-4.0' }, Buffer.from(JSON.stringify(file)), 'https://example.com');
@@ -371,7 +361,7 @@ test('viewer: inside a frame the embed code and the download link are hidden; on
   assert.equal(alone.el['[data-download]'].hidden, false);
 });
 
-test('cue titles follow lib/editor.js eventTitle, with the system words from the page’s own catalog', () => {
+test('cue titles follow lib/editor.js eventTitle, with the system words from the catalogs', () => {
   const T = require('../tools/i18n');
   const zh = T.buildTranslator(T.loadCatalogs(ROOT), 'zh-Hans');
   const library = require('../spec/mix-library.json');
@@ -383,7 +373,7 @@ test('cue titles follow lib/editor.js eventTitle, with the system words from the
   // In Chinese the page's words are the editor's, so the titles are the same.
   for (const event of events) assert.equal(E.cueTitle(zh, event, chartFor, library), editor.eventTitle(event, chartFor, library), JSON.stringify(event));
   // Another language's words replace them: no Chinese label in a Japanese page.
-  const ja = (key, params) => ({ 'embed.kind.echo': 'コール返し', 'embed.kind.note': 'ヒント', 'embed.kind.part': 'パート', 'embed.cueTitle': `${params?.label}: ${params?.text}` })[key];
+  const ja = (key, params) => ({ 'editor.kind.echo': 'コール返し', 'editor.kind.note': 'ヒント', 'editor.kind.part': 'パート', 'embed.cueTitle': `${params?.label}: ${params?.text}` })[key];
   assert.equal(E.cueTitle(ja, events[0], chartFor, library), 'コール返し');
   assert.equal(E.cueTitle(ja, events[1], chartFor, library), 'ヒント: 举灯举灯举灯举灯…');
   assert.equal(E.cueTitle(ja, events[7], chartFor, library), 'パート');

@@ -5,13 +5,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const S = require('../tools/build-site');
 const T = require('../tools/i18n');
 const I = require('../lib/i18n');
+const { ROOT, makeRepo } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
 const FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'snapshot');
 const OTHERS = ['ja', 'en', 'ko'];
 const CJK = /[　-〿぀-ヿ㐀-鿿가-힯＀-￯]/gu;
@@ -32,9 +31,8 @@ function pseudoCatalog(zh, locale) {
 
 /** A repository with the fixture library and pseudo-translated catalogs; `drop(locale, namespace, messages)` may remove words. */
 function build({ drop = () => {}, extra = () => {} } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cheerbook-locales-'));
   // Chinese only: each test adds the languages it is about, so the repository's own translations change nothing here.
-  for (const dir of ['spec', 'site', 'lib', 'i18n/zh-Hans']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  const root = makeRepo({}, ['spec', 'site', 'lib', 'i18n/zh-Hans']);
   fs.cpSync(FIXTURE, root, { recursive: true });
   for (const locale of OTHERS) {
     fs.mkdirSync(path.join(root, 'i18n', locale), { recursive: true });

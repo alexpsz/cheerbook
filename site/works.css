@@ -5,7 +5,6 @@
 .p-work .crumbs li, .p-work .crumbs a, .p-work .hero > .related a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); }
 .p-work .crumbs li + li::before { content: "›"; margin-inline-end: var(--cb-space-2); color: var(--cb-muted); }
 .p-work .hero { display: grid; gap: var(--cb-space-2); margin-block-end: var(--cb-space-6); }
-.p-work h1 { overflow-wrap: anywhere; }
 .p-work .hero > .byline { font-size: var(--cb-type-title); color: var(--cb-muted); }
 .p-work .hero > .meta { max-inline-size: 40rem; }
 .p-work .meta, .p-work .facts { font-size: var(--cb-type-label); color: var(--cb-muted); }
@@ -13,7 +12,6 @@
 .p-work .links { display: flex; flex-wrap: wrap; gap: 0 var(--cb-space-3); margin: 0; padding: 0; list-style: none; }
 .p-work .links a { display: inline-flex; align-items: center; min-block-size: var(--cb-hit); overflow-wrap: anywhere; }
 .p-work .group-row { display: grid; gap: var(--cb-space-1); }
-.p-work .group-row h3 { overflow-wrap: anywhere; }
 .p-work .group-row .byline { font-size: var(--cb-type-label); }
 .p-work .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--cb-space-1) var(--cb-space-3); margin: var(--cb-space-1) 0 0; }
 .p-work .facts dd { margin: 0; overflow-wrap: anywhere; }

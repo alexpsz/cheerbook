@@ -10,9 +10,11 @@ const T = require('../tools/i18n');
 const { buildSite, headersFor, SITE_ORIGIN } = require('../tools/build-site');
 const { RESERVED } = require('../lib/paths');
 const CL = require('../lib/contentlang');
-const { makeRepo, read } = require('./helpers.cjs');
+const { ROOT, makeRepo, builtSite, read } = require('./helpers.cjs');
 
-const ROOT = path.join(__dirname, '..');
+// One file of one song by one author, as the index lists it; and the Chinese words.
+const entry = { path: 'cheers/g/s/a.cheer.json', song: { title: 's', artist: 'g', duration: 60 }, authors: ['a'], events: 3, permission: 'original', license: 'CC0-1.0' };
+const zh = T.buildTranslator(T.loadCatalogs(ROOT), 'zh-Hans');
 
 function chart(song, authors, extra = {}) {
   return {
@@ -116,14 +118,12 @@ test('an address once shared keeps leading to the same song or author as the lib
 });
 
 test('the site gets a page per song and per author, linked both ways and into the editor', () => {
-  const root = makeRepo({
+  const { out } = builtSite({
     'cheers/合成组合/笑って フラジール/甲.cheer.json': chart({ title: '笑って フラジール', artist: '合成组合', duration: 200, album: '合成专辑' },
       [{ name: '甲', url: 'https://example.com/a' }, { name: '<b>乙</b>' }], { note: '合成说明 <i>' }),
     'cheers/合成组合/笑って フラジール/乙.cheer.json': chart({ title: '笑って フラジール', artist: '合成组合', duration: 201 }, [{ name: '<b>乙</b>', url: 'https://example.com/b?x=1&y=2' }]),
     'cheers/합성/노래/甲.cheer.json': chart({ title: '노래', artist: '합성', duration: 90 }, [{ name: '甲', url: 'https://example.com/a' }]),
   });
-  const out = path.join(root, '_site');
-  buildSite(root, out);
   const songSegment = P.segment(P.fold('笑って フラジール'), P.fold('合成组合/笑って フラジール'));
   assert.match(songSegment, /^笑って-フラジール-[0-9a-f]{8}$/);
   const songFile = `songs/合成组合/${songSegment}/index.html`;
@@ -204,7 +204,6 @@ function pseudoCatalogs(locale) {
 }
 
 test('in another language the pages are in its words, at the shared path', () => {
-  const entry = { path: 'cheers/g/s/a.cheer.json', song: { title: 's', artist: 'g', duration: 60 }, authors: ['a'], events: 3, permission: 'original', license: 'CC0-1.0' };
   const library = P.catalog([entry], new Map([[entry.path, { credits: { authors: [{ name: 'a' }] } }]]));
   const catalogs = pseudoCatalogs('ja');
   assert.deepEqual(T.checkCatalogs(catalogs).problems, []);
@@ -275,12 +274,10 @@ test('the command line build writes the pages too', () => {
 });
 
 test('a link whose address differs from its text is not shown, and a name credited twice in a file shows once', () => {
-  const entry = { path: 'cheers/g/s/a.cheer.json', song: { title: 's', artist: 'g', duration: 60 }, authors: ['a'], events: 3, permission: 'original', license: 'CC0-1.0' };
   const file = { credits: { authors: [{ name: 'a', url: 'https://example.com/\u202Egnp.exe' }, { name: 'a', url: 'HTTPS://example.com/ok' }] } };
   const library = P.catalog([entry], new Map([[entry.path, file]]));
   assert.deepEqual(library.authors[0].urls, ['HTTPS://example.com/ok']);
-  const t = T.buildTranslator(T.loadCatalogs(ROOT), 'zh-Hans');
-  const song = new Map(P.pages({ t, locale: 'zh-Hans', locales: ['zh-Hans'] }, library)).get('songs/g/s/index.html');
+  const song = new Map(P.pages({ t: zh, locale: 'zh-Hans', locales: ['zh-Hans'] }, library)).get('songs/g/s/index.html');
   assert.equal((song.match(/href="\/authors\/a\/"/g) || []).length, 1);
 });
 
@@ -301,8 +298,7 @@ test('songs the library tells apart get pages of their own, even where a disk wo
   assert.equal(library.songs.length, 2);
   const paths = library.songs.map(song => song.pathname);
   assert.equal(new Set(paths.map(P.fold)).size, 2, paths.join(' '));
-  const t = T.buildTranslator(T.loadCatalogs(ROOT), 'zh-Hans');
-  const pages = new Map(P.pages({ t, locale: 'zh-Hans', locales: ['zh-Hans'] }, library));
+  const pages = new Map(P.pages({ t: zh, locale: 'zh-Hans', locales: ['zh-Hans'] }, library));
   for (const song of library.songs) {
     const html = pages.get(decodeURIComponent(song.pathname).slice(1) + 'index.html');
     assert.ok(html.includes(`<link rel="canonical" href="${SITE_ORIGIN}${song.pathname}">`), song.pathname);

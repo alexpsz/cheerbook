@@ -22,13 +22,10 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor button.danger { color: var(--cb-error); }
 .editor input:is([type="checkbox"], [type="radio"], [type="range"]) { accent-color: var(--cb-accent); }
 .editor .button { min-height: var(--cb-space-8); min-width: var(--cb-space-8); }
-.editor .meta { color: var(--cb-muted); }
-.editor .romaji { color: var(--cb-muted); }
+.editor :is(.meta, .romaji) { color: var(--cb-muted); }
 .editor .field { min-width: 0; min-height: var(--cb-space-8); width: auto; padding: var(--cb-space-1) var(--cb-space-2); }
 #editor[data-phone] :is(input.field, textarea.field, select.field) { min-height: var(--cb-hit); font-size: var(--cb-type-input); }
 .editor :is(.ed-welcome, .ed-notice) { padding: var(--cb-space-4); }
-.editor .ed-lyrics, .editor .ed-tabs { padding: 0; }
-.editor p, .editor h2, .editor h3 { margin-block-start: 0; }
 
 .ed-field { display: inline-flex; flex-direction: column; gap: 0.125rem; font-size: var(--cb-type-body); min-width: 0; }
 .ed-field > span { color: var(--cb-muted); font-size: var(--cb-type-body); }
@@ -57,7 +54,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor .song-summary:hover:not(:disabled) { background-color: var(--cb-hover); border-color: transparent; }
 
 .ed-song { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.625rem 0.875rem; }
-.ed-song[hidden] { display: none; }
 .history-actions, .mode-switch, .quick-actions, .timing-actions, .start-stepper { display: inline-flex; align-items: center; gap: 0.125rem; }
 .editor .quick-actions button { border-color: transparent; background: transparent; color: var(--cb-muted); }
 .editor .quick-actions button:hover:not(:disabled) { color: var(--cb-text); }
@@ -105,7 +101,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 #editor:not([data-phone]) #more-button[aria-expanded="true"] { background-color: var(--cb-hover); }
 #more-button[data-noted]::after { content: ""; position: absolute; top: 0.25rem; right: 0.25rem; width: 0.375rem; height: 0.375rem; border-radius: var(--cb-radius-circle); background: var(--cb-accent); }
 /* "更多": a menu under its button (a popover in the top layer; app.js places it). */
-.menu { margin: 0; inset: auto; position: fixed; width: min(18rem, calc(100vw - 1rem)); max-height: calc(100vh - 5rem); overflow: auto; padding: 0.375rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-control); background: var(--cb-paper); color: var(--cb-text); box-shadow: var(--cb-shadow-sheet); }
+.menu { margin: 0; inset: auto; position: fixed; width: min(18rem, calc(100vw - 1rem)); max-height: calc(100vh - 5rem); overflow: auto; padding: 0.375rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-group); background: var(--cb-paper); color: var(--cb-text); box-shadow: var(--cb-shadow-sheet); }
 @supports (transition-behavior: allow-discrete) {
   @media (prefers-reduced-motion: no-preference) {
     .menu[popover] {
@@ -142,7 +138,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .menu-choice { padding: 0.25rem 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; font-size: var(--cb-type-body); }
 .menu-choice-title { min-width: 2.5em; margin-right: 0.125rem; color: var(--cb-muted); }
 .menu-choice label { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.75rem; cursor: pointer; }
-.editor[data-mode="watch"] .menu [data-edit-only] { display: none; }
 @container toolbar (min-width: 44rem) and (max-width: 80rem) {
   .editor .song-summary { max-width: min(40%, 26rem); }
 }
@@ -187,9 +182,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   .ed-actions { display: flex; flex-wrap: wrap; }
 }
 .ed-status { margin: 0; min-height: 1.5em; color: var(--cb-muted); font-size: var(--cb-type-body); }
-.ed-status.flash { color: var(--cb-text); }
+.ed-status.flash { color: var(--cb-text); background: var(--cb-paper); border-radius: var(--cb-radius-control); padding-inline: .5rem; }
 .ed-welcome .steps li { margin: 0.375rem 0; }
-.editor[data-ready="true"] .ed-welcome { display: none; }
+.editor:is([data-ready="true"], [data-video="frame"]) .ed-welcome { display: none; }
 
 .ed-lyrics { container: lyrics / inline-size; min-width: 0; position: relative; isolation: isolate; padding: 0; height: 60vh; min-height: 280px; overflow-y: auto; overscroll-behavior: contain; --dim-ink: var(--cb-lyric-rest-opacity); }
 /* Room above and below so the first and last lines can reach the focus position (30%). */
@@ -199,7 +194,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
    (--watch-list-w, the rows' 44rem and a little air) and the player takes the rest (app-phone.js sizeVideo). */
 #editor[data-mode="watch"] { --watch-player-w: 72rem; }
 #editor[data-mode="watch"][data-video="frame"] { --watch-list-w: 45rem; }
-#editor[data-mode="watch"][data-video="frame"] .timeline { max-width: 44rem; }
 #editor[data-mode="watch"][data-video="frame"] .row .text { font-size: var(--cb-type-display); }
 #editor:not([data-phone])[data-mode="edit"] .ed-lyrics .timeline {
   padding-block: calc(var(--lyrics-h, 50vh) * .15) calc(var(--lyrics-h, 50vh) * .85);
@@ -227,10 +221,11 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 /* Capsules outlined in the cheer's colour, as on Liveglow's lyric rows: a member's colour for a part,
    the kind's colour otherwise. Words that wrap make a rounded rectangle, not a blob: the corners stay a
    one-line capsule's, the words start on the left, and the kind and time sit on the first line. */
-.editor .tag { --tint: var(--member, var(--cb-accent-fill)); display: inline-flex; align-items: first baseline; gap: 0.375rem; border: 1px solid var(--cb-line-strong); border-radius: var(--cb-radius-line); padding: 0.125rem 0.6875rem; text-align: start; background: var(--cb-canvas); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); max-width: 100%; }
-.editor .tag[data-kind="mix"] { --tint: var(--cb-kind-mix); }
-.editor .tag[data-kind="call"] { --tint: var(--cb-kind-call); }
-.editor .tag[data-kind="note"] { --tint: var(--cb-kind-note); }
+.editor .tag { --tint: var(--kind, var(--member, var(--cb-accent-fill))); display: inline-flex; align-items: first baseline; gap: 0.375rem; border: 1px solid var(--cb-line-strong); border-radius: var(--cb-radius-line); padding: 0.125rem 0.6875rem; text-align: start; background: var(--cb-canvas); font-size: var(--cb-type-body); font-weight: var(--cb-weight-control); max-width: 100%; }
+/* The kinds' colours, one table for the capsules, the recording keys and the cheers under a lyric line. */
+:is(.tag, .cue)[data-kind="mix"], .stick[data-stick="mix"] { --kind: var(--cb-kind-mix); }
+:is(.tag, .cue)[data-kind="call"], .stick[data-stick="call"] { --kind: var(--cb-kind-call); }
+:is(.tag, .cue)[data-kind="note"], .stick[data-stick="note"] { --kind: var(--cb-kind-note); }
 .editor .tag:hover:not(:disabled) { background-color: var(--cb-hover); border-color: var(--tint); }
 /* Darker than --cb-muted: the capsule's tint (up to a navy member colour) would take grey below 4.5:1. */
 .editor .tag .kind::before {
@@ -254,7 +249,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .issues li::before { content: ""; position: absolute; left: 0.625rem; top: 0.95em; width: 0.5rem; height: 0.5rem; border-radius: var(--cb-radius-circle); background: var(--dot); }
 .issues li.error { --dot: var(--cb-error); }
 .issues li.ok { --dot: var(--cb-success); }
-.issues li button { margin-left: 0.375rem; font-size: var(--cb-type-body); padding: 0 0.5rem; min-height: 0; }
 /* 一条提示整行可点，像 IDE 报错列表：位置一行、说明一行、写了什么与撞上哪句一行。 */
 .issues li:has(> .issue-row) { padding: 0; }
 .editor .issues .issue-row { display: grid; gap: 0.125rem; width: 100%; margin: 0; padding: 0.4375rem 1.75rem 0.4375rem 1.625rem; border: 0; border-radius: var(--cb-radius-square); background: transparent; color: var(--cb-text); text-align: start; font-weight: inherit; min-height: 0; position: relative; }
@@ -297,11 +291,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   background: radial-gradient(circle, currentColor 1.35px, transparent 1.65px) 0 0 / 6px 6px;
 }
 #members :focus-visible { outline-offset: -2px; }
-@media (forced-colors: active) {
-  #members .member-grip span { background: none; width: auto; height: auto; }
-  #members .member-grip span::before { content: "≡"; }
-  #members li[data-lifted] { outline-color: Highlight; }
-}
 /* Members still under a full name (or both forms of a call name): one way to give them the name fans shout. */
 .callnames-offer { margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--cb-radius-control); background: var(--cb-canvas); display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; }
 .callnames { display: grid; gap: 0.5rem; max-height: min(50vh, 420px); overflow-y: auto; }
@@ -313,7 +302,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 /* P records for the underlined member. The perimeter ring remains available while recording. */
 .stick[data-current="true"]::before { content: ""; position: absolute; inset: auto 0.625rem 0.375rem; border-bottom: 0.25rem solid currentColor; pointer-events: none; }
 .add-member, .add-group { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-top: 0.625rem; }
-.mix-list button { width: 100%; text-align: left; display: grid; gap: 0.125rem; padding: 0.5rem 0.75rem; }
+.mix-list button { width: 100%; text-align: left; display: grid; gap: 0.125rem; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--cb-radius-square); background: transparent; }
 .mix-list .mix-name { font-weight: var(--cb-weight-emphasis); }
 .mix-list .mix-meta { color: var(--cb-muted); font-size: var(--cb-type-body); }
 .mix-list .mix-group { color: var(--cb-muted); font-size: var(--cb-type-body); font-weight: var(--cb-weight-emphasis); margin-top: 0.25rem; }
@@ -331,27 +320,20 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 /* In the page's flow (the last row of the workbench), never floating over the player; kept low: the
    band and the controls one line each, the penlights one row (or folded away). */
 .ed-dock { container: dock / inline-size; grid-template-columns: minmax(0, 1fr); min-width: 0; position: relative; background: var(--cb-paper); border: 1px solid var(--cb-line); border-radius: var(--cb-radius-panel); padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom)); display: grid; gap: 0.375rem; }
-.beat-menu .grid-fix { display: grid; }
-.beat-menu .metronome { padding: 0.4375rem 0.75rem; }
-.beat-menu .grid-fix button:not([hidden]) { display: block; }
 /* The band follows the appearance (--cb-paper above): member colours come lifted for a dark ground only in
-   dark mode (app.js memberColor). Scoped to the dock so the MIX form's .mf-band preview keeps its look.
-   At least one line high, so it does not jump when a cheer comes and goes. */
-.band { min-height: 3.2em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.125rem; font-size: var(--cb-type-title); }
-.ed-dock .band { font-size: var(--cb-type-title); min-height: calc(1.5em + 0.5rem); background: var(--cb-paper); color: var(--cb-text); border-radius: var(--cb-radius-control); padding: 0.25rem 0.875rem; line-height: 1.5; }
-/* A white or pale member's dot on the light band: a hairline keeps it in sight. */
-.ed-dock .band .item::before { outline: 1px solid var(--cb-line-strong); outline-offset: -1px; }
+   dark mode (app.js memberColor). At least one line high, so it does not jump when a cheer comes and goes. */
+.band { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.125rem; font-size: var(--cb-type-title); min-height: calc(1.5em + 0.5rem); background: var(--cb-paper); color: var(--cb-text); border-radius: var(--cb-radius-control); padding: 0.25rem 0.875rem; line-height: 1.5; }
 .band .item { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; row-gap: 0.125rem; max-width: 100%; }
-.band .item::before { content: ""; align-self: center; width: 0.625rem; height: 0.625rem; border-radius: var(--cb-radius-circle); background: var(--member, var(--cb-accent-fill)); flex: none; margin-right: 0.125rem; }
+/* A white or pale member's dot on the light band: a hairline keeps it in sight. */
+.band .item::before { content: ""; align-self: center; width: 0.625rem; height: 0.625rem; border-radius: var(--cb-radius-circle); background: var(--member, var(--cb-accent-fill)); flex: none; margin-right: 0.125rem; outline: 1px solid var(--cb-line-strong); outline-offset: -1px; }
 .band .item .w { white-space: nowrap; display: inline-grid; justify-items: center; color: var(--cb-text); opacity: 0.7; }
 .band .item .w.on { opacity: 1; }
 .band .item .w.past { opacity: var(--cb-lyric-rest-opacity); }
 .band .item .w rt, .band .item .w .romaji, .word-tap-words rt, .word-tap-words .romaji { font-size: var(--cb-type-caption); line-height: 1.2; }
-.band .item .w .orig { font-weight: inherit; }
 .band .item .w.on .orig { font-weight: var(--cb-weight-emphasis); }
 .band .next, .band .idle, .band .item.singing { color: var(--cb-muted); font-size: var(--cb-type-input); }
 .band .count { font-weight: var(--cb-weight-emphasis); font-variant-numeric: tabular-nums; color: var(--cb-accent-fill); }
-.transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.75rem; }
+.transport { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.375rem 0.75rem; }
 .editor .transport > button { padding: 0.1875rem 0.75rem; line-height: 1.5; }
 #rate {
   width: auto; min-width: 0; border-color: transparent;
@@ -381,8 +363,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   flex: none; width: max-content; min-width: 5.25rem; max-width: none;
 }
 .editor .kind-sticks > .stick { padding-inline: .75rem 1.75rem; }
-/* A computer shows a key half past the edge as it is, and it records like any other. */
-#editor:not([data-phone])[data-mode="edit"] #sticks .stick.clipped { opacity: 1; pointer-events: auto; }
 @container dock (width > 45rem) {
   #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="wrap"] { flex-wrap: wrap; overflow: visible; }
   #editor:not([data-phone])[data-mode="edit"] .member-sticks[data-layout="wrap"] > .stick {
@@ -397,7 +377,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
     width: var(--stick-width); min-width: 0; max-width: none;
   }
 }
-#sticks .stick.clipped { opacity: 0; pointer-events: none; }
 @container dock (max-width: 45rem) {
   .member-sticks, .kind-sticks { display: contents; }
   .sticks { overflow-x: auto; gap: .5rem; padding-block: .1875rem; }
@@ -406,17 +385,16 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor .sticks-page { flex: none; width: 1.75rem; padding: 0; font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); }
 #editor[data-sticks="collapsed"] .stick-row { display: none; }
 .editor .stick {
-  --fill: var(--member, var(--cb-accent-fill)); --ink: var(--cb-ink-white);
+  --fill: var(--kind, var(--member, var(--cb-accent-fill))); --ink: var(--cb-ink-white);
   position: relative; touch-action: none; user-select: none; -webkit-user-select: none;
   flex: 0 0 auto; min-width: 6rem; max-width: 10rem; height: 3rem; min-height: 0; padding: 0.375rem 1.75rem 0.375rem 0.875rem; border: 1px solid var(--stick-edge, var(--cb-line)); border-radius: var(--cb-radius-group);
   display: inline-grid; align-content: center; justify-items: start; color: var(--ink); font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); letter-spacing: -0.01em;
   background-color: var(--fill);
 }
 .editor .stick > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The ink threshold in renderSticks compares pure black and white. Using that exact
+   black on the keys keeps mid-tone member colours above 4.5:1 at the crossover. */
 .editor .stick[data-ink="dark"] { --ink: var(--cb-ink-black); --stick-edge: var(--cb-line-strong); }
-.editor .stick[data-stick="mix"] { --fill: var(--cb-kind-mix); }
-.editor .stick[data-stick="call"] { --fill: var(--cb-kind-call); }
-.editor .stick[data-stick="note"] { --fill: var(--cb-kind-note); }
 .editor .stick:hover:not(:disabled) { background-color: var(--fill); border-color: var(--stick-edge, var(--cb-line)); filter: brightness(1.06); }
 .stick .k { position: absolute; top: 0.375rem; right: 0.4375rem; font-size: var(--cb-type-caption); font-weight: var(--cb-weight-emphasis); line-height: 1; padding: 0.1875rem 0.3125rem; border-radius: var(--cb-radius-control); color: var(--ink); background: transparent; font-variant-numeric: tabular-nums; }
 
@@ -468,9 +446,10 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .export-foot [role="status"] { flex: 1; min-width: 0; margin: 0; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* On a computer the title and the footer stay put and the choices between them scroll, so "关闭" is in reach in a short window. */
 /* The room around it keeps a focus ring at its edge whole. */
-#editor:not([data-phone]) #export-dialog .dialog-scroll { display: grid; gap: inherit; align-content: start; overflow-y: auto; max-height: 60dvh; padding: var(--cb-space-1); margin: calc(-1 * var(--cb-space-1)); }
+#editor:not([data-phone]) :is(#export-dialog, #share-dialog) .dialog-scroll { display: grid; gap: inherit; align-content: start; overflow-y: auto; padding: var(--cb-space-1); margin: calc(-1 * var(--cb-space-1)); }
+#editor:not([data-phone]) #export-dialog .dialog-scroll { max-height: 60dvh; }
 
-.editor[data-mode="watch"] .ed-tabs, .editor[data-mode="watch"] .ed-splitter, .editor[data-mode="watch"] .stick-row, .editor[data-mode="watch"] .word-tap, .editor[data-mode="watch"] .grid-fix, .editor[data-mode="watch"] .metronome, .editor[data-mode="watch"] :is(#beat-button, #sticks-toggle), .editor[data-mode="watch"] .ed-actions [data-edit-only], .editor[data-mode="watch"] .tag-remove { display: none; }
+.editor[data-mode="watch"] .ed-tabs, .editor[data-mode="watch"] .ed-splitter, .editor[data-mode="watch"] .stick-row, .editor[data-mode="watch"] .word-tap, .editor[data-mode="watch"] .grid-fix, .editor[data-mode="watch"] .metronome, .editor[data-mode="watch"] :is(#beat-button, #sticks-toggle), .editor[data-mode="watch"] :is(.ed-actions, .menu) [data-edit-only], .editor[data-mode="watch"] .tag-remove { display: none; }
 .editor[data-mode="watch"] .row { grid-template-columns: 0.375rem minmax(0, 1fr); padding: 0.625rem 1.5rem; border-left-color: transparent; }
 .editor[data-mode="watch"] .row .time, .editor[data-mode="watch"] .row .tags, .editor[data-mode="watch"] .row.gap { display: none; }
 .editor[data-mode="watch"] .row .text { font-size: var(--cb-type-display); line-height: 1.3; }
@@ -485,10 +464,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor[data-mode="watch"][data-cues="below"] .row .cues .cue::before, .editor[data-mode="watch"][data-cues="below"] .row .cues .kind { opacity: var(--cue-rest); }
 .editor[data-mode="watch"][data-cues="below"] .row.gap.cued { display: grid; }
 #editor[data-mode="watch"][data-cues="below"] .row.gap.cued .text { font-size: var(--cb-type-body); line-height: 1.5; }
-.cue { --tint: var(--member, var(--cb-accent-fill)); display: inline-flex; align-items: baseline; gap: 0.4375rem; min-width: 0; }
-.cue[data-kind="mix"] { --tint: var(--member, var(--cb-kind-mix)); }
-.cue[data-kind="call"] { --tint: var(--member, var(--cb-kind-call)); }
-.cue[data-kind="note"] { --tint: var(--member, var(--cb-kind-note)); }
+.cue { --tint: var(--member, var(--kind, var(--cb-accent-fill))); display: inline-flex; align-items: baseline; gap: 0.4375rem; min-width: 0; }
 .cue::before { content: ""; flex: none; width: 0.5em; height: 0.5em; border-radius: var(--cb-radius-circle); background: var(--tint); align-self: flex-start; margin-top: 0.45em; }
 .cue .kind { font-size: var(--cb-type-caption); font-weight: var(--cb-weight-emphasis); letter-spacing: 0.04em; color: var(--cb-muted); white-space: nowrap; }
 .editor[data-mode="watch"][data-band="off"] .band { display: none; }
@@ -500,24 +476,15 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .editor[data-mode="watch"] .band[data-readings="on"] { height: 6.7rem; }
 .editor[data-mode="watch"] .band:has(.item:not(.singing)) :is(.next, .count) { display: none; }
 
-@media (max-width: 900px) {
-  .editor .stick { min-width: 5.25rem; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .editor .tag.fresh { animation: none; }
   .row .text { transform: none; transition: none; }
-  .row .text.settling .ch, .row .say.settling :is(.ink, .ch) { transition: none; }
-  .editor button { transition: none; }
   .editor button:active:not(:disabled), .editor .stick.down { transform: none; }
 }
 @media (prefers-contrast: more) {
   .band .item .w:not(.on):not(.past) { opacity: 0.85; }
-  .band .item .w.past { opacity: var(--cb-lyric-rest-opacity); }
   .row .singers i { outline: 1px solid var(--cb-text); }
   .editor .stick { --stick-edge: var(--ink); }
   .row .text { transform: none; }
-}
-@media (prefers-contrast: more) {
   .ed-dock { border-color: var(--cb-line-strong); }
 }
 /* Windows high contrast: colours and shadows are the system's; borders and Highlight carry the states,
@@ -531,11 +498,10 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .beat-dot { width: 0.75rem; height: 0.75rem; border-radius: var(--cb-radius-circle); background: var(--cb-line); flex: none; }
 .beat-dot[data-on="beat"] { background: var(--cb-muted); }
 .beat-dot[data-on="bar"] { background: var(--cb-accent-fill); }
-.grid-fix { display: inline-flex; gap: 0.25rem; }
+.grid-fix { gap: 0.25rem; }
 .grid-fix button { padding: 0.125rem 0.625rem; font-size: var(--cb-type-body); }
 @media (max-width: 600px) {
   .ed-dock { padding: 0.375rem 0.625rem calc(0.375rem + env(safe-area-inset-bottom)); gap: 0.375rem; border-radius: var(--cb-radius-group); }
-  .band { font-size: var(--cb-type-input); min-height: 2.4em; }
   .transport { gap: 0.375rem 0.5rem; }
   .transport .clock { min-width: 0; font-size: var(--cb-type-body); }
   .transport .ed-field.rate > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -561,10 +527,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   grid-template-rows: auto minmax(0, 1fr) auto;
   max-height: calc(100dvh - 2rem);
 }
-#editor:not([data-phone]) #share-dialog .dialog-scroll {
-  display: grid; gap: inherit; align-content: start; overflow-y: auto;
-  padding: var(--cb-space-1); margin: calc(-1 * var(--cb-space-1));
-}
 
 /* Without audio: the source beside the play button, the bar shown after "在网页中播放",
    the length field, putting a cheer on a lyric row, and watching a cheer that has no lyrics. */
@@ -589,7 +551,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 @media (hover: none) { .row-add { opacity: 1; } }
 .row .body:has(.row-actions) { position: relative; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.375rem; }
-.row-actions button { padding: 0.125rem 0.6875rem; min-height: 0; font-size: var(--cb-type-body); }
 /* Watching without lyrics, one line above the list, a computer's and a phone's alike: "没有歌词" and a button that
    looks the song up on LRCLIB (app-lyrics.js findLyricsForWatching). This rule alone decides when it shows; it
    lines up with the rows' words. The list starts at the top on every layout (its room below stays, so the last
@@ -599,7 +560,7 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; max-width: 52rem; margin: 0 auto;
   padding: 0.25rem 0.5rem 0.25rem calc(0.5rem + 2px + 1.25rem); font-size: var(--cb-type-label); color: var(--cb-muted);
 }
-#editor[data-mode="watch"][data-video="frame"] .watch-lyrics { max-width: 44rem; }
+#editor[data-mode="watch"][data-video="frame"] :is(.timeline, .watch-lyrics) { max-width: 44rem; }
 #editor[data-mode="watch"] .watch-lyrics:has(~ #timeline-empty:not([hidden])) { display: none; }
 #editor .watch-lyrics button {
   flex: none; min-height: 2.75rem; padding: 0 0.625rem; border: 0; background: transparent; color: var(--cb-accent);
@@ -689,8 +650,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
 .video-menu { max-width: min(24em, calc(100vw - 1rem)); }
 .menu-note { margin: 0; padding: 0.25rem 0.75rem; font-size: var(--cb-type-body); line-height: 1.5; color: var(--cb-muted); }
 
-.editor[data-video="frame"] .ed-welcome { display: none; }
-
 /* The work area: the left column (the player, its timing bar, the tabbed panel), a divider, the lyrics. */
 .ed-work { display: grid; gap: 0.75rem; min-width: 0; }
 .ed-left { display: flex; flex-direction: column; gap: 0.625rem; min-width: 0; }
@@ -740,7 +699,6 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
   body:has(#editor) > header.site .wrap { min-height: 2.75rem; }
   body:has(#editor) .brand { font-size: var(--cb-type-input); }
   body:has(#editor) .brand img { width: 1.375rem; height: 1.375rem; }
-  body:has(#editor) > main { padding: 0.5rem 0 0.625rem; }
 }
 
 /* The workbench (app.js sizeVideo sets data-layout="bench" when the window can give the player, its timing
@@ -748,10 +706,9 @@ body:has(#editor) main { padding-block: .5rem .625rem; }
    the height left) and the bar. The site's footer links are in "更多" meanwhile. */
 body:has(#editor[data-layout="bench"]) { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
 body:has(#editor[data-layout="bench"]) > header.site { flex: none; }
-body:has(#editor[data-layout="bench"]) > main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body:has(#editor[data-layout="bench"]) > main, #editor[data-layout="bench"] { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 body:has(#editor[data-layout="bench"]) > main > .wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
 body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
-#editor[data-layout="bench"] { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #editor[data-layout="bench"] > * { flex: none; }
 /* The row never gets shorter than the left column needs: should it still not fit, the page scrolls
    instead of anything being covered. */
@@ -762,7 +719,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #editor .ed-toolbar .ed-status:empty { display: none; }
 #editor .ed-status { transition: opacity var(--cb-motion-enter) var(--cb-ease); }
 #editor .ed-status.fading { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { #editor .ed-status { transition: none; } }
 #editor[data-layout="bench"] .ed-splitter { display: block; cursor: col-resize; position: relative; touch-action: none; border-radius: var(--cb-radius-control); }
 #editor[data-layout="bench"] .ed-splitter::before { content: ""; position: absolute; top: 50%; left: 50%; width: 0.25rem; height: 2.75rem; transform: translate(-50%, -50%); border-radius: var(--cb-radius-control); background: var(--cb-line-strong); }
 #editor[data-layout="bench"] :is(.ed-splitter, .ed-vsplitter):is(:hover, :focus-visible)::before { background: var(--cb-accent-fill); }
@@ -783,10 +739,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 
 #editor[data-layout="bench"][data-mode="watch"] .ed-work:not(:has(#video-panel:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
 #editor[data-layout="bench"][data-mode="watch"] .ed-left:not(:has(#video-panel:not([hidden]))) { display: none; }
-@media (forced-colors: active) {
-  .tab-list [role="tab"][aria-selected="true"] { color: HighlightText; background: Highlight; }
-  .editor .tag-remove { opacity: 1; border: 1px solid ButtonBorder; }
-}
 
 /* Word-by-word tapping and the timing moves in "这一条" (Liveglow's editor): the button sits after
    the sticks; while tapping, the whole MIX shows over the foot of the lyrics, the word to press bright. */
@@ -811,7 +763,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .word-tap-words .w.past { color: var(--cb-muted); }
 .word-tap-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 #word-tap-next { touch-action: manipulation; user-select: none; -webkit-user-select: none; min-width: 12em; padding: 0.625rem 1rem; }
-@media (prefers-reduced-motion: reduce) { .ed-lyrics > .word-tap { animation: none; } }
 .times { display: grid; gap: 0.375rem; }
 .nudge .meta { min-width: 2.2em; }
 .nudge .step { min-width: 2em; padding: 0.125rem 0.375rem; font-variant-numeric: tabular-nums; }
@@ -825,7 +776,7 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 .word-chip { display: inline-flex; align-items: center; gap: 0.125rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-control); padding: 0.125rem 0.25rem 0.125rem 0.5rem; }
 .editor .word-chip button { min-width: 1.5rem; min-height: 1.5rem; padding: 0 0.25rem; border: 0; background: transparent; color: inherit; line-height: 1; }
 .editor .word-chip button:hover:not(:disabled) { background: transparent; color: var(--cb-error); }
-.word-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.375rem 0 0; }
+.word-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 
 /* The current view uses a moving neutral segment. A selected item has one check,
    disclosure buttons instead announce aria-expanded and rotate their own chevron. */
@@ -858,11 +809,16 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 }
 #editor :where(button:not(.stick), #rate):active:not(:disabled) { background-image: linear-gradient(var(--cb-press), var(--cb-press)); }
 @media (forced-colors: active) {
+  #members .member-grip span { background: none; width: auto; height: auto; }
+  #members .member-grip span::before { content: "≡"; }
+  #members li[data-lifted] { outline-color: Highlight; }
+  .editor .tag-remove { opacity: 1; border: 1px solid ButtonBorder; }
   #editor :is(button, select) { border-color: ButtonBorder; }
   #editor :is(.mode-switch [aria-checked="true"], [role="tab"][aria-selected="true"]) { color: HighlightText; background-color: Highlight; }
   #editor .word-tap-line::before { background: CanvasText; }
   .more-icon { fill: ButtonText; }
   #more-button[data-noted]::after { background: ButtonText; forced-color-adjust: none; }
+  #word-tap[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
 }
 
 #phone-timing::after { content: ""; width: .5rem; height: .5rem; margin-inline-start: auto;
@@ -871,24 +827,18 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 #phone-timing[aria-expanded="true"]::after { transform: rotate(225deg); }
 
 /* Internal surfaces use the same field, action and type sizes as the toolbar. */
-.ed-toolbar .ed-status.flash { background: var(--cb-paper); border-radius: var(--cb-radius-control); padding-inline: .5rem; }
 .ed-welcome { display: grid; gap: .625rem; }
 .ed-welcome :is(h2, p, ul) { margin-block: 0; }
 .editor :is(input, select, textarea) { max-inline-size: 100%; }
-.ed-song input { min-width: 0; }
-.dialog-body p { overflow-wrap: anywhere; }
 :is(.dialog-body, .dialog-scroll, #submission-panel) > [role="status"]:empty, #editor[data-phone][data-ph-seg] #status { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; }
 .dialog-body :is(fieldset, details) { min-width: 0; padding: .625rem .875rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-group); }
 :is(.dialog-body, .dialog-scroll) > .ed-field, :is(.dialog-body, .dialog-scroll) > .ed-field > :is(input, textarea) { width: 100%; }
-.editor .menu { border-radius: var(--cb-radius-group); }
 .editor .menu :is(button, a), .menu .metronome { min-height: 2.25rem; padding: .375rem .75rem; align-content: center; }
 .menu .metronome { border-radius: var(--cb-radius-control); }
 
 .menu .metronome:hover { background: var(--cb-canvas); }
-.tab-panel .selected-grid { gap: var(--cb-space-2); }
 .tab-panel .mix-list { gap: 0; }
 .tab-panel .mix-list li + li { border-block-start: var(--cb-border-width) solid var(--cb-line); }
-.tab-panel .mix-list button { border: 0; border-radius: var(--cb-radius-square); background: transparent; }
 #panel-members { container: member-panel / inline-size; }
 #editor .members button, #editor .row-actions button { min-height: 1.75rem; padding: .125rem .5rem; border-radius: var(--cb-radius-control); font-size: var(--cb-type-body); }
 #editor .members button:disabled { color: var(--cb-muted); opacity: 1; }
@@ -899,8 +849,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
   #editor .callnames-offer button { min-height: 1.75rem; padding-block: .125rem; }
 }
 .issues-bar > summary:hover { background: var(--cb-canvas); }
-.editor .row-add { padding-inline: .5rem; border-radius: var(--cb-radius-control); }
-.ed-dock .transport { flex-wrap: nowrap; }
 @container dock (max-width: 52rem) {
   .transport .ed-field.rate > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 }
@@ -918,9 +866,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
 }
 @media (max-width: 40rem) {
   body:has(#editor) :is(main, header.site, footer.site) > .wrap { padding-inline: .5rem; }
-}
-@media (forced-colors: active) {
-  #word-tap[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
 }
 
 #editor[data-layout="page"][data-video="frame"][data-pin-video="false"] .ed-video { position: static; }
@@ -957,7 +902,6 @@ body:has(#editor[data-layout="bench"]) > footer.site { display: none; }
     border: 0; gap: .125rem;
   }
   #editor[data-mode="edit"] .tab-list button { border-radius: var(--cb-radius-control); text-align: start; }
-  #editor[data-mode="edit"] .tab-list [aria-selected="true"] { background-color: var(--cb-paper); color: var(--cb-text); }
   #editor[data-mode="edit"] .tab-panels, #editor[data-mode="edit"] .issues-bar[open] {
     grid-area: 1 / 2 / 3; min-width: 0; border-inline-start: 1px solid var(--cb-line);
   }
@@ -1014,7 +958,6 @@ body:has(#editor[data-phone]) > :is(header.site, footer.site) { display: none; }
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; margin-left: -0.375rem;
   color: var(--cb-text); text-decoration: none; border-radius: var(--cb-radius-control); -webkit-tap-highlight-color: transparent;
 }
-#editor[data-phone] .phone-back:active { background: var(--cb-press); }
 #editor[data-phone] .phone-nav { display: grid; }
 /* The page reaches under the notch (viewport-fit=cover): making on a phone in landscape keeps clear of it. */
 body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
@@ -1045,14 +988,12 @@ body:has(#editor[data-phone="wide"]) > main > .wrap { padding-left: max(16px, en
   min-height: 3.125rem; display: flex; align-items: center; justify-content: center; border-radius: var(--cb-radius-control);
   font-size: var(--cb-type-input); font-weight: var(--cb-weight-emphasis); letter-spacing: -0.01em; text-decoration: none;
 }
-#editor .phone-empty a.button { box-shadow: none; }
 #editor .phone-empty a.button:active { transform: scale(0.98); }
 #editor .phone-empty button { background: var(--cb-paper); border: 1px solid var(--cb-line-strong); color: var(--cb-text); }
 #editor .phone-empty button:active:not(:disabled) { background: var(--cb-canvas); }
 
 /* 顶栏是一组安静操作，共用按下底色；只在展开期间标出菜单来源。 */
 #editor[data-phone] .ed-actions :is(button, .phone-edit) { min-height: 2.75rem; min-width: 2.75rem; padding-inline: 0.625rem; }
-#editor[data-phone] #more-button { color: var(--cb-text); }
 #editor[data-phone] .ed-topline :is(a, button):active:not(:disabled) { background-color: var(--cb-press); }
 
 #editor[data-phone] #phone-language {
@@ -1082,7 +1023,8 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) > * { flex: none; margin: 0; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) :is(.ed-work, .ed-left, .ed-dock) { display: contents; }
-#editor[data-phone][data-mode="watch"] :is(.ed-welcome, .ed-tabs, .ed-splitter, .ed-vsplitter, .stick-row, #mode-switch, #timing-toggle, #source, #source-silent, .beat-dot, #beat-button, #sticks-toggle) { display: none; }
+/* The phone hides the dock's source label, here and making (below); its picker goes with it, and "⋯" lists the videos instead. */
+#editor[data-phone][data-mode="watch"] :is(.ed-welcome, .ed-tabs, .ed-splitter, .ed-vsplitter, .stick-row, #mode-switch, #timing-toggle, #source, #source-silent, #source-pick, .beat-dot, #beat-button, #sticks-toggle) { display: none; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-toolbar { order: 0; padding: 0 0.5rem 0 0.75rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .ed-topline { flex-wrap: nowrap; align-items: center; gap: 0.125rem; min-height: 3rem; }
 #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .song-summary {
@@ -1155,7 +1097,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 #editor[data-phone][data-mode="watch"] .band .item .w { opacity: 0.62; font-weight: var(--cb-weight-control); }
 #editor[data-phone][data-mode="watch"] .band .item .w.on { opacity: 1; }
-#editor[data-phone][data-mode="watch"] .band .item .w.on .orig { font-weight: var(--cb-weight-emphasis); }
 #editor[data-phone][data-mode="watch"] .band .item .w.past { opacity: 0.36; }
 #editor[data-phone][data-mode="watch"] .band .item.singing { font-size: var(--cb-type-body); }
 #editor[data-phone][data-mode="watch"] .band :is(.next, .idle) { font-size: var(--cb-type-body); letter-spacing: 0; }
@@ -1172,8 +1113,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone][data-mode="watch"] .row:hover { background: none; }
 #editor[data-phone][data-mode="watch"] .row .text { font-size: var(--cb-type-title); line-height: 1.36; letter-spacing: -0.015em; }
 #editor[data-phone][data-mode="watch"][data-cues="below"] .row .cues { font-size: var(--cb-type-body); gap: 0 0.75rem; margin-top: 0.25rem; }
-#editor[data-phone][data-mode="watch"][data-cues="below"] .row.focus .cues { --cue-rest: 1; }
-#editor[data-phone][data-mode="watch"][data-cues="below"] .cue .kind { font-size: var(--cb-type-caption); }
 #editor[data-phone][data-mode="watch"] .timeline-empty { padding: 1rem var(--cb-space-4); font-size: var(--cb-type-body); }
 /* A chart without lyrics: the cheers as a plain list across the whole row, the kind a small label, no time
    column (as on a computer: the time stays in each row's spoken name); the row under way marked by its line
@@ -1184,15 +1123,12 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   -webkit-mask-image: linear-gradient(to bottom, var(--cb-ink-black) calc(100% - 1.5rem), transparent); mask-image: linear-gradient(to bottom, var(--cb-ink-black) calc(100% - 1.5rem), transparent);
 }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 0; }
-#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .singers { display: none; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row .body { border-top: 1px solid var(--cb-line); }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row:first-child .body { border-top-color: transparent; }
-#editor[data-phone][data-mode="watch"] .tag-wrap { display: block; }
 /* A phone's row: the same two lines (above), each at least a finger's height. */
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .tag { min-height: 2.75rem; padding: 0.6875rem 0; }
 #editor[data-phone][data-mode="watch"] .tag .when { display: none; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus { border-inline-start: 2px solid var(--cb-accent); }
-#editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus .tag { opacity: 1; }
 #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus .body, #editor[data-phone][data-mode="watch"][data-lyrics="none"] .row.focus + .row .body { border-top-color: transparent; }
 
 /* The bar: the progress, then 重复这一段, 上一句, play (the one filled key), 下一句 and the speed; every key
@@ -1290,13 +1226,9 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 }
 #editor[data-phone] .menu[data-sheet] :is(button, a):hover:not(:active) { background: transparent; }
 #editor[data-phone] .menu[data-sheet] :is(button, a):active { background: var(--cb-press); }
-#editor[data-phone] .menu[data-sheet] .menu-links a { font-size: var(--cb-type-body); color: var(--cb-muted); }
 #editor[data-phone] .menu[data-sheet] .menu-links { display: flex; flex-wrap: wrap; }
 #editor[data-phone] .menu[data-sheet] .menu-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.75rem), 1fr)); gap: var(--cb-space-1); padding: var(--cb-space-1) var(--cb-space-2) var(--cb-space-2); font-size: var(--cb-type-body); }
 #editor[data-phone] .menu[data-sheet] .menu-choice-title { grid-column: 1 / -1; font-size: var(--cb-type-label); color: var(--cb-muted); padding: 0.25rem 0 0; }
-/* The menus by their buttons (the video's own) keep every menu's solid paper: what lies under them is the
-   page's own controls. */
-#editor[data-phone] .menu:not([data-sheet]) { border-radius: var(--cb-radius-group); }
 #editor[data-phone] .rate-menu :is(button) { min-height: 2.75rem; font-variant-numeric: tabular-nums; }
 #editor[data-phone] .rate-menu [role="menuitemradio"] { display: flex; justify-content: space-between; align-items: center; gap: var(--cb-space-2); border: 1px solid transparent; }
 
@@ -1385,8 +1317,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 #editor[data-phone="wide"][data-mode="watch"] .transport :is(#line-prev, #line-next) { width: 2.75rem; height: 2.75rem; }
 #editor[data-phone="wide"][data-mode="watch"] .transport :is(#line-prev, #line-next) .ph-icon { width: 1.5rem; height: 1.5rem; }
 #editor[data-phone="wide"][data-mode="watch"] .play-progress { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.375rem; padding-inline: 0.25rem; }
-#editor[data-phone="wide"][data-mode="watch"] .play-progress .clock { font-size: var(--cb-type-caption); }
-#editor[data-phone="wide"][data-mode="watch"] .row .text { font-size: var(--cb-type-title); }
 /* Landscape without a player: one column in the middle, the bar along the foot. */
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) > :where(:not(dialog)) { width: 100%; max-width: 40rem; align-self: center; }
 #editor[data-phone="wide"][data-mode="watch"]:not([data-video="frame"]) .ed-notice { width: calc(100% - 1.5rem); max-width: 38.5rem; }
@@ -1420,15 +1350,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
   #editor[data-phone] :is(button:active, .stick.down, .ph-pill:active, .button:active) { transform: none !important; }
   #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #seek:active::-webkit-slider-thumb { transform: none; }
 }
-@media (forced-colors: active) {
-  #editor[data-phone] .ph-fill { fill: ButtonText; }
-  #editor[data-phone] .ph-stroke { stroke: ButtonText; }
-  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
-  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #seek { -webkit-appearance: auto; appearance: auto; }
-  #editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:focus-visible) { outline: 2px dashed CanvasText; outline-offset: 3px; }
-  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport #line-loop[aria-pressed="true"] { color: Highlight; }
-  #editor[data-phone] #more-button:focus-visible { outline-color: Highlight; }
-}
 
 
 .tab-slider { display: none; position: fixed; pointer-events: none; transform-origin: top left;
@@ -1436,9 +1357,6 @@ html:has(#editor[data-phone]:is([data-mode="watch"], [data-ph-seg])), body:has(#
 @media (forced-colors: none) {
   .tab-list[data-sliding] .tab-slider { display: block; }
   #editor[data-mode="edit"] .tab-list[data-sliding] [aria-selected="true"] { background-color: transparent; }
-}
-@media (forced-colors: active) {
-  #editor[data-mode="edit"] .tab-list [aria-selected="true"] { color: HighlightText; background-color: Highlight; }
 }
 
 /* 首页封面进入编辑器（连续性第 5 条）：/editor/cover-sync.js 在首帧前把被点的封面画进视频区（html[data-cover]），
@@ -1489,7 +1407,7 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   /* Safari 工具栏展开时，六列两排给全宽进度条腾出一排；有余高时恢复四列。 */
   --ph-member-width: clamp(max(var(--cb-hit), (100% - 30px) / 6), calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 40rem), 5rem);
 }
-#editor[data-phone][data-ph-seg] :is(#mode-switch, #suggest, #open-share, #source, #source-silent, #beat-dot, #sticks-toggle, .ed-splitter, .ed-vsplitter, .tab-list, .tag-remove, .sticks-page, .stick .k) { display: none; }
+#editor[data-phone][data-ph-seg] :is(#mode-switch, #suggest, #open-share, #source, #source-silent, #source-pick, #beat-dot, #sticks-toggle, .ed-splitter, .ed-vsplitter, .tab-list, .tag-remove, .sticks-page, .stick .k) { display: none; }
 #editor[data-phone][data-ph-seg] .ed-actions { display: flex; }
 #editor[data-phone][data-ph-seg] #song-fields { padding: .5rem; }
 #editor[data-phone][data-ph-seg] #song-fields :is(button, input) { min-height: 2.75rem; }
@@ -1667,7 +1585,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   width: 100%; height: var(--ph-key-h); min-width: 0; max-width: none; margin: 0; padding: 0 6px; justify-items: center;
   border-radius: var(--cb-radius-control); background-image: none; font-size: var(--cb-type-body); line-height: 1.15;
 }
-#editor[data-phone][data-ph-seg] #sticks .clipped { opacity: 1; pointer-events: auto; }
 #editor[data-phone][data-ph-seg] #sticks .stick > span:first-child {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere;
 }
@@ -1745,7 +1662,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone="wide"][data-ph-seg] .transport .play-progress {
   grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px;
 }
-#editor[data-phone="wide"][data-ph-seg] .play-progress .clock { font-size: var(--cb-type-caption); }
 #editor[data-phone="wide"][data-ph-seg] #seek { height: var(--cb-hit); }
 #editor[data-phone="wide"][data-ph-seg] .ph-seg-row { grid-area: tabs; padding: 0 var(--cb-space-1); }
 #editor[data-phone="wide"][data-ph-seg] .ph-seg-row:has([aria-orientation="vertical"]) {
@@ -1809,7 +1725,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 }
 #editor[data-phone="wide"][data-ph-seg] .word-tap-actions { grid-column: 1 / -1; gap: 0 .25rem; }
 #editor[data-phone="wide"][data-ph-seg] :is(.word-tap-line, .word-tap-words) { font-size: var(--cb-type-body); line-height: 1.2; }
-#editor[data-phone][data-ph-seg]:has(#word-tap-prompt:not([hidden])) .phone-toast { pointer-events: none; }
 
 #editor[data-phone] > dialog[open] {
   /* Only the contents scroll. A long roster cannot push the decision or its title out of reach. */
@@ -1917,9 +1832,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   display: inline-grid; place-items: center; order: 2; flex: 0 0 .75rem; width: .75rem; height: 1rem;
   margin-inline-start: auto; visibility: hidden;
 }
-#editor[data-phone] .ph-pill:has(input:checked) {
-  color: var(--cb-text);
-}
 #editor[data-phone] .ph-pill:has(input:checked) .ph-check { visibility: visible; }
 #editor[data-phone] .ph-pill .ph-check::after,
 #editor[data-phone] .check:not(.ph-pill) input[type="checkbox"]:checked::after,
@@ -1943,9 +1855,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   -webkit-appearance: none; appearance: none; display: inline-grid; place-items: center; flex: none;
   width: 1.25rem; height: 1.25rem; min-width: 0; min-height: 0; margin: 0; padding: 0; border-radius: var(--cb-radius-square);
   border: 1px solid var(--cb-muted); color: var(--cb-accent); background: var(--cb-paper);
-}
-#editor[data-phone] :is(.check:not(.ph-pill), .ed-choice label:not(.ph-pill)) > input:checked {
-  color: var(--cb-accent);
 }
 #editor[data-phone] .ed-choice label:not(.ph-pill) > input[type="radio"] { border-radius: var(--cb-radius-circle); }
 #editor[data-phone] .ed-choice label:not(.ph-pill) input[type="radio"]:checked::after {
@@ -1979,7 +1888,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone] .selected-grid .times {
   padding: .625rem .75rem; border: 1px solid var(--cb-line); border-radius: var(--cb-radius-group); background: var(--cb-paper);
 }
-#editor[data-phone][data-ph-seg] .row.focus { border-inline-start: 2px solid var(--cb-accent); }
 /* A cheer that wraps keeps its time and its kind on its first line, as a wrapped capsule does on a computer. */
 #editor[data-phone][data-ph-seg] .row.event { grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--cb-space-2); padding-inline: var(--cb-space-4); align-items: first baseline; }
 #editor[data-phone][data-ph-seg] .row.event .singers { display: none; }
@@ -1997,7 +1905,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   padding: .25rem .375rem; border-radius: var(--cb-radius-control); color: var(--cb-text);
   background: var(--cb-canvas); font-size: var(--cb-type-caption); line-height: 1; font-weight: var(--cb-weight-emphasis); letter-spacing: .02em;
 }
-#editor[data-phone][data-ph-seg] .tag .when { font-size: var(--cb-type-caption); color: var(--cb-muted); }
 #editor[data-phone][data-ph-seg] .tag:is(.ghost, .recording) { border-radius: var(--cb-radius-control); }
 #editor[data-phone][data-ph-seg] .tag.ghost button { min-height: var(--cb-hit); }
 
@@ -2021,9 +1928,6 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
 #editor[data-phone][data-ph-seg] #member-sticks .stick {
   background: var(--fill); border: 1px solid var(--cb-line-strong); font-weight: var(--cb-weight-emphasis); color: var(--ink);
 }
-/* The ink threshold in renderSticks compares pure black and white. Using that exact
-   black on phone keys keeps mid-tone member colours above 4.5:1 at the crossover. */
-#editor[data-phone][data-ph-seg] #member-sticks .stick[data-ink="dark"] { --ink: var(--cb-ink-black); }
 #editor[data-phone][data-ph-seg] #member-sticks .stick[data-current="true"]::before {
   /* A compact underline leaves both lines of a long member name legible. */
   inset: auto calc(50% - .5rem) 2px; height: 2px; border: 0; background: currentColor; border-radius: var(--cb-radius-pill);
@@ -2034,6 +1938,13 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   #editor[data-phone][data-ph-seg] #sticks #word-tap[aria-disabled="true"] { opacity: 1; }
 }
 @media (forced-colors: active) {
+  #editor[data-phone] .ph-fill { fill: ButtonText; }
+  #editor[data-phone] .ph-stroke { stroke: ButtonText; }
+  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport .play { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #seek { -webkit-appearance: auto; appearance: auto; }
+  #editor[data-phone] .menu[data-sheet] .menu-choice label:has(input:focus-visible) { outline: 2px dashed CanvasText; outline-offset: 3px; }
+  #editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) .transport #line-loop[aria-pressed="true"] { color: Highlight; }
+  #editor[data-phone] #more-button:focus-visible { outline-color: Highlight; }
   #editor[data-phone] #ph-seg::before, #editor[data-phone] .ed-choice label:not(.ph-pill) input[type="radio"]:checked::after { background: Highlight; forced-color-adjust: none; }
   #editor[data-phone][data-ph-seg] #ph-seg [aria-selected="true"] { color: HighlightText; forced-color-adjust: none; }
   #editor[data-phone] .ph-pill:has(input:checked),
@@ -2050,5 +1961,3 @@ html[data-cover-morph] .ed-video .video-frame { background: transparent; }
   #editor[data-phone="tall"][data-ph-seg] .song-summary { padding-inline: .125rem; }
   #editor[data-phone="tall"][data-ph-seg] #phone-watch { min-width: var(--cb-hit); padding-inline: 0; }
 }
-/* The phone hides the dock's source label (above); its picker goes with it, and "⋯" lists the videos instead. */
-#editor[data-phone]:is([data-mode="watch"], [data-ph-seg]) #source-pick { display: none; }

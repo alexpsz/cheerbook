@@ -48,6 +48,7 @@ const blank = value => cheer.isBlank(str(value));
 const clean = value => cheer.trimmed(str(value));
 const licenseName = P.licenseName;
 const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
+const alignReadings = (words, list) => { const values = strings(list); return words.map((_, i) => values[i] ?? ''); };
 
 /** Today in the visitor's time zone, YYYY-MM-DD. */
 function today() {
@@ -74,7 +75,6 @@ function fromValue(value) {
   const credits = isObject(value.credits) ? value.credits : {};
   const readings = isObject(value.readings) ? value.readings : {};
   const words = X.chantWords(clean(value.text));
-  const align = list => { const values = strings(list); return words.map((_, i) => values[i] ?? ''); };
   const bars = Array.isArray(value.bars) ? value.bars : [];
   const number = n => (Number.isFinite(n) ? String(n) : '');
   return {
@@ -85,7 +85,7 @@ function fromValue(value) {
     barsMin: number(bars[0]), barsMax: number(bars[1]),
     positions: Array.isArray(value.positions) ? [...new Set(value.positions.filter(position => X.POSITIONS.includes(position)))] : [],
     note: str(value.note), readingNote: str(value.readingNote),
-    words, readings: { kana: align(readings.kana), romaji: align(readings.romaji) },
+    words, readings: { kana: alignReadings(words, readings.kana), romaji: alignReadings(words, readings.romaji) },
     readingsOn: { kana: Array.isArray(readings.kana), romaji: Array.isArray(readings.romaji) },
     sources: strings(value.sources), retrieved: str(value.retrieved),
     artist: str(value.artist), songs: strings(value.songs),
@@ -139,8 +139,7 @@ function fromDraft(saved) {
   if (Array.isArray(f.positions)) s.positions = [...new Set(f.positions.filter(position => X.POSITIONS.includes(position)))];
   s.words = X.chantWords(clean(s.text));
   const readings = isObject(f.readings) ? f.readings : {};
-  const align = list => { const values = strings(list); return s.words.map((_, i) => values[i] ?? ''); };
-  s.readings = { kana: align(readings.kana), romaji: align(readings.romaji) };
+  s.readings = { kana: alignReadings(s.words, readings.kana), romaji: alignReadings(s.words, readings.romaji) };
   if (isObject(f.readingsOn)) s.readingsOn = { kana: f.readingsOn.kana !== false, romaji: f.readingsOn.romaji !== false };
   if (Array.isArray(f.sources)) s.sources = strings(f.sources);
   if (Array.isArray(f.songs)) s.songs = strings(f.songs);
@@ -281,8 +280,9 @@ function listInput(list, i, value, props) {
   return h('input', { class: 'field', value, spellcheck: 'false', dataset: { list, index: String(i), ...props.dataset }, ...props.attributes });
 }
 
-/** One of the form's lists: a row per item, its fields from `fields`, a remove button (off at `min` rows) and the add button (off at `limit`). */
-function renderList({ key, id, add, limit, min = 0, line = 'mf-line', remove, fields }, focus = null, list = $(id)) {
+/** One of the form's lists (LISTS): a row per item, its fields from `fields`, a remove button (off at `min` rows) and the add button (off at `limit`). */
+function renderList(key, focus = null, list = $(LISTS[key].id)) {
+  const { id, add, limit, min = 0, line = 'mf-line', remove, fields } = LISTS[key];
   clear(list);
   state[key].forEach((item, i) => {
     list.append(h('li', { class: line }, fields(item, i),
@@ -292,21 +292,21 @@ function renderList({ key, id, add, limit, min = 0, line = 'mf-line', remove, fi
   focusRow(id, focus, add);
 }
 
-const renderSongs = (focus, list) => renderList({ key: 'songs', id: 'mf-songs', add: 'mf-add-song', limit: X.SONG_LIMIT, remove: 'mixForm.songs.remove',
-  fields: (song, i) => listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': t('mixForm.songs.rowLabel', { n: i + 1 }), translate: 'no' } }) }, focus, list);
-
-const renderSources = (focus, list) => renderList({ key: 'sources', id: 'mf-sources', add: 'mf-add-source', limit: X.SOURCE_LIMIT, min: 2, remove: 'mixForm.sources.remove',
-  fields: (url, i) => listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.sources.rowLabel', { n: i + 1 }) } }) }, focus, list);
-
-const renderReferences = (focus, list) => renderList({ key: 'creditReferences', id: 'mf-references', add: 'mf-add-reference', limit: X.SOURCE_LIMIT, line: 'mf-line mf-author', remove: 'mixForm.references.remove',
-  fields: (source, i) => [
-    listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.references.urlLabel', { n: i + 1 }) } }),
-    listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: t('mixForm.references.titlePlaceholder'), 'aria-label': t('mixForm.references.titleLabel', { n: i + 1 }) } })] }, focus, list);
-
-const renderAuthors = (focus, list) => renderList({ key: 'authors', id: 'mf-authors', add: 'mf-add-author', limit: P.AUTHOR_LIMIT, min: 1, line: 'mf-line mf-author', remove: 'mixForm.authors.remove',
-  fields: (author, i) => [
-    listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': t('mixForm.authors.nameLabel', { n: i + 1 }), placeholder: t('mixForm.authors.namePlaceholder'), autocomplete: 'nickname', translate: 'no' } }),
-    listInput('authors', i, author.url, { dataset: { part: 'url', hint: 'mf-authors-hint' }, attributes: { type: 'url', inputmode: 'url', 'aria-label': t('mixForm.authors.urlLabel', { n: i + 1 }), placeholder: t('mixForm.authors.urlPlaceholder') } })] }, focus, list);
+// The lists, by the state field each one shows: where it is in the page, its add button, its limits and its rows' fields.
+const LISTS = {
+  songs: { id: 'mf-songs', add: 'mf-add-song', limit: X.SONG_LIMIT, remove: 'mixForm.songs.remove',
+    fields: (song, i) => listInput('songs', i, song, { dataset: { hint: 'mf-songs-hint' }, attributes: { 'aria-label': t('mixForm.songs.rowLabel', { n: i + 1 }), translate: 'no' } }) },
+  sources: { id: 'mf-sources', add: 'mf-add-source', limit: X.SOURCE_LIMIT, min: 2, remove: 'mixForm.sources.remove',
+    fields: (url, i) => listInput('sources', i, url, { dataset: { hint: 'mf-sources-hint' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.sources.rowLabel', { n: i + 1 }) } }) },
+  authors: { id: 'mf-authors', add: 'mf-add-author', limit: P.AUTHOR_LIMIT, min: 1, line: 'mf-line mf-author', remove: 'mixForm.authors.remove',
+    fields: (author, i) => [
+      listInput('authors', i, author.name, { dataset: { part: 'name', hint: 'mf-authors-hint' }, attributes: { 'aria-label': t('mixForm.authors.nameLabel', { n: i + 1 }), placeholder: t('mixForm.authors.namePlaceholder'), autocomplete: 'nickname', translate: 'no' } }),
+      listInput('authors', i, author.url, { dataset: { part: 'url', hint: 'mf-authors-hint' }, attributes: { type: 'url', inputmode: 'url', 'aria-label': t('mixForm.authors.urlLabel', { n: i + 1 }), placeholder: t('mixForm.authors.urlPlaceholder') } })] },
+  creditReferences: { id: 'mf-references', add: 'mf-add-reference', limit: X.SOURCE_LIMIT, line: 'mf-line mf-author', remove: 'mixForm.references.remove',
+    fields: (source, i) => [
+      listInput('creditReferences', i, str(source.url), { dataset: { part: 'url' }, attributes: { type: 'url', inputmode: 'url', placeholder: 'https://', 'aria-label': t('mixForm.references.urlLabel', { n: i + 1 }) } }),
+      listInput('creditReferences', i, str(source.title), { dataset: { part: 'title' }, attributes: { placeholder: t('mixForm.references.titlePlaceholder'), 'aria-label': t('mixForm.references.titleLabel', { n: i + 1 }) } })] },
+};
 
 /** After a row is added or removed: focus the row's first field, or the add button when none is left. */
 function focusRow(listID, index, fallback) {
@@ -316,18 +316,16 @@ function focusRow(listID, index, fallback) {
   (row ? row.querySelector('input') : $(fallback)).focus();
 }
 
-const RENDER_LIST = { songs: renderSongs, sources: renderSources, authors: renderAuthors, creditReferences: renderReferences };
-
 function addRow(list) {
   const newRows = { authors: { name: '', url: '' }, creditReferences: { title: '', url: '' } };
   state[list].push(newRows[list] ?? '');
-  RENDER_LIST[list](state[list].length - 1);
+  renderList(list, state[list].length - 1);
   schedule();
 }
 
 function removeRow(list, i) {
   state[list].splice(i, 1);
-  RENDER_LIST[list](Math.min(i, state[list].length - 1));
+  renderList(list, Math.min(i, state[list].length - 1));
   schedule();
 }
 
@@ -412,14 +410,10 @@ function fillForm() {
   for (const id of ['mf-name', 'mf-text']) markLang($(id));
   $('mf-source-link').value = '';
   renderKindHint();
-  renderSongs();
-  renderSources();
-  renderAuthors();
-  renderReferences();
+  for (const key of Object.keys(LISTS)) renderList(key);
   $('mf-publishing-options').open = state.permission !== 'original';
   renderCredits();
   renderReadings();
-  renderEditing();
   env.previewKey = '';
   env.summaryKey = '';
 }
@@ -628,6 +622,14 @@ function saveDraft() {
   storage.set(DRAFT_KEY, { version: 1, form: state, saved: env.saved });
 }
 
+/** What the page says of the file as it now is (env.current): its problems beside their groups and in the summary, the preview, the submit button. */
+function renderResult({ value, problems } = env.current) {
+  renderFieldProblems(problems);
+  renderSummary(problems);
+  renderPreview(value);
+  renderActions(value, problems);
+}
+
 function refresh() {
   syncWords();
   autoID();
@@ -635,11 +637,8 @@ function refresh() {
   const problems = problemsOf(value);
   const text = serialize(value);
   env.current = { value, problems, text };
-  renderFieldProblems(problems);
-  renderSummary(problems);
-  renderPreview(value);
+  renderResult();
   if ($('mf-file').value !== text) $('mf-file').value = text;
-  renderActions(value, problems);
   const count = problems.length ? t('mixForm.summary.count', { count: problems.length }) : t('mixForm.summary.none');
   if (env.announced === null) env.announced = count;
   else announce(count);
@@ -688,7 +687,7 @@ function onEdit(event) {
     if (t.value === 'original' && state.permission !== 'original') {
       state.creditReferences.push(...state.creditSources.filter(source => source.kind !== 'self'));
       state.creditSources = state.creditSources.filter(source => source.kind === 'self');
-      renderReferences();
+      renderList('creditReferences');
     }
     state.permission = t.value;
     renderCredits();
@@ -846,10 +845,7 @@ function wire() {
   form.addEventListener('focusout', touch);
   form.addEventListener('submit', event => event.preventDefault());
   for (const radio of document.querySelectorAll('input[name="mf-type"]')) radio.addEventListener('change', () => { if (radio.checked) setType(radio.value); });
-  $('mf-add-song').addEventListener('click', () => addRow('songs'));
-  $('mf-add-source').addEventListener('click', () => addRow('sources'));
-  $('mf-add-reference').addEventListener('click', () => addRow('creditReferences'));
-  $('mf-add-author').addEventListener('click', () => addRow('authors'));
+  for (const [key, { add }] of Object.entries(LISTS)) $(add).addEventListener('click', () => addRow(key));
   $('mf-import').addEventListener('click', () => $('mf-import-file').click());
   $('mf-import-file').addEventListener('change', event => {
     const file = event.target.files[0];
@@ -933,18 +929,11 @@ async function start() {
 // Not while /locale.js is moving the visitor to this page in their language (the draft stays as it is).
 start();
 document.addEventListener('cb-locale-change', () => {
-  for (const [id, render] of [['mf-songs', renderSongs], ['mf-sources', renderSources], ['mf-references', renderReferences], ['mf-authors', renderAuthors]]) retranslate($(id), next => render(null, next));
+  for (const [key, { id }] of Object.entries(LISTS)) retranslate($(id), next => renderList(key, null, next));
   retranslate($('mf-readings'), renderReadings);
   env.previewKey = env.summaryKey = '';
   renderKindHint();
   renderTypeParts();
-  renderEditing();
   renderCredits();
-  if (env.current) {
-    const {value, problems} = env.current;
-    renderFieldProblems(problems);
-    renderSummary(problems);
-    renderPreview(value);
-    renderActions(value, problems);
-  }
+  if (env.current) renderResult();
 });

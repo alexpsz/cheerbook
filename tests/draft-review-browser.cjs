@@ -21,6 +21,14 @@ async function setup(t) {
 }
 const leave = p => p.evaluate(() => dispatchEvent(new Event('beforeunload', { cancelable: true })));
 const click = (p, id) => p.locator(id).first().evaluate(el => el.click());
+// Reading `key` from storage fails on every page that loads from now on; with `once`, on the first of them only
+// (the flag is spent as the script is installed).
+const refuseRead = (page, key, once = false) => page.addInitScript(([key, once]) => {
+  if (once && sessionStorage.refusedOnce) return;
+  if (once) sessionStorage.refusedOnce = '1';
+  const get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (k) { if (k === key) throw Error(); return get.call(this, k); };
+}, [key, once]);
 const held = (p, id) => p.evaluate(async id => (await navigator.locks.query()).held.some(lock => lock.name === 'cheerbook.draft.' + id), id);
 async function two(t) {
   const { c, page: a } = await setup(t);
@@ -329,12 +337,7 @@ test('storage read refusal preserves the requested draft address across reload',
   await importFile(page,'A');
   const [{id}] = await records(page);
   await importFile(page,'B');
-  await page.addInitScript(key => {
-    if(sessionStorage.deniedOnce) return;
-    sessionStorage.deniedOnce = '1';
-    const get = Storage.prototype.getItem;
-    Storage.prototype.getItem = function(k) {if(k === key) throw Error(); return get.call(this,k);};
-  }, PREFIX+id);
+  await refuseRead(page, PREFIX+id, true);
   await page.goto(origin+'/editor/?draft='+id);
   await page.locator('#song-summary .song-title').waitFor({state:'attached'});
   assert.equal(new URL(page.url()).searchParams.get('draft'),id);
@@ -470,12 +473,7 @@ for (const legacy of [false, true]) test('denied startup preserves the requested
   const key = legacy ? LEGACY[0] : PREFIX + 'source';
   await page.route('**/V.cheer.json', r => r.fulfill({ json: chart('Original') }));
   await page.evaluate(([key, chart, sourcePath]) => { localStorage[key] = JSON.stringify({chart, sourcePath, version:2, id:'source', updatedAt:1}); }, [key, chart('Local'), path]);
-  await page.addInitScript(key => {
-    if (sessionStorage.blockedOnce) return;
-    sessionStorage.blockedOnce = 'yes';
-    const get = Storage.prototype.getItem;
-    Storage.prototype.getItem = function (k) { if (k === key) throw Error(); return get.call(this, k); };
-  }, key);
+  await refuseRead(page, key, true);
   await page.goto(origin + target);
   await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
   assert.equal(page.url(), origin + target);
@@ -556,16 +554,13 @@ test('repeated incoming file opens its existing draft and reader warnings are sh
   const { page } = await setup(t);
   const data = chart('Warning');
   data.events.push({kind:'unknown-test', start:2, end:3});
-  const file = { name:'warning.cheer.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(data)) };
-  await page.locator('#cheer-file').setInputFiles(file);
-  await untilTitle(page,'Warning');
+  await importFile(page, data);
   assert.match(await page.locator('#status').textContent(), /已跳过/);
   const [{id}] = await records(page);
   await page.reload(); await untilTitle(page,'Warning');
   assert.doesNotMatch(await page.locator('#status').textContent(), /已跳过/);
   await importFile(page,'Other');
-  await page.locator('#cheer-file').setInputFiles(file);
-  await untilTitle(page,'Warning');
+  await importFile(page, data);
   assert.equal(new URL(page.url()).searchParams.get('draft'), id);
   assert.equal((await records(page)).length, 2);
 });
@@ -660,8 +655,7 @@ test('blur before leaving a repost preserves the two saved sources', async t => 
   const data = chart('Repost');
   const sources = ['a', 'b'].map(title => ({ kind:'video', title, url:'https://example.com/' + title, retrieved:'2026-01-01' }));
   Object.assign(data.credits, {sources, permission:'consented'});
-  await page.locator('#cheer-file').setInputFiles({name:'sources.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await untilTitle(page, 'Repost');
+  await importFile(page, data);
   await click(page, '#open-share');
   await page.locator('#share-link').fill('https://');
   assert.ok(await leave(page));
@@ -674,8 +668,7 @@ test('inserted citation and half-edited saved citation retain their identities o
   const url = name => 'https://example.com/' + name;
   const original = ['a','b'].map(name => ({kind:'video', url:url(name), title:name, retrieved:'2026-02-01'}));
   data.credits.references = original;
-  await page.locator('#cheer-file').setInputFiles({name:'refs.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await untilTitle(page, 'References');
+  await importFile(page, data);
   await click(page, '#open-share');
   await page.locator('#share-details summary').click();
   const field = page.locator('#share-citations');
@@ -692,8 +685,7 @@ const shareForm = async (t, credits) => {
   const {page} = await setup(t);
   const data = chart('Sources');
   Object.assign(data.credits, credits);
-  await page.locator('#cheer-file').setInputFiles({name:'sources.cheer.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-  await untilTitle(page, 'Sources');
+  await importFile(page, data);
   await click(page, '#open-share');
   return page;
 };
@@ -779,10 +771,6 @@ test('failed device calibration blocks leaving and retries with the next save', 
 // Opening a published original next to local drafts, including a draft list that cannot be read.
 const published = 'cheers/Group/Song/V.cheer.json';
 const originalLink = () => origin + '/editor/?cheer=' + encodeURIComponent('/' + published) + '&original';
-const refuseRead = (page, key) => page.addInitScript(key => {
-  const get = Storage.prototype.getItem;
-  Storage.prototype.getItem = function (k) { if (k === key) throw Error(); return get.call(this, k); };
-}, key);
 const started = page => page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
 
 test('back to my draft from the original names the old slot by its content, not only by its reusable name', async t => {

@@ -45,7 +45,7 @@ test('the editor’s head script uses the same keys and rules as lib/browse.js',
 });
 
 /** Runs cover-sync.js against a fake page; `parse()` then adds the editor's video area as the parser would. */
-function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', redirecting = false, now = 2000, hash = '', reduced = false, arriving = null } = {}) {
+function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH), referrer = 'https://cheerbook.example.com/', now = 2000, hash = '', reduced = false, arriving = null } = {}) {
   const session = new Map();
   if (note !== undefined) session.set(B.COVER_KEY, typeof note === 'string' ? note : JSON.stringify(note));
   if (intent !== undefined) session.set(B.PLAY_KEY, JSON.stringify(intent));
@@ -72,7 +72,6 @@ function syncPage({ note, intent, search = '?cheer=' + encodeURIComponent(PATH),
     addEventListener: (type, fn) => { listeners[type] = fn; },
     matchMedia: query => ({ matches: reduced && query === '(prefers-reduced-motion: reduce)' }),
   };
-  if (redirecting) window.__cbRedirecting = true;
   const context = vm.createContext({
     editorLocation: B.editorLocation, quietTransition: B.quietTransition, skipTransition: B.skipTransition, window, document, location: { search, hash, origin: 'https://cheerbook.example.com' }, URL, URLSearchParams,
     MutationObserver: class { constructor(fn) { observer = fn; } observe() {} disconnect() { observer = null; } },
@@ -227,11 +226,16 @@ function fakeCover() {
   return { element, frame, attrs, timing, advance, document, play };
 }
 
+/** A fake cover page and the cover made on it. */
+function covered() {
+  const page = fakeCover();
+  return { page, cover: createCover({ id: ID, element: page.element }, page.timing) };
+}
+
 const video = (mode, extra = {}) => ({ mode, link: { platform: 'youtube', id: ID }, ...extra });
 
 test('a ready player that is not playing takes over after a short hold, never only on playing', () => {
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   let redraws = 0;
   cover.bind({ changed: () => redraws++ });
   assert.equal(cover.track(null), true, 'before the editor decides, no video yet is only the start');
@@ -248,15 +252,13 @@ test('a ready player that is not playing takes over after a short hold, never on
 });
 
 test('a player already playing takes over at once', () => {
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   cover.track(video('youtube', { player: { paused: false } }));
   assert.equal(cover.phase, 'gone');
 });
 
 test('nothing ready in time, or a failure, says so on the cover; retry waits again; a late player still takes over', () => {
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   const retried = [];
   cover.bind({ words: key => '«' + key + '»', retry: () => { retried.push(cover.track(null)); cover.track(video('youtube', { loading: true })); } });
   cover.track(video('youtube', { loading: true }));
@@ -265,7 +267,7 @@ test('nothing ready in time, or a failure, says so on the cover; retry waits aga
   const problem = page.element.querySelector('.video-cover-problem');
   assert.equal(problem.children[0].textContent, '«editor.cover.failed»');
   const [again, open] = problem.children[1].children;
-  assert.equal(again.textContent, '«editor.cover.retry»');
+  assert.equal(again.textContent, '«editor.video.retry»');
   assert.equal(open.href, `https://www.youtube.com/watch?v=${ID}`);
   assert.equal(open.rel, 'noopener noreferrer');
   again.listeners.click();
@@ -286,14 +288,12 @@ test('another video, none once decided, or a close removes the cover at once', (
     'a Bilibili video': [{ mode: 'bilibili', link: { platform: 'bilibili', bvid: 'BV1xx411c7mD' } }],
     'closed after loading': [video('youtube', { loading: true }), null],
   })) {
-    const page = fakeCover();
-    const cover = createCover({ id: ID, element: page.element }, page.timing);
+    const { page, cover } = covered();
     for (const step of steps) cover.track(step);
     assert.equal(cover.phase, 'gone', name);
     assert.equal(cover.holding(), false, name);
   }
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   assert.equal(cover.settle(null), false, 'the editor decided to load nothing');
   page.advance(STALL);
   assert.equal(cover.phase, 'gone');
@@ -319,8 +319,7 @@ test('the home page names only the clicked cover, and drops it with the choice',
 });
 
 test('the wait for a player counts from when the editor starts loading it, not from the page’s start', () => {
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   page.advance(STALL * 2);
   assert.equal(cover.phase, 'waiting', 'the editor is still fetching the file');
   cover.track(video('youtube', { loading: true }));
@@ -356,8 +355,7 @@ test('the editor’s hooks: watching taken ahead for a cover never hides a phone
 });
 
 test('an error just after ready still wins: the cover offers retry instead of fading away', () => {
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   cover.track(video('youtube', { player: { paused: true } }));
   assert.equal(cover.phase, 'ready');
   cover.track(video('failed', { failure: 'embedDisabled' }));
@@ -369,8 +367,7 @@ test('an error just after ready still wins: the cover offers retry instead of fa
 
 test('focus on the cover’s buttons goes somewhere stable when they go', () => {
   // Retry from the keyboard: the cover's "connecting" message takes it, then the player when it takes over.
-  let page = fakeCover();
-  let cover = createCover({ id: ID, element: page.element }, page.timing);
+  let { page, cover } = covered();
   cover.bind({ words: key => key });
   cover.track(video('youtube', { loading: true }));
   page.advance(STALL);
@@ -379,7 +376,7 @@ test('focus on the cover’s buttons goes somewhere stable when they go', () => 
   again.listeners.click();
   assert.equal(page.document.activeElement, page.element);
   assert.equal(page.element.attributes.get('role'), 'status');
-  assert.equal(page.element.attributes.get('aria-label'), 'editor.cover.loading');
+  assert.equal(page.element.attributes.get('aria-label'), 'editor.video.connectingYoutube');
   assert.equal(page.element.attributes.has('aria-hidden'), false);
   const iframe = Object.assign(page.document.createElement('iframe'), { focus() { page.document.activeElement = this; } });
   page.frame.append(iframe);
@@ -387,8 +384,7 @@ test('focus on the cover’s buttons goes somewhere stable when they go', () => 
   assert.equal(cover.phase, 'gone');
   assert.equal(page.document.activeElement, iframe);
   // The player recovers by itself while focus is on "在 YouTube 打开": the play button takes it (no player frame yet).
-  page = fakeCover();
-  cover = createCover({ id: ID, element: page.element }, page.timing);
+  ({ page, cover } = covered());
   cover.track(video('failed', { failure: 'failed' }));
   const [, open] = page.element.querySelector('.video-cover-problem').children[1].children;
   open.focus();
@@ -397,8 +393,7 @@ test('focus on the cover’s buttons goes somewhere stable when they go', () => 
 });
 
 test('while YouTube’s player script is still on its way the cover says it is connecting, and offers retry only on a real failure', () => {
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   let connecting = true;
   const retried = [];
   cover.bind({ words: key => key, connecting: () => connecting, retry: () => retried.push(true) });
@@ -408,7 +403,7 @@ test('while YouTube’s player script is still on its way the cover says it is c
   let box = page.element.querySelector('.video-cover-problem');
   assert.equal(box.dataset.kind, 'connecting');
   assert.equal(box.attributes.get('role'), 'status');
-  assert.equal(box.children[0].textContent, 'editor.cover.loading');
+  assert.equal(box.children[0].textContent, 'editor.video.connectingYoutube');
   assert.deepEqual(box.children[1].children.map(child => child.textContent), ['editor.cover.open'], 'no retry while connecting');
   // Asked again after another STALL: still connecting, the same message.
   page.advance(STALL);
@@ -420,11 +415,10 @@ test('while YouTube’s player script is still on its way the cover says it is c
   box = page.element.querySelector('.video-cover-problem');
   assert.equal(box.dataset.kind, 'failed');
   const [again] = box.children[1].children;
-  assert.equal(again.textContent, 'editor.cover.retry');
+  assert.equal(again.textContent, 'editor.video.retry');
   assert.equal(page.document.activeElement, again, 'focus on the replaced message goes to the new first control');
   // The script arrived but no player came: after STALL that is a failure with retry.
-  const late = fakeCover();
-  const other = createCover({ id: ID, element: late.element }, late.timing);
+  const { page: late, cover: other } = covered();
   let still = true;
   other.bind({ words: key => key, connecting: () => still });
   other.track(video('youtube', { loading: true }));
@@ -437,8 +431,7 @@ test('while YouTube’s player script is still on its way the cover says it is c
 });
 
 test('Enter on retry: the focused cover stays the same node while the editor empties the area and loads again', () => {
-  const page = fakeCover();
-  const cover = createCover({ id: ID, element: page.element }, page.timing);
+  const { page, cover } = covered();
   // The editor's own emptying of the video area (site/editor/app.js clearVideoFrame), run as it is.
   const app = editorAppSource();
   const body = /function clearVideoFrame\(\) \{\n([^]*?)\n\}/.exec(app)[1];

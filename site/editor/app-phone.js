@@ -1,5 +1,5 @@
 // Phone and desktop layout, tabs, timing controls and the stick row.
-import { root, $, t, state, hasAudio, transport, W, VD } from '/editor/app.js';
+import { root, $, t, state, hasAudio, transport, W, VD, sessionValue } from '/editor/app.js';
 import { syncMixHint } from '/editor/app-beat.js';
 import { storage } from '/editor/dom.js';
 import { clamp, px, motionOptions, motionLib, closeMenu } from '/editor/app-motion.js';
@@ -85,10 +85,7 @@ export function syncPhone(force = false) {
   return true;
 }
 
-export const chosenMode = {
-  get() { try { return sessionStorage.getItem(MODE_KEY); } catch { return null; } },
-  set(mode) { try { sessionStorage.setItem(MODE_KEY, mode); } catch { /* kept for this page only */ } },
-};
+export const chosenMode = { get: () => sessionValue(MODE_KEY), set: mode => sessionValue(MODE_KEY, mode) };
 
 // Ratios refer to the space shared by the two panes, excluding the controls between them.
 const STICKS_KEY = 'cheerbook.editor.sticks.v1';
@@ -304,18 +301,21 @@ function moveTab(from, selected) {
   const move = tabMove;
   move.onfinish = () => { if (move === tabMove) stopTabMove(); };
 }
+/** One of a group is the chosen one (`attribute`: aria-selected or aria-checked), and Tab reaches only it. */
+export function chooseOne(nodes, chosen, attribute) {
+  for (const node of nodes) {
+    node.setAttribute(attribute, String(node === chosen));
+    node.tabIndex = node === chosen ? 0 : -1;
+  }
+}
 /** The left column's panel: "这一条", "成员" or "MIX". */
 export function showTab(name, { focus = false } = {}) {
   const previous = tabSlider && tabList.querySelector('[aria-selected="true"]');
   const next = $('tab-' + name);
   const from = previous && previous !== next && !root.dataset.phone
     ? (tabMove ? tabSlider : previous).getBoundingClientRect() : null;
-  for (const tab of TABS) {
-    const on = tab === name;
-    $(`tab-${tab}`).setAttribute('aria-selected', String(on));
-    $(`tab-${tab}`).tabIndex = on ? 0 : -1;
-    $(`panel-${tab}`).hidden = !on;
-  }
+  chooseOne(TABS.map(tab => $(`tab-${tab}`)), next, 'aria-selected');
+  for (const tab of TABS) $(`panel-${tab}`).hidden = tab !== name;
   if (from) moveTab(from, next);
   if (focus) next.focus();
 }
@@ -331,12 +331,9 @@ export function phoneSeg(name, { expand = true, focus = false } = {}) {
   root.dataset.phSeg = name;
   syncPhoneFold();
   if (expand && !sticksOpen()) $('sticks-toggle').click();
-  for (const tab of $('ph-seg').children) {
-    const selected = tab.dataset.seg === name;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    if (selected && focus) tab.focus();
-  }
+  const tabs = [...$('ph-seg').children], chosen = tabs.find(tab => tab.dataset.seg === name);
+  chooseOne(tabs, chosen, 'aria-selected');
+  if (focus) chosen?.focus();
   if (name !== 'sticks') {
     $('issues-bar').open = false;
     showTab(name);
@@ -595,7 +592,6 @@ function wireTiming() {
     toggle.focus();
   }
   $('timing-bar').addEventListener('keydown', foldOnEscape);
-  toggle.addEventListener('keydown', foldOnEscape);
 }
 
 export function wireModeSwitch() {

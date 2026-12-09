@@ -1,6 +1,6 @@
 {
   "default": 1200,
   "over": {
-    "lib/editor.js": 1330
+    "lib/editor.js": 1280
   }
 }

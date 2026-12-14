@@ -2,10 +2,17 @@
 // lib/handoff.js: the draft hand-over envelope (docs/draft-handoff.md) against the fixtures
 // (Liveglow's CheerDraftEnvelopeTests.swift reads the copy it pinned), plus the launch link.
 const { cue, suite, checkEach, assert, expectAll, makeRepo, fs, path, spawnSync } = require('./helpers.cjs'),
-  { createHash } = require('node:crypto');
+  { createHash } = require('node:crypto'),
+  zlib = require('node:zlib');
 const H = require('../lib/handoff'),
   { copyLocalDraft, newChart, serialize } = require('../lib/editor');
 const fixture = require('./fixtures/draft-handoff.json');
+// The same envelope deflated at another level: bytes a different zlib build could have written.
+const recompressed = payload =>
+  H.VERSION_PREFIX +
+  H.toBase64URL(
+    zlib.deflateRawSync(zlib.inflateRawSync(H.fromBase64URL(payload.slice(H.VERSION_PREFIX.length))), { level: 1 })
+  );
 const summary = result => ({
   title: result.chart.song.title,
   artist: result.chart.song.artist,
@@ -14,6 +21,45 @@ const summary = result => ({
   grid: result.grid,
   source: result.source,
 });
+/** A valid case reads back to what its expect says. */
+async function readsAsExpected(entry) {
+  const result = await H.decode(entry.payload);
+  expectAll
+    .equal(result.ok, true, `${entry.from}: ${entry.name}: ${result.reason}`)
+    .deepEqual(summary(result), entry.expect, entry.name);
+}
+/** An invalid case is refused for its reason. */
+async function refusedAsExpected(entry) {
+  const result = await H.decode(entry.payload);
+  // Some decompressors accept trailing data. The enclosed chart itself must still match.
+  if (entry.enforcedBy && result.ok) {
+    assert.equal(result.chart.song.title, '合成曲目');
+    return;
+  }
+  assert.equal(result.ok, false, entry.name);
+  if (entry.reason !== null) assert.equal(result.reason, entry.reason, entry.name);
+}
+/**
+ * Deflate output depends on the zlib build (the x86 CI runners and Apple silicon write different bytes), so a file
+ * rebuilt on another machine is compared case by case: the same cases and expectations in the same order, Liveglow's
+ * payloads byte for byte, and every payload of ours read the way its case says.
+ */
+async function sameCases(rebuilt, saved) {
+  const meaning = ({ payload, ...entry }) => (entry.from === 'liveglow' ? { payload, ...entry } : entry);
+  expectAll
+    .equal(rebuilt.about, saved.about)
+    .deepEqual(rebuilt.valid.map(meaning), saved.valid.map(meaning))
+    .deepEqual(rebuilt.invalid.map(meaning), saved.invalid.map(meaning));
+  for (const entry of rebuilt.valid) await readsAsExpected(entry);
+  for (const entry of rebuilt.invalid) await refusedAsExpected(entry);
+  // Ours carry the same envelope whatever bytes deflate chose; every payload is text, as both readers take it.
+  for (const [i, entry] of rebuilt.valid.entries()) {
+    const [here, there] = await Promise.all([H.decode(entry.payload), H.decode(saved.valid[i].payload)]);
+    const carried = ({ chart, grid, source }) => ({ chart, grid, source });
+    assert.deepEqual(carried(there), carried(here), entry.name);
+  }
+  for (const entry of [...saved.valid, ...saved.invalid]) assert.equal(typeof entry.payload, 'string', entry.name);
+}
 suite
   .test('every valid fixture, from either encoder, decodes to what it says', async () => {
     assert.ok(fixture.valid.some(entry => entry.from === 'cheerbook'));
@@ -21,27 +67,9 @@ suite
       fixture.valid.some(entry => entry.from === 'liveglow'),
       'Liveglow-made payloads are in the fixture'
     );
-    for (const entry of fixture.valid) {
-      const result = await H.decode(entry.payload);
-      expectAll
-        .equal(result.ok, true, `${entry.from}: ${entry.name}: ${result.reason}`)
-        .deepEqual(summary(result), entry.expect, entry.name);
-    }
+    for (const entry of fixture.valid) await readsAsExpected(entry);
   })
-  .rows(
-    'every invalid fixture is refused for its reason',
-    () => fixture.invalid,
-    async entry => {
-      const result = await H.decode(entry.payload);
-      // Some decompressors accept trailing data. The enclosed chart itself must still match.
-      if (entry.enforcedBy && result.ok) {
-        assert.equal(result.chart.song.title, '合成曲目');
-        return;
-      }
-      assert.equal(result.ok, false, entry.name);
-      if (entry.reason !== null) assert.equal(result.reason, entry.reason, entry.name);
-    }
-  )
+  .rows('every invalid fixture is refused for its reason', () => fixture.invalid, refusedAsExpected)
   .test('encoding round-trips, drops invalid extras and never carries more than the three fields', async () => {
     const chart = JSON.parse(serialize(newChart(cue.song(120, '合成曲', '合成组合'), '')));
     const made = await H.encode({
@@ -188,7 +216,7 @@ suite
       assert.deepEqual(Object.keys(entry).slice(0, 3), ['name', 'payload', 'reason'], entry.name);
   })
   .from(
-    'the fixture tool rebuilds the file byte for byte and takes in the cases Liveglow wrote',
+    'the fixture tool rebuilds the same cases on any machine, byte for byte on one, and takes in the cases Liveglow wrote',
     t =>
       makeRepo(
         {},
@@ -197,14 +225,33 @@ suite
           t,
         }
       ),
-    root => {
+    async root => {
       const file = path.join(root, 'tests', 'fixtures', 'draft-handoff.json');
-      const saved = fs.readFileSync(file, 'utf8');
+      // As committed from another machine: its zlib build compressed the same envelopes into other bytes.
+      const elsewhere = structuredClone(fixture);
+      for (const entry of elsewhere.valid.filter(entry => entry.from === 'cheerbook'))
+        entry.payload = recompressed(entry.payload);
+      fs.writeFileSync(file, JSON.stringify(elsewhere, null, 2) + '\n');
       const make = (...args) =>
         spawnSync(process.execPath, ['tools/make-handoff-fixtures.js', ...args], { cwd: root, encoding: 'utf8' });
       const rebuilt = make();
       assert.equal(rebuilt.status, 0, rebuilt.stderr);
-      assert.equal(fs.readFileSync(file, 'utf8'), saved);
+      const here = fs.readFileSync(file, 'utf8'),
+        remade = JSON.parse(here);
+      await sameCases(remade, elsewhere);
+      // A hand edit that keeps every summary the same still changes what a payload carries, or what a payload is.
+      const edited = structuredClone(elsewhere),
+        mine = edited.valid.find(entry => entry.from === 'cheerbook'),
+        raw = payload => zlib.inflateRawSync(H.fromBase64URL(payload.slice(H.VERSION_PREFIX.length)));
+      const envelope = JSON.parse(raw(mine.payload));
+      envelope.chart.events[0].text = '合成改词';
+      mine.payload = H.VERSION_PREFIX + H.toBase64URL(zlib.deflateRawSync(JSON.stringify(envelope)));
+      await assert.rejects(sameCases(remade, edited), new RegExp(mine.name));
+      const blank = structuredClone(elsewhere);
+      blank.invalid.find(entry => entry.payload === '').payload = null;
+      await assert.rejects(sameCases(remade, blank), /empty/);
+      const again = make(); // On one machine the output is fixed: a second rebuild changes no byte.
+      expectAll.equal(again.status, 0, again.stderr).equal(fs.readFileSync(file, 'utf8'), here);
       const [sample] = fixture.valid.filter(entry => entry.from === 'liveglow');
       const cases = path.join(root, 'liveglow-cases.json');
       fs.writeFileSync(
@@ -219,8 +266,8 @@ suite
         written.valid.filter(entry => entry.from === 'liveglow'),
         [{ name: 'liveglow: synthetic', from: 'liveglow', payload: sample.payload, expect: sample.expect }]
       );
-      assert.deepEqual(own(written.valid), own(fixture.valid));
-      assert.deepEqual(written.invalid, fixture.invalid);
+      assert.deepEqual(own(written.valid), own(remade.valid));
+      assert.deepEqual(written.invalid, remade.invalid);
       // A beat anchor Liveglow writes as -0 is the 0 the file keeps: JSON has one zero.
       const tapped = fixture.valid.find(entry => entry.from === 'liveglow' && entry.expect.grid?.anchor === 0);
       fs.writeFileSync(

@@ -54,7 +54,7 @@ cheers/<艺人>/<歌名>/<文件名>.cheer.json
 3. 用文本编辑器打开你的 `.cheer.json`，全选复制，粘贴到编辑框。
 4. 点 **Commit changes…**（在副本中显示为 **Propose changes**），再点 **Create pull request**，按模板填写说明并提交。
 
-**用 Git**：fork 本仓库，新建分支，加入文件后运行 `npm test` 与 `npm run check`，再发起 Pull Request。
+**用 Git**：fork 本仓库，新建分支，加入文件后先在仓库根目录运行 `npm ci --ignore-scripts` 与 `npm ci --prefix worker --ignore-scripts` 装好检查用的依赖，再运行 `npm test` 与 `npm run check`，最后发起 Pull Request。
 
 一个投稿 Pull Request 只改 `cheers/` 与 `mix/` 下的投稿文件；修改文档或代码请另开一个。
 

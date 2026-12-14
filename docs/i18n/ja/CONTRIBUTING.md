@@ -1,5 +1,5 @@
-<!-- translation-of: CONTRIBUTING.md @ e4adaed508d93e6abc6c6b7a5103c6af6195663c -->
-> **参考訳**：中国語（簡体字）版が正本です。本書は参考訳であり、内容に相違がある場合は正本が優先します。原文：[`CONTRIBUTING.md`](../../../CONTRIBUTING.md)（依拠した版 `e4adaed`）
+<!-- translation-of: CONTRIBUTING.md @ 80c8a7ad87e6791757794e01c1837ca43d4b629c -->
+> **参考訳**：中国語（簡体字）版が正本です。本書は参考訳であり、内容に相違がある場合は正本が優先します。原文：[`CONTRIBUTING.md`](../../../CONTRIBUTING.md)（依拠した版 `80c8a7a`）
 
 # 投稿ガイド
 
@@ -57,7 +57,7 @@ cheers/<艺人>/<歌名>/<文件名>.cheer.json
 3. テキストエディターで自分の `.cheer.json` を開き、すべて選択してコピーし、編集欄に貼り付けます。
 4. **Commit changes…**（コピーでは **Propose changes** と表示されます）をクリックし、続いて **Create pull request** をクリックし、テンプレートに従って説明を書いて送信します。
 
-**Git を使う**：このリポジトリを fork し、新しいブランチを作り、ファイルを追加したら `npm test` と `npm run check` を実行してから Pull Request を出します。
+**Git を使う**：このリポジトリを fork し、新しいブランチを作ってファイルを追加します。リポジトリのルートで `npm ci --ignore-scripts` と `npm ci --prefix worker --ignore-scripts` を実行してチェックに使うものを入れてから、`npm test` と `npm run check` を実行し、Pull Request を出します。
 
 1 つの投稿 Pull Request では、`cheers/` と `mix/` の下の投稿ファイルだけを変更してください。ドキュメントやコードの変更は別の Pull Request にしてください。
 

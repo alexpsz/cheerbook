@@ -38,6 +38,9 @@ jobs:
           node-version: 22
       - name: 安装基准版本的投稿校验依赖
         run: npm ci --prefix base/worker --ignore-scripts --no-audit --no-fund
+      - name: 安装基准版本的开发依赖
+        # The pinned prettier the format check and its tests use; installed into base, never from the pull request.
+        run: npm ci --prefix base --ignore-scripts --no-audit --no-fund
       - name: 修改范围
         if: github.event_name == 'pull_request'
         run: git -C target diff -z --no-renames --name-only HEAD^1 HEAD | node base/tools/scope.js --root target
@@ -48,6 +51,9 @@ jobs:
       - name: 检查应援文件与 MIX 库
         if: ${{ !cancelled() }}
         run: node base/tools/check.js target
+      - name: 检查代码排版
+        if: ${{ !cancelled() }}
+        run: node base/tools/check-format.js --root target
       - name: 生成网站
         if: ${{ !cancelled() }}
         run: node base/tools/build-site.js "$RUNNER_TEMP/site" --root target

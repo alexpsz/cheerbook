@@ -1,117 +1,123 @@
-// Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
-// The header's language menu is a <details>, which no browser closes on Escape by itself: /locale.js
-// closes it. The key does nothing else that time, and where a layer above owns the key (a modal
-// dialog, the editor's phone sheet that borrows the menu) that layer still gets it.
-'use strict';
-const assert = require('node:assert/strict');
-const { withSite } = require('./cover-morph-browser.cjs');
-const { desktop, phone } = require('./browser-matrix.cjs');
-const { siteContext, seedDraft, pageAt } = require('./browser-page.cjs');
-const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
-
-const focused = page => page.evaluate(() => {
-  const el = document.activeElement;
-  return el?.id || el?.nodeName;
-});
-
+'use strict'; // Escape must close the language details menu without triggering any other page shortcut.
+const {
+  assert,
+  expectAll,
+  siteChecks,
+  desktop,
+  phone,
+  clickAndWait,
+  chineseViewport,
+  draftPage,
+  focused,
+  steps,
+  focusOn,
+  pressKey,
+  visible,
+  isVisible,
+  editorReady,
+  fillIn,
+  countOf,
+} = require('./browser-page.cjs');
 async function open(browser, origin, path, viewport) {
-  const small = viewport === phone.portrait;
-  const context = await siteContext(browser, origin, { viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) }, true);
-  await seedDraft(context, { chart: fixture }, { mode: 'edit' });
-  const opened = await pageAt(context, origin + path), { page } = opened;
-  if (path === '/editor/') await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
+  const opened = await draftPage(browser, origin, chineseViewport(viewport), { path, video: true }),
+    { page } = opened;
+  if (path === '/editor/') await editorReady(page);
   const menu = page.locator('[data-locale-menu]');
   return { ...opened, menu, globe: menu.locator('summary'), isOpen: () => menu.evaluate(el => el.open) };
 }
-
 async function home(browser, origin) {
-  const { page, menu, globe, isOpen, close } = await open(browser, origin, '/', desktop[0]);
-  await globe.waitFor();
-  // Opened with the mouse: the focus was not moved, and is not moved now.
-  const before = await focused(page);
-  await globe.click();
-  assert.equal(await isOpen(), true);
-  await page.keyboard.press('Escape');
-  assert.equal(await isOpen(), false, 'Escape closes a menu opened with the mouse');
+  const { page, menu, globe, isOpen, close } = await open(browser, origin, '/', desktop[0]),
+    before = await steps(page, [visible, globe], focused);
+  assert.equal(await steps(page, globe, isOpen), true, 'A pointer click opens the language menu');
+  assert.equal(await steps(page, [pressKey, 'Escape'], isOpen), false, 'Escape closes a menu opened with the mouse');
   assert.equal(await focused(page), before, 'and leaves the focus where it was');
 
-  // Reached from the link before it, as Tab does: the globe keeps the focus, it does not jump back to that link.
   await page.locator('header.site a[href]').last().focus();
-  await globe.focus();
-  await page.keyboard.press('Enter');
-  assert.equal(await isOpen(), true);
-  await page.keyboard.press('Escape');
-  assert.equal(await isOpen(), false, 'Escape closes a menu opened from the keyboard');
+  assert.equal(
+    await steps(page, [focusOn, globe], [pressKey, 'Enter'], isOpen),
+    true,
+    'Enter opens the language menu after tabbing to the globe'
+  );
+  assert.equal(await steps(page, [pressKey, 'Escape'], isOpen), false, 'Escape closes a menu opened from the keyboard');
   assert.equal(await focused(page), 'SUMMARY', 'and the globe keeps the focus');
   await page.keyboard.press('Enter');
   await menu.locator('[data-locale-choice]').last().focus();
-  await page.keyboard.press('Escape');
-  assert.equal(await isOpen(), false, 'Escape closes the menu from one of its items');
+  assert.equal(await steps(page, [pressKey, 'Escape'], isOpen), false, 'Escape closes the menu from one of its items');
   assert.equal(await focused(page), 'SUMMARY', 'and returns to the globe');
 
-  // While a field is being typed in: that Escape closes the menu and does nothing to the field.
   const field = page.locator('#filter');
-  await field.fill('abc');
-  await field.focus();
-  await globe.click();
-  assert.equal(await isOpen(), true);
-  await page.keyboard.press('Escape');
-  assert.equal(await isOpen(), false, 'Escape closes the menu while a field has the focus');
+  assert.equal(
+    await steps(page, [fillIn, field, 'abc'], [focusOn, field], globe, isOpen),
+    true,
+    'Keep the menu open while typing in a field'
+  );
+  assert.equal(
+    await steps(page, [pressKey, 'Escape'], isOpen),
+    false,
+    'Escape closes the menu while a field has the focus'
+  );
   assert.deepEqual([await focused(page), await field.inputValue()], ['filter', 'abc']);
+  await field.evaluate(el => {
+    el.value = '封面之歌';
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  assert.equal(await countOf(page, '[data-search]:visible'), 1, 'Back can restore the value without an input event');
+  assert.match(await page.locator('[data-search]:visible').innerText(), /封面之歌/);
   await close();
 }
-
 async function editor(browser, origin) {
-  // One Escape, one layer: the menu first, the editor's selection on the next press.
-  let { page, globe, isOpen, close } = await open(browser, origin, '/editor/', desktop[0]);
-  const selected = () => page.locator('.tag[aria-pressed="true"]').count();
+  let { page, globe, isOpen, close } = await open(browser, origin, '/editor/', desktop[0]); // Escape dismisses menu before selection.
+  const selected = () => countOf(page, '.tag[aria-pressed="true"]');
   await page.locator('.tag').first().click();
   const chosen = await selected();
   assert.ok(chosen > 0, 'the fixture has a cue to select');
-  await globe.click();
-  await page.keyboard.press('Escape');
+  await steps(page, globe, [pressKey, 'Escape']);
   assert.deepEqual([await isOpen(), await selected()], [false, chosen], 'the first Escape closes the menu only');
-  await page.keyboard.press('Escape');
-  assert.equal(await selected(), 0, 'the next one reaches the editor');
+  assert.equal(await steps(page, [pressKey, 'Escape'], selected), 0, 'the next one reaches the editor');
 
-  // The same from inside a part of the editor that closes itself on Escape: the menu first, then the part.
-  await page.locator('#song-summary').click();
-  await page.locator('#song-title').waitFor();
-  await globe.click();
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'song-title', 'the mouse left the focus in the field');
+  await steps(page, [clickAndWait, '#song-summary', '#song-title'], globe); // Escape dismisses the menu before its enclosing control.
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    'song-title',
+    'the mouse left the focus in the field'
+  );
   await page.keyboard.press('Escape');
-  assert.deepEqual([await isOpen(), await page.locator('#song-fields').isVisible()], [false, true], 'the song fields stay for the next Escape');
-  await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#song-fields').isVisible(), false);
+  assert.deepEqual(
+    [await isOpen(), await isVisible(page, '#song-fields')],
+    [false, true],
+    'the song fields stay for the next Escape'
+  );
+  assert.equal(await steps(page, [pressKey, 'Escape'], [isVisible, '#song-fields']), false);
 
-  // A modal dialog opened over the open menu owns the key.
-  await globe.click();
-  await page.locator('#open-share').focus();
-  await page.keyboard.press('Enter');
-  await page.locator('#share-dialog[open]').waitFor();
-  await page.keyboard.press('Escape');
+  await globe.click(); // A modal dialog opened over the open menu owns the key.
+  await steps(
+    page,
+    [focusOn, '#open-share'],
+    [pressKey, 'Enter'],
+    [visible, '#share-dialog[open]'],
+    [pressKey, 'Escape']
+  );
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
-  assert.equal(await isOpen(), true, 'the dialog took that Escape');
-  await page.keyboard.press('Escape');
-  assert.equal(await isOpen(), false);
+  expectAll
+    .equal(await isOpen(), true, 'the dialog took that Escape')
+    .equal(await steps(page, [pressKey, 'Escape'], isOpen), false);
   await close();
 
-  // On a phone the editor lends the menu to its own sheet, and closing that sheet is the editor's.
-  ({ page, close } = await open(browser, origin, '/editor/', phone.portrait));
+  ({ page, close } = await open(browser, origin, '/editor/', phone.portrait)); // The phone editor owns dismissal of its menu sheet.
   const sheet = page.locator('#phone-language-menu');
-  await page.locator('#phone-language').click();
-  await sheet.locator('[data-locale-choice]').first().waitFor();
-  await page.locator('#phone-language-title').click();
-  await page.keyboard.press('Escape');
+  await steps(
+    page,
+    '#phone-language',
+    [visible, sheet.locator('[data-locale-choice]').first()],
+    '#phone-language-title',
+    [pressKey, 'Escape']
+  );
   await sheet.waitFor({ state: 'hidden' });
-  assert.equal(await page.evaluate(() => !!document.querySelector('[data-locale-menu]').closest('[popover]')), false, 'the menu went back to the header');
+  assert.equal(
+    await page.evaluate(() => !!document.querySelector('[data-locale-menu]').closest('[popover]')),
+    false,
+    'the menu went back to the header'
+  );
   await close();
 }
-
-async function main(browser, origin) {
-  await home(browser, origin);
-  await editor(browser, origin);
-  console.log('language menu and Escape: ok');
-}
-
-withSite(main);
+siteChecks([home], [editor, 'language menu and Escape: ok']);

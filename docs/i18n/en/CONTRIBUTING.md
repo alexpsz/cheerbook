@@ -1,5 +1,5 @@
-<!-- translation-of: CONTRIBUTING.md @ e4adaed508d93e6abc6c6b7a5103c6af6195663c -->
-> **Reference translation**: The Simplified Chinese version is authoritative. This is a reference translation; where they differ, the Chinese original prevails. Original: [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) (based on version `e4adaed`)
+<!-- translation-of: CONTRIBUTING.md @ 80c8a7ad87e6791757794e01c1837ca43d4b629c -->
+> **Reference translation**: The Simplified Chinese version is authoritative. This is a reference translation; where they differ, the Chinese original prevails. Original: [`CONTRIBUTING.md`](../../../CONTRIBUTING.md) (based on version `80c8a7a`)
 
 # Contribution guide
 
@@ -57,7 +57,7 @@ When you submit a cheer that contains chants or notes, the server uses the song 
 3. Open your `.cheer.json` in a text editor, select all, copy, and paste it into the edit box.
 4. Click **Commit changes…** (shown as **Propose changes** in a fork), then click **Create pull request**, fill in the description following the template, and submit.
 
-**With Git**: fork this repository, create a new branch, add the file, run `npm test` and `npm run check`, then open a Pull Request.
+**With Git**: fork this repository, create a new branch and add the file. In the repository root, run `npm ci --ignore-scripts` and `npm ci --prefix worker --ignore-scripts` to install what the checks use, then run `npm test` and `npm run check`, and open a Pull Request.
 
 A submission Pull Request may only change submission files under `cheers/` and `mix/`; to change documentation or code, please open a separate PR.
 

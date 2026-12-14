@@ -1,5 +1,5 @@
-<!-- translation-of: CONTRIBUTING.md @ e4adaed508d93e6abc6c6b7a5103c6af6195663c -->
-> **참고 번역**: 중국어(간체) 원문이 정본입니다. 이 문서는 참고 번역이며, 내용이 다를 경우 중국어 정본이 우선합니다. 원문: [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)(기준 버전 `e4adaed`)
+<!-- translation-of: CONTRIBUTING.md @ 80c8a7ad87e6791757794e01c1837ca43d4b629c -->
+> **참고 번역**: 중국어(간체) 원문이 정본입니다. 이 문서는 참고 번역이며, 내용이 다를 경우 중국어 정본이 우선합니다. 원문: [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)(기준 버전 `80c8a7a`)
 
 # 제출 가이드
 
@@ -57,7 +57,7 @@ cheers/<艺人>/<歌名>/<文件名>.cheer.json
 3. 텍스트 편집기로 `.cheer.json`을 열어 전체 선택 후 복사하고 편집 칸에 붙여 넣습니다.
 4. **Commit changes…**(사본에서는 **Propose changes**로 표시됨)를 누른 뒤 **Create pull request**를 누르고, 템플릿에 따라 설명을 작성해 제출합니다.
 
-**Git 사용**: 이 저장소를 fork하고 새 브랜치를 만든 뒤 파일을 추가하고 `npm test`와 `npm run check`를 실행한 다음 Pull Request를 올립니다.
+**Git 사용**: 이 저장소를 fork하고 새 브랜치를 만든 뒤 파일을 추가합니다. 저장소 루트에서 `npm ci --ignore-scripts`와 `npm ci --prefix worker --ignore-scripts`를 실행해 검사에 쓰는 것을 설치한 다음 `npm test`와 `npm run check`를 실행하고 Pull Request를 올립니다.
 
 제출용 Pull Request 하나에서는 `cheers/`와 `mix/` 아래의 제출 파일만 변경합니다. 문서나 코드를 고치려면 따로 올려 주십시오.
 

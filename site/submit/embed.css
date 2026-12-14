@@ -1,17 +1,31 @@
 /* WebKit 宿主需要透明画布。独立访问才有页面纸面，避免宿主看到网站外壳或残留的占位间距。 */
-html, body { margin: 0; background: transparent; }
-#challenge { min-block-size: 65px; }
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+#challenge {
+  min-block-size: 65px;
+}
 body:has(#standalone:not([hidden])) {
   min-block-size: 100vh;
   min-block-size: 100dvh;
   padding: clamp(var(--cb-space-8), 16vh, 9rem) var(--cb-space-4) var(--cb-space-4);
   background: var(--cb-canvas);
 }
-body:has(#standalone:not([hidden])) #challenge { display: none; }
+body:has(#standalone:not([hidden])) #challenge {
+  display: none;
+}
 #standalone {
   margin-inline: auto;
   max-inline-size: 29rem;
   padding: var(--cb-space-6);
   font-size: var(--cb-type-input);
 }
-#standalone a { display: inline-block; min-block-size: var(--cb-hit); min-inline-size: var(--cb-hit); line-height: var(--cb-hit); text-align: center; }
+#standalone a {
+  display: inline-block;
+  min-block-size: var(--cb-hit);
+  min-inline-size: var(--cb-hit);
+  line-height: var(--cb-hit);
+  text-align: center;
+}

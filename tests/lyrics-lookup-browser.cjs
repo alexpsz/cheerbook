@@ -1,164 +1,232 @@
-// Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
-// Lyrics are never in a cheer file and are remembered per song in one browser only, so a new device
-// watches a community chart without them. Watching one, the list starts with one line, the same on a computer
-// and a phone: "没有歌词 [在线查找]". Opening the chart sends nothing to LRCLIB; one click looks the song up
-// (title, artist and length only). A sure synced match is used at once and remembered for the song, the focus
-// going on to play; anything else opens the lyrics dialog with what was found already in it, with no second
-// lookup. Loading lyrics while only watching keeps the published file (?cheer=), not a draft. The list starts
-// at the top on every layout. LRCLIB is a local stand-in: nothing leaves the machine. Synthetic lines only.
-'use strict';
-const assert = require('node:assert/strict');
-const { withSite, youtube, SONG_A } = require('./cover-morph-browser.cjs');
-const { desktop, tablet, phone, locales, colorSchemes, reducedMotion, phrase, engineOwnErrors, assertAccessibleNames } = require('./browser-matrix.cjs');
-const { withPage } = require('./browser-page.cjs');
-const { editFromMenu, renameSong } = require('./watch-toolbar-browser.cjs');
-const { watchHref } = require('../tools/build-pages');
-const { PREFIX } = require('../lib/drafts');
-
-const CHART = 'cheers/合成组合/无声之歌/合成作者.cheer.json';
-const SONG = { title: '无声之歌', artist: '合成组合', duration: 180 };
+'use strict'; // A fresh browser has no lyrics. Use synthetic local replies to exercise lookup while watching a published chart.
+const {
+  assert,
+  expectAll,
+  engine,
+  namedCases,
+  youtube,
+  SONG_A,
+  desktop,
+  tablet,
+  phone,
+  locales,
+  colorSchemes,
+  reducedMotion,
+  phrase,
+  collectPageErrors,
+  engineOwnErrors,
+  assertAccessibleNames,
+  withPage,
+  closeLyricsDialog,
+  steps,
+  focusedOn,
+  visible,
+  fillIn,
+  inLanguage,
+  waitFor,
+  inputValue,
+  attrOf,
+} = require('./browser-page.cjs');
+const { editFromMenu, renameSong } = require('./watch-toolbar-browser.cjs'),
+  { watchHref } = require('../tools/build-pages'),
+  { PREFIX } = require('../lib/drafts');
+const CHART = 'cheers/合成组合/无声之歌/合成作者.cheer.json',
+  SONG = { title: '无声之歌', artist: '合成组合', duration: 180 };
 const LRC = '[00:05.00]合成第一句\n[00:15.00]合成第二句\n[00:35.00]合成第三句\n';
-const PLAIN = '合成第一句\n合成第二句';
-const engine = process.env.BROWSER || 'chromium';
-const PASTED = '[00:06.00]手动粘贴的合成句\n[00:20.00]手动粘贴的第二句\n';
-const CACHE = 'cheerbook.editor.lyrics.v1';
-const message = (locale, key) => phrase(locale, 'editor', key);
-const zh = key => message(locales[0], key);
+const PLAIN = '合成第一句\n合成第二句',
+  PASTED = '[00:06.00]手动粘贴的合成句\n[00:20.00]手动粘贴的第二句\n',
+  CACHE = 'cheerbook.editor.lyrics.v1';
+const message = (locale, key) => phrase(locale, 'editor', key),
+  zh = key => message(locales[0], key);
 const mobile = { isMobile: true, hasTouch: true };
-
-// ---------------------------------------------------------------------------------------------
-// The stand-in for lrclib.net. Every request is recorded (preflights apart); `mode` decides the answer.
-
+// Simulate LRCLIB locally and record requests except preflights.
 const record = (over = {}) => ({
-  id: 101, trackName: SONG.title, artistName: SONG.artist, albumName: '合成专辑', duration: SONG.duration,
-  instrumental: false, plainLyrics: PLAIN, syncedLyrics: LRC, ...over,
+  id: 101,
+  trackName: SONG.title,
+  artistName: SONG.artist,
+  albumName: '合成专辑',
+  duration: SONG.duration,
+  instrumental: false,
+  plainLyrics: PLAIN,
+  syncedLyrics: LRC,
+  ...over,
 });
 const CORS = {
-  'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
   'Access-Control-Expose-Headers': 'Retry-After',
 };
-
 function lrclib(mode = 'found') {
-  const stand = { mode, calls: [], held: [] };
-  let called;
-  stand.called = new Promise(resolve => { called = resolve; });
+  const { promise: called, resolve } = Promise.withResolvers(),
+    held = [],
+    stand = {
+      mode,
+      calls: [],
+      called,
+      async release(page) {
+        for (const answer of held) await answer().catch(() => {});
+        await page.waitForFunction(() => !document.querySelector('#watch-lyrics-find').hasAttribute('aria-busy')); // Answered or dropped.
+      },
+    };
   stand.answer = route => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-    const url = new URL(request.url()), headers = request.headers();
+    const url = new URL(request.url()),
+      headers = request.headers();
     stand.calls.push({
-      path: url.pathname, query: Object.fromEntries(url.searchParams),
-      client: headers['lrclib-client'] || null, cookie: headers.cookie || null, referer: headers.referer || null,
+      path: url.pathname,
+      query: Object.fromEntries(url.searchParams),
+      client: headers['lrclib-client'] || null,
+      cookie: headers.cookie || null,
+      referer: headers.referer || null,
     });
-    called();
-    const json = (status, body, extra = {}) => route.fulfill({ status, headers: { ...CORS, 'Content-Type': 'application/json', ...extra }, body: JSON.stringify(body) });
-    const get = url.pathname === '/api/get';
-    const missing = () => json(404, { code: 404, name: 'TrackNotFound' });
+    resolve();
+    const json = (status, body, extra = {}) =>
+      route.fulfill({
+        status,
+        headers: { ...CORS, 'Content-Type': 'application/json', ...extra },
+        body: JSON.stringify(body),
+      });
+    const get = url.pathname === '/api/get',
+      missing = () => json(404, { code: 404, name: 'TrackNotFound' });
     switch (stand.mode) {
-      case 'hold': stand.held.push(() => json(200, record())); return undefined;
-      case 'offline': return route.abort('internetdisconnected');
-      case 'busy': return json(429, { message: 'slow down' }, { 'Retry-After': '30' });
-      case 'none': return get ? missing() : json(200, []);
-      case 'plain': return get ? json(200, record({ syncedLyrics: null })) : json(200, [record({ syncedLyrics: null })]);
-      case 'instrumental': return get ? json(200, record({ instrumental: true, syncedLyrics: null, plainLyrics: null })) : json(200, []);
+      case 'hold':
+        held.push(() => json(200, record()));
+        return undefined;
+      case 'offline':
+        return route.abort('internetdisconnected');
+      case 'busy':
+        return json(429, { message: 'slow down' }, { 'Retry-After': '30' });
+      case 'none':
+        return get ? missing() : json(200, []);
+      case 'plain':
+        return get ? json(200, record({ syncedLyrics: null })) : json(200, [record({ syncedLyrics: null })]);
+      case 'instrumental':
+        return get ? json(200, record({ instrumental: true, syncedLyrics: null, plainLyrics: null })) : json(200, []);
       // Every search answers with the same two records (as LRCLIB does for a title asked two ways): listed once each.
-      case 'near': return get ? missing() : json(200, [record({ id: 202, artistName: '别的合成歌手' }), record({ id: 203, artistName: '合成翻唱', duration: 181 })]);
-      default: return get ? json(200, record()) : json(200, [record()]);
+      case 'near':
+        return get
+          ? missing()
+          : json(200, [
+              record({ id: 202, artistName: '别的合成歌手' }),
+              record({ id: 203, artistName: '合成翻唱', duration: 181 }),
+            ]);
+      default:
+        return get ? json(200, record()) : json(200, [record()]);
     }
   };
   return stand;
 }
-
-// ---------------------------------------------------------------------------------------------
-// The page.
-
+// Page setup.
 /** A new browser on the watch page of `chart` (a chart with a YouTube video when `video`, answered locally). */
 async function open(browser, origin, stand, options = {}, { chart = CHART, video = false } = {}) {
-  const context = await browser.newContext({ viewport: desktop[0], locale: locales[0], colorScheme: colorSchemes[0], ...options });
+  const context = await browser.newContext({
+    viewport: desktop[0],
+    locale: locales[0],
+    colorScheme: colorSchemes[0],
+    ...options,
+  });
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin === origin) return route.continue();
-    if (url.hostname === 'lrclib.net') return stand.answer(route);
-    return route.abort();
+    return url.hostname === 'lrclib.net' ? stand.answer(route) : route.abort();
   });
   if (video) await youtube(context);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  // The browser logs a failed load by itself (the stand-in's 404 and 429, the dropped connection): those
-  // are not the page's errors. Anything else is, but for the one an engine reports by itself beside a video.
-  const errors = [], ignore = engineOwnErrors(engine, video);
-  page.on('pageerror', error => { if (!ignore.includes(error.message)) errors.push(error.message); });
-  page.on('console', entry => {
-    if (entry.type() === 'error' && !entry.location().url.startsWith('https://lrclib.net/')) errors.push(entry.text() + ' ' + entry.location().url);
+  const errors = collectPageErrors(page, {
+    // Exclude expected network failures and the known engine warning. Keep unexpected page errors.
+    ignore: engineOwnErrors(engine, video),
+    expectedFailure: url => url.startsWith('https://lrclib.net/'),
   });
   await watch(page, origin, chart);
-  if (video) await page.locator('#editor[data-video="frame"] #video-frame iframe').waitFor();
+  if (video) await visible(page, '#editor[data-video="frame"] #video-frame iframe');
   return { context, page, assertNoErrors: () => assert.deepEqual(errors, [], '页面出现错误：' + errors.join('\n')) };
 }
-
 async function watch(page, origin, chart = CHART) {
   await page.goto(origin + watchHref(chart, locales[0]));
   await page.waitForFunction(() => {
     const root = document.querySelector('#editor');
-    return root?.dataset.ready === 'true' && root.dataset.mode === 'watch' && root.inert === false && document.querySelector('#timeline .row');
+    return (
+      root?.dataset.ready === 'true' &&
+      root.dataset.mode === 'watch' &&
+      root.inert === false &&
+      document.querySelector('#timeline .row')
+    );
   });
 }
-
-const bar = page => page.evaluate(() => {
-  const line = document.querySelector('#watch-lyrics');
-  if (!line) return { shown: false };
-  const button = line.querySelector('button'), box = line.getBoundingClientRect(), list = document.querySelector('.ed-lyrics').getBoundingClientRect();
-  const range = document.createRange();
-  range.selectNodeContents(button);
-  const rows = [...range.getClientRects()].filter(rect => rect.width > 0)
-    .filter((rect, i, all) => all.findIndex(other => Math.abs(other.top - rect.top) < rect.height / 2) === i);
-  return {
-    shown: line.checkVisibility(), label: line.querySelector('span')?.textContent, button: button?.textContent,
-    id: button?.id, title: button?.getAttribute('title'), busy: button?.getAttribute('aria-busy'), disabled: !!button?.disabled,
-    describedBy: button?.getAttribute('aria-describedby'), lines: rows.length,
-    top: box.top - list.top, bottom: box.bottom, right: box.right, width: innerWidth, spills: line.scrollWidth > line.clientWidth + 1,
-    firstRow: document.querySelector('#timeline .row').getBoundingClientRect().top,
-    labelLeft: line.querySelector('span')?.getBoundingClientRect().left, wordsLeft: document.querySelector('#timeline .row .tag')?.getBoundingClientRect().left,
-  };
-});
-
-const lyricRows = page => page.locator('#timeline .row.line .text').allTextContents();
-const draftKeys = page => page.evaluate(prefix => Object.keys(localStorage).filter(key => key.startsWith(prefix)), PREFIX);
-const cached = page => page.evaluate(key => Object.values(JSON.parse(localStorage.getItem(key)) || {}).map(entry => entry.text), CACHE);
+const bar = page =>
+  page.evaluate(() => {
+    const line = document.querySelector('#watch-lyrics');
+    if (!line) return { shown: false };
+    const button = line.querySelector('button'),
+      box = line.getBoundingClientRect(),
+      list = document.querySelector('.ed-lyrics').getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const rows = [...range.getClientRects()]
+      .filter(rect => rect.width > 0)
+      .filter((rect, i, all) => all.findIndex(other => Math.abs(other.top - rect.top) < rect.height / 2) === i);
+    return {
+      shown: line.checkVisibility(),
+      label: line.querySelector('span')?.textContent,
+      button: button?.textContent,
+      id: button?.id,
+      title: button?.getAttribute('title'),
+      busy: button?.getAttribute('aria-busy'),
+      disabled: !!button?.disabled,
+      describedBy: button?.getAttribute('aria-describedby'),
+      lines: rows.length,
+      top: box.top - list.top,
+      bottom: box.bottom,
+      right: box.right,
+      width: innerWidth,
+      spills: line.scrollWidth > line.clientWidth + 1,
+      firstRow: document.querySelector('#timeline .row').getBoundingClientRect().top,
+      labelLeft: line.querySelector('span')?.getBoundingClientRect().left,
+      wordsLeft: document.querySelector('#timeline .row .tag')?.getBoundingClientRect().left,
+    };
+  });
+async function lyricRows(page) {
+  await page.locator('#editor[data-lyrics="timed"]').waitFor({ state: 'attached' }); // Hiding can precede close and lyric application.
+  return page.locator('#timeline .row.line .text').allTextContents();
+}
+const draftKeys = page =>
+  page.evaluate(prefix => Object.keys(localStorage).filter(key => key.startsWith(prefix)), PREFIX);
+const cached = page =>
+  page.evaluate(key => Object.values(JSON.parse(localStorage.getItem(key)) || {}).map(entry => entry.text), CACHE);
 const address = page => Object.fromEntries(new URL(page.url()).searchParams);
-
 async function find(page) {
   await page.locator('#watch-lyrics-find').click();
 }
-
-/** The dialog the lookup opened, once its result is written. */
-async function dialogSays(page, text) {
-  await page.locator('#lyrics-dialog[open]').waitFor();
-  await page.waitForFunction(text => document.querySelector('#lyrics-result').textContent === text, text);
+/** The dialog the lookup opened, once its result is written. */ async function dialogSays(page, text) {
+  await steps(
+    page,
+    [visible, '#lyrics-dialog[open]'],
+    [waitFor, text => document.querySelector('#lyrics-result').textContent === text, text]
+  );
 }
-
-async function closeDialog(page) {
-  await page.locator('#lyrics-dialog [data-close]').click();
-  await page.locator('#lyrics-dialog').waitFor({ state: 'hidden' });
-}
-
-/** The published file is still the one shown: its address, and no draft written for it. */
-async function stillPublished(page, where) {
-  assert.ok(address(page).cheer && !address(page).draft, `${where}: the address still opens the published file (${page.url()})`);
+/** The published file is still the one shown: its address, and no draft written for it. */ async function stillPublished(
+  page,
+  where
+) {
+  assert.ok(
+    address(page).cheer && !address(page).draft,
+    `${where}: the address still opens the published file (${page.url()})`
+  );
   assert.deepEqual(await draftKeys(page), [], `${where}: loading lyrics while watching writes no draft`);
 }
-
-// ---------------------------------------------------------------------------------------------
-// The cases.
-
+// Lookup scenarios.
 const cases = {
-  // A new browser: nothing sent on opening, on any layout; the bar is there, at the list's top, lined up with the
-  // cheers' words (a phone's within the rows' 2px start line); the list starts right under it.
   async quietOnOpen(browser, origin) {
+    // Without lyrics align lookup to the cheer text above row one.
     for (const [name, options, chart] of [
-      ['desktop', { viewport: desktop[0] }], ['desktop beside a video', { viewport: desktop[0] }, SONG_A.path.slice(1)],
+      ['desktop', { viewport: desktop[0] }],
+      ['desktop beside a video', { viewport: desktop[0] }, SONG_A.path.slice(1)],
       ['tablet', { viewport: tablet.portrait, hasTouch: true }],
-      ['phone', { viewport: phone.portrait, ...mobile }], ['phone landscape', { viewport: phone.landscape, ...mobile }],
+      ['phone', { viewport: phone.portrait, ...mobile }],
+      ['phone landscape', { viewport: phone.landscape, ...mobile }],
     ]) {
       const stand = lrclib();
       await withPage(open(browser, origin, stand, options, { chart, video: !!chart }), async page => {
@@ -166,57 +234,74 @@ const cases = {
         assert.equal(stand.calls.length, 0, `${name}: opening a chart sends nothing to LRCLIB`);
         const line = await bar(page);
         assert.ok(line.shown, `${name}: the no-lyrics line is shown`);
-        assert.equal(line.label, zh('editor.timeline.noLyrics'));
-        assert.equal(line.button, zh('editor.lyrics.lookup'));
+        expectAll.equal(line.label, zh('editor.timeline.noLyrics')).equal(line.button, zh('editor.lyrics.lookup'));
         assert.equal(line.title, zh('editor.lyrics.lookupPrivacy'), `${name}: the button's title says what is sent`);
         assert.equal(line.lines, 1, `${name}: the button stays on one line`);
         assert.ok(!line.spills && line.right <= line.width, `${name}: the line stays inside the window`);
         assert.ok(line.top <= 8, `${name}: the line is at the list's top (${line.top})`);
-        assert.ok(line.firstRow - line.bottom <= 12, `${name}: the first cheer follows right under it (${line.firstRow} / ${line.bottom})`);
-        assert.ok(Math.abs(line.labelLeft - line.wordsLeft) <= 2.5, `${name}: “没有歌词” starts where the cheers' words do (${line.labelLeft} / ${line.wordsLeft})`);
+        assert.ok(
+          line.firstRow - line.bottom <= 12,
+          `${name}: the first cheer follows right under it (${line.firstRow} / ${line.bottom})`
+        );
+        assert.ok(
+          Math.abs(line.labelLeft - line.wordsLeft) <= 2.5,
+          `${name}: “没有歌词” starts where the cheers' words do (${line.labelLeft} / ${line.wordsLeft})`
+        );
         assert.equal(await page.locator('#watch-note').count(), 0, `${name}: no second note about lyrics`);
       });
     }
   },
-
-  // One click with a sure match: the lyrics are shown and remembered, the focus is on play, the file stays the
-  // published one. Opened again in the same browser they are back, with nothing sent.
   async oneClick(browser, origin) {
+    // Restore a confident match without a new lookup or local chart copy.
     for (const [name, options] of [
-      ['desktop', { viewport: desktop[0], reducedMotion: reducedMotion[1] }], ['phone', { viewport: phone.portrait, colorScheme: colorSchemes[1], ...mobile }],
+      ['desktop', { viewport: desktop[0], reducedMotion: reducedMotion[1] }],
+      ['phone', { viewport: phone.portrait, colorScheme: colorSchemes[1], ...mobile }],
     ]) {
       const stand = lrclib('found');
       await withPage(open(browser, origin, stand, options), async page => {
-        await find(page);
-        await page.waitForFunction(() => document.querySelector('#editor').dataset.lyrics === 'timed');
-        assert.deepEqual(await lyricRows(page), ['合成第一句', '合成第二句', '合成第三句'], `${name}: the lyrics are shown`);
+        assert.deepEqual(
+          await steps(page, find, lyricRows),
+          ['合成第一句', '合成第二句', '合成第三句'],
+          `${name}: the lyrics are shown`
+        );
         assert.equal(stand.calls.length, 1, `${name}: one request`);
         const [call] = stand.calls;
         assert.equal(call.path, '/api/get');
-        assert.deepEqual(call.query, { track_name: SONG.title, artist_name: SONG.artist, duration: String(SONG.duration) }, `${name}: only the title, artist and length are sent`);
-        assert.equal(call.client, 'CheerBook-editor/1');
-        assert.ok(!call.cookie && !call.referer, `${name}: no cookie or referrer`);
+        assert.deepEqual(
+          call.query,
+          { track_name: SONG.title, artist_name: SONG.artist, duration: String(SONG.duration) },
+          `${name}: only the title, artist and length are sent`
+        );
+        expectAll
+          .equal(call.client, 'CheerBook-editor/1')
+          .ok(!call.cookie && !call.referer, `${name}: no cookie or referrer`);
         assert.equal(await page.locator('#lyrics-dialog').evaluate(dialog => dialog.open), false, `${name}: no dialog`);
         assert.equal((await bar(page)).shown, false, `${name}: the no-lyrics line is gone`);
-        await page.waitForFunction(() => document.activeElement?.id === 'play');
-        assert.deepEqual(await cached(page), [LRC], `${name}: remembered for the song`);
+        assert.deepEqual(await steps(page, [focusedOn, 'play'], cached), [LRC], `${name}: remembered for the song`);
         await stillPublished(page, name);
         if (options.reducedMotion === reducedMotion[1]) {
-          const moving = await page.evaluate(() => document.getAnimations()
-            .filter(motion => motion.playState === 'running' && motion.effect?.target?.closest?.('.ed-lyrics')).length);
+          const moving = await page.evaluate(
+            () =>
+              document
+                .getAnimations()
+                .filter(motion => motion.playState === 'running' && motion.effect?.target?.closest?.('.ed-lyrics'))
+                .length
+          );
           assert.equal(moving, 0, `${name}: with reduced motion nothing in the list moves`);
         }
-        await watch(page, origin);
-        await page.waitForFunction(() => document.querySelector('#editor').dataset.lyrics === 'timed');
-        assert.deepEqual(await lyricRows(page), ['合成第一句', '合成第二句', '合成第三句'], `${name}: opened again, the lyrics are back`);
-        assert.equal(stand.calls.length, 1, `${name}: opened again, nothing is sent`);
-        assert.equal((await bar(page)).shown, false);
+        assert.deepEqual(
+          await steps(page, [watch, origin], lyricRows),
+          ['合成第一句', '合成第二句', '合成第三句'],
+          `${name}: opened again, the lyrics are back`
+        );
+        expectAll
+          .equal(stand.calls.length, 1, `${name}: opened again, nothing is sent`)
+          .equal((await bar(page)).shown, false);
       });
     }
   },
-
-  // Only near matches: the dialog opens with them listed once each and the focus on the first; nothing more is sent.
   async nearMatches(browser, origin) {
+    // Show each near match once, focus the first and send nothing else.
     const stand = lrclib('near');
     await withPage(open(browser, origin, stand), async page => {
       await find(page);
@@ -226,141 +311,158 @@ const cases = {
       const choices = await page.locator('#lyrics-candidates button').allTextContents();
       assert.equal(choices.length, 2, 'each record is listed once: ' + choices.join(' | '));
       assert.ok(choices[0].includes('别的合成歌手') && choices[1].includes('合成翻唱'));
-      assert.equal(await page.locator('#lyrics-text').inputValue(), '', 'a near match is not filled in by itself');
+      assert.equal(await inputValue(page, '#lyrics-text'), '', 'a near match is not filled in by itself');
       await page.waitForFunction(() => document.activeElement === document.querySelector('#lyrics-candidates button'));
       await page.locator('#lyrics-candidates button').first().click();
-      await page.locator('#lyrics-apply').click();
-      await page.locator('#lyrics-dialog').waitFor({ state: 'hidden' });
-      await page.waitForFunction(() => document.querySelector('#editor').dataset.lyrics === 'timed');
-      assert.deepEqual(await lyricRows(page), ['合成第一句', '合成第二句', '合成第三句']);
-      await page.waitForFunction(() => document.activeElement?.id === 'play');
+      assert.deepEqual(await steps(page, [closeLyricsDialog, '#lyrics-apply'], lyricRows), [
+        '合成第一句',
+        '合成第二句',
+        '合成第三句',
+      ]);
+      await focusedOn(page, 'play');
       assert.equal(stand.calls.length, sent, 'the dialog, a choice and its lyrics sent nothing more');
       await stillPublished(page, 'near match');
     });
   },
-
-  // Nothing usable for sure: the dialog says why; no lyrics are used; closing it gives the focus back to the button.
   async failures(browser, origin) {
+    // Explain unusable results, apply nothing and restore focus on close.
     const stand = lrclib();
     await withPage(open(browser, origin, stand), async page => {
-      for (const [mode, key, filled] of [
-        ['none', 'editor.lyrics.noMatch', ''], ['busy', 'editor.lyrics.lookupBusy', ''], ['offline', 'editor.lyrics.lookupOffline', ''],
-        ['plain', 'editor.lyrics.foundPlain', PLAIN], ['instrumental', 'editor.lyrics.instrumental', ''],
+      for (const [mode, key, filled, paste] of [
+        ['none', 'editor.lyrics.noMatch', ''],
+        ['busy', 'editor.lyrics.lookupBusy', ''],
+        ['offline', 'editor.lyrics.lookupOffline', ''],
+        ['plain', 'editor.lyrics.foundPlain', PLAIN],
+        ['instrumental', 'editor.lyrics.instrumental', ''],
+        ['plain', 'editor.lyrics.preserveEdits', PASTED, true],
       ]) {
         stand.mode = mode;
         const before = stand.calls.length;
+        if (paste)
+          await page.locator('#lyrics-dialog').evaluate(
+            (dialog, text) =>
+              dialog.addEventListener(
+                'focusin',
+                () => {
+                  // Focus before speech.
+                  const field = dialog.querySelector('#lyrics-text');
+                  field.setRangeText(text);
+                  field.dispatchEvent(new Event('input', { bubbles: true }));
+                },
+                { once: true }
+              ),
+            PASTED
+          );
         await find(page);
-        await dialogSays(page, zh(key));
-        assert.equal(await page.locator('#lyrics-text').inputValue(), filled, `${mode}: what the dialog holds`);
+        assert.equal(
+          await steps(page, [dialogSays, zh(key)], [inputValue, '#lyrics-text']),
+          filled,
+          `${mode}: what the dialog holds`
+        );
         if (mode === 'busy') assert.equal(stand.calls.length - before, 1, 'busy: one request, no waiting 30 s');
-        await closeDialog(page);
-        await page.waitForFunction(() => document.activeElement?.id === 'watch-lyrics-find');
-        assert.equal(await page.locator('#editor').getAttribute('data-lyrics'), 'none', `${mode}: no lyrics were used`);
+        await steps(page, closeLyricsDialog, [focusedOn, 'watch-lyrics-find']);
+        assert.equal(await attrOf(page, '#editor', 'data-lyrics'), 'none', `${mode}: no lyrics were used`);
         const line = await bar(page);
-        assert.ok(line.shown && line.button === zh('editor.lyrics.lookup') && line.busy === null, `${mode}: the line is back as it was`);
+        assert.ok(
+          line.shown && line.button === zh('editor.lyrics.lookup') && line.busy === null,
+          `${mode}: the line is back as it was`
+        );
       }
       assert.deepEqual(await cached(page), []);
       await stillPublished(page, 'failures');
     });
   },
-
-  // While a lookup runs: the button says so (not disabled), a second click sends nothing, and lyrics loaded by
-  // hand meanwhile are not replaced by the late answer.
   async lateAnswer(browser, origin) {
+    // Suppress duplicates. Late replies must preserve manually loaded lyrics.
     const stand = lrclib('hold');
     await withPage(open(browser, origin, stand), async page => {
-      await find(page);
-      await page.waitForFunction(() => document.querySelector('#watch-lyrics-find')?.getAttribute('aria-busy') === 'true');
+      await steps(page, find, [
+        waitFor,
+        () => document.querySelector('#watch-lyrics-find')?.getAttribute('aria-busy') === 'true',
+      ]);
       await stand.called;
       const line = await bar(page);
-      assert.equal(line.button, zh('editor.lyrics.searching'));
-      assert.equal(line.disabled, false, 'busy, not disabled: the focus stays');
-      // A second click while looking: counted at the end, after the steps below gave a request time to arrive.
-      await find(page);
-      await page.locator('#more-button').click();
-      await page.locator('#open-lyrics').click();
-      await page.locator('#lyrics-dialog[open]').waitFor();
-      await page.locator('#lyrics-text').fill(PASTED);
-      await page.locator('#lyrics-apply').click();
-      await page.locator('#lyrics-dialog').waitFor({ state: 'hidden' });
-      for (const answer of stand.held) await answer().catch(() => {});
-      // The lookup is over (dropped or answered) once the button is no longer busy.
-      await page.waitForFunction(() => !document.querySelector('#watch-lyrics-find').hasAttribute('aria-busy'));
-      assert.deepEqual(await lyricRows(page), ['手动粘贴的合成句', '手动粘贴的第二句'], 'the late answer does not replace lyrics loaded meanwhile');
+      expectAll
+        .equal(line.button, zh('editor.lyrics.searching'))
+        .equal(line.disabled, false, 'busy, not disabled: the focus stays');
+      await steps(page, find, '#more-button', '#open-lyrics', [visible, '#lyrics-dialog[open]']); // Check for a second request after it had time to land.
+      await steps(page, [fillIn, '#lyrics-text', PASTED], [closeLyricsDialog, '#lyrics-apply']);
+      await stand.release(page);
+      assert.deepEqual(
+        await lyricRows(page),
+        ['手动粘贴的合成句', '手动粘贴的第二句'],
+        'the late answer does not replace lyrics loaded meanwhile'
+      );
       assert.equal(stand.calls.length, 1, 'a second click while looking sent nothing');
     });
   },
-
-  // The song renamed while a lookup runs: the answer is for the old name, so it is neither used nor remembered for
-  // the new one, and no dialog opens over the editing.
   async renamedMeanwhile(browser, origin) {
+    // A rename rules out both displaying and saving the result.
     const stand = lrclib('hold');
     await withPage(open(browser, origin, stand), async page => {
       await find(page);
       await stand.called;
-      await editFromMenu(page);
-      await renameSong(page, '合成改名', '#song-done');
-      for (const answer of stand.held) await answer().catch(() => {});
-      await page.waitForFunction(() => !document.querySelector('#watch-lyrics-find').hasAttribute('aria-busy'));
-      assert.equal(await page.locator('#editor').getAttribute('data-lyrics'), 'none', 'the old name’s lyrics are not used');
+      await steps(page, editFromMenu, [renameSong, '合成改名', '#song-done']);
+      await stand.release(page);
+      assert.equal(await attrOf(page, '#editor', 'data-lyrics'), 'none', 'the old name’s lyrics are not used');
       assert.deepEqual(await cached(page), [], 'nor remembered for the new name');
       assert.equal(await page.locator('#lyrics-dialog').evaluate(dialog => dialog.open), false);
     });
   },
-
-  // The dialog's own "在线查找" while watching keeps the published file too; an edit afterwards saves a draft with them.
   async dialogKeepsFile(browser, origin) {
-    const stand = lrclib('found');
-    await withPage(open(browser, origin, stand), async page => {
-      await page.locator('#more-button').click();
-      await page.locator('#open-lyrics').click();
-      await page.locator('#lyrics-online').click();
-      await page.waitForFunction(text => document.querySelector('#lyrics-text').value === text, LRC);
-      await page.locator('#lyrics-apply').click();
-      await page.locator('#lyrics-dialog').waitFor({ state: 'hidden' });
+    // 在线查找 preserves the published chart until an edit saves both in a draft.
+    await withPage(open(browser, origin, lrclib('found')), async page => {
+      await steps(page, '#more-button', '#open-lyrics', '#lyrics-online');
+      await steps(
+        page,
+        [waitFor, text => document.querySelector('#lyrics-text').value === text, LRC],
+        [closeLyricsDialog, '#lyrics-apply']
+      );
       await page.waitForFunction(() => document.querySelector('#editor').dataset.lyrics === 'timed');
-      await stillPublished(page, 'dialog');
-      assert.deepEqual(await cached(page), [LRC]);
-      await editFromMenu(page);
-      await renameSong(page, '合成改名', '#song-done');
-      await page.waitForFunction(prefix => Object.keys(localStorage).some(key => key.startsWith(prefix)), PREFIX);
-      const [key] = await draftKeys(page);
-      await page.waitForFunction(([key, text]) => JSON.parse(localStorage.getItem(key))?.lyricsText === text, [key, LRC]);
+      assert.deepEqual(await steps(page, [stillPublished, 'dialog'], cached), [LRC]);
+      await steps(page, editFromMenu, [renameSong, '合成改名', '#song-done']);
+      const [key] = await steps(
+        page,
+        [waitFor, prefix => Object.keys(localStorage).some(key => key.startsWith(prefix)), PREFIX],
+        draftKeys
+      );
+      await page.waitForFunction(
+        ([key, text]) => JSON.parse(localStorage.getItem(key))?.lyricsText === text,
+        [key, LRC]
+      );
     });
   },
-
-  // Every language: the words are the catalogue's, the button fits a phone on one line, every control is named.
   async languages(browser, origin) {
+    // All locales use catalog labels, a single-line phone button and named controls.
     for (const [i, locale] of locales.entries()) {
       for (const options of [{ viewport: phone.portrait, ...mobile }, { viewport: desktop[2] }]) {
         const where = `${locale} ${options.viewport.width}x${options.viewport.height}`;
-        await withPage(open(browser, origin, lrclib(), { ...options, locale, colorScheme: colorSchemes[i % 2] }), async page => {
-          await page.waitForFunction(locale => document.documentElement.lang === locale, locale);
-          const line = await bar(page);
-          assert.ok(line.shown, where);
-          assert.equal(line.label, message(locale, 'editor.timeline.noLyrics'), where);
-          assert.equal(line.button, message(locale, 'editor.lyrics.lookup'), where);
-          assert.equal(line.title, message(locale, 'editor.lyrics.lookupPrivacy'), where);
-          assert.equal(line.describedBy, 'watch-lyrics-label', where + ': read out with the line it belongs to');
-          assert.equal(line.lines, 1, where + ': the button stays on one line');
-          assert.ok(!line.spills && line.right <= line.width, where + ': inside the window');
-          await assertAccessibleNames(page);
-        });
+        await withPage(
+          open(browser, origin, lrclib(), { ...options, locale, colorScheme: colorSchemes[i % 2] }),
+          async page => {
+            const line = await steps(page, [inLanguage, locale], bar);
+            assert.ok(line.shown, where);
+            expectAll
+              .equal(line.label, message(locale, 'editor.timeline.noLyrics'), where)
+              .equal(line.button, message(locale, 'editor.lyrics.lookup'), where);
+            assert.equal(line.title, message(locale, 'editor.lyrics.lookupPrivacy'), where);
+            assert.equal(line.describedBy, 'watch-lyrics-label', where + ': read out with the line it belongs to');
+            expectAll
+              .equal(line.lines, 1, where + ': the button stays on one line')
+              .ok(!line.spills && line.right <= line.width, where + ': inside the window');
+            await assertAccessibleNames(page);
+          }
+        );
       }
     }
   },
 };
-
-async function main(browser, origin) {
-  for (const [name, run] of Object.entries(cases)) {
-    if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
-    try {
-      await run(browser, origin);
-      console.log('PASS', name);
-    } catch (error) {
-      console.error('FAIL', name, error);
-      process.exitCode = 1;
-    }
+namedCases(cases, async (browser, origin, run, name) => {
+  try {
+    await run(browser, origin);
+    console.log('PASS', name);
+  } catch (error) {
+    console.error('FAIL', name, error);
+    process.exitCode = 1;
   }
-}
-withSite(main);
+});

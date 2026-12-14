@@ -1,13 +1,15 @@
-// Head bootstrap. The parser can continue reading English HTML while it fetches
-// the selected, content-addressed pack. The deferred locale-ready script mounts
-// bindings before any editor component reads or changes the server-rendered DOM.
 (() => {
+  // Load during English HTML parsing. Bind in locale-ready before the editor reads the DOM.
   'use strict';
-  const key = 'cheerbook.locale.v1';
-  const names = { 'zh-Hans': '简体中文', en: 'English', ja: '日本語', ko: '한국어' };
-  const script = document.currentScript;
-  const root = document.documentElement;
-  const assets = new Map(Object.keys(names).map(locale => [locale, script.getAttribute('data-pack-' + locale.toLowerCase())]).filter(([, url]) => url));
+  const key = 'cheerbook.locale.v1',
+    names = { 'zh-Hans': '简体中文', en: 'English', ja: '日本語', ko: '한국어' };
+  const script = document.currentScript,
+    root = document.documentElement;
+  const assets = new Map(
+    Object.keys(names)
+      .map(locale => [locale, script.getAttribute('data-pack-' + locale.toLowerCase())])
+      .filter(([, url]) => url)
+  );
   const native = script.hasAttribute('data-submission') && new URLSearchParams(location.search).get('lang');
   function browserLanguage() {
     for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
@@ -18,7 +20,11 @@
     return 'en';
   }
   function read(store) {
-    try { return window[store].getItem(key); } catch { return null; }
+    try {
+      return window[store].getItem(key);
+    } catch {
+      return null;
+    }
   }
   function preferred() {
     const stored = read('sessionStorage') || read('localStorage');
@@ -27,13 +33,30 @@
   function remember(value) {
     try {
       localStorage.setItem(key, value);
-      try { sessionStorage.removeItem(key); } catch { /* local preference is saved */ }
-    } catch { try { sessionStorage.setItem(key, value); } catch { /* use this page */ } }
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        /* local preference is saved */
+      }
+    } catch {
+      try {
+        sessionStorage.setItem(key, value);
+      } catch {
+        /* use this page */
+      }
+    }
   }
-  const packs = new Map(), loading = new Map();
-  let choice = preferred(), generation = 0, setters, menu, started = false;
+  const packs = new Map(),
+    loading = new Map();
+  let choice = preferred(),
+    generation = 0,
+    setters,
+    menu,
+    started = false;
   let finish;
-  const ready = new Promise(resolve => { finish = resolve; });
+  const ready = new Promise(resolve => {
+    finish = resolve;
+  });
   const target = () => {
     const requested = choice === 'auto' ? browserLanguage() : choice;
     return assets.has(requested) ? requested : 'en';
@@ -48,10 +71,12 @@
         loading.delete(locale);
         resolve(packs.get(locale));
       };
-      // a pack that is only slow is not given up on: the page goes on in English after five
-      // seconds, the script stays, and `register` puts the language in when it arrives (see `late`).
-      const timeout = setTimeout(end, 5000);
-      el.onload = el.onerror = () => { el.onload = el.onerror = null; el.remove(); end(); };
+      const timeout = setTimeout(end, 5000); // Continue in English after five seconds. Leave the script in place so register can apply the late pack.
+      el.onload = el.onerror = () => {
+        el.onload = el.onerror = null;
+        el.remove();
+        end();
+      };
       el.src = assets.get(locale);
       document.head.append(el);
     });
@@ -64,12 +89,16 @@
       const el = nodes.get(id);
       if (typeof prop === 'number') {
         const node = [...el.childNodes].filter(n => n.nodeType === Node.TEXT_NODE)[prop];
-        return value => { if (node) node.data = value; };
+        return value => {
+          if (node) node.data = value;
+        };
       }
-      // This build-only slot contains escaped parameters and allowlisted inline tags.
-      if (prop === 'html') return value => { el.innerHTML = value; };
+      if (prop === 'html')
+        return value => {
+          el.innerHTML = value;
+        }; // This build-only slot contains escaped parameters and allowlisted inline tags.
       const name = prop.slice(1);
-      return value => value === null ? el.removeAttribute(name) : el.setAttribute(name, value);
+      return value => (value === null ? el.removeAttribute(name) : el.setAttribute(name, value));
     });
   }
   function apply(pack) {
@@ -83,18 +112,22 @@
     for (const item of document.querySelectorAll('[data-locale-choice]')) {
       const value = item.dataset.localeChoice;
       item.parentElement.hidden = value !== 'auto' && !assets.has(value);
-      if (value === choice) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
+      if (value === choice) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
     }
     const note = menu?.querySelector('[data-locale-auto-note]');
     if (note) note.textContent = note.dataset.template.replace('{language}', names[browserLanguage()]);
     if (changed) document.dispatchEvent(new CustomEvent('cb-locale-change', { detail: pack.locale }));
   }
   async function change(value, persist) {
-    const sequence = ++generation;
-    const locale = value === 'auto' ? browserLanguage() : value;
-    const pack = await load(assets.has(locale) ? locale : 'en');
+    const sequence = ++generation,
+      locale = value === 'auto' ? browserLanguage() : value,
+      pack = await load(assets.has(locale) ? locale : 'en');
     if (!pack || sequence !== generation) return false;
-    if (persist) { choice = value; remember(choice); }
+    if (persist) {
+      choice = value;
+      remember(choice);
+    }
     apply(pack);
     return true;
   }
@@ -105,11 +138,14 @@
     await ready;
     return change(value, true);
   }
-  // The language the first paint wanted and did not get in time; forgotten once the reader chooses one.
-  let late = null, settled = false;
+  let late = null,
+    settled = false; // Forget the missing first-paint language after a manual choice.
   function register(pack) {
     packs.set(pack.locale, pack);
-    if (settled && late === pack.locale && generation === 0) { late = null; apply(pack); }
+    if (settled && late === pack.locale && generation === 0) {
+      late = null;
+      apply(pack);
+    }
   }
   globalThis.CBLocale = { ready, register, start, choose };
   const first = load(initial);
@@ -121,7 +157,10 @@
       let pack = await first;
       if (!pack) {
         root.removeAttribute('data-locale-pending');
-        if (initial !== 'en') { late = initial; pack = await load('en'); }
+        if (initial !== 'en') {
+          late = initial;
+          pack = await load('en');
+        }
       }
       if (pack) apply(pack);
       else if (fallback) await fallback();
@@ -131,14 +170,25 @@
       finish();
       settled = true;
       // It may have arrived while English was being put in.
-      if (late && packs.has(late) && generation === 0) { const pack = packs.get(late); late = null; apply(pack); }
+      if (late && packs.has(late) && generation === 0) {
+        const pack = packs.get(late);
+        late = null;
+        apply(pack);
+      }
     }
     let returnFocus = null;
-    const close = to => { menu.open = false; to?.focus({preventScroll:true}); returnFocus = null; };
+    const close = to => {
+      menu.open = false;
+      to?.focus({ preventScroll: true });
+      returnFocus = null;
+    };
     menu?.addEventListener('pointerdown', event => {
-      if (event.isPrimary && event.button === 0 && !menu.contains(document.activeElement)) returnFocus = document.activeElement;
+      if (event.isPrimary && event.button === 0 && !menu.contains(document.activeElement))
+        returnFocus = document.activeElement;
     });
-    menu?.addEventListener('mousedown', event => { if (!event.button) event.preventDefault(); });
+    menu?.addEventListener('mousedown', event => {
+      if (!event.button) event.preventDefault();
+    });
     menu?.addEventListener('focusin', event => {
       if (event.relatedTarget && !menu.contains(event.relatedTarget)) returnFocus = event.relatedTarget;
     });
@@ -146,23 +196,44 @@
       const item = event.target.closest?.('[data-locale-choice], [data-locale-stay]');
       if (!item) return;
       event.preventDefault();
-      if (item.hasAttribute('data-locale-stay')) { change('zh-Hans', false); return; }
+      if (item.hasAttribute('data-locale-stay')) {
+        change('zh-Hans', false);
+        return;
+      }
       choose(item.dataset.localeChoice);
-      if (menu?.contains(item)) close(returnFocus?.isConnected && returnFocus !== document.body ? returnFocus : menu.querySelector('summary'));
+      if (menu?.contains(item))
+        close(returnFocus?.isConnected && returnFocus !== document.body ? returnFocus : menu.querySelector('summary'));
     });
-    // A <details> does not close on Escape by itself. That press closes the list and does nothing else: the
-    // focus goes to the globe when it was inside the list, and stays where it was otherwise. It is taken on
-    // the way down, before a field the focus was left in (the mouse does not move it) acts on the key itself.
-    // A layer above keeps the key: a modal dialog, or the editor's phone sheet while it borrows this menu.
-    document.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !menu?.open || menu.closest('[popover]') || document.querySelector(':modal') || event.defaultPrevented || event.isComposing) return;
-      event.preventDefault();
-      event.stopPropagation();
-      close(menu.contains(document.activeElement) ? menu.querySelector('summary') : null);
-    }, true);
-    addEventListener('languagechange', () => { if (choice === 'auto') change(choice, false); });
-    addEventListener('pageshow', event => { if (event.persisted) { choice = preferred(); change(choice, false); } });
+    document.addEventListener(
+      'keydown',
+      event => {
+        // Escape closes this details menu unless a modal or the editor's phone sheet owns the key.
+        if (
+          event.key !== 'Escape' ||
+          !menu?.open ||
+          menu.closest('[popover]') ||
+          document.querySelector(':modal') ||
+          event.defaultPrevented ||
+          event.isComposing
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+        close(menu.contains(document.activeElement) ? menu.querySelector('summary') : null);
+      },
+      true
+    );
+    addEventListener('languagechange', () => {
+      if (choice === 'auto') change(choice, false);
+    });
+    addEventListener('pageshow', event => {
+      if (event.persisted) {
+        choice = preferred();
+        change(choice, false);
+      }
+    });
   }
-  // A blocked initializer still leaves this page usable.
-  document.addEventListener('DOMContentLoaded', () => { if (!started) start(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!started) start();
+  }); // A blocked initializer still leaves this page usable.
 })();

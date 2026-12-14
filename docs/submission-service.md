@@ -14,7 +14,7 @@
 
 ## 3. 部署 Worker 并连接站点
 
-1. 在仓库根运行 `npm ci --prefix worker --ignore-scripts`、`npm test`、`npm run check`、`npm run site`。用 Wrangler 4.36 或更新版运行 `wrangler deploy --dry-run`，检查入口指向 `worker/index.js`，rate-limit binding 为 `SUBMISSION_RATE_LIMITER`。锁定的 Worker 依赖是运行 JSON Schema 2020-12 的校验器。
+1. 在仓库根运行 `npm ci --ignore-scripts`、`npm ci --prefix worker --ignore-scripts`、`npm test`、`npm run check`、`npm run site`。用 Wrangler 4.36 或更新版运行 `wrangler deploy --dry-run`，检查入口指向 `worker/index.js`，rate-limit binding 为 `SUBMISSION_RATE_LIMITER`。锁定的 Worker 依赖是运行 JSON Schema 2020-12 的校验器。
 2. 在 Cloudflare Workers & Pages 创建名称为 `cheerbook-submissions` 的 Worker。在该 Worker 的 Settings → Variables and Secrets 中，将 `TURNSTILE_SECRET` 与整个多行 PEM `GITHUB_PRIVATE_KEY` 分别设为 **Secret**；`TURNSTILE_SITE_KEY`、`GITHUB_APP_ID`、`GITHUB_INSTALLATION_ID` 设为变量。不要把 PEM、secret、安装令牌填入 GitHub PR、聊天、仓库或 Pages 的前端环境。
 3. 检查仓库 `wrangler.jsonc` 的 zone 和路由，确认限流 namespace ID 在自己的账号内独立使用，然后由维护者从这个提交执行 `wrangler deploy`。配置只接管 `cheerbook.kozueginko.com/api/submissions*`，保留既有 Pages 自定义域名、静态构建和 DNS。Worker 每个 Cloudflare 机房对同一来源 IP 约限 5 次/分钟，这个计数不跨机房强一致。[限流说明](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 4. 先合入并启用新的检查与三档合并策略，再开放投稿入口。核对 main 的保护设置，将 `check` 和 `cheerbook/review-policy` 设为必需状态检查（来源 GitHub Actions），并要求合并前跟上最新 main，保证同时到达的投稿仍基于当前目录审核。合并后没有工作流写回 main：索引由 Cloudflare Pages 构建网站时生成，`contributors.json` 与通用 MIX 的并入由维护者手动运行“更新记录”、从它推送的 `records/` 分支发起 PR 并核准合并。因此规则的绕过名单只放仓库管理员（维护者自己的修改照常直接推送），不给 GitHub Actions 或投稿 App 绕过能力；规则只作用于 main，投稿 App 仍可创建 `submission/` 分支。若给所有 PR 一律要求人工 review，新文件将无法按第一档自动入库；原作者或维护者的人工审批按修改类 PR 单独处理。

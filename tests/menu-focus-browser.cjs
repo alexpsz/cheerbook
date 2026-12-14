@@ -1,103 +1,137 @@
-// Offline browser regression. Run with PLAYWRIGHT_PATH pointing to the installed playwright-core.
-// A choice made in a menu hands the focus back to the menu's button, so a dialog the choice opens
-// returns there when it closes: by keyboard and by mouse (Safari gives a clicked button no focus).
-'use strict';
-const assert = require('node:assert/strict');
-const { withSite } = require('./cover-morph-browser.cjs');
-const { desktop, phone } = require('./browser-matrix.cjs');
-const { siteContext, seedDraft, pageAt } = require('./browser-page.cjs');
-const fixture = require('./fixtures/snapshot/cheers/合成组合/无声之歌/合成作者.cheer.json');
-
-const focused = page => page.evaluate(() => document.activeElement?.id || document.activeElement?.nodeName);
+'use strict'; // Return focus to the menu trigger for keyboard and mouse users, even when Safari skips click focus.
+const {
+  assert,
+  withSite,
+  desktop,
+  phone,
+  clickThrough,
+  chineseViewport,
+  draftPage,
+  focused,
+  steps,
+  focusOn,
+  pressKey,
+  hidden,
+  editorReady,
+  waitFor,
+  readFrom,
+} = require('./browser-page.cjs');
 const dialogOpen = (page, id) => page.waitForFunction(id => document.getElementById(id).open, id);
 const dialogClosed = page => page.waitForFunction(() => !document.querySelector('dialog[open]'));
-
 async function choose(page, button, item, keyboard) {
   if (keyboard) {
-    await page.locator(button).focus();
-    await page.keyboard.press('Enter');
-    // The menu takes the focus on its `toggle` event, a moment after it opens: only then is the item focused,
-    // or the menu would take the focus back to its first item.
-    await page.waitForFunction(() => document.activeElement?.closest('.menu:popover-open'));
-    await page.locator(item).focus();
-    await page.keyboard.press('Enter');
+    await steps(page, [focusOn, button], [pressKey, 'Enter']);
+    // Wait for toggle to focus the first item before moving focus elsewhere.
+    await steps(
+      page,
+      [waitFor, () => document.activeElement?.closest('.menu:popover-open')],
+      [focusOn, item],
+      [pressKey, 'Enter']
+    );
   } else {
-    await page.locator(button).click();
-    await page.locator(item).click();
+    await clickThrough(page, button, item);
   }
 }
-
 async function returns(page, where, button, item, dialog, keyboard) {
-  await choose(page, button, item, keyboard);
-  await dialogOpen(page, dialog);
-  await page.keyboard.press('Escape');
-  await dialogClosed(page);
+  await steps(page, [choose, button, item, keyboard], [dialogOpen, dialog], [pressKey, 'Escape'], dialogClosed);
   assert.equal(await focused(page), button.slice(1), `${where}: ${item} → ${dialog} → Esc`);
 }
-
-async function main(browser, origin) {
+withSite(async (browser, origin) => {
   for (const viewport of [desktop[0], phone.portrait]) {
-    const small = viewport === phone.portrait;
-    const context = await siteContext(browser, origin, { viewport, locale: 'zh-CN', ...(small ? { isMobile: true, hasTouch: true } : {}) });
-    await seedDraft(context, { chart: fixture }, { mode: 'edit' });
-    const { page, close } = await pageAt(context, origin + '/editor/');
-    await page.waitForFunction(() => document.querySelector('#editor')?.inert === false);
+    const small = viewport === phone.portrait,
+      { page, close } = await draftPage(browser, origin, chineseViewport(viewport));
+    await editorReady(page);
     const where = `${viewport.width}x${viewport.height}`;
-    const more = [['#open-video', 'video-dialog'], ['#open-lyrics', 'lyrics-dialog'], ['#open-more', 'more-dialog'], ['#my-drafts', 'drafts-dialog']];
+    const more = [
+      ['#open-video', 'video-dialog'],
+      ['#open-lyrics', 'lyrics-dialog'],
+      ['#open-more', 'more-dialog'],
+      ['#my-drafts', 'drafts-dialog'],
+    ];
     if (small) more.push(['#phone-share', 'share-dialog']);
     for (const keyboard of small ? [false] : [true, false]) {
-      for (const [item, dialog] of more) {
+      for (const [item, dialog] of more)
         await returns(page, `${where} ${keyboard ? 'keyboard' : 'mouse'}`, '#more-button', item, dialog, keyboard);
-      }
       if (small) continue;
       // One dialog hands over to the next: the second still returns to the menu's button.
-      await choose(page, '#more-button', '#open-calltable', keyboard);
-      await dialogOpen(page, 'calltable-dialog');
+      await steps(page, [choose, '#more-button', '#open-calltable', keyboard], [dialogOpen, 'calltable-dialog']);
       await page.locator('#calltable-dialog').getByRole('button', { name: '加载歌词…' }).click();
-      await dialogOpen(page, 'lyrics-dialog');
-      await page.keyboard.press('Escape');
-      await dialogClosed(page);
+      await steps(page, [dialogOpen, 'lyrics-dialog'], [pressKey, 'Escape'], dialogClosed);
       assert.equal(await focused(page), 'more-button', `${where}: calltable → lyrics → Esc`);
-      // A choice that opens nothing leaves the focus on the button too.
-      await choose(page, '#rate', '#rate-menu button[value="0.75"]', keyboard);
-      await page.locator('#rate-menu').waitFor({ state: 'hidden' });
+      await steps(page, [choose, '#rate', '#rate-menu button[value="0.75"]', keyboard], [hidden, '#rate-menu']); // No dialog. Keep button focus.
       assert.equal(await focused(page), 'rate', `${where}: rate`);
     }
-    // A toolbar shortcut presses a hidden menu item while the menu is closed: the focus stays put.
     if (!small) {
-      await page.locator('#song-summary').focus();
-      await page.evaluate(() => document.querySelector('#open-video').click());
-      await dialogOpen(page, 'video-dialog');
-      await page.keyboard.press('Escape');
-      await dialogClosed(page);
+      // A toolbar shortcut presses a hidden menu item while the menu is closed: the focus stays put.
+      await steps(page, [focusOn, '#song-summary'], [readFrom, () => document.querySelector('#open-video').click()]);
+      await steps(page, [dialogOpen, 'video-dialog'], [pressKey, 'Escape'], dialogClosed);
       assert.equal(await focused(page), 'song-summary', `${where}: a click passed on to a hidden menu item`);
-      // Pressing the button again while the menu is still closing reopens it, and it stays open: the
-      // closing that was taken back does not hide it or leave it unclickable when its time is up.
-      // In Safari the page plays that closing itself (app-motion.js closeMenu); check the press came during it.
-      await page.locator('#rate').click();
+      // Closing a dialog and choosing the next action can precede both the close and toggle events.
+      for (const [item, dialog] of [
+        ['#my-drafts', 'drafts-dialog'],
+        ['#open-export', 'export-dialog'],
+        ['#open-calltable', 'calltable-dialog'],
+      ]) {
+        await steps(page, [choose, '#more-button', item, true], [dialogOpen, dialog], [hidden, '#more-menu']);
+        await page.evaluate(id => {
+          const previous = document.getElementById(id),
+            menu = document.getElementById('more-menu');
+          const focus = (window.nextMenuFocus = []),
+            record = () => focus.push(document.activeElement.id);
+          previous.addEventListener('close', record, { once: true });
+          menu.addEventListener('toggle', record, { once: true });
+          previous.close();
+          document.getElementById('more-button').click();
+          document.getElementById('open-calltable').focus();
+          record();
+        }, dialog);
+        await page.waitForFunction(() => window.nextMenuFocus.length === 3);
+        assert.deepEqual(await page.evaluate(() => window.nextMenuFocus), Array(3).fill('open-calltable'), dialog);
+        await steps(page, [pressKey, 'Enter'], [dialogOpen, 'calltable-dialog'], [pressKey, 'Escape'], dialogClosed);
+      }
+      await page.locator('#rate').click(); // Reopening during the close animation must cancel the old completion handler.
       await page.evaluate(() => {
         const menu = document.getElementById('rate-menu');
-        menu.addEventListener('click', () => { window.closingFrom = performance.now(); }, { capture: true, once: true });
-        document.getElementById('rate').addEventListener('click', () => {
-          window.pressedWhileClosing = menu.matches(':popover-open') && getComputedStyle(menu).pointerEvents === 'none';
-        }, { capture: true, once: true });
+        menu.addEventListener(
+          'click',
+          () => {
+            window.closingFrom = performance.now();
+          },
+          { capture: true, once: true }
+        );
+        document.getElementById('rate').addEventListener(
+          'click',
+          () => {
+            window.pressedWhileClosing =
+              menu.matches(':popover-open') && getComputedStyle(menu).pointerEvents === 'none';
+          },
+          { capture: true, once: true }
+        );
       });
-      await page.locator('#rate-menu button[value="1"]').click();
-      await page.locator('#rate').click();
-      // Past the time the first closing would have ended (the motion token), with nothing left playing.
+      await clickThrough(page, '#rate-menu button[value="1"]', '#rate');
       await page.waitForFunction(() => {
-        const menu = document.getElementById('rate-menu');
-        const enter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cb-motion-enter')) || 0;
+        // Wait out the first close duration and any remaining motion.
+        const menu = document.getElementById('rate-menu'),
+          enter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cb-motion-enter')) || 0;
         return performance.now() > window.closingFrom + enter + 50 && !menu.getAnimations().length;
       });
-      assert.ok(await page.evaluate(() => document.getElementById('rate-menu').matches(':popover-open')), `${where}: reopened while closing`);
-      assert.notEqual(await page.evaluate(() => getComputedStyle(document.getElementById('rate-menu')).pointerEvents), 'none', `${where}: reopened menu takes clicks`);
-      if (process.env.BROWSER === 'webkit') assert.ok(await page.evaluate(() => window.pressedWhileClosing), `${where}: the press came while Safari played the closing`);
+      assert.ok(
+        await page.evaluate(() => document.getElementById('rate-menu').matches(':popover-open')),
+        `${where}: reopened while closing`
+      );
+      assert.notEqual(
+        await page.evaluate(() => getComputedStyle(document.getElementById('rate-menu')).pointerEvents),
+        'none',
+        `${where}: reopened menu takes clicks`
+      );
+      if (process.env.BROWSER === 'webkit')
+        assert.ok(
+          await page.evaluate(() => window.pressedWhileClosing),
+          `${where}: the press came while Safari played the closing`
+        );
       await page.keyboard.press('Escape');
     }
     await close();
   }
   console.log('menu choices return the focus to their button: ok');
-}
-
-withSite(main);
+});

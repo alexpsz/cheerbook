@@ -86,16 +86,17 @@ node tools/ass-to-lrc.js 字幕.ass 对照歌词.lrc > 逐字歌词.lrc
 | 网站的 [`index.json`](https://cheerbook.kozueginko.com/index.json) | 全部收录的应援文件与艺人专属 MIX 的索引（网站每次构建时生成，不存放在仓库里） |
 | [`contributors.json`](./contributors.json) | 可核实的 GitHub 投稿账号（供人工审核原作者修改；免账号代投稿不登记机器人的身份） |
 | [`spec/`](./spec/) | 格式说明、JSON Schema、对照样例与内置 MIX 库 |
-| [`lib/`](./lib/)、[`tools/`](./tools/)、[`tests/`](./tests/) | 读取器、自动检查与网站生成（Node.js，无依赖） |
+| [`lib/`](./lib/)、[`tools/`](./tools/)、[`tests/`](./tests/) | 读取器、自动检查与网站生成（Node.js；读取器和网站不依赖第三方包，代码排版检查用 prettier） |
 | [`site/`](./site/) | 网站的样式、脚本与图标；[`site/editor/`](./site/editor/) 是网页编辑器与 MIX 表单 |
 | [`docs/`](./docs/) | 审核标准与下架规则 |
 
 在本地运行检查（需要 Node.js 22 或更新版本）：
 
 ```sh
+npm ci --ignore-scripts                  # 代码排版检查用的 prettier
 npm ci --prefix worker --ignore-scripts  # 服务器使用的 JSON Schema 校验器
 npm test          # 读取器对照 spec/ 的样例、社区规则与网站生成的测试
-npm run check     # 检查 cheers/、mix/ 下的全部文件与 MIX 库
+npm run check     # 检查 cheers/、mix/ 下的全部文件、MIX 库与代码排版
 npm run site      # 生成网站到 _site/
 ```
 

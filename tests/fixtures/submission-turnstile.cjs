@@ -1,7 +1,7 @@
 'use strict';
-
-const challengeHost = 'challenges.cloudflare.com';
-const scriptURL = 'https://' + challengeHost + '/turnstile/v0/api.js?render=explicit';
+const { siteContext, watchPageErrors, seedDraft } = require('../browser-page.cjs');
+const challengeHost = 'challenges.cloudflare.com',
+  scriptURL = 'https://' + challengeHost + '/turnstile/v0/api.js?render=explicit';
 
 const script = `(() => {
   let rendered;
@@ -30,9 +30,31 @@ const script = `(() => {
     remove() { rendered.container.replaceChildren(); },
   };
 })();`;
-
-function stubTurnstile(context) {
-  return context.route(scriptURL, route => route.fulfill({ contentType: 'text/javascript', body: script }));
+/** Each submission starts in an isolated browser. Only the test server and simulated services are reachable. */
+async function withSubmission(browser, origin, { options, draft, local, video, reply }, review) {
+  const context = await siteContext(browser, origin, options, video);
+  try {
+    const posts = [],
+      traffic = [],
+      endpoint = origin + '/api/submissions';
+    await context.route(scriptURL, route => route.fulfill({ contentType: 'text/javascript', body: script }));
+    const receipt = { url: 'https://github.com/alexpsz/cheerbook/pull/42' };
+    await context.route(endpoint, route => route.fulfill({ json: reply ? reply(posts.length, receipt) : receipt }));
+    await seedDraft(context, draft, { mode: 'edit', local });
+    const page = await context.newPage(),
+      noErrors = watchPageErrors(page);
+    page.on('request', req => {
+      if (new URL(req.url()).host === challengeHost) traffic.push('challenge');
+      if (req.url() === endpoint && req.method() === 'POST') {
+        traffic.push('post');
+        posts.push(req.postDataJSON());
+      }
+    });
+    await page.goto(origin + '/editor/');
+    await review({ page, context, posts, traffic });
+    noErrors();
+  } finally {
+    await context.close();
+  }
 }
-
-module.exports = { challengeHost, stubTurnstile };
+module.exports = { targetPath: 'cheers/合成组合/无声之歌/合成作者.cheer.json', withSubmission };

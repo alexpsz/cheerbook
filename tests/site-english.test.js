@@ -1,23 +1,26 @@
 'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { snapshot } = require('../tools/site-snapshot');
-const fs = require('node:fs');
-const path = require('node:path');
-const os = require('node:os');
-
-test('the site publishes one English document per route, including works, embeds, errors and submission', t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'english-site-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const { files } = snapshot(undefined, dir);
-  assert.deepEqual(Object.keys(files).filter(file => /^(ja|en|ko)\//.test(file)), []);
-  for (const file of Object.keys(files).filter(file => file.endsWith('.html'))) {
-    const html = fs.readFileSync(path.join(dir, file), 'utf8');
-    assert.match(html, /<html lang="en"/, file);
-    assert.doesNotMatch(html, /rel="alternate"|unsafe-inline|href="\/(?:en|ja|ko)\//, file);
+const { suite, checkEach, assert, expectAll, catalogMessages, tempDirectory, textAt } = require('./helpers.cjs'),
+  { snapshot } = require('../tools/site-snapshot');
+suite.from(
+  'the site publishes one English document per route, including works, embeds, errors and submission',
+  t => tempDirectory('english-site-', t),
+  dir => {
+    const { files } = snapshot(undefined, dir);
+    assert.deepEqual(
+      Object.keys(files).filter(file => /^(ja|en|ko)\//.test(file)),
+      []
+    );
+    checkEach(
+      Object.keys(files).filter(file => file.endsWith('.html')),
+      file => textAt(dir, file),
+      (html, file) =>
+        expectAll
+          .match(html, /<html lang="en"/, file)
+          .doesNotMatch(html, /rel="alternate"|unsafe-inline|href="\/(?:en|ja|ko)\//, file)
+    );
+    const home = textAt(dir, 'index.html');
+    assert.ok(home.includes(catalogMessages('en', 'site')['site.home.browseHeading'].text));
+    assert.match(home, /property="og:locale" content="en_US"/);
+    assert.match(textAt(dir, '404.html'), /content="noindex"/);
   }
-  const home = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-  assert.ok(home.includes(require('../i18n/en/site.json').messages['site.home.browseHeading'].text));
-  assert.match(home, /property="og:locale" content="en_US"/);
-  assert.match(fs.readFileSync(path.join(dir, '404.html'), 'utf8'), /content="noindex"/);
-});
+);

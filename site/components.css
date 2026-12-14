@@ -1,8 +1,21 @@
 /* 站点外壳从首页提取，导航、排版和交互热区使用同一套几何。 */
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ol {
   margin: 0;
+}
+body {
   min-inline-size: 0;
   background: var(--cb-canvas);
   color: var(--cb-text);
@@ -10,29 +23,54 @@ body {
   overflow-wrap: anywhere;
 }
 /* 字体只设在标了语言的元素上，子元素继承，code 等自己的字体仍然有效。 */
-[lang|="zh"] { font-family: var(--cb-font); }
+[lang|='zh'] {
+  font-family: var(--cb-font);
+}
 /* 页面本身是日文或韩文时，body 的字体简写不能把它换回默认字体栈。 */
-[lang|="ja"], :root[lang|="ja"] body { font-family: var(--cb-font-ja); }
-[lang|="ko"], :root[lang|="ko"] body { font-family: var(--cb-font-ko); }
+[lang|='ja'],
+:root[lang|='ja'] body {
+  font-family: var(--cb-font-ja);
+}
+[lang|='ko'],
+:root[lang|='ko'] body {
+  font-family: var(--cb-font-ko);
+}
 /* 韩文按词断行（不在词中间折行）；中文和日文不让小假名、收尾标点落到行首。 */
-:lang(ko) { word-break: keep-all; }
-:lang(zh-Hans), :lang(ja) { line-break: strict; }
-a { color: var(--cb-accent); text-underline-offset: .18em; }
-code { font-family: var(--cb-mono); }
-h1, h2, h3, p, ol { margin: 0; }
-h1, h2, h3 {
+:lang(ko) {
+  word-break: keep-all;
+}
+:lang(zh-Hans),
+:lang(ja) {
+  line-break: strict;
+}
+a {
+  color: var(--cb-accent);
+  text-underline-offset: 0.18em;
+}
+code {
+  font-family: var(--cb-mono);
+}
+h1,
+h2,
+h3 {
   font-weight: var(--cb-weight-emphasis);
   line-height: var(--cb-leading-title);
 }
-h1 { font-size: var(--cb-type-display); }
-h2 { font-size: var(--cb-type-title); margin-block-end: var(--cb-space-4); }
-h3 { font-size: var(--cb-type-input); }
+h1 {
+  font-size: var(--cb-type-display);
+}
+h2 {
+  font-size: var(--cb-type-title);
+  margin-block-end: var(--cb-space-4);
+}
+h3 {
+  font-size: var(--cb-type-input);
+}
 .wrap {
   max-inline-size: 76rem;
   inline-size: 90%;
   margin-inline: auto;
-  padding-inline: max(var(--cb-space-8), env(safe-area-inset-left))
-                  max(var(--cb-space-8), env(safe-area-inset-right));
+  padding-inline: max(var(--cb-space-8), env(safe-area-inset-left)) max(var(--cb-space-8), env(safe-area-inset-right));
 }
 .skip {
   position: absolute;
@@ -44,10 +82,17 @@ h3 { font-size: var(--cb-type-input); }
   border-radius: var(--cb-radius-control);
   background: var(--cb-paper);
 }
-.skip:focus { transform: none; }
+.skip:focus {
+  transform: none;
+}
 
-header.site { border-block-end: var(--cb-border-width) solid var(--cb-line); background: var(--cb-paper); }
-header.site .wrap, nav.site {
+header.site {
+  border-block-end: var(--cb-border-width) solid var(--cb-line);
+  background: var(--cb-paper);
+}
+header.site .wrap,
+nav.site,
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -57,18 +102,39 @@ header.site .wrap {
   justify-content: space-between;
   column-gap: var(--cb-space-6);
 }
-.brand, nav.site a {
-  position: relative;
+.brand,
+nav.site a,
+.actions a,
+footer.site a,
+.more a,
+.empty a,
+.button {
   display: inline-flex;
   align-items: center;
   min-inline-size: var(--cb-hit);
   min-block-size: var(--cb-hit);
+}
+.brand,
+nav.site a,
+.button {
   color: var(--cb-text);
   text-decoration: none;
 }
-.brand { gap: var(--cb-space-2); font-size: var(--cb-type-title); font-weight: var(--cb-weight-emphasis); }
-.brand img { flex: none; }
-nav.site { gap: 0 var(--cb-space-2); }
+.brand,
+nav.site a {
+  position: relative;
+}
+.brand {
+  gap: var(--cb-space-2);
+  font-size: var(--cb-type-title);
+  font-weight: var(--cb-weight-emphasis);
+}
+.brand img {
+  flex: none;
+}
+nav.site {
+  gap: 0 var(--cb-space-2);
+}
 nav.site a {
   justify-content: center;
   padding-inline: var(--cb-space-2);
@@ -76,8 +142,8 @@ nav.site a {
   font-size: var(--cb-type-body);
   font-weight: var(--cb-weight-control);
 }
-nav.site a[aria-current="page"]::after {
-  content: "";
+nav.site a[aria-current='page']::after {
+  content: '';
   position: absolute;
   inset-block-end: var(--cb-space-1);
   inset-inline-start: 50%;
@@ -88,18 +154,20 @@ nav.site a[aria-current="page"]::after {
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 0 var(--cb-space-3);
 }
-.actions a, footer.site a, .more a, .empty a {
-  display: inline-flex;
-  align-items: center;
+.actions a,
+footer.site a,
+.more a,
+.empty a,
+.button {
   justify-content: center;
-  min-block-size: var(--cb-hit);
-  min-inline-size: var(--cb-hit);
   max-inline-size: 100%;
+}
+.actions a,
+footer.site a,
+.more a,
+.empty a {
   vertical-align: baseline;
 }
 footer.site {
@@ -109,60 +177,80 @@ footer.site {
   font-size: var(--cb-type-label);
 }
 /* 每一页的页脚与首页一样走页面中轴：说明与链接逐行居中。 */
-footer.site .wrap { text-align: center; text-wrap: pretty; }
-footer.site p + p { margin-block-start: var(--cb-space-1); }
-footer.site .actions { justify-content: center; gap: 0 var(--cb-space-2); margin-block-start: var(--cb-space-2); }
-footer.site a { font-size: var(--cb-type-body); }
+footer.site .wrap {
+  text-align: center;
+  text-wrap: pretty;
+}
+footer.site p + p {
+  margin-block-start: var(--cb-space-1);
+}
+footer.site .actions {
+  justify-content: center;
+  gap: 0 var(--cb-space-2);
+  margin-block-start: var(--cb-space-2);
+}
+footer.site a {
+  font-size: var(--cb-type-body);
+}
 
 @media (max-width: 900px) {
   .wrap {
     inline-size: 100%;
-    padding-inline: max(var(--cb-space-4), env(safe-area-inset-left))
-                    max(var(--cb-space-4), env(safe-area-inset-right));
+    padding-inline: max(var(--cb-space-4), env(safe-area-inset-left)) max(var(--cb-space-4), env(safe-area-inset-right));
   }
 }
 @media (max-width: 540px) {
-  header.site .wrap { padding-block-start: var(--cb-space-1); column-gap: var(--cb-space-2); }
+  header.site .wrap {
+    padding-block-start: var(--cb-space-1);
+    column-gap: var(--cb-space-2);
+  }
   /* 窄屏时地球留在站名那一行的右端，导航整行排在下面。 */
-  nav.site { order: 1; inline-size: 100%; gap: 0 var(--cb-space-1); }
-  .locale-menu { margin-inline-start: auto; }
+  nav.site {
+    order: 1;
+    inline-size: 100%;
+    gap: 0 var(--cb-space-1);
+  }
+  .locale-menu {
+    margin-inline-start: auto;
+  }
 }
 @media (forced-colors: active) {
-  nav.site a[aria-current="page"]::after { forced-color-adjust: none; background-color: LinkText; }
+  nav.site a[aria-current='page']::after {
+    forced-color-adjust: none;
+    background-color: LinkText;
+  }
 }
 
 :focus-visible {
   outline: var(--cb-focus-width) solid var(--cb-focus);
   outline-offset: var(--cb-focus-offset);
 }
-[hidden] { display: none !important; }
-/* Where scroll bars take room (Windows, or a Mac set to always show them): a document page keeps the room of
-   its own bar whether it scrolls or not, so it never shifts sideways; the full-window editor and the embedded
-   viewer keep their whole width. Boxes that scroll inside a page get thin bars; a rule of a box's own (the
-   sticks: none) wins over this one, which counts for nothing. Overlay scroll bars (a Mac's default) take no
-   room either way. */
-html:not(:has(#editor, body.viewer)) { scrollbar-gutter: stable; }
-:where(body *) { scrollbar-width: thin; }
+[hidden] {
+  display: none !important;
+}
+/* Reserve non-overlay scrollbars on document pages only. Component rules, including the hidden
+   scrollbar on the recording keys, override the low-specificity default for inner scrollers. */
+html:not(:has(#editor, body.viewer)) {
+  scrollbar-gutter: stable;
+}
+:where(body *) {
+  scrollbar-width: thin;
+}
 
+.button,
+.share-copy {
+  font: inherit;
+  cursor: pointer;
+}
 .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: var(--cb-space-2);
-  min-inline-size: var(--cb-hit);
-  min-block-size: var(--cb-hit);
-  max-inline-size: 100%;
   padding: var(--cb-space-2) var(--cb-space-4);
   border: var(--cb-border-width) solid var(--cb-line-strong);
   border-radius: var(--cb-radius-control);
   background: var(--cb-paper);
-  color: var(--cb-text);
-  font: inherit;
   font-weight: var(--cb-weight-control);
   text-align: center;
-  text-decoration: none;
   overflow-wrap: anywhere;
-  cursor: pointer;
 }
 .button.primary {
   border-color: transparent;
@@ -171,21 +259,21 @@ html:not(:has(#editor, body.viewer)) { scrollbar-gutter: stable; }
   font-weight: var(--cb-weight-emphasis);
 }
 @media (hover: hover) {
-  .button:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  .button:hover:where(:not(:disabled, [aria-disabled='true'])) {
     background-image: linear-gradient(var(--cb-hover), var(--cb-hover));
   }
 }
-.button:active:where(:not(:disabled, [aria-disabled="true"])) {
+.button:active:where(:not(:disabled, [aria-disabled='true'])) {
   background-image: linear-gradient(var(--cb-press), var(--cb-press));
 }
-:is(.button, .field):is(:disabled, [aria-disabled="true"]) {
+:is(.button, .field):is(:disabled, [aria-disabled='true']) {
   opacity: var(--cb-disabled-opacity);
   cursor: default;
 }
-
 /* 白名单控件共用文本外壳；复选、单选、文件和滑杆保留各自的交互。 */
-input.field:is(:not([type]), [type="text"], [type="number"], [type="search"], [type="url"], [type="date"]),
-textarea.field, select.field {
+input.field:is(:not([type]), [type='text'], [type='number'], [type='search'], [type='url'], [type='date']),
+textarea.field,
+select.field {
   min-inline-size: 0;
   min-block-size: var(--cb-hit);
   inline-size: 100%;
@@ -197,7 +285,10 @@ textarea.field, select.field {
   font: inherit;
   font-size: var(--cb-type-input);
 }
-.field::placeholder { color: var(--cb-muted); opacity: 1; }
+.field::placeholder {
+  color: var(--cb-muted);
+  opacity: 1;
+}
 
 .group {
   list-style: none;
@@ -215,7 +306,7 @@ textarea.field, select.field {
 }
 /* 筛选后的第一条也在组顶；分隔线只出现在两个可见行之间。 */
 .group-row:not([hidden]) ~ .group-row:not([hidden])::before {
-  content: "";
+  content: '';
   position: absolute;
   inset-block-start: 0;
   inset-inline: var(--cb-space-4);
@@ -248,16 +339,23 @@ dialog.dialog {
   color: var(--cb-text);
   box-shadow: var(--cb-shadow-sheet);
 }
-dialog.dialog::backdrop { background: var(--cb-scrim); }
-
-@media (forced-colors: active) {
-  .button { border-color: ButtonText; }
-  .group, dialog.dialog { border-color: CanvasText; }
-  :focus-visible { outline-color: Highlight; }
+dialog.dialog::backdrop {
+  background: var(--cb-scrim);
 }
 
-/* “复制链接”排在一行链接里，是按钮但看起来和旁边的链接一样，不另加描边或颜色；
-   浏览器不让写剪贴板时，链接出现在下面的只读框里，供手动复制。 */
+@media (forced-colors: active) {
+  .button {
+    border-color: ButtonText;
+  }
+  .group,
+  dialog.dialog {
+    border-color: CanvasText;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+/* “复制链接”排在一行链接里，是按钮但看起来和旁边的链接一样，不另加描边或颜色； 浏览器不让写剪贴板时，链接出现在下面的只读框里，供手动复制。 */
 .share-copy {
   display: inline-grid;
   align-items: center;
@@ -270,26 +368,48 @@ dialog.dialog::backdrop { background: var(--cb-scrim); }
   appearance: none;
   background: none;
   color: var(--cb-accent);
-  font: inherit;
   text-decoration: underline;
-  text-underline-offset: .18em;
-  cursor: pointer;
+  text-underline-offset: 0.18em;
 }
 /* 所有站点链接共享颜色反馈，“复制链接”也一样（写在它自己的底色之后）；封面在自己的图像层处理。 */
 @media (hover: hover) {
-  :where(a:not(.button, .cover, .skip), .share-copy):hover { background-color: var(--cb-hover); }
+  :where(a:not(.button, .cover, .skip), .share-copy):hover {
+    background-color: var(--cb-hover);
+  }
 }
-:where(a:not(.button, .cover, .skip), .share-copy):active { background-color: var(--cb-press); }
+:where(a:not(.button, .cover, .skip), .share-copy):active {
+  background-color: var(--cb-press);
+}
 /* “复制链接”和“已复制”叠在同一格里，按钮始终按较宽的那个占位：换字时宽度不变，旁边的链接不会左右跳。 */
-.share-copy > span { grid-area: 1 / 1; }
-.share-copy > span[hidden] { display: block !important; visibility: hidden; }
-.share-manual { margin-block-start: var(--cb-space-1); font-size: var(--cb-type-label); color: var(--cb-muted); }
-.share-manual label { display: grid; gap: var(--cb-space-1); }
-.share-manual .field { inline-size: 100%; max-inline-size: 28rem; }
+.share-copy > span {
+  grid-area: 1 / 1;
+}
+.share-copy > span[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+.share-manual {
+  margin-block-start: var(--cb-space-1);
+  font-size: var(--cb-type-label);
+  color: var(--cb-muted);
+}
+.share-manual label {
+  display: grid;
+  gap: var(--cb-space-1);
+}
+.share-manual .field {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
 
-.button.quiet { border-color: transparent; background-color: transparent; }
-.button.danger { color: var(--cb-error); }
-input.choice:is([type="radio"], [type="checkbox"]) {
+.button.quiet {
+  border-color: transparent;
+  background-color: transparent;
+}
+.button.danger {
+  color: var(--cb-error);
+}
+input.choice:is([type='radio'], [type='checkbox']) {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin: 0;
@@ -305,10 +425,10 @@ input.choice:is([type="radio"], [type="checkbox"]) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
 /* 唱片沟槽和偏心构图由 CSS 在封面内绘制，无论是否允许联网都有完整的封套：首页卡片的 .poster，
    和编辑器视频区里接过来的同一张封面（.video-cover-sleeve，/editor/cover-sync.js）。 */
-.poster, .video-cover-sleeve {
+.poster,
+.video-cover-sleeve {
   --cover-base: var(--cb-cover-rose);
   --cover-ink: var(--cb-cover-rose-ink);
   display: flex;
@@ -318,12 +438,14 @@ input.choice:is([type="radio"], [type="checkbox"]) {
   background-color: var(--cover-base);
   overflow: hidden;
 }
-.poster[data-palette="blue"], .video-cover[data-palette="blue"] .video-cover-sleeve {
+.poster[data-palette='blue'],
+.video-cover[data-palette='blue'] .video-cover-sleeve {
   --cover-base: var(--cb-cover-blue);
   --cover-ink: var(--cb-cover-blue-ink);
 }
-.poster::after, .video-cover-sleeve::after {
-  content: "";
+.poster::after,
+.video-cover-sleeve::after {
+  content: '';
   position: absolute;
   inset-inline-end: -27%;
   inset-block-start: -22%;
@@ -333,10 +455,18 @@ input.choice:is([type="radio"], [type="checkbox"]) {
   background:
     radial-gradient(circle closest-side, var(--cover-ink) 1.5%, var(--cover-base) 2.4% 23%, transparent 24%),
     repeating-radial-gradient(circle closest-side, transparent 0 8%, var(--cover-base) 8.8%, transparent 9.6% 10%),
-    conic-gradient(from -35deg, var(--cover-ink) 18deg, var(--cover-base) 65deg, var(--cover-ink) 104deg 200deg, var(--cover-base) 235deg, var(--cover-ink) 270deg);
-  opacity: .57;
+    conic-gradient(
+      from -35deg,
+      var(--cover-ink) 18deg,
+      var(--cover-base) 65deg,
+      var(--cover-ink) 104deg 200deg,
+      var(--cover-base) 235deg,
+      var(--cover-ink) 270deg
+    );
+  opacity: 0.57;
 }
-.poster .initial, .video-cover .initial {
+.poster .initial,
+.video-cover .initial {
   font-size: var(--cb-type-display);
   font-weight: var(--cb-weight-emphasis);
   line-height: 1;
@@ -344,23 +474,75 @@ input.choice:is([type="radio"], [type="checkbox"]) {
   transform: scale(2.6);
   transform-origin: left center;
 }
-
 /* The language menu in the header (drawn only when a page exists in several languages). */
-.locale-menu { position: relative; }
+.locale-menu {
+  position: relative;
+}
 /* The same globe everywhere (the phone editor's top bar draws its own button with this icon); the word is kept for screen readers. */
 .locale-menu > summary {
-  display: inline-grid; place-items: center; min-block-size: var(--cb-hit); min-inline-size: var(--cb-hit);
-  border-radius: var(--cb-radius-control); color: var(--cb-text); cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  min-block-size: var(--cb-hit);
+  min-inline-size: var(--cb-hit);
+  border-radius: var(--cb-radius-control);
+  color: var(--cb-text);
+  cursor: pointer;
 }
-.locale-menu > summary::-webkit-details-marker { display: none; }
-.locale-menu > summary:hover { background: var(--cb-hover); }
-.locale-menu[open] > summary { background: var(--cb-press); }
-.locale-globe { inline-size: 1.25rem; block-size: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@media (forced-colors: active) { .locale-globe { stroke: ButtonText; } }
+.locale-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.locale-menu > summary:hover {
+  background: var(--cb-hover);
+}
+.locale-menu[open] > summary {
+  background: var(--cb-press);
+}
+.locale-globe {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (forced-colors: active) {
+  .locale-globe {
+    stroke: ButtonText;
+  }
+}
 .locale-menu > ul {
-  position: absolute; inset-inline-end: 0; z-index: var(--cb-layer-floating); min-inline-size: 12rem; margin: 0; padding: var(--cb-space-1);
-  list-style: none; background: var(--cb-paper); border: var(--cb-border-width) solid var(--cb-line); border-radius: var(--cb-radius-panel); box-shadow: var(--cb-shadow-sheet);
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: var(--cb-layer-floating);
+  min-inline-size: 12rem;
+  margin: 0;
+  padding: var(--cb-space-1);
+  list-style: none;
+  background: var(--cb-paper);
+  border: var(--cb-border-width) solid var(--cb-line);
+  border-radius: var(--cb-radius-panel);
+  box-shadow: var(--cb-shadow-sheet);
 }
-.locale-menu button { width: 100%; border: 0; background: transparent; text-align: start; font: inherit; align-items: start; display: flex; flex-direction: column; justify-content: center; min-block-size: var(--cb-hit); padding-inline: var(--cb-space-3); border-radius: var(--cb-radius-control); color: var(--cb-text); text-decoration: none; }
-.locale-menu button[aria-current="true"] { font-weight: var(--cb-weight-emphasis); }
-.locale-menu button:hover { background: var(--cb-hover); }
+.locale-menu button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  align-items: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-block-size: var(--cb-hit);
+  padding-inline: var(--cb-space-3);
+  border-radius: var(--cb-radius-control);
+  color: var(--cb-text);
+  text-decoration: none;
+}
+.locale-menu button[aria-current='true'] {
+  font-weight: var(--cb-weight-emphasis);
+}
+.locale-menu button:hover {
+  background: var(--cb-hover);
+}

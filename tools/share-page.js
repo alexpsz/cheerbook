@@ -1,56 +1,40 @@
-'use strict';
-// The short share link of one cheer file: /s/<id>/, a tiny page that sends the visitor straight to the
-// published file in the web viewer, even when the visitor has a private draft. The id is
-// lib/library.js shareId: 8 hex digits made from the file's repository path alone.
-// a static page, not a redirect rule, because the site has no server of its own for pages and
-// _headers/_redirects rules are capped; the page also carries the title a chat app shows for the link.
-// The site's policy allows no inline script, so the page moves with <meta http-equiv="refresh"> and
-// keeps a plain link for whoever is not moved. Everything a contributor wrote is escaped.
-const I = require('../lib/i18n');
-const P = require('./build-pages');
-const { shareId } = require('../lib/library');
-const { originalSearch } = require('../lib/browse');
-const { artistName } = require('../lib/groups');
-
-// A submitter's words: never translated by the browser, tagged with their script's language (lib/contentlang.js).
-const { escapeHTML, plain, nameHTML: userText, barePage } = require('./html');
-
+'use strict'; // Meta refresh avoids inline scripts and redirect quotas. Keep a titled link for clients without redirects.
+const I = require('../lib/i18n'),
+  P = require('./build-pages');
+const { shareId } = require('../lib/library'),
+  { originalSearch } = require('../lib/browse'),
+  { artistName } = require('../lib/groups');
+const { escapeHTML, plain, nameHTML: userText, barePage } = require('./html'); // Tag by script and disable translation (lib/contentlang.js).
 const PREFIX = '/s/';
-
-/** The address of a cheer file's share page: cheers/A/S/F.cheer.json → /s/0123abcd/. */
-const sharePath = file => PREFIX + shareId(file) + '/';
-/** The file a share page is written to, relative to the site root. */
-const shareFile = file => sharePath(file).slice(1) + 'index.html';
-
-/**
- * Every entry's share id, as a Map from path to id. Two files with one id stop the build: a link must
- * never open another file than the one it was copied for.
- */
-function shareIds(entries) {
-  const taken = new Map();
-  const ids = new Map();
+/** The address of a cheer file's share page: cheers/A/S/F.cheer.json → /s/0123abcd/. */ const sharePath = file =>
+  PREFIX + shareId(file) + '/';
+/** The file a share page is written to, relative to the site root. */ const shareFile = file =>
+  sharePath(file).slice(1) + 'index.html';
+/** Abort on a collision so a shared link can never lead to the wrong file. */ function shareIds(entries) {
+  const taken = new Map(),
+    ids = new Map();
   for (const entry of entries) {
     const id = shareId(entry.path);
-    if (taken.has(id) && taken.get(id) !== entry.path) {
-      throw new Error(`两份应援的短链接编号相同（/s/${id}/）：${JSON.stringify(taken.get(id))} 与 ${JSON.stringify(entry.path)}。请给其中一份换个文件名。`);
-    }
+    if (taken.has(id) && taken.get(id) !== entry.path)
+      throw new Error(
+        `两份应援的短链接编号相同（/s/${id}/）：${JSON.stringify(taken.get(id))} 与 ${JSON.stringify(entry.path)}。请给其中一份换个文件名。`
+      );
     taken.set(id, entry.path);
     ids.set(entry.path, id);
   }
   return ids;
 }
-
-/**
- * The share page of one published cheer file. `site` is the build's { t, locale } for this language, `entry`
- * its index record, `origin` the site's address, `songPath` the address of its song page (may be null).
- */
-function sharePage(site, entry, { origin, songPath = null }) {
-  const { t, locale } = site;
-  const pathname = sharePath(entry.path);
-  const target = I.localePath(locale, '/editor/') + originalSearch(entry.path);
+/** Render the share page, with a song page link when available. */ function sharePage(
+  site,
+  entry,
+  { origin, songPath = null }
+) {
+  const { t, locale } = site,
+    pathname = sharePath(entry.path),
+    target = I.localePath(locale, '/editor/') + originalSearch(entry.path);
   const title = `${plain(entry.song.title)} · ${plain(artistName(entry.song.artist))}`;
-  const description = t('pages.share.description');
-  const canonical = origin + I.localePath(locale, songPath || pathname);
+  const description = t('pages.share.description'),
+    canonical = origin + I.localePath(locale, songPath || pathname);
   return barePage({
     locale,
     head: `<meta http-equiv="refresh" content="0; url=${escapeHTML(target)}">
@@ -65,5 +49,4 @@ ${P.socialTags({ t, locale, origin, pathname, title, description, escapeHTML })}
 </div></main>`,
   });
 }
-
 module.exports = { PREFIX, sharePath, shareFile, shareIds, sharePage };

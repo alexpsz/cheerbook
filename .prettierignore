@@ -1,0 +1,16 @@
+# Prettier lays out the scripts and styles in lib/, site/, tests/, tools/ and worker/, and nothing else:
+# data, documents, pages and everything at the top level keep the layout they are written or published in.
+*
+!*/
+!*.js
+!*.cjs
+!*.mjs
+!*.css
+/*
+!/lib/
+!/site/
+!/tests/
+!/tools/
+!/worker/
+# The sample repository the site tests build from mirrors the top level.
+/tests/fixtures/snapshot/

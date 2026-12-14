@@ -36,29 +36,13 @@
 
   <section class="group mf-section" data-only="artist" aria-labelledby="mf-artist-title">
     <h2 id="mf-artist-title">{{t:mixForm.artist.title}}</h2>
-    <div class="mf-group" data-group="artist">
-      <label for="mf-artist">{{t:mixForm.group.artist}}</label>
-      <input class="field" id="mf-artist" data-bind="artist" aria-describedby="mf-artist-hint" spellcheck="false">
-      <p class="mf-hint" id="mf-artist-hint">{{t:mixForm.artist.hint}}</p>
-      <div class="mf-error" id="mf-err-artist" hidden></div>
-    </div>
-    <fieldset class="mf-group mf-fieldset" data-group="songs">
-      <legend>{{t:mixForm.songs.legend}}</legend>
-      <p class="mf-hint" id="mf-songs-hint">{{t:mixForm.songs.hint}}</p>
-      <ul class="mf-rows" id="mf-songs"></ul>
-      <div><button class="button" type="button" id="mf-add-song">{{t:mixForm.songs.add}}</button></div>
-      <div class="mf-error" id="mf-err-songs" hidden></div>
-    </fieldset>
+    <!-- mix field artist -->
+    <!-- mix list songs -->
   </section>
 
   <section class="group mf-section" aria-labelledby="mf-chant-title">
     <h2 id="mf-chant-title">{{t:mixForm.chant.title}}</h2>
-    <div class="mf-group" data-group="name">
-      <label for="mf-name">{{t:mixForm.group.name}}</label>
-      <input class="field" id="mf-name" data-bind="name" aria-describedby="mf-name-hint">
-      <p class="mf-hint" id="mf-name-hint">{{t:mixForm.name.hint}}</p>
-      <div class="mf-error" id="mf-err-name" hidden></div>
-    </div>
+    <!-- mix field name -->
     <fieldset class="mf-group mf-fieldset" data-group="kind">
       <legend>{{t:mixForm.group.kind}}</legend>
       <div class="mf-choices">
@@ -68,12 +52,7 @@
       <p class="mf-hint" id="mf-kind-hint"></p>
       <div class="mf-error" id="mf-err-kind" hidden></div>
     </fieldset>
-    <div class="mf-group" data-group="text">
-      <label for="mf-text">{{t:mixForm.group.text}}</label>
-      <input class="field" id="mf-text" data-bind="text" translate="no" aria-describedby="mf-text-hint" spellcheck="false">
-      <p class="mf-hint" id="mf-text-hint">{{rich:mixForm.text.hint}}</p>
-      <div class="mf-error" id="mf-err-text" hidden></div>
-    </div>
+    <!-- mix field text -->
     <fieldset class="mf-group mf-fieldset" data-group="readings">
       <legend>{{t:mixForm.group.readings}}</legend>
       <div class="mf-choices" data-only="artist" role="group" aria-label="{{t:mixForm.readings.columnsLabel}}">
@@ -93,18 +72,8 @@
       </div>
       <div class="mf-error" id="mf-err-readings" hidden></div>
     </fieldset>
-    <div class="mf-group" data-group="romaji">
-      <label for="mf-romaji">{{t:mixForm.group.romaji}}<span data-only="artist">{{t:mixForm.optional}}</span></label>
-      <input class="field" id="mf-romaji" data-bind="romaji" lang="ja-Latn" aria-describedby="mf-romaji-hint" spellcheck="false">
-      <p class="mf-hint" id="mf-romaji-hint">{{t:mixForm.romaji.hint}}</p>
-      <div class="mf-error" id="mf-err-romaji" hidden></div>
-    </div>
-    <div class="mf-group" data-group="id">
-      <label for="mf-id">{{t:mixForm.group.id}}</label>
-      <input class="field" id="mf-id" data-bind="id" aria-describedby="mf-id-hint" spellcheck="false" autocapitalize="off" inputmode="url">
-      <p class="mf-hint" id="mf-id-hint"></p>
-      <div class="mf-error" id="mf-err-id" hidden></div>
-    </div>
+    <!-- mix field romaji -->
+    <!-- mix field id -->
   </section>
 
   <section class="group mf-section" aria-labelledby="mf-use-title">
@@ -126,51 +95,21 @@
       <p class="mf-hint" id="mf-positions-hint">{{t:mixForm.positions.hint}}</p>
       <div class="mf-error" id="mf-err-positions" hidden></div>
     </fieldset>
-    <div class="mf-group" data-group="note">
-      <label for="mf-note">{{t:mixForm.note.label}}</label>
-      <input class="field" id="mf-note" data-bind="note" aria-describedby="mf-note-hint">
-      <p class="mf-hint" id="mf-note-hint">{{t:mixForm.note.hint}}</p>
-      <div class="mf-error" id="mf-err-note" hidden></div>
-    </div>
-    <div class="mf-group" data-group="readingNote" id="mf-reading-note-group">
-      <label for="mf-reading-note">{{t:mixForm.readingNote.label}}</label>
-      <input class="field" id="mf-reading-note" data-bind="readingNote" aria-describedby="mf-reading-note-hint">
-      <p class="mf-hint" id="mf-reading-note-hint">{{t:mixForm.readingNote.hint}}</p>
-      <div class="mf-error" id="mf-err-readingNote" hidden></div>
-    </div>
+    <!-- mix field note -->
+    <!-- mix field readingNote -->
   </section>
 
   <section class="group mf-section" data-only="proposal" aria-labelledby="mf-sources-title">
     <h2 id="mf-sources-title">{{t:mixForm.group.sources}}</h2>
-    <fieldset class="mf-group mf-fieldset" data-group="sources">
-      <legend>{{t:mixForm.sources.legend}}</legend>
-      <p class="mf-hint" id="mf-sources-hint">{{t:mixForm.sources.hint}}</p>
-      <ul class="mf-rows" id="mf-sources"></ul>
-      <div><button class="button" type="button" id="mf-add-source">{{t:mixForm.sources.add}}</button></div>
-      <div class="mf-error" id="mf-err-sources" hidden></div>
-    </fieldset>
-    <div class="mf-group" data-group="retrieved">
-      <label for="mf-retrieved">{{t:mixForm.group.retrieved}}</label>
-      <input class="field" id="mf-retrieved" data-bind="retrieved" type="date" aria-describedby="mf-retrieved-hint">
-      <p class="mf-hint" id="mf-retrieved-hint">{{t:mixForm.retrieved.hint}}</p>
-      <div class="mf-error" id="mf-err-retrieved" hidden></div>
-    </div>
+    <!-- mix list sources -->
+    <!-- mix field retrieved -->
   </section>
 
   <section class="group mf-section" data-only="artist" aria-labelledby="mf-credits-title">
     <h2 id="mf-credits-title">{{t:mixForm.group.credits}}</h2>
     <div class="mf-group mf-credits" data-group="credits">
-      <fieldset class="mf-fieldset">
-        <legend>{{t:mixForm.authors.legend}}</legend>
-        <p class="mf-hint" id="mf-authors-hint">{{t:mixForm.authors.hint}}</p>
-        <ul class="mf-rows" id="mf-authors"></ul>
-        <div><button class="button" type="button" id="mf-add-author">{{t:mixForm.authors.add}}</button></div>
-      </fieldset>
-      <fieldset class="mf-fieldset">
-        <legend>{{t:mixForm.references.legend}}</legend>
-        <ul class="mf-rows" id="mf-references"></ul>
-        <div><button class="button" type="button" id="mf-add-reference">{{t:mixForm.references.add}}</button></div>
-      </fieldset>
+      <!-- mix list authors -->
+      <!-- mix list references -->
       <details id="mf-publishing-options">
         <summary>{{t:mixForm.publishing.summary}}</summary>
         <fieldset class="mf-fieldset">

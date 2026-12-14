@@ -1,43 +1,9 @@
-// Load the challenge only after the visitor presses Submit or confirms an update.
-// Its words are the page's: /i18n/editor.<locale>.js gives messages.submit.* and the
-// service's refusals, said by code (messages.worker.<code>, or a format issue as the editor says it).
+// Load the challenge on submit or confirmed update. Use messages.submit, messages.worker or translated editor errors.
 import lib from '/editor/lib.js';
-import { setText, storage } from '/editor/dom.js';
-
-const endpoint = '/api/submissions';
+import { h, setText, storage, optionalAttribute } from '/editor/dom.js';
 const submitterKey = 'cheerbook.editor.submission.v1';
-const challengeURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-let scriptReady;
-
-function challengeAPI() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  if (scriptReady) return scriptReady;
-  scriptReady = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    function fail() {
-      clearTimeout(timer);
-      script.remove();
-      scriptReady = null;
-      reject(new Error('challenge'));
-    }
-    const timer = setTimeout(fail, 15000);
-    script.src = challengeURL;
-    script.async = true;
-    script.onload = () => {
-      clearTimeout(timer);
-      if (window.turnstile) resolve(window.turnstile);
-      else fail();
-    };
-    script.onerror = fail;
-    document.head.append(script);
-  });
-  return scriptReady;
-}
-
-// When the page's words are missing (their script failed to load, or a language lacks one), the panel
-// still speaks: these are i18n/zh-Hans/messages.json's messages.submit.*, word for word
-// (tests/submission-form.test.js keeps them so). CJK on purpose: the last resort, not the source.
 export const FALLBACK = Object.freeze({
+  // On translation failure use messages.submit verbatim in Chinese (tests/submission-form.test.js).
   'messages.submit.loading': '正在加载人机验证…',
   'messages.submit.interactive': '完成验证后会自动提交。',
   'messages.submit.detailsChanged': '资料有改动，请重新提交。',
@@ -54,126 +20,117 @@ export const FALLBACK = Object.freeze({
   'messages.submit.done': '投稿已创建。请保存链接，随时查看检查与审核进度。',
   'messages.submit.unknown': '暂时无法确认投稿结果，草稿仍可编辑。请重新验证后重试。',
 });
-
-// `onResult(result)`, when given, hears the service's answer to a submission that went through (the edit key's outcome);
-// `keyOnPageOnly()` says whether the edit key in use lives on this page only (the browser would not save it).
+// onResult reports the edit key outcome on success. keyOnPageOnly indicates a key the browser failed to persist.
 export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () => false) {
-  const t = lib.i18n.liveTranslator(() => globalThis.CB_MESSAGES, { fallback: FALLBACK, warn: text => console.warn(text) });
+  const t = lib.i18n.liveTranslator(() => globalThis.CB_MESSAGES, {
+    fallback: FALLBACK,
+    warn: text => console.warn(text),
+  });
   // What a refusal says: the service's code in the page's language, its Chinese sentence when the page lacks the word.
-  const refusal = result => lib.messages.workerMessage(result, t.locale, globalThis.CB_MESSAGES?.messages || null) || t('messages.submit.failed');
-  const name = $('submission-name'), contact = $('submission-contact'), nameError = $('submission-name-error');
-  const separate = $('submission-separate'), nameField = $('submission-name-field');
-  const message = $('submission-status'), send = $('share-submit'), challenge = $('submission-challenge');
-  const verification = $('submission-verification'), hint = $('submission-challenge-hint');
-  const receipt = $('submission-receipt'), done = $('submission-done'), agreement = $('submission-agreement');
-  const share = $('share-dialog'), dialog = $('submission-update-dialog'), confirm = $('submission-update-confirm');
-  let session = null, pending = null, offered = null, statusKey = null;
-
-  // Who sends it: the one author in 作者名, unless 不用作者名，换个昵称投稿 is ticked.
-  function nickname() {
-    if (separate.checked) return name.value.trim();
-    return session.authors?.length === 1 ? session.authors[0] : '';
-  }
-
+  const refusal = result =>
+    lib.messages.workerMessage(result, t.locale, globalThis.CB_MESSAGES?.messages || null) ||
+    t('messages.submit.failed');
+  const name = $('submission-name'),
+    contact = $('submission-contact'),
+    nameError = $('submission-name-error'),
+    separate = $('submission-separate');
+  const nameField = $('submission-name-field'),
+    message = $('submission-status'),
+    send = $('share-submit'),
+    challenge = $('submission-challenge');
+  const verification = $('submission-verification'),
+    hint = $('submission-challenge-hint'),
+    receipt = $('submission-receipt'),
+    done = $('submission-done');
+  const agreement = $('submission-agreement'),
+    share = $('share-dialog'),
+    dialog = $('submission-update-dialog'),
+    confirm = $('submission-update-confirm');
+  let session = null,
+    pending = null,
+    offered = null,
+    statusKey = null;
+  /** Who sends it: the one author in 作者名, unless 不用作者名，换个昵称投稿 is ticked. */
+  const nickname = () =>
+    separate.checked ? name.value.trim() : session.authors?.length === 1 ? session.authors[0] : '';
   function showSeparate(on) {
     separate.checked = on;
     nameField.hidden = !on;
     if (!on) clearNameError();
   }
-
-  function requestedPath() {
-    return session.original?.path ?? session.pathFor?.(nickname());
-  }
-
-  // A draft opened from a community file is that revision edited, and is only ever sent against it: over a newer
-  // revision the whole file would replace it and drop what changed there. That holds for a new file at the same
-  // path too. Another file matched by the nickname's path is replaced whole on purpose, so it follows the index.
+  const requestedPath = () => session.original?.path ?? session.pathFor?.(nickname());
   function target() {
+    // Pin drafts to the opened revision even after path reuse. Follow the index only on explicit replacement by nickname.
     const { original, source, revisions } = session;
     if (original) return original;
     const path = requestedPath();
-    if (source?.sha256 && path === source.path) return source;
-    return revisions.get(path) ?? null;
+    return source?.sha256 && path === source.path ? source : (revisions.get(path) ?? null);
   }
-
   function say(key, text = key ? t(key) : '') {
     statusKey = key;
     message.textContent = text;
   }
-
   function showChecking() {
     say(null, message.getAttribute('data-checking-label'));
   }
-
   function update() {
-    const revision = session && target();
-    const busy = session?.loading || pending || session?.sending;
-    send.disabled = !!(busy || !session?.eligible || !session.siteKey || session.submitted);
-    send.hidden = !!session?.submitted;
+    const revision = session && target(),
+      busy = session?.loading || pending || session?.sending;
+    Object.assign(send, {
+      disabled: !!(busy || !session?.eligible || !session.siteKey || session.submitted),
+      hidden: !!session?.submitted,
+    });
     agreement.hidden = !!session?.submitted;
     done.hidden = !session?.submitted;
     setText(send, send.getAttribute(revision ? 'data-update-label' : 'data-submit-label'));
-    if (revision) send.setAttribute('aria-haspopup', 'dialog');
-    else send.removeAttribute('aria-haspopup');
-    // The edit key (editkey.js) shows only when it asks something of the visitor: a change to a file already in the
-    // library (from another browser, that is where they paste theirs), or a key the browser would not save (gone
-    // with the page, so it stays at hand to copy). A new file otherwise makes and sends it by itself, and its
-    // receipt offers the copy. Once sent, the panel is left as it is (a failed copy opens it to show the key).
-    const key = $('edit-key');
+    optionalAttribute(send, 'aria-haspopup', revision ? 'dialog' : null);
+    const key = $('edit-key'); // After submission the receipt offers a copy. Only reopen the key panel when copying fails.
     if (key && !session?.submitted) key.hidden = !revision && !keyOnPageOnly();
-    confirm.disabled = send.disabled || !offered || revision?.path !== offered.path || revision.sha256 !== offered.sha256;
+    confirm.disabled =
+      send.disabled || !offered || revision?.path !== offered.path || revision.sha256 !== offered.sha256;
   }
-
-  function isCurrent(attempt) {
-    return pending === attempt && share.open;
-  }
-
+  const isCurrent = attempt => pending === attempt && share.open;
   function clearChallenge() {
     const attempt = pending;
     pending = null;
     verification.hidden = true;
     hint.hidden = true;
-    if (attempt?.widget != null) {
-      try { attempt.api.remove(attempt.widget); }
-      catch { challenge.replaceChildren(); }
+    if (attempt?.widget == null) return;
+    try {
+      attempt.api.remove(attempt.widget);
+    } catch {
+      challenge.replaceChildren();
     }
   }
-
   function describeChallenge() {
-    hint.textContent = t('messages.submit.interactive');
-    hint.hidden = false;
+    Object.assign(hint, { textContent: t('messages.submit.interactive'), hidden: false });
   }
-
-  function invalidate() {
-    if (!pending) return;
+  function stopVerification(key) {
     clearChallenge();
-    say('messages.submit.detailsChanged');
+    say(key);
     update();
   }
-
+  function invalidate() {
+    if (pending) stopVerification('messages.submit.detailsChanged');
+  }
   async function loadRevisions(current) {
     try {
       const response = await fetch('/index.json', { cache: 'no-store', signal: AbortSignal.timeout(6000) });
-      const index = response.ok && await response.json();
+      const index = response.ok && (await response.json());
       if (!Array.isArray(index?.cheers)) return;
-      current.revisions = new Map(index.cheers.filter(item => typeof item?.path === 'string' && /^[a-f0-9]{64}$/.test(item.sha256))
-        .map(({ path, sha256 }) => [path, { path, sha256 }]));
-    } catch { /* The service still refuses unconfirmed overwrites. */ }
+      current.revisions = new Map(
+        index.cheers
+          .filter(item => typeof item?.path === 'string' && /^[a-f0-9]{64}$/.test(item.sha256))
+          .map(({ path, sha256 }) => [path, { path, sha256 }])
+      );
+    } catch {
+      /* The service still refuses unconfirmed overwrites. */
+    }
   }
-
-  async function loadConfig(current) {
-    try {
-      const response = await fetch(endpoint + '/config', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
-      const config = response.ok && await response.json();
-      if (typeof config?.siteKey === 'string') current.siteKey = config.siteKey;
-    } catch { /* Keep the other ways to share available. */ }
-  }
-
   function clearReceipt() {
     receipt.hidden = true;
     receipt.removeAttribute('href');
   }
-
   function close() {
     if (dialog.open) dialog.close();
     clearChallenge();
@@ -182,7 +139,6 @@ export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () 
     session = null;
     update();
   }
-
   async function open(pathFor = null) {
     close();
     const { nickname: last, contact: address } = storage.get(submitterKey) ?? {};
@@ -192,48 +148,52 @@ export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () 
     name.value = validName ? last : '';
     contact.value = validContact ? address : '';
     showSeparate(false);
-    const current = session = { pathFor, revisions: new Map(), loading: true, remembered: validName ? last.trim() : '' };
+    const current = (session = {
+      pathFor,
+      revisions: new Map(),
+      loading: true,
+      remembered: validName ? last.trim() : '',
+    });
     showChecking();
     update();
-    await Promise.all([loadConfig(current), pathFor && loadRevisions(current)]);
+    const [siteKey] = await Promise.all([submissionKey().catch(() => null), pathFor && loadRevisions(current)]);
     if (session !== current) return;
-    current.loading = false;
-    say(current.siteKey ? null : 'messages.submit.editorUnavailable');
+    Object.assign(current, { siteKey, loading: false });
+    say(siteKey ? null : 'messages.submit.editorUnavailable');
     update();
   }
-
-  // `authors`: the names in 作者名; `foreign`: they came with a file (from the community or imported), so they may be
-  // someone else's, and the visitor is taken for the author only when that is the name they last sent under.
-  // `original`: the revision to update when "修改原文件" is chosen; `source`: the revision the draft was opened from,
-  // whatever is chosen (null for a draft of the visitor's own).
+  /** Keep inherited authors separate from the submitter and retain the original revision across choices. */
   function refresh(eligible, { authors, foreign }, original, chart, source = null) {
     if (!session) return;
-    if (session.eligible !== eligible || session.chart !== chart ||
-      session.original?.path !== original?.path || session.original?.sha256 !== original?.sha256 ||
-      session.source?.path !== source?.path || session.source?.sha256 !== source?.sha256) invalidate();
+    if (
+      session.eligible !== eligible ||
+      session.chart !== chart ||
+      session.original?.path !== original?.path ||
+      session.original?.sha256 !== original?.sha256 ||
+      session.source?.path !== source?.path ||
+      session.source?.sha256 !== source?.sha256
+    )
+      invalidate();
     Object.assign(session, { eligible, original, chart, source, authors });
     const several = authors.length > 1;
-    // Set once as the dialog opens; after that the box is the visitor's. (Ticking it re-renders the dialog first.)
-    if (!session.decided) separate.checked = several || (foreign && authors[0] !== session.remembered);
+    if (!session.decided) separate.checked = several || (foreign && authors[0] !== session.remembered); // Prefill once, then leave the box alone.
     session.decided = true;
     separate.disabled = several;
     showSeparate(separate.checked);
     update();
   }
-
   function clearNameError() {
     nameError.hidden = true;
     name.removeAttribute('aria-invalid');
   }
-
-  // An author's name may hold what a submitter name cannot (a joined emoji, say): then the visitor names themself.
-  function checkName() {
+  /** An author's name may hold what a submitter name cannot (a joined emoji, say): then the visitor names themself. */ function checkName() {
     if (lib.paths.submitterName(nickname())) return true;
     showSeparate(true);
-    // The name that names the file has changed with it, so 投稿 or 更新已有文件… is said again.
-    update();
-    nameError.textContent = name.value.trim() ? t('messages.worker.nickname') : nameError.getAttribute('data-required-label');
-    nameError.hidden = false;
+    update(); // The name that names the file has changed with it, so 投稿 or 更新已有文件… is said again.
+    Object.assign(nameError, {
+      textContent: name.value.trim() ? t('messages.worker.nickname') : nameError.getAttribute('data-required-label'),
+      hidden: false,
+    });
     name.setAttribute('aria-invalid', 'true');
     name.focus();
     return false;
@@ -241,99 +201,120 @@ export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () 
 
   async function verify(revision) {
     let payload;
-    try { payload = prepare(revision); }
-    catch (error) { say(null, error.message); return; }
-    const lang = document.documentElement.lang;
-    const locale = lib.i18n.LOCALES.includes(lang) ? { locale: lang } : {};
-    const fields = { ...payload, nickname: nickname(), contact: contact.value.trim(), rightsConfirmed: true, ...locale };
-    const attempt = pending = { fields, path: requestedPath(), fromSource: !!revision && revision.path === session.source?.path && revision.sha256 === session.source.sha256 };
+    try {
+      payload = prepare(revision);
+    } catch (error) {
+      say(null, error.message);
+      return;
+    }
+    const lang = document.documentElement.lang,
+      locale = lib.i18n.LOCALES.includes(lang) ? { locale: lang } : {};
+    const fields = {
+      ...payload,
+      nickname: nickname(),
+      contact: contact.value.trim(),
+      rightsConfirmed: true,
+      ...locale,
+    };
+    const attempt = (pending = {
+      fields,
+      path: requestedPath(),
+      fromSource: !!revision && revision.path === session.source?.path && revision.sha256 === session.source.sha256,
+    });
     say('messages.submit.loading');
     update();
-    function fail(key) {
-      if (!isCurrent(attempt)) return;
-      clearChallenge();
-      say(key);
-      update();
-    }
+    const fail = key => {
+      if (isCurrent(attempt)) stopVerification(key);
+    };
     try {
       const api = await challengeAPI();
       if (!isCurrent(attempt)) return;
       attempt.api = api;
       verification.hidden = false;
       attempt.widget = api.render(challenge, {
-        sitekey: session.siteKey, action: 'submit_chart', execution: 'execute', appearance: 'interaction-only',
-        'refresh-expired': 'manual', 'refresh-timeout': 'never', retry: 'never',
+        sitekey: session.siteKey,
+        action: 'submit_chart',
+        execution: 'execute',
+        appearance: 'interaction-only',
+        'refresh-expired': 'manual',
+        'refresh-timeout': 'never',
+        retry: 'never',
         language: lib.messages.challengeLanguage(t.locale),
         'before-interactive-callback': () => {
           if (!isCurrent(attempt)) return;
           say(null);
           describeChallenge();
         },
-        callback: token => { if (isCurrent(attempt)) void submit(attempt, token); },
+        callback: token => {
+          if (isCurrent(attempt)) void submit(attempt, token);
+        },
         'expired-callback': () => fail('messages.submit.expired'),
         'timeout-callback': () => fail('messages.submit.timedOut'),
-        'error-callback': () => { fail('messages.submit.challengeFailed'); return true; },
+        'error-callback': () => {
+          fail('messages.submit.challengeFailed');
+          return true;
+        },
       });
       if (isCurrent(attempt)) api.execute(challenge);
       else if (attempt.widget != null) api.remove(attempt.widget);
     } catch {
-      // The challenge could not load (blocked or offline): pressing again may help, and the other ways to share do.
-      fail('messages.submit.editorUnavailable');
+      fail('messages.submit.editorUnavailable'); // If blocked or offline, retry or use another sharing route.
     }
   }
 
   async function submit(attempt, token) {
-    const current = session;
-    const { fields } = attempt;
-    const { nickname, contact: address, target: revision } = fields;
+    const current = session,
+      { fields } = attempt,
+      { nickname, contact: address, target: revision } = fields;
     current.sending = true;
     clearReceipt();
     clearChallenge();
     update();
-    const body = JSON.stringify({ ...fields, token });
-    const song = JSON.parse(fields.chart).song;
-    const label = song ? song.artist + ' · ' + song.title : nickname;
-    const entry = document.createElement('li');
-    entry.textContent = t('messages.submit.entrySending', { label });
+    const body = JSON.stringify({ ...fields, token }),
+      song = JSON.parse(fields.chart).song;
+    const label = song ? song.artist + ' · ' + song.title : nickname,
+      entry = h('li', {}, t('messages.submit.entrySending', { label }));
     const history = $('submission-history');
     history.hidden = false;
     history.prepend(entry);
     say('messages.submit.sending');
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
-        signal: AbortSignal.timeout(45000), redirect: 'error', credentials: 'omit',
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        const retryHere = current.pathFor && !attempt.fromSource && (result?.code === 'fileExists' || (revision && result?.code === 'originalChanged'));
-        if (retryHere && session === current) {
-          current.refreshPath = attempt.path;
-          current.revisions.delete(attempt.path);
-          say('editor.share.retryUpdate');
-          await loadRevisions(current);
-        }
-        throw new Error(retryHere ? t('editor.share.retryUpdate') : refusal(result));
-      }
-      if (typeof result?.url !== 'string' || !/^https:\/\/github\.com\/alexpsz\/cheerbook\/pull\/[1-9]\d*$/.test(result.url)) {
-        throw new Error(t('messages.submit.noReceipt'));
-      }
+      const result = await postSubmission(
+        body,
+        async reply => {
+          const retryHere =
+            current.pathFor &&
+            !attempt.fromSource &&
+            (reply?.code === 'fileExists' || (revision && reply?.code === 'originalChanged'));
+          if (retryHere && session === current) {
+            current.refreshPath = attempt.path;
+            current.revisions.delete(attempt.path);
+            say('editor.share.retryUpdate');
+            await loadRevisions(current);
+          }
+          return retryHere ? t('editor.share.retryUpdate') : refusal(reply);
+        },
+        () => t('messages.submit.noReceipt')
+      );
       storage.set(submitterKey, { nickname, contact: address });
-      const link = document.createElement('a');
-      link.href = result.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = t('messages.submit.receiptLink', { number: result.url.split('/').pop() });
-      entry.replaceChildren(label + ' · ', link);
+      entry.replaceChildren(
+        label + ' · ',
+        h(
+          'a',
+          { href: result.url, target: '_blank', rel: 'noopener noreferrer' },
+          t('messages.submit.receiptLink', { number: result.url.split('/').pop() })
+        )
+      );
       if (session !== current || !share.open) return;
       onResult?.(result);
       current.submitted = true;
-      receipt.href = result.url;
-      receipt.hidden = false;
+      Object.assign(receipt, { href: result.url, hidden: false });
       say('messages.submit.done');
     } catch (error) {
-      const reason = error instanceof TypeError || error.name === 'TimeoutError' || error instanceof SyntaxError
-        ? t('messages.submit.unknown') : error.message;
+      const reason =
+        error instanceof TypeError || error.name === 'TimeoutError' || error instanceof SyntaxError
+          ? t('messages.submit.unknown')
+          : error.message;
       entry.textContent = t('messages.submit.entryResult', { label, reason });
       if (session === current && share.open) say(null, reason);
     } finally {
@@ -341,18 +322,22 @@ export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () 
       if (session === current) update();
     }
   }
-
-  name.addEventListener('input', clearNameError);
+  name.addEventListener('input', () => {
+    clearNameError();
+    update();
+  });
   separate.addEventListener('change', () => {
     showSeparate(separate.checked);
     invalidate();
     update();
   });
-  share.addEventListener('input', event => { if (!event.target.closest('#edit-key')) invalidate(); });
+  share.addEventListener('input', event => {
+    if (!event.target.closest('#edit-key')) invalidate();
+  });
   send.addEventListener('click', async () => {
     if (send.disabled || !checkName()) return;
-    const current = session;
-    const path = requestedPath();
+    const current = session,
+      path = requestedPath();
     if (path && current.refreshPath === path && !current.revisions.has(path)) {
       current.loading = true;
       update();
@@ -376,7 +361,9 @@ export function setupSubmission($, prepare, onResult = null, keyOnPageOnly = () 
     dialog.close();
     return verify(revision);
   });
-  dialog.addEventListener('close', () => { if (!dialog.open) offered = null; });
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) offered = null;
+  });
   document.addEventListener?.('cb-locale-change', () => {
     if (statusKey) say(statusKey);
     else if (session?.loading) showChecking();

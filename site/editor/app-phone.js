@@ -2,46 +2,51 @@
 import { root, $, t, state, hasAudio, transport, W, VD, sessionValue } from '/editor/app.js';
 import { syncMixHint } from '/editor/app-beat.js';
 import { storage } from '/editor/dom.js';
-import { clamp, px, motionOptions, motionLib, closeMenu } from '/editor/app-motion.js';
-import { status, statusWord } from '/editor/app-status.js';
-import { wireMenu } from '/editor/app-menus.js';
+import { takeKey, clamp, px, motionOptions, motionLib, closeMenu } from '/editor/app-motion.js';
+import { notify } from '/editor/app-status.js';
+import { wireMenu, moveChoice } from '/editor/app-menus.js';
 import { setupWatchToolbar } from '/editor/watch-toolbar.js';
 import { setupVideoChoices } from '/editor/video-choices.js';
 import { formatSignedStart } from '/editor/videostart.js';
 import { dropHeld } from '/editor/app-members.js';
-import { videoFits, loadVideo, currentVideoChoice, closeVideo, fileVideos, preferredVideo, platformName, siteName, videoKinds, fileVideoChoice, songStartOf, setMode } from '/editor/app-video.js';
-
-export let videoChoices = null;
-export let watchToolbar = null;
-
-// Phones: watching has a layout of its own (one screen: the player, what is shouted now, the lyrics and
-// a bar of large buttons), and a phone opens the page for watching (lib/lyricsview.js entryMode).
-// A computer's window made as narrow keeps the computer's. The mode a visitor picks is kept for the tab.
-const PHONE_LAYOUT = '(max-width: 540px), (max-height: 500px) and (pointer: coarse)';
-const MODE_KEY = 'cheerbook.editor.mode.v1';
-
+import {
+  videoFits,
+  loadVideo,
+  currentVideoChoice,
+  closeVideo,
+  fileVideos,
+  preferredVideo,
+  platformName,
+  siteName,
+  videoKinds,
+  fileVideoChoice,
+  songStartOf,
+  setMode,
+} from '/editor/app-video.js';
+export let videoChoices = null,
+  watchToolbar = null;
+// Phones default to single-screen watching. Narrow desktop windows keep desktop mode. The tab remembers manual choices.
+const PHONE_LAYOUT = '(max-width: 540px), (max-height: 500px) and (pointer: coarse)',
+  MODE_KEY = 'cheerbook.editor.mode.v1';
 const media = query => (typeof matchMedia === 'function' ? matchMedia(query) : null);
 export const phoneLayout = media(PHONE_LAYOUT);
 export function phoneDevice() {
-  const touch = media('(pointer: coarse) and (hover: none)');
-  const shortSide = typeof screen === 'object' && screen ? Math.min(screen.width, screen.height) : Infinity;
+  const touch = media('(pointer: coarse) and (hover: none)'),
+    shortSide = typeof screen === 'object' && screen ? Math.min(screen.width, screen.height) : Infinity;
   return !!(touch && touch.matches) && shortSide <= 500;
 }
-const shortcutTitles = [['undo','editor.toolbar.undoTitle'], ['redo','editor.toolbar.redoTitle'], ['tap-tempo','editor.beat.tapTempoTitle']];
-
+const shortcutTitles = [
+  ['undo', 'editor.toolbar.undoTitle'],
+  ['redo', 'editor.toolbar.redoTitle'],
+  ['tap-tempo', 'editor.beat.tapTempoTitle'],
+];
 /** Focuses a dialog's text field as it opens, on a computer only (see syncPhone). */
 export function focusField(input, { select = false } = {}) {
   if (root.dataset.phone || !input) return;
   input.focus();
   if (select) input.select();
 }
-
-/**
- * whether the page is wider than tall because the device is held sideways. On a touch device the
- * page's own shape cannot say: a keyboard (or a browser's bars) in a browser that shrinks the page leaves
- * a portrait phone with a page shorter than it is wide, and the landscape layout would take over mid-typing.
- * So there the device's orientation decides; a window on a computer goes by its shape as before.
- */
+/** Use device orientation on touch screens. The keyboard can make a portrait viewport wider than tall. */
 function heldSideways() {
   if (window.innerWidth <= window.innerHeight) return false;
   if (!window.matchMedia?.('(pointer: coarse)').matches) return true;
@@ -49,7 +54,6 @@ function heldSideways() {
   if (typeof type === 'string') return type.startsWith('landscape');
   return typeof window.orientation === 'number' ? Math.abs(window.orientation) === 90 : true;
 }
-
 /** data-phone: "tall" (portrait) or "wide" (landscape) on a phone-sized screen, absent otherwise. Whether it changed. */
 export function syncPhone(force = false) {
   const value = phoneLayout && phoneLayout.matches ? (heldSideways() ? 'wide' : 'tall') : null;
@@ -61,17 +65,15 @@ export function syncPhone(force = false) {
   if (value) startInput.enterKeyHint = 'done';
   else startInput.removeAttribute('enterkeyhint');
   for (const [id, title] of shortcutTitles) {
-    const button = $(id);
-    const touchTitle = button.id === 'tap-tempo' ? t('editor.beat.tapTempoPhoneTitle') : button.getAttribute('aria-label');
+    const button = $(id),
+      touchTitle = button.id === 'tap-tempo' ? t('editor.beat.tapTempoPhoneTitle') : button.getAttribute('aria-label');
     button.title = root.dataset.phone ? touchTitle : t(title);
   }
-  // A phone's dialog opens with focus on itself: a text field focused at once would raise the
-  // on-screen keyboard over half the sheet before anything is chosen. A computer focuses the first field.
-  // Not every browser honours autofocus on the dialog itself: whatever showModal focused gives way
-  // to the dialog in the same task, before the keyboard comes up.
   for (const dialog of document.querySelectorAll('dialog')) {
+    // Focus immediately to keep the phone keyboard clear.
     dialog.toggleAttribute('autofocus', !!value);
-    if (value) dialog.tabIndex = -1; else dialog.removeAttribute('tabindex');
+    if (value) dialog.tabIndex = -1;
+    else dialog.removeAttribute('tabindex');
     if (!value || dialog.showModal.phoneFocus) continue;
     const showModal = dialog.showModal;
     dialog.showModal = function () {
@@ -84,11 +86,8 @@ export function syncPhone(force = false) {
   syncMixHint();
   return true;
 }
-
 export const chosenMode = { get: () => sessionValue(MODE_KEY), set: mode => sessionValue(MODE_KEY, mode) };
-
-// Ratios refer to the space shared by the two panes, excluding the controls between them.
-const STICKS_KEY = 'cheerbook.editor.sticks.v1';
+const STICKS_KEY = 'cheerbook.editor.sticks.v1'; // Use the space shared by both panes, excluding intervening controls.
 const splitPrefs = {
   x: { key: 'cheerbook.editor.column-ratio.v2', initial: 0.46 },
   y: { key: 'cheerbook.editor.video-ratio.v2', initial: null },
@@ -96,46 +95,48 @@ const splitPrefs = {
 function loadSplit(axis, space) {
   const pref = splitPrefs[axis];
   if (pref.ratio === undefined) {
-    const saved = storage.get(pref.key);
-    const old = Number(storage.get(axis === 'x' ? 'cheerbook.editor.split.v1' : 'cheerbook.editor.video-height.v1'));
+    const saved = storage.get(pref.key),
+      old = Number(storage.get(axis === 'x' ? 'cheerbook.editor.split.v1' : 'cheerbook.editor.video-height.v1'));
     const legacy = old / (axis === 'x' ? 100 : space);
-    pref.ratio = saved > 0 && saved <= 1 ? saved
-      : saved == null && old > 0 ? Math.min(1, legacy) : pref.initial;
-    // convert legacy pixels once, while the original usable height is known.
-    if (axis === 'y' && saved == null && old > 0 && space > 0) storage.set(pref.key, pref.ratio);
+    pref.ratio = saved > 0 && saved <= 1 ? saved : saved == null && old > 0 ? Math.min(1, legacy) : pref.initial;
+    if (axis === 'y' && saved == null && old > 0 && space > 0) storage.set(pref.key, pref.ratio); // Convert once using the original usable height.
   }
   return pref.ratio;
 }
 function showSplit(axis, space, min, max, autoSize) {
-  const pref = splitPrefs[axis];
-  const ratio = loadSplit(axis, space);
-  const value = clamp(ratio === null ? autoSize : ratio * space, min, max);
+  const pref = splitPrefs[axis],
+    ratio = loadSplit(axis, space),
+    value = clamp(ratio === null ? autoSize : ratio * space, min, max);
   Object.assign(pref, { space, min, max, value });
   const handle = $(axis === 'x' ? 'splitter' : 'vsplitter');
-  for (const [name, n] of Object.entries({ min, max, now: value })) handle.setAttribute('aria-value' + name, String(Math.round(n)));
-  handle.setAttribute('aria-valuetext', t(axis === 'x' ? 'editor.layout.columnWidth' : 'editor.layout.videoHeight', { px: Math.round(value) }));
+  for (const [name, n] of Object.entries({ min, max, now: value }))
+    handle.setAttribute('aria-value' + name, String(Math.round(n)));
+  handle.setAttribute(
+    'aria-valuetext',
+    t(axis === 'x' ? 'editor.layout.columnWidth' : 'editor.layout.videoHeight', { px: Math.round(value) })
+  );
   return value;
 }
-
 function workRoom() {
   let above = $('workarea').previousElementSibling;
   while (above && !above.getClientRects().length) above = above.previousElementSibling;
-  const top = above ? above.getBoundingClientRect().bottom + window.scrollY : root.getBoundingClientRect().top + window.scrollY;
-  return window.innerHeight - top - 2 * px(root, 'rowGap') - document.querySelector('.ed-dock').offsetHeight
-    - px(document.querySelector('main'), 'paddingBottom');
+  const top = above
+    ? above.getBoundingClientRect().bottom + window.scrollY
+    : root.getBoundingClientRect().top + window.scrollY;
+  return (
+    window.innerHeight -
+    top -
+    2 * px(root, 'rowGap') -
+    document.querySelector('.ed-dock').offsetHeight -
+    px(document.querySelector('main'), 'paddingBottom')
+  );
 }
 /** A length editor.css gives a custom property, in pixels (it writes them in rem or px). */
 function lengthVar(element, name) {
   const value = getComputedStyle(element).getPropertyValue(name).trim();
   return (parseFloat(value) || 0) * (value.endsWith('rem') ? px(document.documentElement, 'fontSize') : 1);
 }
-
-// Measure the normal grid before paint, even after a previous resize moved the band or the bar to
-// the right. Its scroll height includes wrapped timing controls and other grid rows.
-// Short of room under the player (Safari on an iPhone held sideways, its toolbar and tab bar showing), what
-// is shouted now moves to the head of the lyrics' column first. The bar leaves the foot for that column only
-// when the page would still run over: the player, at the least height its platform takes, and the bar cannot
-// stack, or the timing tools left open fill the lyrics' column above the bar; it comes back as they close.
+/** Measure the normal grid first, including wrapped timing controls. Undo compact placement once space returns. */
 export function syncPhoneWatchRows(timingBar, player, watchBar) {
   root.removeAttribute('data-ph-bar-right');
   root.removeAttribute('data-ph-band-right');
@@ -145,137 +146,152 @@ export function syncPhoneWatchRows(timingBar, player, watchBar) {
   const height = player.getBoundingClientRect().height;
   if (!height) return;
   const available = root.clientHeight - px(root, 'paddingTop');
-  const bar = watchBar.getBoundingClientRect().height;
-  const overflows = () => root.scrollHeight > root.clientHeight;
+  const bar = watchBar.getBoundingClientRect().height,
+    overflows = () => root.scrollHeight > root.clientHeight;
   if (height + lengthVar(root, '--ph-band-row') + bar <= available && !overflows()) return;
   root.setAttribute('data-ph-band-right', '');
   if (height + bar <= available && !overflows()) return;
   root.removeAttribute('data-ph-band-right');
   root.setAttribute('data-ph-bar-right', '');
 }
-
 export function sizeVideo() {
-  const work = $('workarea'), left = $('left-column'), panel = $('video-panel'), bar = $('timing-bar');
-  const hasPlayer = !panel.hidden && root.dataset.video === 'frame';
-  const watching = root.dataset.mode === 'watch';
-  // Watching with a player, the page may grow past its usual measure (editor.css) to what the player at the full
-  // height of its row, the gap and the list at its own width (--watch-list-w) need, so a big monitor leaves no
-  // band of blank under the player. Editing and the phone layouts keep the measure.
-  const wrap = root.closest('.wrap');
-  if (watching && hasPlayer && !root.dataset.phone) {
-    document.documentElement.style.setProperty('--watch-page-want', Math.ceil(workRoom() * 16 / 9 + px(work, 'columnGap')
-      + lengthVar(root, '--watch-list-w') + px(wrap, 'paddingLeft') + px(wrap, 'paddingRight')) + 'px');
+  const work = $('workarea'),
+    left = $('left-column'),
+    panel = $('video-panel'),
+    bar = $('timing-bar');
+  const hasPlayer = !panel.hidden && root.dataset.video === 'frame',
+    watching = root.dataset.mode === 'watch';
+  const watchPlayer = watching && hasPlayer; // A desktop player may widen the page beyond the usual limit. Measure again after wrapping.
+  if (watchPlayer && !root.dataset.phone) {
+    const wanted = (workRoom() * 16) / 9 + px(work, 'columnGap') + lengthVar(root, '--watch-list-w'),
+      wrap = root.closest('.wrap');
+    document.documentElement.style.setProperty(
+      '--watch-page-want',
+      Math.ceil(wanted + px(wrap, 'paddingLeft') + px(wrap, 'paddingRight')) + 'px'
+    );
   } else document.documentElement.style.removeProperty('--watch-page-want');
   const width = root.clientWidth;
-  const frame = $('video-frame');
   if (state.deferredVideo && videoFits() && !hasAudio() && !state.audioURL) {
     const choice = state.deferredVideo;
     loadVideo(choice.link, choice);
     return;
   }
-  // Keep the alignment until the viewport can fit this player again.
   if (hasPlayer && state.video && width > 0 && !videoFits()) {
-    const video = state.video;
-    state.deferredVideo = currentVideoChoice(video);
-    state.notice = 'community';
-    const tapping = !!state.wordTap;
-    const wasPlaying = !transport.paused;
+    // Keep the alignment until the viewport can fit this player again.
+    Object.assign(state, { deferredVideo: currentVideoChoice(state.video), notice: 'community' });
+    const tapping = !!state.wordTap,
+      wasPlaying = !transport.paused;
     if (wasPlaying) transport.pause();
     closeVideo({ quiet: true, keepWordTap: tapping });
-    if (tapping && wasPlaying) transport.play().catch(() => status(statusWord('editor.status.video.resumeTapping'), true));
-    status(statusWord(tapping ? 'editor.status.video.narrowKeepTaps' : 'editor.status.video.narrowClosed'), true);
+    if (tapping && wasPlaying) transport.play().catch(() => notify.action('editor.status.video.resumeTapping'));
+    notify.action(tapping ? 'editor.status.video.narrowKeepTaps' : 'editor.status.video.narrowClosed');
     return;
   }
-  // Phone layouts size the player in the stylesheet.
   if (root.dataset.phone) {
+    // Phone layouts size the player in the stylesheet.
     Object.assign(root.dataset, { layout: 'page', stacked: 'false' });
     bar.style.width = '';
     work.style.removeProperty('--left-w');
     panel.style.removeProperty('--video-w');
     return;
   }
-  const previous = root.dataset.stacked === 'true' ? 'bench' : root.dataset.layout; // a page chosen for the player (below) still fits the bench
-  const rem = px(document.documentElement, 'fontSize');
-  const room = workRoom();
-  // Watching, the player has a measure of its own (--watch-player-w; the frame itself has max-width: none).
-  const minHeight = px(frame, 'minHeight'), cap = (watching ? lengthVar(root, '--watch-player-w') : px(frame, 'maxWidth')) || Infinity;
-  const minPlayer = Math.ceil(minHeight * 16 / 9);
-  const minLeft = Math.max(22 * rem, hasPlayer ? minPlayer : 0), minLyrics = 24 * rem;
-  const gutter = watching ? px(work, 'columnGap') : px($('splitter'), 'width');
-  const space = width - gutter;
-  // Beside the list, up to its measure the player comes first and the list gives way down to its minimum; past it
-  // the list keeps its own width (--watch-list-w) and the player takes the rest, as tall as its row allows.
-  const beside = watching && hasPlayer ? Math.max(cap, space - lengthVar(root, '--watch-list-w')) : cap;
-  const wide = W.fitsBench(width, Infinity, minLeft + minLyrics + gutter, 0, previous);
-  const hasPanel = !watching || !panel.hidden;
-  let column = width;
-  if (wide && hasPanel) {
-    column = watching ? Math.min(beside, room * 16 / 9, space - minLyrics) : showSplit('x', space, minLeft, space - minLyrics);
-  }
-
-  // Wrap controls before allocating height. In watch mode the controls keep this compact width
-  // even as the video grows, so assigning the rest to lyrics cannot wrap the controls again.
-  bar.style.width = wide && !panel.hidden ? (watching && hasPlayer ? minLeft : column) + 'px' : '';
+  const stacked = root.dataset.stacked === 'true',
+    previous = stacked ? 'bench' : root.dataset.layout,
+    frame = $('video-frame');
+  const rem = px(document.documentElement, 'fontSize'),
+    room = workRoom(),
+    minHeight = hasPlayer ? px(frame, 'minHeight') : 0,
+    minPlayer = Math.ceil((minHeight * 16) / 9);
+  const minLeft = Math.max(22 * rem, minPlayer),
+    minLyrics = 24 * rem,
+    gutter = watching ? px(work, 'columnGap') : px($('splitter'), 'width'),
+    space = width - gutter;
+  const required = minLeft + minLyrics + gutter,
+    wide = W.fitsBench(width, Infinity, required, 0, previous),
+    needsColumn = !watching || !panel.hidden;
+  const cap =
+    (watching && !panel.hidden ? lengthVar(root, '--watch-player-w') : hasPlayer && px(frame, 'maxWidth')) || Infinity;
+  // Reserve a readable list beside the player. As the window grows the list stops growing first.
+  const beside = watchPlayer && wide ? Math.max(cap, space - lengthVar(root, '--watch-list-w')) : cap,
+    column =
+      !wide || !needsColumn
+        ? width
+        : watching
+          ? Math.min(beside, (room * 16) / 9, space - minLyrics)
+          : showSplit('x', space, minLeft, space - minLyrics);
+  bar.style.width = wide && !panel.hidden ? (watchPlayer ? minLeft : column) + 'px' : ''; // Set width before measuring wrapped height.
   const timing = panel.hidden || bar.hidden ? 0 : bar.offsetHeight + (hasPlayer ? px(panel, 'rowGap') : 0);
-  const split = $('vsplitter');
-  const splitHeight = px(split, 'height') + px(split, 'marginTop') + px(split, 'marginBottom');
-  const between = watching || panel.hidden ? 0 : px(left, 'rowGap') * (hasPlayer ? 2 : 1) + (hasPlayer ? splitHeight : 0);
-  const usable = room - timing - between;
-  const tabs = $('side-tabs');
-  const tabList = document.querySelector('.tab-list');
+  const divider = () => px(left, 'rowGap') * 2 + px($('vsplitter'), 'height', 'marginTop', 'marginBottom');
+  const between = watching || panel.hidden ? 0 : hasPlayer ? divider() : px(left, 'rowGap'),
+    usable = room - timing - between;
   const sideRail = getComputedStyle(tabList).flexDirection === 'column';
   tabList.setAttribute('aria-orientation', sideRail ? 'vertical' : 'horizontal');
-  const panelBorder = px(tabs, 'borderTopWidth') + px(tabs, 'borderBottomWidth');
-  const controls = tabList.offsetHeight + document.querySelector('.issues-bar > summary').offsetHeight + px($('issues-bar'), 'borderTopWidth');
-  const pages = document.querySelector('.tab-panels');
-  const panelPadding = px(pages, 'paddingTop') + px(pages, 'paddingBottom');
-  const panelSpace = content => panelBorder + (sideRail ? Math.max(controls, content) : controls + content);
-  const minPanel = watching ? 0 : panelSpace(4 * rem);
-  const preferredPanel = panelSpace(panelPadding + 13 * rem);
-  const fits = wide && W.fitsBench(width, room, minLeft + minLyrics + gutter,
-    Math.max(8 * rem, timing + between + minPanel + (hasPlayer ? minPlayer * 9 / 16 : 0)), previous);
-  const bench = fits && !(watching && hasPlayer && W.stacksPlayer({ full: Math.min(width, cap), beside: column, room, list: 16 * rem, stacked: root.dataset.stacked === 'true' }));
+  let minPanel = 0,
+    preferredPanel = 0;
+  if (wide && !watching) {
+    const border = px($('side-tabs'), 'borderTopWidth', 'borderBottomWidth');
+    const controls =
+      tabList.offsetHeight +
+      document.querySelector('.issues-bar > summary').offsetHeight +
+      px($('issues-bar'), 'borderTopWidth');
+    const panelSpace = content => border + (sideRail ? Math.max(controls, content) : controls + content);
+    minPanel = panelSpace(4 * rem);
+    if (hasPlayer)
+      preferredPanel = panelSpace(px(document.querySelector('.tab-panels'), 'paddingTop', 'paddingBottom') + 13 * rem);
+  }
+  const fits =
+    wide &&
+    W.fitsBench(width, room, required, Math.max(8 * rem, timing + between + minPanel + (minPlayer * 9) / 16), previous);
+  const bench =
+    fits &&
+    !(watchPlayer && W.stacksPlayer({ full: Math.min(width, cap), beside: column, room, list: 16 * rem, stacked }));
   Object.assign(root.dataset, { layout: bench ? 'bench' : 'page', stacked: String(fits && !bench) });
-  if (bench && hasPanel && !(watching && hasPlayer)) work.style.setProperty('--left-w', column + 'px');
-  if (!bench || !watching || !hasPlayer) bar.style.width = '';
-  if (!hasPlayer) { panel.style.removeProperty('--video-w'); return; }
-
+  if (bench && needsColumn && !watchPlayer) work.style.setProperty('--left-w', column + 'px');
+  if (!bench || !watchPlayer) bar.style.width = '';
+  if (!hasPlayer) {
+    panel.style.removeProperty('--video-w');
+    return;
+  }
   let videoWidth;
   if (bench) {
-    const maxHeight = Math.min(column, beside) * 9 / 16;
-    const height = watching ? Math.min(maxHeight, usable) : showSplit('y', usable, minPlayer * 9 / 16, Math.min(maxHeight, usable - minPanel), usable - preferredPanel);
-    videoWidth = Math.min(column, height * 16 / 9);
+    const maxHeight = (Math.min(column, beside) * 9) / 16;
+    const height = watching
+      ? Math.min(maxHeight, usable)
+      : showSplit('y', usable, (minPlayer * 9) / 16, Math.min(maxHeight, usable - minPanel), usable - preferredPanel);
+    videoWidth = Math.min(column, (height * 16) / 9);
     if (watching) work.style.setProperty('--left-w', Math.max(minLeft, videoWidth) + 'px');
   } else {
-    const gap = px(root, 'rowGap');
-    const minLines = 6 * rem;
-    const atPageWidth = (bar.hidden ? 0 : bar.offsetHeight + px(panel, 'rowGap')) + px(panel, 'paddingBottom');
-    const available = room - atPageWidth - (watching ? minLines + gap : 0);
-    const height = watching ? available : Math.min(window.innerHeight * 0.35, available);
-    videoWidth = Math.min(width, cap, Math.max(minPlayer, height * 16 / 9));
-    // A short viewport must be able to scroll the entire player away to reach the controls.
-    root.dataset.pinVideo = String(room >= atPageWidth + Math.max(minHeight, videoWidth * 9 / 16) + minLines + gap);
-    if (watching) root.style.setProperty('--watch-lyrics-h', Math.max(minLines,
-      room - atPageWidth - Math.max(minHeight, videoWidth * 9 / 16) - gap) + 'px');
+    const gap = px(root, 'rowGap'),
+      minLines = 6 * rem,
+      atPageWidth = (bar.hidden ? 0 : bar.offsetHeight + px(panel, 'rowGap')) + px(panel, 'paddingBottom');
+    const available = room - atPageWidth - (watching ? minLines + gap : 0),
+      height = watching ? available : Math.min(window.innerHeight * 0.35, available);
+    videoWidth = Math.min(width, cap, Math.max(minPlayer, (height * 16) / 9));
+    const playerHeight = Math.max(minHeight, (videoWidth * 9) / 16); // Allow short viewports to scroll the player fully out of view.
+    root.dataset.pinVideo = String(room >= atPageWidth + playerHeight + minLines + gap);
+    if (watching)
+      root.style.setProperty('--watch-lyrics-h', Math.max(minLines, room - atPageWidth - playerHeight - gap) + 'px');
   }
   panel.style.setProperty('--video-w', videoWidth + 'px');
 }
-
 const TABS = ['selected', 'members', 'mix'];
-// Between selections a single paper surface moves beneath the labels. At rest the actual
-// button paints its original border radius at the native subpixel position.
-const tabList = document.querySelector('.tab-list');
+const desktopTabs = () => TABS.map(name => $('tab-' + name)); // Animate the transition only. At rest each tab draws its own border.
+const phoneTabs = () => [...$('ph-seg').children],
+  tabList = document.querySelector('.tab-list');
 let tabSlider;
 function wireTabSlider() {
   tabSlider = document.createElement('span');
   tabSlider.className = 'tab-slider';
   tabSlider.setAttribute('aria-hidden', 'true');
   tabList.prepend(tabSlider);
-  // Keep the rounded panel's original clipping layer. A viewport-positioned slider yields
-  // to the real button if scrolling or resizing moves its destination during the short trip.
-  window.addEventListener('scroll', event => {
-    if (tabMove && (event.target === document || event.target.contains?.(tabList))) stopTabMove();
-  }, true);
+  // Keep the rounded clip. If scrolling or resizing moves the target, yield from the viewport slider to the real button.
+  window.addEventListener(
+    'scroll',
+    event => {
+      if (tabMove && (event.target === document || event.target.contains?.(tabList))) stopTabMove();
+    },
+    true
+  );
   window.addEventListener('resize', stopTabMove);
   const observer = new ResizeObserver(stopTabMove);
   for (const node of [tabList, ...tabList.querySelectorAll('[role="tab"]')]) observer.observe(node);
@@ -290,16 +306,27 @@ function moveTab(from, selected) {
   stopTabMove();
   const options = motionOptions('fast');
   if (!from || !options.duration || !tabSlider.animate || matchMedia('(forced-colors: active)').matches) return;
-  const target = selected.getBoundingClientRect();
-  const delta = motionLib.tabTransform(from, target);
+  const target = selected.getBoundingClientRect(),
+    delta = motionLib.tabTransform(from, target);
   if (!delta) return;
-  Object.assign(tabSlider.style, { left: target.left + 'px', top: target.top + 'px',
-    width: target.width + 'px', height: target.height + 'px' });
+  Object.assign(tabSlider.style, {
+    left: target.left + 'px',
+    top: target.top + 'px',
+    width: target.width + 'px',
+    height: target.height + 'px',
+  });
   tabList.dataset.sliding = '';
-  tabMove = tabSlider.animate([{ transform: `translate(${delta.x}px, ${delta.y}px) scale(${delta.scaleX}, ${delta.scaleY})` },
-    { transform: 'none' }], options);
+  tabMove = tabSlider.animate(
+    [
+      { transform: `translate(${delta.x}px, ${delta.y}px) scale(${delta.scaleX}, ${delta.scaleY})` },
+      { transform: 'none' },
+    ],
+    options
+  );
   const move = tabMove;
-  move.onfinish = () => { if (move === tabMove) stopTabMove(); };
+  move.onfinish = () => {
+    if (move === tabMove) stopTabMove();
+  };
 }
 /** One of a group is the chosen one (`attribute`: aria-selected or aria-checked), and Tab reaches only it. */
 export function chooseOne(nodes, chosen, attribute) {
@@ -310,48 +337,45 @@ export function chooseOne(nodes, chosen, attribute) {
 }
 /** The left column's panel: "这一条", "成员" or "MIX". */
 export function showTab(name, { focus = false } = {}) {
-  const previous = tabSlider && tabList.querySelector('[aria-selected="true"]');
-  const next = $('tab-' + name);
-  const from = previous && previous !== next && !root.dataset.phone
-    ? (tabMove ? tabSlider : previous).getBoundingClientRect() : null;
-  chooseOne(TABS.map(tab => $(`tab-${tab}`)), next, 'aria-selected');
+  const previous = tabSlider && tabList.querySelector('[aria-selected="true"]'),
+    next = $('tab-' + name);
+  const from =
+    previous && previous !== next && !root.dataset.phone
+      ? (tabMove ? tabSlider : previous).getBoundingClientRect()
+      : null;
+  chooseOne(desktopTabs(), next, 'aria-selected');
   for (const tab of TABS) $(`panel-${tab}`).hidden = tab !== name;
   if (from) moveTab(from, next);
   if (focus) next.focus();
 }
-
 export function revealSelectedTab(options) {
   if (root.dataset.phone && root.dataset.phSeg) phoneSeg('selected', options);
   else showTab('selected', options);
 }
-
 export function phoneSeg(name, { expand = true, focus = false } = {}) {
   if (!root.dataset.phone || root.dataset.mode !== 'edit') return;
   if (root.dataset.phSeg !== name) finishPhoneFold();
   root.dataset.phSeg = name;
   syncPhoneFold();
   if (expand && !sticksOpen()) $('sticks-toggle').click();
-  const tabs = [...$('ph-seg').children], chosen = tabs.find(tab => tab.dataset.seg === name);
+  const tabs = phoneTabs(),
+    chosen = tabs.find(tab => tab.dataset.seg === name);
   chooseOne(tabs, chosen, 'aria-selected');
   if (focus) chosen?.focus();
-  if (name !== 'sticks') {
-    $('issues-bar').open = false;
-    showTab(name);
-    $('panel-' + name).parentElement.scrollTop = 0;
-  }
+  if (name === 'sticks') return;
+  $('issues-bar').open = false;
+  showTab(name);
+  $('panel-' + name).parentElement.scrollTop = 0;
 }
-
-// Move the live controls (including their event listeners) and put them back in exactly the
-// original order when leaving phone making. Rotation changes only the grid, so the
-// active segment, controls and their listeners stay in place.
-const phoneHomes = new Map();
+const phoneHomes = new Map(); // Leave markers for the desktop positions. Rotation keeps live controls, listeners and selection.
 export function syncPhoneMaking({ layoutChanged = false } = {}) {
-  const making = !!root.dataset.phone && root.dataset.mode === 'edit' && !root.dataset.empty;
-  const moveControls = making !== !!root.dataset.phSeg;
-  if ((layoutChanged || moveControls) && state.held.size) dropHeld(t('editor.status.recording.cancelled'), 'done');
-  if (layoutChanged || moveControls) finishPhoneFold();
+  const making = !!root.dataset.phone && root.dataset.mode === 'edit' && !root.dataset.empty,
+    moveControls = making !== !!root.dataset.phSeg;
+  if (!layoutChanged && !moveControls) return;
+  if (state.held.size) dropHeld(t('editor.status.recording.cancelled'), 'done');
+  finishPhoneFold();
   if (!moveControls) {
-    if (making && layoutChanged) syncPhoneFold();
+    if (making) syncPhoneFold();
     return;
   }
   if (!making) {
@@ -367,9 +391,7 @@ export function syncPhoneMaking({ layoutChanged = false } = {}) {
     phoneHomes.set(node, slot);
     anchor.before(node);
   }
-  for (const id of ['song-fields', 'submission-history', 'welcome', 'notice']) {
-    moveBefore($(id), $('timeline-title'));
-  }
+  for (const id of ['song-fields', 'submission-history', 'welcome', 'notice']) moveBefore($(id), $('timeline-title'));
   const steps = $('welcome').querySelector('.steps');
   for (const button of steps.querySelectorAll('[data-start]')) moveBefore(button, steps);
   moveBefore($('word-tap-prompt'), $('sticks'));
@@ -377,7 +399,6 @@ export function syncPhoneMaking({ layoutChanged = false } = {}) {
   moveBefore($('video-no-anchor'), $('video-mark-here'));
   phoneSeg('sticks', { expand: false });
 }
-
 let foldMove;
 export const sticksOpen = () => $('sticks-toggle').getAttribute('aria-expanded') !== 'false';
 function finishPhoneFold() {
@@ -389,11 +410,15 @@ function finishPhoneFold() {
 export function syncPhoneFold() {
   const expanded = sticksOpen();
   for (const panel of [$('stick-row'), $('side-tabs')]) panel.inert = !!root.dataset.phSeg && !expanded;
-  const rail = root.dataset.sticks !== 'collapsed' && root.dataset.phone === 'wide' && !!root.dataset.phSeg && root.dataset.phSeg !== 'sticks';
-  const seg = $('ph-seg'), orientation = rail ? 'vertical' : 'horizontal';
+  const rail =
+    root.dataset.sticks !== 'collapsed' &&
+    root.dataset.phone === 'wide' &&
+    !!root.dataset.phSeg &&
+    root.dataset.phSeg !== 'sticks';
+  const seg = $('ph-seg'),
+    orientation = rail ? 'vertical' : 'horizontal';
   if (seg.getAttribute('aria-orientation') !== orientation) {
-    // 换方向时先关掉滑块过渡，读一次样式让新位置生效，下一帧再恢复同方向内的滑动。
-    seg.dataset.segFlip = '';
+    seg.dataset.segFlip = ''; // 换方向时先关掉滑块过渡，读一次样式让新位置生效，下一帧再恢复同方向内的滑动。
     seg.setAttribute('aria-orientation', orientation);
     getComputedStyle(seg, '::before').transform;
     requestAnimationFrame(() => delete seg.dataset.segFlip);
@@ -401,46 +426,44 @@ export function syncPhoneFold() {
   $('ph-fold').setAttribute('aria-expanded', String(expanded));
   $('ph-fold').setAttribute('aria-label', t(expanded ? 'editor.phone.foldClose' : 'editor.phone.foldOpen'));
 }
-
-// The phone header is hidden. Lend its actual menu to the editor sheet while it
-// is open so locale bindings, available choices and the Auto note stay live.
+/** Borrow the header's live locale menu, then return it when the phone sheet closes. */
 function wirePhoneLanguage() {
   const menu = document.querySelector('[data-locale-menu]');
   if (!menu || menu.hidden || !globalThis.CBLocale?.choose) return;
-  const button = $('phone-language'), sheet = $('phone-language-menu');
-  const home = document.createComment('locale-menu');
+  const button = $('phone-language'),
+    sheet = $('phone-language-menu'),
+    home = document.createComment('locale-menu');
   menu.before(home);
   button.hidden = false;
   wireMenu(sheet, button);
-  // Only the field being edited when the globe is pressed is returned to. Pressing comes before
-  // the focus moves, so the field and its selection are read here; arriving from any other
-  // control, or by keyboard, leaves nothing to restore.
-  let field = null, range = null, held = null;
+  let field = null,
+    range = null,
+    held = null; // Capture selection before pointer focus moves. Keyboard users return to the globe.
   const away = () => button.focus({ preventScroll: true });
   button.addEventListener('pointerdown', () => {
     const el = document.activeElement;
     field = el && el.matches('input, textarea, select') ? el : null;
-    range = field && typeof field.selectionStart === 'number' ? [field.selectionStart, field.selectionEnd, field.selectionDirection] : null;
+    range =
+      field && typeof field.selectionStart === 'number'
+        ? [field.selectionStart, field.selectionEnd, field.selectionDirection]
+        : null;
   });
   sheet.addEventListener('beforetoggle', event => {
-    // Closed any way (a choice, Esc, a tap outside): the next opening starts from nothing.
-    // Said here, not on "toggle", which arrives later and merges a quick close and reopen.
     if (event.newState === 'closed') {
+      // A quick reopen coalesces toggle events, so clear the previous selection here.
       held?.removeEventListener('focus', away);
       field = range = held = null;
     }
     if (event.newState !== 'open' || event.defaultPrevented) return;
     sheet.append(menu);
     menu.open = true;
-    // Safari on a phone leaves the field focused when a button is tapped, so its keyboard stays
-    // up and covers this sheet. The globe takes the focus while the sheet is open; a keyboard
-    // that was mid-word hands the focus back as it commits the word, so that is turned away too.
-    if (!field) return;
+    if (!field) return; // iOS may refocus the input while committing a word. Keep the keyboard off the sheet.
     held = field;
     held.addEventListener('focus', away);
-    // That keyboard commits the word as the field is left, without ending the composition: the
-    // field's own "compositionend" handler is what takes its text, so it is told here.
-    held.addEventListener('blur', event => event.target.dispatchEvent(new Event('compositionend', { bubbles: true })), { once: true });
+    // Blur can commit the last word without a compositionend event.
+    held.addEventListener('blur', event => event.target.dispatchEvent(new Event('compositionend', { bubbles: true })), {
+      once: true,
+    });
     away();
   });
   sheet.addEventListener('toggle', event => {
@@ -450,173 +473,192 @@ function wirePhoneLanguage() {
     }
   });
   function finish() {
-    const to = field, select = range;
+    const to = field,
+      select = range;
     field = range = null;
     sheet.hidePopover();
     const target = to?.isConnected && to.checkVisibility() && !to.disabled ? to : button;
     target.focus({ preventScroll: true });
     if (target === to && select) to.setSelectionRange(...select);
   }
-  root.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !sheet.matches(':popover-open')) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
+  function accept(event, choice) {
+    takeKey(event, { immediate: true });
+    if (choice) globalThis.CBLocale.choose(choice.dataset.localeChoice);
     finish();
-  }, true);
-  sheet.addEventListener('click', event => {
-    const choice = event.target.closest('[data-locale-choice]');
-    if (!choice) return;
-    // The public chooser owns persistence and in-place switching. The editor
-    // owns dismissal and focus here, including when the pack loads asynchronously.
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    globalThis.CBLocale.choose(choice.dataset.localeChoice);
-    finish();
-  }, true);
+  }
+  root.addEventListener(
+    'keydown',
+    event => {
+      if (event.key === 'Escape' && sheet.matches(':popover-open')) accept(event);
+    },
+    true
+  );
+  sheet.addEventListener(
+    'click',
+    event => {
+      const choice = event.target.closest('[data-locale-choice]');
+      if (choice) accept(event, choice);
+    },
+    true
+  );
 }
-
-// A tab list's arrows (Up/Down too when it stands vertically), Home and End: the tab to move to from `at`, or null.
-// A key it takes is handled here: the editor's own arrow keys (seek) must not also run.
-function rovingTarget(event, count, at) {
-  if (at < 0) return null;
-  const vertical = event.currentTarget.getAttribute('aria-orientation') === 'vertical';
-  const next = event.key === 'ArrowRight' || (vertical && event.key === 'ArrowDown');
-  const prev = event.key === 'ArrowLeft' || (vertical && event.key === 'ArrowUp');
-  const to = next ? (at + 1) % count : prev ? (at + count - 1) % count
-    : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : null;
-  if (to === null) return null;
-  event.preventDefault();
-  event.stopPropagation();
-  return to;
+function wireTabs(list, tabs, name, activate) {
+  for (const tab of tabs()) tab.addEventListener('click', () => activate(name(tab)));
+  list.addEventListener('keydown', event => {
+    const vertical = list.getAttribute('aria-orientation') === 'vertical';
+    const next = moveChoice(event, tabs, list === tabList ? document.activeElement : event.target, { vertical });
+    if (next) activate(name(next), { focus: true });
+  });
 }
-
 /** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */
 export function wireLayout() {
-  const fields = $('song-fields'), summary = $('song-summary');
+  const fields = $('song-fields'),
+    summary = $('song-summary');
   const showFields = open => {
     fields.hidden = !open;
     summary.setAttribute('aria-expanded', String(open));
-    if (open) $('song-title').focus(); else summary.focus();
+    (open ? $('song-title') : summary).focus();
   };
   summary.addEventListener('click', () => showFields(fields.hidden));
   $('song-done').addEventListener('click', () => showFields(false));
-  fields.addEventListener('keydown', event => { if (event.key === 'Escape' || (event.key === 'Enter' && event.target.tagName === 'INPUT')) { event.preventDefault(); event.stopPropagation(); showFields(false); } });
-
+  fields.addEventListener('keydown', event => {
+    if (event.key === 'Escape' || (event.key === 'Enter' && event.target.tagName === 'INPUT')) {
+      takeKey(event);
+      showFields(false);
+    }
+  });
   wirePhoneLanguage();
   wireMenu($('more-menu'), $('more-button'));
   watchToolbar = setupWatchToolbar({ $, root });
   wireMenu($('video-more'), $('video-more-button'));
-  wireMenu($('beat-menu'), $('beat-button'), { up: true });
-  wireMenu($('rate-menu'), $('rate'), { up: true });
-  videoChoices = setupVideoChoices({ $, t, root, state, VD, W, fileVideos, preferredVideo, platformName, siteName, videoKinds, fileVideoChoice, loadVideo, wireMenu });
+  for (const [menu, opener] of [
+    ['beat-menu', 'beat-button'],
+    ['rate-menu', 'rate'],
+  ])
+    wireMenu($(menu), $(opener), { up: true });
+  videoChoices = setupVideoChoices({
+    $,
+    t,
+    root,
+    state,
+    VD,
+    W,
+    fileVideos,
+    preferredVideo,
+    platformName,
+    siteName,
+    videoKinds,
+    fileVideoChoice,
+    loadVideo,
+    wireMenu,
+  });
   wireTabSlider();
   wireSticksRow();
   if (root.dataset.phone) syncPhoneMaking();
-  $('ph-fold').addEventListener('click', () => $('sticks-toggle').click());
-  for (const tab of $('ph-seg').children) tab.addEventListener('click', () => phoneSeg(tab.dataset.seg));
-  $('ph-seg').addEventListener('keydown', event => {
-    const tabs = [...event.currentTarget.children];
-    const to = rovingTarget(event, tabs.length, tabs.indexOf(event.target));
-    if (to !== null) phoneSeg(tabs[to].dataset.seg, { focus: true });
-  });
-  wireDivider('x');
-  wireDivider('y');
-
-  for (const name of TABS) $(`tab-${name}`).addEventListener('click', () => showTab(name));
-  document.querySelector('.tab-list').addEventListener('keydown', event => {
-    const to = rovingTarget(event, TABS.length, TABS.findIndex(name => $(`tab-${name}`) === document.activeElement));
-    if (to !== null) showTab(TABS[to], { focus: true });
-  });
-
+  wireTabs($('ph-seg'), phoneTabs, tab => tab.dataset.seg, phoneSeg);
+  for (const axis of ['x', 'y']) wireDivider(axis);
+  wireTabs(tabList, desktopTabs, tab => tab.id.slice('tab-'.length), showTab);
   wireTiming();
   // The menu was placed for the window as it was; a resize closes it rather than leave it anywhere (over the player).
-  for (const type of ['resize', 'scroll']) window.addEventListener(type, () => { for (const menu of document.querySelectorAll('.menu:popover-open')) closeMenu(menu); }, { passive: true });
+  for (const type of ['resize', 'scroll'])
+    window.addEventListener(
+      type,
+      () => {
+        for (const menu of document.querySelectorAll('.menu:popover-open')) closeMenu(menu);
+      },
+      { passive: true }
+    );
 }
-
-// The timing bar is each mode's own: making, it is open until closed for the
-// visit; watching, it is folded away so the player can grow, unless the viewer opened it there once
-// (remembered in this browser).
-const TIMING_WATCH_KEY = 'cheerbook.editor.timing-watch.v1';
-let timingEditOpen = true;
-let timingWatchOpen = storage.get(TIMING_WATCH_KEY) === true;
-
+const TIMING_WATCH_KEY = 'cheerbook.editor.timing-watch.v1'; // Persist across visits only in watch mode.
+let timingEditOpen = true,
+  timingWatchOpen = storage.get(TIMING_WATCH_KEY) === true;
 export function syncTiming() {
-  const video = state.video;
-  const hasFrame = root.dataset.video === 'frame';
-  const watching = root.dataset.mode === 'watch';
+  const video = state.video,
+    hasFrame = root.dataset.video === 'frame',
+    watching = root.dataset.mode === 'watch';
   // A phone watching keeps it in "⋯", except while the video loads or a YouTube video has no start yet.
-  const settling = watching && !!root.dataset.phone && hasFrame && !!video && video.timingOpen !== false
-    && (video.loading === true || (VD.followsByAPI({ platform: video.mode }) && video.marked !== true));
-  const open = !hasFrame || settling || (video?.mode === 'bilibili' && !video.synced ? video.timingOpen !== false
-    : watching ? timingWatchOpen : timingEditOpen);
+  const settling =
+    watching &&
+    !!root.dataset.phone &&
+    hasFrame &&
+    !!video &&
+    video.timingOpen !== false &&
+    (video.loading === true || (VD.followsByAPI({ platform: video.mode }) && video.marked !== true));
+  const open =
+    !hasFrame ||
+    settling ||
+    (video?.mode === 'bilibili' && !video.synced
+      ? video.timingOpen !== false
+      : watching
+        ? timingWatchOpen
+        : timingEditOpen);
   root.dataset.timing = open ? 'open' : 'collapsed';
   $('video-timing').hidden = !open;
   videoChoices?.place(open);
   const toggle = $('timing-toggle');
-  // Watching, a folded bar is gone altogether: the "更多" menu's timing entry (below) opens it again.
   $('timing-bar').hidden = watching && !open;
-  toggle.hidden = !hasFrame;
+  toggle.hidden = !hasFrame; // When folded in watch mode, reopen from 更多.
   toggle.setAttribute('aria-expanded', String(open));
-  const start = songStartOf(video);
-  const value = start === null ? '' : formatSignedStart(start);
+  const start = songStartOf(video),
+    value = start === null ? '' : formatSignedStart(start);
   const caption = value ? t('editor.timing.captionWithStart', { start: value }) : t('editor.timing.label');
   $('timing-caption').textContent = open ? t('editor.timing.fold') : caption;
-  toggle.title = t(open ? 'editor.timing.collapse' : 'editor.timing.expand');
-  toggle.setAttribute('aria-label', value
-    ? t(open ? 'editor.timing.expandedFrom' : 'editor.timing.collapsedFrom', { start: value })
-    : t(open ? 'editor.timing.expanded' : 'editor.timing.collapsed'));
+  const action = t(open ? 'editor.timing.collapse' : 'editor.timing.expand'),
+    phone = $('phone-timing');
+  toggle.title = action;
+  toggle.setAttribute(
+    'aria-label',
+    value
+      ? t(open ? 'editor.timing.expandedFrom' : 'editor.timing.collapsedFrom', { start: value })
+      : t(open ? 'editor.timing.expanded' : 'editor.timing.collapsed')
+  );
   $('phone-menu-timing').hidden = !hasFrame;
-  $('phone-timing').textContent = open ? t('editor.timing.collapse') : caption;
-  $('phone-timing').setAttribute('aria-expanded', String(open));
+  phone.textContent = open ? action : caption;
+  phone.setAttribute('aria-expanded', String(open));
 }
-
 function wireTiming() {
   const toggle = $('timing-toggle');
   toggle.addEventListener('click', () => {
     const open = $('video-timing').hidden;
     if (state.video?.mode === 'bilibili' && !state.video.synced) state.video.timingOpen = open;
     else if (root.dataset.mode === 'watch') {
-      // A phone opens it by itself while a YouTube start is unset; folded by hand, it stays folded.
-      if (state.video && root.dataset.phone) state.video.timingOpen = open;
+      if (state.video && root.dataset.phone) state.video.timingOpen = open; // Auto-open for an unset YouTube start on phones until folded by hand.
       timingWatchOpen = open;
       storage.set(TIMING_WATCH_KEY, open);
     } else timingEditOpen = open;
     syncTiming();
     sizeVideo();
   });
-  function foldOnEscape(event) {
+  $('timing-bar').addEventListener('keydown', event => {
     if (event.key !== 'Escape' || toggle.hidden || $('video-timing').hidden) return;
-    event.preventDefault();
-    event.stopPropagation();
+    takeKey(event);
     toggle.click();
     toggle.focus();
-  }
-  $('timing-bar').addEventListener('keydown', foldOnEscape);
+  });
 }
-
 export function wireModeSwitch() {
+  const modes = () => [$('mode-edit'), $('mode-watch')];
   for (const mode of ['edit', 'watch']) {
     const button = $('mode-' + mode);
-    button.addEventListener('click', () => {
+    const choose = force => {
       chosenMode.set(mode);
-      if (root.dataset.mode !== mode) setMode(mode === 'watch');
-    });
+      if (force || root.dataset.mode !== mode) setMode(mode === 'watch');
+    };
+    button.addEventListener('click', () => choose(false));
+    $('phone-' + mode).addEventListener('click', () => choose(true));
     button.addEventListener('keydown', event => {
-      const keys = root.dataset.folded === undefined ? ['ArrowLeft', 'ArrowRight', 'Home', 'End'] : ['ArrowLeft', 'ArrowRight']; // folded into the "更多" menu, Home and End are the menu's own
-      if (!keys.includes(event.key)) return;
-      event.preventDefault();
-      event.stopPropagation(); // The same arrows seek from the editor surface.
-      const next = event.key === 'Home' ? 'edit' : event.key === 'End' ? 'watch' : mode === 'edit' ? 'watch' : 'edit';
-      const target = $('mode-' + next);
+      // When folded, Home and End belong to the surrounding menu.
+      const target = moveChoice(event, modes, button, { edges: root.dataset.folded === undefined });
+      if (!target) return;
       target.focus();
       target.click();
     });
   }
 }
-
-// Pack natural button widths in DOM order, just as flex-wrap starts a new line.
+/** Pack natural button widths in DOM order, just as flex-wrap starts a new line. */
 function sticksFitRows(widths, gap, available, maxRows) {
-  let rows = 0, used = 0;
+  let rows = 0,
+    used = 0;
   for (const width of widths) {
     if (width > available) return false;
     if (!rows || used + gap + width > available) {
@@ -626,84 +668,59 @@ function sticksFitRows(widths, gap, available, maxRows) {
   }
   return true;
 }
-
-// Two even rows of equal columns, when the widest key fits a column; null otherwise (then the keys
-// wrap in order, each at least its natural width).
 function sticksGridColumns(widths, gap, available) {
+  // Use two equal rows if the widest key fits. Otherwise wrap at natural widths.
   const columns = Math.ceil(widths.length / 2);
   if (columns < 2) return null;
   return columns * Math.max(...widths) + (columns - 1) * gap <= available ? columns : null;
 }
-
 function sticksPerPage(widths, gap, available, rem) {
   if (!widths.length) return 0;
   const widest = clamp(Math.max(...widths), 5.5 * rem, 10 * rem);
   return Math.max(1, Math.min(widths.length, Math.floor((available + gap) / (widest + gap))));
 }
-
-const stickPageStride = box => box.getBoundingClientRect().width + px(box, 'columnGap');
-function scrollStickPage(box, page) {
-  // The scrollport clamps the last, possibly overlapping page against its right edge.
-  box.scrollTo({ left: page * stickPageStride(box), behavior: 'instant' });
-}
-
-// Keep the Tab stops even for clipped keys. A focused key reveals itself synchronously.
+const lastStickPage = box => box.scrollLeft + box.clientWidth >= box.scrollWidth - 1,
+  stickPage = (box, stride) => Math.ceil((box.scrollLeft - 0.5) / stride);
+const scrollStickPage = (box, stride, page) => box.scrollTo({ left: page * stride, behavior: 'instant' });
+/** A browser may scroll only part of a page before focusin. Reveal the whole key without changing Tab order. */
 function syncStickEdge(box, focused) {
-  const bounds = box.getBoundingClientRect();
-  if (box.dataset.layout === 'pages') {
-    if (focused) {
-      const rect = focused.getBoundingClientRect();
-      // Some browsers have already scrolled the focused key into view at a partial-page offset.
-      const stride = stickPageStride(box);
-      const aligned = Math.abs(box.scrollLeft - Math.round(box.scrollLeft / stride) * stride) <= 0.5
-        || box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
-      if (!aligned || rect.left < bounds.left - 0.5 || rect.right > bounds.right + 0.5) {
-        const index = Array.prototype.indexOf.call(box.children, focused);
-        if (index >= 0) scrollStickPage(box, Math.floor(index / Number(box.dataset.pageSize)));
-      }
-    }
+  if (!box.contains(focused)) return;
+  const { left, right, width } = box.getBoundingClientRect(),
+    rect = focused.getBoundingClientRect();
+  if (box.dataset.layout !== 'pages') {
+    if (rect.left < left || rect.right > right) box.scrollBy({ left: rect.left - left, behavior: 'instant' });
     return;
   }
-  if (focused) {
-    const rect = focused.getBoundingClientRect();
-    if (rect.left < bounds.left || rect.right > bounds.right) box.scrollBy({ left: rect.left - bounds.left, behavior: 'instant' });
-  }
-  for (const key of box.querySelectorAll('.stick')) {
-    const rect = key.getBoundingClientRect();
-    key.classList.toggle('clipped', rect.left < bounds.left - 0.5 || rect.right > bounds.right + 0.5);
-  }
+  const stride = width + px(box, 'columnGap'),
+    aligned = Math.abs(box.scrollLeft - Math.round(box.scrollLeft / stride) * stride) <= 0.5 || lastStickPage(box);
+  if (aligned && rect.left >= left - 0.5 && rect.right <= right + 0.5) return;
+  const index = Array.prototype.indexOf.call(box.children, focused);
+  if (index >= 0) scrollStickPage(box, stride, Math.floor(index / Number(box.dataset.pageSize)));
 }
 function pageSticks(box, forward) {
+  const { left, right, width } = box.getBoundingClientRect();
   if (box.dataset.layout === 'pages') {
-    const page = Math.ceil((box.scrollLeft - 0.5) / stickPageStride(box));
-    scrollStickPage(box, page + (forward ? 1 : -1));
-    return;
+    const stride = width + px(box, 'columnGap');
+    return scrollStickPage(box, stride, stickPage(box, stride) + (forward ? 1 : -1));
   }
-  const keys = [...box.querySelectorAll('.stick')];
-  const { left, right } = box.getBoundingClientRect();
-  // Start the next page at the first unseen key; end the previous one immediately before this page.
-  const rects = keys.map(key => key.getBoundingClientRect());
-  const previous = rects.findLast(rect => rect.left < left - 0.5);
-  const target = forward ? rects.find(rect => rect.right > right + 0.5)
-    : previous && rects.find(rect => rect.left >= previous.right - (right - left) - 0.5);
+  const rects = Array.from(box.querySelectorAll('.stick'), key => key.getBoundingClientRect()); // Turn either way without repeating visible keys.
+  const previous = rects.findLast(rect => rect.left < left - 0.5),
+    target = forward
+      ? rects.find(rect => rect.right > right + 0.5)
+      : previous && rects.find(rect => rect.left >= previous.right - (right - left) - 0.5);
   if (target) box.scrollBy({ left: target.left - left, behavior: 'instant' });
 }
-// Measure against the space the row would have with both arrows folded. Otherwise the
-// arrows' own width can keep them visible after the last key already fits.
-function needsStickPages(portWidth, contentWidth, arrowSpace) {
-  return contentWidth > portWidth + arrowSpace + 1;
-}
+const needsStickPages = (portWidth, contentWidth, arrowSpace) => contentWidth > portWidth + arrowSpace + 1; // Measure with both arrows folded.
 function layoutMemberSticks(members, prev, next, recovered) {
-  const gap = px(members, 'columnGap');
-  const available = members.getBoundingClientRect().width + recovered;
-  const previousPage = members.dataset.layout === 'pages'
-    ? Math.ceil((members.scrollLeft - 0.5) / stickPageStride(members)) : 0;
-  const firstKey = previousPage * (Number(members.dataset.pageSize) || 0);
-  // Measure the original max-content buttons, even after a wrapped or equal-width layout.
-  delete members.dataset.layout;
-  const keys = [...members.children];
-  const widths = keys.map(key => px(key, 'width'));
-  const oneRow = sticksFitRows(widths, gap, available, 1);
+  const gap = px(members, 'columnGap'),
+    width = members.getBoundingClientRect().width,
+    available = width + recovered;
+  const firstKey =
+    members.dataset.layout === 'pages' ? stickPage(members, width + gap) * (Number(members.dataset.pageSize) || 0) : 0;
+  delete members.dataset.layout; // Measure the original max-content buttons, even after a wrapped or equal-width layout.
+  const keys = [...members.children],
+    widths = keys.map(key => px(key, 'width')),
+    oneRow = sticksFitRows(widths, gap, available, 1);
   const wrap = !oneRow && keys.length <= 12 && sticksFitRows(widths, gap, available, 2);
   prev.hidden = next.hidden = oneRow || wrap;
   const columns = wrap ? sticksGridColumns(widths, gap, available) : null;
@@ -715,66 +732,58 @@ function layoutMemberSticks(members, prev, next, recovered) {
     members.dataset.layout = 'wrap';
   } else if (!oneRow) {
     // Arrows are in place now. Size a page to the actual scrollport they leave.
-    const port = members.getBoundingClientRect().width;
-    const n = sticksPerPage(widths, gap, port, px(document.documentElement, 'fontSize'));
+    const port = members.getBoundingClientRect().width,
+      n = sticksPerPage(widths, gap, port, px(document.documentElement, 'fontSize'));
     members.style.setProperty('--stick-width', `calc((100% - ${(n - 1) * gap}px) / ${n})`);
-    members.dataset.pageSize = String(n);
-    members.dataset.layout = 'pages';
-    scrollStickPage(members, Math.floor(firstKey / n));
+    Object.assign(members.dataset, { pageSize: String(n), layout: 'pages' });
+    scrollStickPage(members, port + gap, Math.floor(firstKey / n));
   }
 }
-
 function wireSticksRow() {
-  const row = $('stick-row'), all = $('sticks'), members = $('member-sticks'), prev = $('sticks-prev'), next = $('sticks-next'), toggle = $('sticks-toggle');
-  // CSS pins the three kind keys in their own column where there is room. On a phone all keys scroll together.
-  const scroller = () => getComputedStyle(members).display === 'contents' ? all : members;
+  const row = $('stick-row'),
+    all = $('sticks'),
+    members = $('member-sticks'),
+    prev = $('sticks-prev'),
+    next = $('sticks-next'),
+    toggle = $('sticks-toggle');
+  const scroller = () => (getComputedStyle(members).display === 'contents' ? all : members); // Phones scroll all keys. Wider layouts pin three kinds.
   const syncEdges = () => {
     const box = scroller();
     prev.disabled = box.scrollLeft <= 0.5;
-    next.disabled = box.scrollLeft + box.clientWidth >= box.scrollWidth - 1;
-    syncStickEdge(box);
+    next.disabled = lastStickPage(box);
   };
   const sync = () => {
     const box = scroller();
     if (!box.clientWidth) {
-      prev.hidden = true; next.hidden = true;
-      if (box === members) for (const key of all.querySelectorAll('.clipped')) key.classList.remove('clipped');
+      prev.hidden = next.hidden = true;
       return;
     }
-    const beside = !prev.hidden && getComputedStyle(row).display === 'flex';
-    const recovered = beside ? prev.offsetWidth + next.offsetWidth + 2 * px(row, 'columnGap') : 0;
-    if (box === members && !root.dataset.phone && root.dataset.mode === 'edit') {
+    const beside = !prev.hidden && getComputedStyle(row).display === 'flex',
+      recovered = beside ? prev.offsetWidth + next.offsetWidth + 2 * px(row, 'columnGap') : 0;
+    if (box === members && !root.dataset.phone && root.dataset.mode === 'edit')
       layoutMemberSticks(members, prev, next, recovered);
-      for (const key of all.querySelectorAll('.clipped')) key.classList.remove('clipped');
-    } else {
+    else {
       delete members.dataset.layout;
-      const over = needsStickPages(box.clientWidth, box.scrollWidth, recovered);
-      prev.hidden = !over; next.hidden = !over;
-      if (box === members) {
-        for (const key of $('kind-sticks').children) key.classList.remove('clipped');
-        $('word-tap').classList.remove('clipped');
-      }
+      prev.hidden = next.hidden = !needsStickPages(box.clientWidth, box.scrollWidth, recovered);
     }
     syncEdges();
   };
   prev.addEventListener('click', () => pageSticks(scroller(), false));
   next.addEventListener('click', () => pageSticks(scroller(), true));
   for (const box of [all, members]) box.addEventListener('scroll', syncEdges, { passive: true });
-  all.addEventListener('focusin', event => {
-    const box = scroller();
-    if (box.contains(event.target)) syncStickEdge(box, event.target);
-  });
+  all.addEventListener('focusin', event => syncStickEdge(scroller(), event.target));
   const observer = new ResizeObserver(() => {
     sync();
-    const box = scroller();
-    if (box.contains(document.activeElement)) syncStickEdge(box, document.activeElement);
+    syncStickEdge(scroller(), document.activeElement);
   });
   for (const box of [all, members, row]) observer.observe(box);
-  document.fonts?.addEventListener('loadingdone', () => { if (!root.dataset.phone) sync(); });
+  document.fonts?.addEventListener('loadingdone', () => {
+    if (!root.dataset.phone) sync();
+  });
   new MutationObserver(sync).observe(all, { childList: true, subtree: true });
   const show = (open, save = true) => {
-    const phone = !!root.dataset.phone && !!root.dataset.phSeg;
-    const panel = root.dataset.phSeg === 'sticks' ? row : $('side-tabs');
+    const phone = !!root.dataset.phone && !!root.dataset.phSeg,
+      panel = root.dataset.phSeg === 'sticks' ? row : $('side-tabs');
     if (phone && !open && panel.contains(document.activeElement)) $('ph-fold').focus();
     toggle.setAttribute('aria-expanded', String(open));
     if (open) root.dataset.sticks = 'open';
@@ -784,10 +793,15 @@ function wireSticksRow() {
     else {
       if (foldMove) foldMove.reverse();
       else {
-        const frames = [{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+        const frames = [
+          { transform: 'translateY(40%)', opacity: 0 },
+          { transform: 'none', opacity: 1 },
+        ];
         foldMove = panel.animate(open ? frames : frames.reverse(), { ...options, fill: 'both' });
         const move = foldMove;
-        move.onfinish = () => { if (move === foldMove) finishPhoneFold(); };
+        move.onfinish = () => {
+          if (move === foldMove) finishPhoneFold();
+        };
       }
     }
     toggle.textContent = t(open ? 'editor.sticks.collapse' : 'editor.sticks.expand');
@@ -797,15 +811,19 @@ function wireSticksRow() {
   show(storage.get(STICKS_KEY) !== 'collapsed', false);
   toggle.addEventListener('click', () => show(!sticksOpen()));
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', event => {
-    if (event.matches) { finishPhoneFold(); stopTabMove(); }
+    if (event.matches) {
+      finishPhoneFold();
+      stopTabMove();
+    }
   });
 }
-
 /** A resize only changes the displayed value. Commit a preference at the end of a user gesture. */
 function wireDivider(axis) {
-  const horizontal = axis === 'x', pref = splitPrefs[axis];
-  const split = $(horizontal ? 'splitter' : 'vsplitter');
-  let dirty = false, drag = null;
+  const horizontal = axis === 'x',
+    pref = splitPrefs[axis],
+    split = $(horizontal ? 'splitter' : 'vsplitter');
+  let dirty = false,
+    drag = null;
   const adjust = value => {
     if (!(pref.space > 0)) return;
     pref.ratio = clamp(value, pref.min, pref.max) / pref.space;
@@ -816,8 +834,12 @@ function wireDivider(axis) {
     if (dirty) storage.set(pref.key, pref.ratio ?? 'auto');
     dirty = false;
   };
-  const reset = () => { pref.ratio = pref.initial; dirty = true; sizeVideo(); };
-  const coord = event => horizontal ? event.clientX : event.clientY;
+  const reset = () => {
+    pref.ratio = pref.initial;
+    dirty = true;
+    sizeVideo();
+  };
+  const coord = event => (horizontal ? event.clientX : event.clientY);
   split.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
     event.preventDefault();
@@ -825,22 +847,46 @@ function wireDivider(axis) {
     drag = { start: coord(event), value: pref.value, ratio: pref.ratio };
     split.setPointerCapture(event.pointerId);
   });
-  split.addEventListener('pointermove', event => { if (drag && event.isPrimary) adjust(drag.value + coord(event) - drag.start); });
-  split.addEventListener('pointercancel', () => {
-    if (drag) { pref.ratio = drag.ratio; dirty = false; drag = null; sizeVideo(); }
+  split.addEventListener('pointermove', event => {
+    if (drag && event.isPrimary) adjust(drag.value + coord(event) - drag.start);
   });
-  split.addEventListener('lostpointercapture', () => { drag = null; finish(); });
-  split.addEventListener('dblclick', () => { reset(); finish(); });
-  const before = horizontal ? 'ArrowLeft' : 'ArrowUp', after = horizontal ? 'ArrowRight' : 'ArrowDown';
-  const keys = [before, after, 'Home', 'End', 'Enter'];
+  split.addEventListener('pointercancel', () => {
+    if (drag) {
+      pref.ratio = drag.ratio;
+      dirty = false;
+      drag = null;
+      sizeVideo();
+    }
+  });
+  split.addEventListener('lostpointercapture', () => {
+    drag = null;
+    finish();
+  });
+  split.addEventListener('dblclick', () => {
+    reset();
+    finish();
+  });
+  const before = horizontal ? 'ArrowLeft' : 'ArrowUp',
+    after = horizontal ? 'ArrowRight' : 'ArrowDown',
+    keys = [before, after, 'Home', 'End', 'Enter'];
   split.addEventListener('keydown', event => {
     if (!keys.includes(event.key)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.key === 'Enter') { if (!event.repeat) reset(); return; }
+    takeKey(event);
+    if (event.key === 'Enter') {
+      if (!event.repeat) reset();
+      return;
+    }
     const step = px(document.documentElement, 'fontSize');
-    adjust(event.key === 'Home' ? pref.min : event.key === 'End' ? pref.max : pref.value + (event.key === before ? -step : step));
+    adjust(
+      event.key === 'Home'
+        ? pref.min
+        : event.key === 'End'
+          ? pref.max
+          : pref.value + (event.key === before ? -step : step)
+    );
   });
-  split.addEventListener('keyup', event => { if (keys.includes(event.key)) finish(); });
+  split.addEventListener('keyup', event => {
+    if (keys.includes(event.key)) finish();
+  });
   split.addEventListener('blur', finish);
 }

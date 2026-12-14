@@ -4,41 +4,41 @@
   color-scheme: light dark;
   /* 自定义成员色要能配纯黑或白字；视频宿主需要稳定的黑色底幕。 */
   --cb-ink-black: #000000;
-  --cb-ink-white: #FFFFFF;
-  --cb-lyric-rest-opacity: .5;
+  --cb-ink-white: #ffffff;
+  --cb-lyric-rest-opacity: 0.5;
   /* 观看时还没喊到的应援文字。增强对比时取歌词的暗墨，两者取较深的一个。 */
-  --cb-cue-rest-opacity: .66;
-  --cb-canvas: #F5F5F7;
-  --cb-paper: #FFFFFF;
+  --cb-cue-rest-opacity: 0.66;
+  --cb-canvas: #f5f5f7;
+  --cb-paper: #ffffff;
   --cb-material: rgba(255, 255, 255, 0.78);
   /* 原生模态的遮罩让纸面与后面的目录拉开层次，两端各自保留页面轮廓。 */
   --cb-scrim: rgb(0 0 0 / 32%);
-  --cb-text: #1D1D1F;
-  --cb-muted: #6E6E73;
-  --cb-line: rgba(29, 29, 31, 0.10);
+  --cb-text: #1d1d1f;
+  --cb-muted: #6e6e73;
+  --cb-line: rgba(29, 29, 31, 0.1);
   --cb-line-strong: rgba(29, 29, 31, 0.18);
-  --cb-accent: #B8324D;
-  --cb-accent-fill: #EA6C81;
-  --cb-on-accent: #1D1D1F;
+  --cb-accent: #b8324d;
+  --cb-accent-fill: #ea6c81;
+  --cb-on-accent: #1d1d1f;
   --cb-shadow-thumb: 0 1px 2px rgb(0 0 0 / 14%);
   /* 封面用成对的纸色与墨色，歌名首字和唱片纹路在两套外观里保有同一层次。 */
-  --cb-cover-rose: #ECDCE0;
+  --cb-cover-rose: #ecdce0;
   --cb-cover-rose-ink: #784959;
-  --cb-cover-blue: #D6E2EA;
-  --cb-cover-blue-ink: #3D586B;
+  --cb-cover-blue: #d6e2ea;
+  --cb-cover-blue-ink: #3d586b;
   /* 焦点环、深色次文字、增强对比的次文字与强线取 MyPick 的值。 */
-  --cb-focus: #005EA8;
-  --cb-error: #D70015;
-  --cb-success: #248A3D;
-  --cb-kind-mix: #B35300;
-  --cb-kind-call: #0071E3;
+  --cb-focus: #005ea8;
+  --cb-error: #d70015;
+  --cb-success: #248a3d;
+  --cb-kind-mix: #b35300;
+  --cb-kind-call: #0071e3;
   --cb-kind-note: #636366;
-  --cb-kind-tap: #8944AB;
-  --cb-suggestion: #8944AB;
+  --cb-kind-tap: #8944ab;
+  --cb-suggestion: #8944ab;
 
   --cb-hover: color-mix(in srgb, var(--cb-text) 6%, transparent);
   --cb-press: color-mix(in srgb, var(--cb-text) 10%, transparent);
-  --cb-disabled-opacity: .38;
+  --cb-disabled-opacity: 0.38;
   --cb-focus-width: 3px;
   --cb-focus-offset: 2px;
   --cb-border-width: 1px;
@@ -55,14 +55,20 @@
 
   /* A Mac finds its own fonts first, Windows (which has none of them) its interface fonts: Segoe UI for Latin,
      then the UI cut of its CJK font before the plain one. */
-  --cb-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
-  --cb-font-ja: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
-  --cb-font-ko: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --cb-font:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans', 'Hiragino Sans GB',
+    'Noto Sans CJK SC', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --cb-font-ja:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP',
+    'Noto Sans JP', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif;
+  --cb-font-ko:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR',
+    'Malgun Gothic', sans-serif;
   /* Consolas has no CJK: their Chinese and Japanese read in a UI font, not Windows' monospace Song or Gothic. */
-  --cb-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Microsoft YaHei UI", monospace;
-  --cb-type-caption: .75rem;
-  --cb-type-label: .8125rem;
-  --cb-type-body: .9375rem;
+  --cb-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Microsoft YaHei UI', monospace;
+  --cb-type-caption: 0.75rem;
+  --cb-type-label: 0.8125rem;
+  --cb-type-body: 0.9375rem;
   --cb-type-input: 1rem;
   --cb-type-title: 1.25rem;
   --cb-type-display: 1.75rem;
@@ -72,9 +78,9 @@
   --cb-leading-body: 1.5;
   --cb-leading-title: 1.25;
 
-  --cb-space-1: .25rem;
-  --cb-space-2: .5rem;
-  --cb-space-3: .75rem;
+  --cb-space-1: 0.25rem;
+  --cb-space-2: 0.5rem;
+  --cb-space-3: 0.75rem;
   --cb-space-4: 1rem;
   --cb-space-6: 1.5rem;
   --cb-space-8: 2rem;
@@ -98,55 +104,69 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --cb-canvas: #101114;
-    --cb-paper: #1A1C20;
+    --cb-paper: #1a1c20;
     --cb-material: rgba(24, 26, 30, 0.82);
-    --cb-cue-rest-opacity: .60;
+    --cb-cue-rest-opacity: 0.6;
     --cb-scrim: rgb(0 0 0 / 56%);
-    --cb-text: #F5F5F7;
-    --cb-muted: #AFB2BC;
+    --cb-text: #f5f5f7;
+    --cb-muted: #afb2bc;
     --cb-line: rgba(255, 255, 255, 0.13);
     --cb-line-strong: rgba(255, 255, 255, 0.24);
-    --cb-accent: #FF8FA3;
+    --cb-accent: #ff8fa3;
     --cb-on-accent: #141519;
-    --cb-cover-rose: #46323E;
-    --cb-cover-rose-ink: #E6C5CC;
-    --cb-cover-blue: #293C48;
-    --cb-cover-blue-ink: #BFD8E5;
-    --cb-focus: #78B8FF;
-    --cb-error: #FF453A;
-    --cb-success: #30D158;
-    --cb-kind-call: #0A6FD6;
-    --cb-kind-note: #5A5A5F;
-    --cb-kind-tap: #9152C4;
-    --cb-suggestion: #BF8BFF;
+    --cb-cover-rose: #46323e;
+    --cb-cover-rose-ink: #e6c5cc;
+    --cb-cover-blue: #293c48;
+    --cb-cover-blue-ink: #bfd8e5;
+    --cb-focus: #78b8ff;
+    --cb-error: #ff453a;
+    --cb-success: #30d158;
+    --cb-kind-call: #0a6fd6;
+    --cb-kind-note: #5a5a5f;
+    --cb-kind-tap: #9152c4;
+    --cb-suggestion: #bf8bff;
     --cb-shadow-sheet: 0 2px 8px rgba(0, 0, 0, 0.4), 0 24px 80px rgba(0, 0, 0, 0.55);
   }
 }
 @media (prefers-contrast: more) {
   :root {
     --cb-muted: #444448;
-    --cb-lyric-rest-opacity: .75;
+    --cb-lyric-rest-opacity: 0.75;
     --cb-line: rgba(29, 29, 31, 0.38);
     --cb-line-strong: rgba(29, 29, 31, 0.58);
   }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
-    --cb-muted: #D3D5DC;
+    --cb-muted: #d3d5dc;
     --cb-line: rgba(255, 255, 255, 0.38);
     --cb-line-strong: rgba(255, 255, 255, 0.58);
   }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-  :root { --cb-material: var(--cb-paper); --cb-blur: none; }
+  :root {
+    --cb-material: var(--cb-paper);
+    --cb-blur: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --cb-motion-press: 0ms; --cb-motion-fast: 0ms; --cb-motion-enter: 0ms; --cb-motion-morph: 0ms; }
+  :root {
+    --cb-motion-press: 0ms;
+    --cb-motion-fast: 0ms;
+    --cb-motion-enter: 0ms;
+    --cb-motion-morph: 0ms;
+  }
 }
 
 @media (forced-colors: active) {
-  :root { --cb-focus: Highlight; }
+  :root {
+    --cb-focus: Highlight;
+  }
 }
 
-html[data-locale-pending] body { visibility: hidden; }
-html[lang="zh-Hans"] .doc-note { display: none; }
+html[data-locale-pending] body {
+  visibility: hidden;
+}
+html[lang='zh-Hans'] .doc-note {
+  display: none;
+}

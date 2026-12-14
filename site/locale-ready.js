@@ -1,12 +1,14 @@
-// Runs after parsing, before the page's own deferred scripts/modules. English UI
-// scripts can still initialize when either the bootstrap or its page pack failed.
 (() => {
+  // Initialize after parsing and before deferred scripts. Keep English if bootstrap or page translations fail.
   const here = document.currentScript;
   function fallback() {
     if (!here.dataset.fallback) return Promise.resolve();
     return new Promise(resolve => {
       const script = document.createElement('script');
-      const done = () => { clearTimeout(timer); resolve(); };
+      const done = () => {
+        clearTimeout(timer);
+        resolve();
+      };
       const timer = setTimeout(done, 3000);
       script.onload = script.onerror = done;
       script.src = here.dataset.fallback;

@@ -1,138 +1,104 @@
-'use strict';
-// The read-only embed page: one page per cheer file at /embed/<artist>/<song>/<file>/, which other
-// sites may show in an iframe.
-// It shows the song, the cheer timeline and a silent clock that plays it, and nothing else: no
-// submission, no editing, no video, no request to another site, no storage. Its own words are the
-// `embed` catalog (i18n/<locale>/embed.json), the ones it shares with other pages are theirs (a kind's
-// name is the editor's, a permission's the home page's); everything a contributor wrote is escaped.
-//
-// Only these pages may be framed by other sites: _headers gives /embed/* its own
-// policy, VIEWER_CSP, whose `frame-ancestors *` is the one place the site lets anyone frame it. Every
-// other page keeps `frame-ancestors 'none'`. Like every page it has one address for all four
-// languages and loads /locale.js, which shows the visitor's language in place; a framed page never moves
-// itself to another address. In the snippet's sandbox the page cannot read its stored language choice, so
-// there the browser's language decides.
-const cheer = require('../lib/cheer');
-const editor = require('../lib/editor');
-const I = require('../lib/i18n');
-const { editorSearch } = require('../lib/browse');
-const { artistName } = require('../lib/groups');
-const CL = require('../lib/contentlang');
-
+'use strict'; // Only silent read-only timelines may be embedded. They need neither storage nor external requests.
+const cheer = require('../lib/cheer'),
+  editor = require('../lib/editor'),
+  I = require('../lib/i18n');
+const { editorSearch, encodePath, href } = require('../lib/browse'),
+  { artistName } = require('../lib/groups'),
+  CL = require('../lib/contentlang');
 const PREFIX = '/embed/';
-const VIEWER_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *";
-// The snippet's iframe: sandboxed so the page can run its own script and open the site in a new tab, and
-// do nothing else in the embedding page (no top navigation, no forms, no storage of its own origin).
-const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
-// Literal keys, so the catalog check (tools/i18n.js usedKeys) sees every word this page uses.
-const KIND_KEYS = { mix: 'editor.kind.mix', call: 'editor.kind.call', part: 'editor.kind.part', note: 'editor.kind.note' };
-const PERMISSION_KEYS = { original: 'site.permission.original', 'open-license': 'site.permission.openLicense', consented: 'embed.permission.consented' };
-const { licenseName } = require('../lib/paths');
-// The song's title and artist and the authors' names, which the file's `language` does not speak for: tagged with
-// their script's language (`scriptText`).
-const { escapeHTML, plain, userText: scriptText, barePage } = require('./html');
-
-const userText = value => `<bdi>${escapeHTML(plain(value))}</bdi>`;
-const encodePath = pathname => pathname.split('/').map(encodeURIComponent).join('/');
-// Whole seconds, rounded down, as the page's clock shows them while it plays (site/viewer.js), so a row
-// marked 0:10 shows 0:10 when chosen and a 201.5 s song ends at 3:21 / 3:21.
-const clock = seconds => {
-  const total = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+const VIEWER_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *";
+const SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox'; // Allow playback and new tabs. Keep other sandbox restrictions.
+const PERMISSION_KEYS = {
+  original: 'site.permission.original',
+  'open-license': 'site.permission.openLicense',
+  consented: 'embed.permission.consented',
 };
+const { licenseName } = require('../lib/paths');
+const { escapeHTML, plain, userText: scriptText, barePage } = require('./html'); // Use each author's script for type, regardless of song language.
+const userText = value => `<bdi>${escapeHTML(plain(value))}</bdi>`;
+const { clock } = require('../lib/suggest'); // Truncate to seconds even at fractional track ends.
 const round = value => Math.round(value * 1000) / 1000;
-// The artist as every page shows it (lib/groups.js artistName: "nearly-equal-joy" is ≒JOY); the file is not changed.
-const shownArtist = song => plain(artistName(song.artist));
-
-/** The address of a cheer file's embed page: cheers/A/S/F.cheer.json → /embed/A/S/F/ (not encoded). */
-function embedPath(file) {
+const shownArtist = song => plain(artistName(song.artist)); // Show artistName as on the site (nearly-equal-joy → ≒JOY). Leave the file unchanged.
+/** The address of a cheer file's embed page: cheers/A/S/F.cheer.json → /embed/A/S/F/ (not encoded). */ function embedPath(
+  file
+) {
   const parts = file.split('/');
-  if (parts.length !== 4 || parts[0] !== 'cheers' || !parts[3].endsWith('.cheer.json')) throw new Error(`not a cheer file path: ${file}`);
+  if (parts.length !== 4 || parts[0] !== 'cheers' || !parts[3].endsWith('.cheer.json'))
+    throw new Error(`not a cheer file path: ${file}`);
   return PREFIX + [parts[1], parts[2], parts[3].slice(0, -'.cheer.json'.length)].join('/') + '/';
 }
 /** The file an embed page is written to, relative to the site root, in `locale`. */
 const embedFile = (file, locale) => I.localePath(locale, embedPath(file)).slice(1) + 'index.html';
 /** The address of an embed page in `locale`, encoded, as a link or an iframe's src (with `origin`). */
 const embedHref = (file, locale, origin = '') => origin + encodePath(I.localePath(locale, embedPath(file)));
-
-/** The iframe an author copies into their own page. */
-function snippet({ t }, entry, src) {
+/** The iframe an author copies into their own page. */ function snippet({ t }, entry, src) {
   const title = t('embed.code.frameTitle', { title: plain(entry.song.title), artist: shownArtist(entry.song) });
   return `<iframe src="${escapeHTML(src)}" title="${escapeHTML(title)}" width="100%" height="520" style="border:0;max-width:720px" loading="lazy" sandbox="${SANDBOX}"></iframe>`;
 }
-
-/**
- * What the countdown calls an event (spec/README.md §4.3, the rule of lib/editor.js eventTitle) in the page's
- * language: the sing-along word and the kind labels ("Call：", "提示：") come from the catalogs through `t`, never
- * the editor's Chinese; names and texts are the file's own.
- */
-function cueTitle(t, event, chart, library) {
-  if (event.echo === true) return t('editor.kind.echo');
-  const named = editor.eventName(event, library);
-  if (named) return named;
-  const label = Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
-  const text = typeof event.text === 'string' ? editor.fillSlots(event.text, event.members, chart.members) : '';
-  if (event.kind === 'mix') {
-    const words = cheer.words(text);
-    return words.length ? words.slice(0, 2).join('') + (words.length > 2 ? '\u2026' : '') : label;
-  }
-  if (event.kind === 'call' || event.kind === 'note') {
-    const chars = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map(part => part.segment);
-    const short = chars.length > 8 ? chars.slice(0, 8).join('') + '\u2026' : text;
-    return short ? t('embed.cueTitle', { label, text: short }) : label;
-  }
-  return label;
-}
-
-function eventRow({ t }, event, chart, library) {
-  const offset = chart.offset || 0;
-  const start = round(Math.max(0, event.start - offset));
-  const end = round(Math.max(start, event.end - offset));
-  // A negative offset can put a row past the song's end (spec/README.md §3.1): it is still listed, but the
-  // clock never reaches it, so it cannot be jumped to and is never announced as next.
-  const reachable = start < chart.song.duration;
+const cueWords = t => ({
+  echo: () => t(editor.eventLabelKey('echo')),
+  label: kind => editor.eventLabel(kind, t),
+  titled: (label, text) => t('embed.cueTitle', { label, text }),
+});
+const cueTitle = (t, event, chart, library) => editor.eventTitle(event, chart, library, cueWords(t));
+function eventRow({ t }, event, chart, library, roster, words) {
+  const offset = chart.offset || 0,
+    start = round(Math.max(0, event.start - offset)),
+    end = round(Math.max(start, event.end - offset));
+  const reachable = start < chart.song.duration; // A negative offset can leave a visible row beyond the clock's reach (spec §3.1).
   // What the countdown calls it (spec/README.md §4.3); the row shows the full text.
-  const title = cueTitle(t, event, chart, library);
-  const label = event.echo === true ? t('editor.kind.echo') : Object.hasOwn(KIND_KEYS, event.kind) ? t(KIND_KEYS[event.kind]) : event.kind;
-  const roster = new Map(chart.members.map(member => [member.id, member]));
-  const who = (event.members || []).filter(id => roster.has(id)).map(id => {
-    const member = roster.get(id);
-    return `<span class="viewer-member"><span class="viewer-dot" data-color="${escapeHTML(member.color)}" aria-hidden="true"></span><span translate="no">${userText(member.name)}</span></span>`;
-  }).join('');
-  const text = typeof event.text === 'string' && event.echo !== true ? editor.fillSlots(event.text, event.members, chart.members) : '';
+  const title = editor.eventTitle(event, chart, library, words),
+    label = event.echo === true ? words.echo() : words.label(event.kind);
+  const who = (event.members || [])
+    .filter(id => roster.has(id))
+    .map(id => {
+      const member = roster.get(id);
+      return `<span class="viewer-member"><span class="viewer-dot" data-color="${escapeHTML(member.color)}" aria-hidden="true"></span><span translate="no">${userText(member.name)}</span></span>`;
+    })
+    .join('');
+  const text =
+    typeof event.text === 'string' && event.echo !== true
+      ? editor.fillSlots(event.text, event.members, chart.members)
+      : '';
   const name = typeof event.name === 'string' && cheer.trimmed(event.name) ? cheer.trimmed(event.name) : '';
-  // The cheer's words, name and title in the file's own language when it names one, else in the one their script
-  // tells (lib/contentlang.js textLang); untagged, they read in the page's. site/viewer.js gives the line it shows
-  // above the list the same.
-  const lang = (value, attribute = 'lang') => { const tag = CL.textLang(value, chart.language); return tag ? ` ${attribute}="${escapeHTML(tag)}"` : ''; };
+  // Match site/viewer.js. Prefer the file language, then infer it from the text.
+  const lang = (value, attribute = 'lang') => {
+    const tag = CL.textLang(value, chart.language);
+    return tag ? ` ${attribute}="${escapeHTML(tag)}"` : '';
+  };
   return `<li class="viewer-event" data-kind="${escapeHTML(event.kind)}" data-start="${start}" data-end="${end}" data-title="${escapeHTML(plain(title))}"${lang(plain(title), 'data-title-lang')}${reachable ? '' : ' data-unreachable'}>
 <button type="button" class="viewer-at" aria-label="${escapeHTML(t('embed.jump', { time: clock(start) }))}"${reachable ? '' : ' disabled'}>${clock(start)}</button><span class="badge viewer-kind" data-kind="${escapeHTML(event.kind)}">${escapeHTML(label)}</span>${name ? `<span class="viewer-name" translate="no"${lang(name)}>${userText(name)}</span>` : ''}
 ${text ? `<span class="viewer-text" translate="no"${lang(text)}>${userText(text)}</span>` : ''}${who ? `<span class="viewer-who">${who}</span>` : ''}
 </li>`;
 }
-
-/**
- * The embed page of one published cheer file. `site` is the build's { t, locale } for this language,
- * `entry` its index record, `bytes` the file, `origin` the site's address (for the snippet), `library` the
- * parsed MIX library (names of library MIX in the countdown; may be null).
- */
+/** Render one published file in the current language. Library names in the countdown are optional. */
 function embedPage(site, entry, bytes, origin, library = null) {
-  const { t, locale } = site;
   const result = cheer.parse(bytes);
   if (!result.valid) throw new Error(`${entry.path} cannot be read for its embed page`);
-  const { chart } = result;
-  const song = chart.song;
-  const separator = t('common.list.separator');
-  const authors = entry.authors.map(scriptText).join(separator);
-  const permission = Object.hasOwn(PERMISSION_KEYS, entry.permission) ? t(PERMISSION_KEYS[entry.permission]) : entry.permission;
+  return embedChart(site, entry, result.chart, origin, library);
+}
+function embedChart(site, entry, chart, origin, library) {
+  const { t, locale } = site,
+    song = chart.song,
+    separator = t('common.list.separator'),
+    authors = entry.authors.map(scriptText).join(separator);
+  const permission = Object.hasOwn(PERMISSION_KEYS, entry.permission)
+    ? t(PERMISSION_KEYS[entry.permission])
+    : entry.permission;
   const license = entry.license ? licenseName(entry.license) : t('embed.license.consented');
-  const open = encodePath(I.localePath(locale, '/editor/')) + editorSearch(entry.path);
-  const download = '/' + encodePath(entry.path);
-  const src = embedHref(entry.path, locale, origin);
-  const rows = chart.events.map(event => eventRow(site, event, chart, library)).join('\n');
-  const duration = round(song.duration);
+  const open = encodePath(I.localePath(locale, '/editor/')) + editorSearch(entry.path),
+    download = href(entry.path);
+  const src = embedHref(entry.path, locale, origin),
+    roster = new Map(chart.members.map(member => [member.id, member])),
+    words = cueWords(t);
+  const rows = chart.events.map(event => eventRow(site, event, chart, library, roster, words)).join('\n'),
+    duration = round(song.duration);
   return barePage({
-    locale, styles: ['/viewer.css'], scripts: ['/viewer.js'], bodyClass: 'viewer',
+    locale,
+    styles: ['/viewer.css'],
+    scripts: ['/viewer.js'],
+    bodyClass: 'viewer',
     head: `<title>${escapeHTML(t('embed.title', { title: plain(song.title), artist: shownArtist(song) }))}</title>\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n`,
     body: `<main class="viewer-main" data-duration="${duration}">
 <header class="viewer-head">
@@ -164,5 +130,15 @@ ${rows ? `<ol class="viewer-events" data-events>\n${rows}\n</ol>` : `<p class="v
 </main>`,
   });
 }
-
-module.exports = { cueTitle, PREFIX, VIEWER_CSP, SANDBOX, embedPath, embedFile, embedHref, embedPage, snippet };
+module.exports = {
+  cueTitle,
+  PREFIX,
+  VIEWER_CSP,
+  SANDBOX,
+  embedPath,
+  embedFile,
+  embedHref,
+  embedPage,
+  embedChart,
+  snippet,
+};

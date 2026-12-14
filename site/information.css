@@ -1,17 +1,38 @@
 /* 读者从错误地址回来时，标题与两个出口可以一眼看完。 */
-.p-404 main { padding-block: clamp(var(--cb-space-8), 12vh, 7rem); }
-.p-404 .hero { display: grid; gap: var(--cb-space-3); }
-.p-404 .hero > p { color: var(--cb-muted); }
-.p-404 .actions { gap: var(--cb-space-3); margin-block-start: var(--cb-space-2); }
-
+.p-404 main {
+  padding-block: clamp(var(--cb-space-8), 12vh, 7rem);
+}
+.p-404 .hero {
+  display: grid;
+  gap: var(--cb-space-3);
+}
+.p-404 .hero > p,
+.p-doc .hero > p {
+  color: var(--cb-muted);
+}
+.p-404 .actions {
+  gap: var(--cb-space-3);
+  margin-block-start: var(--cb-space-2);
+}
 /* 隐私说明是一篇连续文章。段落共用一张纸面，标题和细线划分章节。 */
-.p-doc main { padding-block: var(--cb-space-8); }
+.p-doc main {
+  padding-block: var(--cb-space-8);
+}
 /* 文章栏限宽便于阅读，并居中：贴左时宽屏右侧空出一大片。页脚与它同宽同轴。 */
-.p-doc :is(main, footer.site) .wrap > * { max-inline-size: 48rem; margin-inline: auto; }
-.p-doc .hero { margin-block-end: var(--cb-space-6); }
-.p-doc .hero > p { margin-block-start: var(--cb-space-2); color: var(--cb-muted); }
+.p-doc :is(main, footer.site) .wrap > * {
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+.p-doc .hero {
+  margin-block-end: var(--cb-space-6);
+}
+.p-doc .hero > p {
+  margin-block-start: var(--cb-space-2);
+}
 /* 规则与隐私的其他语言版是参考译文，标在标题下面，链回中文正本。 */
-.p-doc .hero > .doc-note { font-size: var(--cb-type-label); }
+.p-doc .hero > .doc-note {
+  font-size: var(--cb-type-label);
+}
 .p-doc section {
   padding: var(--cb-space-4) var(--cb-space-6);
   background: var(--cb-paper);
@@ -28,11 +49,25 @@
   border-end-start-radius: var(--cb-radius-group);
   border-end-end-radius: var(--cb-radius-group);
 }
-.p-doc section + section h2 { padding-block-start: var(--cb-space-4); border-block-start: var(--cb-border-width) solid var(--cb-line); }
-.p-doc h2 { margin-block-end: var(--cb-space-3); }
-.p-doc section :is(p,li,ul) + :is(p,li,ul) { margin-block-start: var(--cb-space-2); }
-.p-doc ul { margin: 0; padding-inline-start: 1.25em; }
+.p-doc section + section h2 {
+  padding-block-start: var(--cb-space-4);
+  border-block-start: var(--cb-border-width) solid var(--cb-line);
+}
+.p-doc h2 {
+  margin-block-end: var(--cb-space-3);
+}
+.p-doc section :is(p, li, ul) + :is(p, li, ul) {
+  margin-block-start: var(--cb-space-2);
+}
+.p-doc ul {
+  margin: 0;
+  padding-inline-start: 1.25em;
+}
 @media (max-width: 540px) {
-  .p-doc main { padding-block: var(--cb-space-4); }
-  .p-doc section { padding-inline: var(--cb-space-4); }
+  .p-doc main {
+    padding-block: var(--cb-space-4);
+  }
+  .p-doc section {
+    padding-inline: var(--cb-space-4);
+  }
 }

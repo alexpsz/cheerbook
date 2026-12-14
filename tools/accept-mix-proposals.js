@@ -1,35 +1,27 @@
 #!/usr/bin/env node
 'use strict';
-// Moves merged proposals (mix/proposals/<id>.mix.json) into the built-in MIX library
-// spec/mix-library.json and deletes them. A maintainer starts it on main after a merge
-// (.github/workflows/records.yml, which puts the result on a branch for a pull request) or runs it by hand.
-//   node tools/accept-mix-proposals.js [--check] [--root <repository root>]
-// Each proposal must pass the community checks against the library as it grows. One that does not
-// (two pull requests checked green one at a time can still clash once both are merged) is left in
-// place and reported, and the others are accepted, so the rest of the records (contributors.json)
-// is not held up; "检查" on main stays red until a maintainer removes or fixes
-// it. The exit code is 1 only when the library itself is broken.
-// --check writes nothing and only reports what would be accepted.
-const fs = require('node:fs');
-const path = require('node:path');
-const { checkMixLibrary, checkMixContributions, regularFile } = require('../lib/library');
-const mixes = require('../lib/mixes');
-const { plain } = require('./check-report');
-
-const args = process.argv.slice(2);
-const rootFlag = args.indexOf('--root');
-const root = path.resolve(rootFlag >= 0 ? args[rootFlag + 1] : path.join(__dirname, '..'));
-const libraryFile = 'spec/mix-library.json';
-
-const libraryProblems = checkMixLibrary(root);
+// node tools/accept-mix-proposals.js [--check] [--root <repository root>]
+// A proposal can conflict with one just accepted. Keep it for review and continue recording other merges.
+// Only a broken library makes this command fail. --check previews the changes without writing.
+const fs = require('node:fs'),
+  path = require('node:path'),
+  { readMixLibrary, readMixContributions, regularFile } = require('../lib/library');
+const mixes = require('../lib/mixes'),
+  { plain } = require('./check-report');
+const args = process.argv.slice(2),
+  rootFlag = args.indexOf('--root'),
+  root = path.resolve(rootFlag >= 0 ? args[rootFlag + 1] : path.join(__dirname, '..'));
+const libraryFile = 'spec/mix-library.json',
+  { library, problems: libraryProblems } = readMixLibrary(root);
 if (libraryProblems.length) {
   for (const found of libraryProblems) console.error(`✗ ${plain(found.file)}：${plain(found.message)}`);
   console.error('内置 MIX 库本身有问题，先修正再并入提议。');
   process.exit(1);
 }
-regularFile(root, libraryFile);
-const library = JSON.parse(fs.readFileSync(path.join(root, libraryFile), 'utf8'));
-const { problems, proposals } = checkMixContributions(root, library);
+const {
+  checked: { problems, proposals },
+  acceptedLibrary,
+} = readMixContributions(root, library);
 const proposalProblems = problems.filter(found => found.file.startsWith(mixes.PROPOSALS_DIR + '/'));
 if (proposalProblems.length) {
   for (const found of proposalProblems) console.log(`✗ ${plain(found.file)}：${plain(found.message)}`);
@@ -39,13 +31,16 @@ if (!proposals.length) {
   console.log('没有待并入的通用 MIX 提议。');
   process.exit(0);
 }
-const next = mixes.acceptProposals(library, proposals.map(item => item.proposal));
-const names = proposals.map(item => `${item.proposal.id}（${item.proposal.name}）`).map(plain).join('、');
+const names = proposals
+  .map(item => `${item.proposal.id}（${item.proposal.name}）`)
+  .map(plain)
+  .join('、');
 if (args.includes('--check')) {
   console.log(`可以并入 ${proposals.length} 条：${names}。`);
   process.exit(0);
 }
-fs.writeFileSync(path.join(root, libraryFile), mixes.serializeLibrary(next));
+regularFile(root, libraryFile);
+fs.writeFileSync(path.join(root, libraryFile), mixes.serializeLibrary(acceptedLibrary));
 for (const item of proposals) {
   regularFile(root, item.path);
   fs.unlinkSync(path.join(root, item.path));

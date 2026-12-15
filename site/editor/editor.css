@@ -1604,11 +1604,24 @@ body:has(#editor) main {
 #editor:not([data-phone]) #export-dialog .dialog-scroll {
   max-height: 60dvh;
 }
+/* More lies below (dom.js markMoreBelow): the lower edge fades, and keyboard focus stops clear of the fade. */
+#editor dialog .dialog-scroll[data-more-below] {
+  -webkit-mask-image: linear-gradient(to bottom, var(--cb-ink-black) calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to bottom, var(--cb-ink-black) calc(100% - 1.5rem), transparent);
+  scroll-padding-bottom: 1.5rem;
+}
+/* The share dialog's footer has no rule of its own on a computer: draw one (a background, so nothing moves) while rows are hidden beneath it, in case the cut falls between rows. */
+#editor:not([data-phone]) #share-dialog .dialog-scroll[data-more-below] + .submission-footer {
+  background: linear-gradient(var(--cb-line), var(--cb-line)) top / 100% 1px no-repeat;
+}
 
 .editor[data-mode='watch'] :is(.ed-tabs, .ed-splitter, .stick-row, .word-tap, .grid-fix, .metronome, .tag-remove),
-.editor[data-mode='watch'] :is(#beat-button, #sticks-toggle),
-.editor[data-mode='watch'] :is(.ed-actions, .menu) [data-edit-only] {
+.editor[data-mode='watch'] :is(#beat-button, #sticks-toggle) {
   display: none;
+}
+/* Like [hidden]: no layout's own display rule (the phone sheet's rows, for one) brings a make-only control back while watching. */
+.editor[data-mode='watch'] [data-edit-only] {
+  display: none !important;
 }
 .editor[data-mode='watch'] .row {
   grid-template-columns: 0.375rem minmax(0, 1fr);

@@ -15,6 +15,11 @@ const {
   editorReady,
   waitFor,
   readFrom,
+  siteContext,
+  pageAt,
+  withPage,
+  attrOf,
+  visible,
 } = require('./browser-page.cjs');
 const dialogOpen = (page, id) => page.waitForFunction(id => document.getElementById(id).open, id);
 const dialogClosed = page => page.waitForFunction(() => !document.querySelector('dialog[open]'));
@@ -30,6 +35,30 @@ async function choose(page, button, item, keyboard) {
     );
   } else {
     await clickThrough(page, button, item);
+  }
+}
+/** Each starter on a blank editor's welcome card (on a phone, after 开始制作) goes where it says; 填时长 opens the song line at its length. */
+async function starters(browser, origin) {
+  for (const viewport of [desktop[0], phone.portrait]) {
+    const where = `${viewport.width}x${viewport.height} 欢迎卡片`;
+    await withPage(
+      pageAt(await siteContext(browser, origin, chineseViewport(viewport)), origin + '/editor/'),
+      async page => {
+        await editorReady(page);
+        if (viewport === phone.portrait) await steps(page, '#phone-empty-make', [visible, '[data-start="video"]']);
+        for (const [start, dialog] of [
+          ['video', 'video-dialog'],
+          ['lyrics', 'lyrics-dialog'],
+        ])
+          await steps(page, `[data-start="${start}"]`, [dialogOpen, dialog], [pressKey, 'Escape'], dialogClosed);
+        await page.locator('[data-start="duration"]').click();
+        await page
+          .waitForFunction(() => !document.getElementById('song-fields').hidden, null, { timeout: 2000 })
+          .catch(() => {});
+        assert.equal(await focused(page), 'song-duration', where + ': “填时长”落到时长输入框');
+        assert.equal(await attrOf(page, '#song-summary', 'aria-expanded'), 'true', where + ': 歌曲信息随之展开');
+      }
+    );
   }
 }
 async function returns(page, where, button, item, dialog, keyboard) {
@@ -133,5 +162,6 @@ withSite(async (browser, origin) => {
     }
     await close();
   }
+  await starters(browser, origin);
   console.log('menu choices return the focus to their button: ok');
 });

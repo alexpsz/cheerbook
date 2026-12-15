@@ -77,6 +77,13 @@ const menuItems = page =>
       .filter(node => node.checkVisibility())
       .map(node => node.id || node.getAttribute('href'))
   );
+/** Make-only controls drawn on screen, by id or class: none while watching, whatever the layout. */
+const editOnlyShown = page =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-edit-only], [data-edit-only] *')]
+      .filter(node => node.checkVisibility())
+      .map(node => node.id || node.className)
+  );
 const revealSettled = page =>
   page.waitForFunction(() => !document.querySelector('#watch-reveal').getAnimations({ subtree: true }).length);
 async function openMenu(page) {
@@ -191,6 +198,7 @@ async function folded(browser, origin, options) {
       !items.some(id => ['save-local', 'open-draft', 'open-more', 'open-calltable'].includes(id)),
       where + ': 制作专用的项目观看时不出现'
     );
+    assert.deepEqual(await editOnlyShown(page), [], where + ': 标为制作专用的都不显示');
     const layout = await page.evaluate(() => {
       const box = node => node.getBoundingClientRect(),
         menu = box(document.querySelector('#more-menu'));
@@ -330,6 +338,15 @@ async function folded(browser, origin, options) {
       where + ': 两个都打开时 Esc 先关菜单'
     );
     assert.equal(await isVisible(page, '#mode-watch'), true);
+    // The timing bar's own menu holds a make-only 归零 too. Its group shows while watching once a lyric anchors the
+    // start (#video-mark-here, stood in for here: this song has no synced lyrics), so 归零 must hide on its own.
+    await page.evaluate(() => (document.getElementById('video-mark-here').hidden = false));
+    await clickAndWait(page, '#video-more-button', '#video-more:popover-open');
+    expectAll
+      .equal(await isVisible(page, '#video-mark-here'), true, where + ': 对时菜单那一组观看时可见')
+      .deepEqual(await editOnlyShown(page), [], where + ': 对时菜单里制作专用的项目观看时不出现');
+    await steps(page, [pressKey, 'Escape'], [hidden, '#video-more']);
+    await page.evaluate(() => (document.getElementById('video-mark-here').hidden = true));
     await steps(page, [focusOn, '#video-mark-at'], [pressKey, 'Escape'], [hidden, '#timing-bar']);
     assert.equal(await active(page), 'more-button', where + ': 收起对时后焦点落到“更多”');
     assert.equal(
@@ -534,6 +551,7 @@ async function phones(browser, origin) {
         where + ': 菜单仍是底部抽屉'
       );
       assert.ok((await menuItems(page)).includes('phone-timing'));
+      assert.deepEqual(await editOnlyShown(page), [], where + ': 手机菜单里制作专用的项目观看时不出现');
     });
   }
   await withPage(open(browser, origin, common[0], songUrl(origin, SONG_B)), async page => {

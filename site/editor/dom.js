@@ -22,6 +22,14 @@ export function h(tag, props = {}, ...children) {
   }
   return node;
 }
+/** Flag a scroller with data-more-below while content lies past its lower edge; the stylesheet fades that edge. */
+export function markMoreBelow(scroller) {
+  const mark = () =>
+    scroller.toggleAttribute('data-more-below', scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 1);
+  scroller.addEventListener('scroll', mark, { passive: true });
+  const sizes = new ResizeObserver(mark); // Opening, a resized window and rows that grow or appear all change a size.
+  for (const node of [scroller, ...scroller.children]) sizes.observe(node);
+}
 export function clear(node) {
   while (node.firstChild) node.firstChild.remove();
   return node;

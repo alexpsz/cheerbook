@@ -510,21 +510,21 @@ function wireTabs(list, tabs, name, activate) {
     if (next) activate(name(next), { focus: true });
   });
 }
+/** Open or close the song line. Opening focuses `field` (the title unless a starter names another); closing returns to the summary. */
+export function showSongFields(open, field = 'song-title') {
+  $('song-fields').hidden = !open;
+  $('song-summary').setAttribute('aria-expanded', String(open));
+  $(open ? field : 'song-summary').focus();
+}
 /** The song line, the "更多" menu, the panel tabs, the column divider and the timing bar's button. */
 export function wireLayout() {
-  const fields = $('song-fields'),
-    summary = $('song-summary');
-  const showFields = open => {
-    fields.hidden = !open;
-    summary.setAttribute('aria-expanded', String(open));
-    (open ? $('song-title') : summary).focus();
-  };
-  summary.addEventListener('click', () => showFields(fields.hidden));
-  $('song-done').addEventListener('click', () => showFields(false));
+  const fields = $('song-fields');
+  $('song-summary').addEventListener('click', () => showSongFields(fields.hidden));
+  $('song-done').addEventListener('click', () => showSongFields(false));
   fields.addEventListener('keydown', event => {
     if (event.key === 'Escape' || (event.key === 'Enter' && event.target.tagName === 'INPUT')) {
       takeKey(event);
-      showFields(false);
+      showSongFields(false);
     }
   });
   wirePhoneLanguage();

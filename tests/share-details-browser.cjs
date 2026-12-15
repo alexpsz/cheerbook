@@ -4,6 +4,7 @@ const {
   expectAll,
   common,
   desktop,
+  short,
   phone,
   locales,
   withSite,
@@ -18,7 +19,9 @@ const {
   innerText,
   isVisible,
   pressKey,
+  hidden,
   readFrom,
+  afterPaint,
   canSubmit,
   inspectElement,
   enabled,
@@ -299,6 +302,119 @@ async function review(browser, origin, scenario, width = 390) {
     assert.ok(!Object.hasOwn(payload, 'confirmedUnchecked'));
   });
 }
+/** A dialog taller than its window fades its lower edge while more lies below, so the last rows are not mistaken for the end. */
+async function scrollCue(browser, origin) {
+  const mobile = { ...common[0], viewport: phone.portrait, isMobile: true, hasTouch: true },
+    long = structuredClone(fixture); // Three videos, as on the live page where this was seen.
+  long.videos = ['SynthCover1', 'SynthCover2', 'SynthCover3'].map((id, i) => ({
+    platform: 'youtube',
+    id,
+    start: i + 0.5,
+  }));
+  for (const [options, chart] of [
+    [{ ...common[0], viewport: desktop[1], locale: locales[2] }, long],
+    [{ ...common[0], viewport: short[1] }, fixture],
+    [mobile, long],
+  ]) {
+    const where = `${options.viewport.width}x${options.viewport.height} ${options.locale}`;
+    await withPage(draftPage(browser, origin, options, { record: { chart }, video: true }), async page => {
+      const open = async () => {
+        if (options === mobile) await clickThrough(page, '#more-button', '#phone-share');
+        else await page.locator('#open-share').click();
+        await visible(page, '#share-dialog');
+        await page.waitForFunction(
+          () => !document.querySelector('#share-dialog').getAnimations({ subtree: true }).length
+        );
+      };
+      // Rows may still arrive a frame or two after a change: wait until the mark agrees with the layout, then compare.
+      const edge = async () => {
+        await afterPaint(page);
+        await page
+          .waitForFunction(
+            () => {
+              const box = document.querySelector('#share-dialog .dialog-scroll');
+              return box.hasAttribute('data-more-below') === box.scrollHeight - box.scrollTop - box.clientHeight > 1;
+            },
+            null,
+            { timeout: 2000 }
+          )
+          .catch(() => {});
+        return page.evaluate(() => {
+          const box = document.querySelector('#share-dialog .dialog-scroll'),
+            style = getComputedStyle(box);
+          return {
+            below: box.scrollHeight - box.scrollTop - box.clientHeight > 1,
+            marked: box.hasAttribute('data-more-below'),
+            faded: (style.maskImage || style.webkitMaskImage || 'none') !== 'none',
+            lined: getComputedStyle(box.nextElementSibling).backgroundImage !== 'none', // A phone's footer always has its rule.
+          };
+        });
+      };
+      // `below` null: whatever the layout, the mark agrees with it. Returns whether more lay below.
+      const expectEdge = async (below, what) => {
+        const seen = await edge(),
+          more = below ?? seen.below;
+        assert.deepEqual(
+          seen,
+          { below: more, marked: more, faded: more, lined: more && options !== mobile },
+          where + ': ' + what
+        );
+        return more;
+      };
+      // Opened and closed without scrolling to it, so the dialog still shows its top.
+      const details = () =>
+        readFrom(page, () => {
+          const section = document.querySelector('#share-details');
+          section.open = !section.open;
+        });
+      await open();
+      if (chart === fixture) {
+        await expectEdge(false, '放得下时不渐隐');
+        await details();
+        await expectEdge(true, '展开制作说明后放不下，底边渐隐、电脑上底栏上方出现分隔线');
+        await details();
+        await expectEdge(false, '收起后放得下，渐隐撤掉');
+        await details();
+        await expectEdge(true, '再展开又渐隐');
+        await steps(page, [pressKey, 'Escape'], [hidden, '#share-dialog'], open);
+        // Reopened (with or without the section still open), the mark keeps following the content both ways.
+        const reopened = await expectEdge(null, '关掉重开后照样按内容判断');
+        await details();
+        assert.notEqual(await expectEdge(null, '重开后展开或收起制作说明'), reopened, where + ': 重开后提示随内容变化');
+        if (!(await readFrom(page, () => document.querySelector('#share-details').open))) await details();
+        await expectEdge(true, '展开制作说明，接着用键盘走一遍');
+      } else await expectEdge(true, '打开时就放不下，底边渐隐');
+      // Tab through the scrolled fields to the last one: each comes fully into view, clear of the faded strip.
+      await page.focus('#share-author');
+      const reached = [];
+      for (let step = 0; step < 40; step++) {
+        await steps(page, [pressKey, 'Tab'], afterPaint);
+        const at = await page.evaluate(() => {
+          const box = document.querySelector('#share-dialog .dialog-scroll'),
+            node = document.activeElement;
+          if (!box.contains(node)) return null;
+          const outer = box.getBoundingClientRect(),
+            inner = node.getBoundingClientRect(),
+            mask = getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage || 'none',
+            fade = mask === 'none' ? 0 : Number(/calc\(100% - ([\d.]+)px\)/.exec(mask)?.[1]); // The faded strip as drawn.
+          return {
+            id: node.id || node.tagName,
+            clear: inner.top >= outer.top - 1 && inner.bottom <= outer.bottom - fade + 1,
+          };
+        });
+        if (!at) break;
+        reached.push(at.id);
+        assert.ok(at.clear, where + ': Tab 到 ' + at.id + ' 时整个露出、不在渐隐里');
+      }
+      assert.ok(reached.includes('submission-contact'), where + ': Tab 走到了最下面的联系方式：' + reached.join(' '));
+      await page.evaluate(() => {
+        const box = document.querySelector('#share-dialog .dialog-scroll');
+        box.scrollTop = box.scrollHeight;
+      });
+      await expectEdge(false, '滚到底后不再渐隐');
+    });
+  }
+}
 /** Use the same linked agreement for each submit or update label in a language. */ async function agreementInEveryLanguage(
   browser,
   origin
@@ -356,6 +472,10 @@ withSite(async (browser, origin) => {
       await review(browser, origin, scenario, width);
       console.log('Passed', scenario, 'at', width);
     }
+  if (selectedCase('scroll-cue')) {
+    await scrollCue(browser, origin);
+    console.log('Passed scroll-cue');
+  }
   if (!selectedCase('agreement')) return;
   await agreementInEveryLanguage(browser, origin);
   console.log('Passed agreement in', locales.join(', '));

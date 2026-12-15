@@ -41,7 +41,7 @@ import {
 import lib from '/editor/lib.js';
 import { setupSubmission } from '/editor/submission.js';
 import { setupEditKey } from '/editor/editkey.js';
-import { typingTarget, onUpload, onSubmit } from '/editor/dom.js';
+import { typingTarget, onUpload, onSubmit, markMoreBelow } from '/editor/dom.js';
 import { cover } from '/editor/cover.js';
 import { setupBilibiliEgg } from '/editor/bilibili-egg.js';
 import { setupCalltableDialog } from '/editor/calltable-dialog.js';
@@ -71,6 +71,7 @@ import {
   syncPhoneWatchRows,
   phoneLayout,
   wireLayout,
+  showSongFields,
 } from '/editor/app-phone.js';
 import {
   renderBand,
@@ -314,7 +315,7 @@ export function wire() {
     audio: pickAudio,
     video: openVideoDialog,
     lyrics: openLyrics,
-    duration: () => $('song-duration').focus(),
+    duration: () => showSongFields(true, 'song-duration'),
   };
   for (const node of document.querySelectorAll('[data-start]'))
     node.addEventListener('click', starters[node.dataset.start]);
@@ -388,6 +389,7 @@ export function wire() {
     },
   });
   watcher.observe(calltable.dialog, { attributes: true, attributeFilter: ['open'] });
+  for (const scroller of document.querySelectorAll('dialog .dialog-scroll')) markMoreBelow(scroller);
   // Dialogs: the cancel buttons only close, so Enter in a field never submits "取消".
   for (const button of document.querySelectorAll('dialog button[data-close]'))
     button.addEventListener('click', () => button.closest('dialog').close('cancel'));
